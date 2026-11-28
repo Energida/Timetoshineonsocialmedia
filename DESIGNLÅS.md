@@ -1,3 +1,10 @@
+## 28. november · v3484 · »HVAD ER DIN IDÉ?« (TØM HOVEDET → CONTENT-IDÉ OG IDÉBANKENS PLUS): ARKET FØLGER INDHOLDET, GEM I-LISTEN BLIVER I VINDUET — BYGGET, IKKE UDE
+
+- **Idas ord (28/11):** »jeg synes ikke tøm hovedet fungerer optimalt på b2b versionen hvis man har en content ide - og derefter også vil placere den i en mappe. layoutet er ikke optimalt« · »Ja, byg det nye«.
+- **Telefon (under 900 px):** skrivearket er kun så højt som indholdet; Gem i og Gem står lige under Tags (før: klistret i bunden med et tomt hul). Åbnes Gem i, får vælgeren hele højden som før.
+- **Computer (fra 900 px):** Gem i-listen åbner inde i vinduet under rækken Gem i · Gem (før: ned under vinduet og ud af skærmen, så Mappe og + Ny mappe ikke kunne ses). Listen har 1 px #DEDEDE, højst 320 px og ruller selv; vinduet bliver på skærmen.
+- Indholdet er uændret: tekst, Tags, Gem i (indholdssøjle og mappe i én vælger, + Ny mappe) og Gem. Målt på 390, 820, 1280×720 og 1440.
+
 ## 28. november · v3483 · YOU GOT THIS UDGAVE C (DEL 2): OPGAVEKORT, CIRKLER, LEKTIONSNAVNE OG RUNDVISNINGENS BUNDRÆKKE — BYGGET, IKKE UDE
 
 - **Fund 17:** alle opgavekort har samme lyse #F4F7FA med 1 px #DEDEDE; #C9DBE7 er fjernet som baggrund. Kun det spørgsmål, kunden står på, har en 2 px kant i husets grå #686868 (aldrig rød ramme — låsen 20/11 vinder over rapportens orange). Er opgaven åben, følger markeringen den side, kunden bladrer til; højst én pr. opgave. Gennemført vises med flueben.
