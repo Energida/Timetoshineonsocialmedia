@@ -40679,8 +40679,9 @@ function turFlHtml(i) {
     /* RUNDVISNINGEN (Ida 15/11, testperson): procesbar »Rundvisning X af N« øverst, hvid flise med rød knap, ingen prikker, ingen Tilbage på første side */
     const nAlle = S.length - 1, pct = Math.round(i / nAlle * 100);
     /* v3450 · »SPRING OVER« PÅ HVERT TRIN UNDTAGEN DET SIDSTE (Ida 23/11: »man kan på ingen måde afslutte rundvisningen!«): en lille pille øverst til venstre i samme række som »Rundvisning x af n«, så flisen ikke bliver højere. */
-    h = '<div class="tfl-bar"><div class="tfl-bar-rk">' + (s.slut ? '<span></span>' : '<button type="button" class="tfl-spring mq-tap" onclick="turFlSpring()">Spring over</button>') + '<div class="tfl-bar-l">Rundvisning ' + i + ' af ' + nAlle + '</div></div><div class="tfl-bar-s"><i style="width:' + pct + '%"></i></div></div>'
-      + '<div class="tfl-x"><b>' + s.t + '</b>' + s.x + '</div><div class="tfl-kn">' + (i > 1 ? '<button type="button" class="tfl-tl mq-tap" onclick="turFl(' + (i - 1) + ')">Tilbage</button>' : '')
+    h = '<div class="tfl-bar"><div class="tfl-bar-rk"><span></span><div class="tfl-bar-l">Rundvisning ' + i + ' af ' + nAlle + '</div></div><div class="tfl-bar-s"><i style="width:' + pct + '%"></i></div></div>'
+      + '<div class="tfl-x"><b>' + s.t + '</b>' + s.x + '</div><div class="tfl-kn tfl-kn3">' + (i > 1 ? '<button type="button" class="tfl-tl mq-tap" onclick="turFl(' + (i - 1) + ')">Tilbage</button>' : '<span class="tfl-plads" aria-hidden="true"></span>')
+      + (s.slut ? '<span class="tfl-plads" aria-hidden="true"></span>' : '<a href="#" role="button" class="tfl-spring-l" onclick="event.preventDefault();turFlSpring()">Spring over</a>')   /* v3482 (fund 12, aftalt med Ida 26/11 — vælter pillen øverst fra 23/11): Tilbage · Spring over · Næste i én fast bundrække */
       + (s.slut ? '<button type="button" class="tfl-hk mq-tap" onclick="turFlSlut()">Gå til lektion</button>' : '<button type="button" class="tfl-hk mq-tap" onclick="turFl(' + (i + 1) + ')">Næste</button>') + '</div>';
   }
   /* v3412 (Idas klik 20/11 »Bud 1«, artifact De4PBGsjkqGUFM7YceqLV3; hendes ord: »en stor rød flise … placeret helt forkert«): VELKOMSTEN er en hvid flise øverst på forsiden i samme bredde som de andre fliser, med rød knap »Start rundvisningen«.
@@ -49753,7 +49754,7 @@ function lekMbRender() {
   const modAkt = aktive.filter(x => { const m2 = lekModulFor(x.id); return m2 && modul && m2.titel === modul.titel; });
   const modIx = Math.max(0, modAkt.findIndex(x => x.id === id));
   const modSet = modAkt.filter(x => KURSUS_SET[x.id]).length;
-  const overblik = '<div class="lk-overblik"><div class="lk-overblik-t">' + esc("Lektion " + lekVisNr(id) + " · " + (typeof lekVisTitel === "function" ? lekVisTitel(l) : l.titel)) + (set ? ' · gennemført' : '') + lekFavKnap(id) + '</div>'
+  const overblik = '<div class="lk-overblik"><div class="lk-overblik-t">' + esc("Lektion " + lekVisNr(id) + " · " + (typeof lekVisTitel === "function" ? lekVisTitel(l) : l.titel)) + lekFavKnap(id) + '</div>'
     + (String(l.beskrivelse || "").trim() ? '<div class="lk-overblik-bes">' + esc(String(l.beskrivelse).trim()) + '</div>' : '')   /* BESKRIVELSEN STÅR KUN PÅ DEN ÅBNE LEKTION — aldrig i listens fliser (Ida 15/11: »fjernet alle beskrivelserne af lektionerne som står i fliserne så de først kommer op når lektionen er åben«) */   /* LEKTIONENS NAVN OVER VIDEOEN (28/10): heroen siger modulet nu, saa linjen siger lektionen */
     + '</div>';   /* INGEN FREMDRIFTSBJÆLKE OVER LEKTIONEN (Ida 20/11: »fjern processbaren over lektionen! den er allerede i venstre side og der skal den bare blive«) */
   const video = l.video ? lekVideoHtml(l)
@@ -50316,10 +50317,13 @@ function lksOevHtml(x, laast, laasIkon) {
   const id = String(x.id), gjortAlt = oevKlaret(id), idS = esc(id).replace(/'/g, "");
   let sv = {}; try { sv = Object.assign({}, KURSUS_SVAR[id] || {}, ovelseKladdeHent()[id] || {}); } catch (e) {}
   const sider = ovSider(x); let nuSat = false;
-  return sider.map(function (sd) {
+  /* v3482 (fund 17): er opgaven åben, er det den side, kunden står på, der er markeret — ellers den første ubesvarede. Højst én pr. opgave. */
+  let aabenI = -1; try { if (OVELSE && String(mgBasisId(OVELSE.id)) === id && typeof OVELSE.i === "number") aabenI = OVELSE.i; } catch (e) {}
+  const aabenSd = aabenI < 0 ? -1 : sider.findIndex(function (sd) { return sd.indexOf(aabenI) >= 0; });
+  return sider.map(function (sd, si) {
     const svaret = gjortAlt || sd.every(function (k) { return !svarTom(ovSvarFor({ svar: sv }, x, k)); });
-    const nu = !laast && !svaret && !nuSat; if (nu) nuSat = true;
-    return '<div class="lks-fl lks-lek lks-oev lks-opg' + (svaret ? ' set' : '') + (nu ? ' opg-nu' : '') + (laast ? ' sekv' : '') + '" role="button" tabindex="0" onclick="lksOevAabn(\'' + idS + '\',' + sd[0] + ')">'
+    const nu = !laast && (aabenSd >= 0 ? si === aabenSd : (!svaret && !nuSat)); if (nu) nuSat = true;
+    return '<div class="lks-fl lks-lek lks-oev lks-opg' + (svaret ? ' set' : '') + (nu ? ' opg-nu' : '') + (laast ? ' sekv' : '') + '" data-opg-id="' + idS + '" data-opg-sider="' + sd.join(",") + '" role="button" tabindex="0" onclick="lksOevAabn(\'' + idS + '\',' + sd[0] + ')">'
       + (laast ? laasIkon : (svaret ? LKS_FB : '<span class="lks-tom' + (nu ? ' lks-tom-nu' : '') + '"></span>'))
       + '<div class="lks-lt"><div class="lks-oe">Opgave</div><div class="lks-ln">' + esc(lksOpgTitel(x, sd) || lekOevNavn(x)) + '</div></div></div>';
   }).join("");
@@ -50404,7 +50408,7 @@ function lekSkemaTegn() {
   let tlf = false; try { tlf = window.matchMedia("(max-width:899px)").matches; } catch (e) {}
   /* 0.6 HAR TITEL OVER FLISEN SOM 0.1–0.5 (Ida 20/11: »ligesom lektionerne 0.1-0.5 skal 0.6 også have titel over og der må gerne stå Spørgeskema«) */
   let skNr = ""; try { const nrM = modulNrFor(LEK_AABEN); skNr = lksSkemaNr(kursusLektionerAktive().filter(function (x) { return modulNrFor(x.id) === nrM; })); } catch (e) {}
-  main.innerHTML = '<div class="lk-overblik lk-overblik-skema"><div class="lk-overblik-t">' + esc("Lektion " + (skNr || "0.6") + " · " + NAVN_SKEMA + " · Spørgeskema") + (OB_SKEMA === true ? ' · gennemført' : '') + '</div></div><div class="lk-flise lk-skema" id="lekSkemaPlads"></div>';
+  main.innerHTML = '<div class="lk-overblik lk-overblik-skema"><div class="lk-overblik-t">' + esc("Lektion " + (skNr || "0.6") + " · " + NAVN_SKEMA + " · Spørgeskema") + '</div></div><div class="lk-flise lk-skema" id="lekSkemaPlads"></div>';
   if (tlfListe) main.appendChild(tlfListe);
   if (tlf) { const k = document.createElement("div"); k.className = "lk-knapper lek-bar"; k.innerHTML = lekMbPil('Tilbage', "lukLektion()"); main.appendChild(k); }   /* der skal altid stå Tilbage */
   /* SKEMAET ER SENDT = KVITTERINGEN BLIVER STÅENDE (makkerens test 27/10: genåbnet stod det tomt på »0 af 12«, og efter Send fløj kunden videre efter 1,2 sek.) */
@@ -51228,7 +51232,15 @@ function startOvelse(id) {
      Før sprang den til første ubesvarede spørgsmål (11/11), og kunden så et tomt felt og troede, svarene var væk. */
   renderOvelse();
 }
-function renderOvelse() {
+/* v3482 (fund 17): markeringen flytter med, når kunden bladrer i opgaven — uden at listen tegnes om */
+function lksOpgNuSync() {
+  try { if (!OVELSE || typeof OVELSE.i !== "number") return; const id = String(mgBasisId(OVELSE.id));
+    document.querySelectorAll('.lks-opg[data-opg-id]').forEach(function (e) { if (e.getAttribute("data-opg-id") !== id || e.classList.contains("sekv")) return;
+      const paa = ("," + e.getAttribute("data-opg-sider") + ",").indexOf("," + OVELSE.i + ",") >= 0; e.classList.toggle("opg-nu", paa);
+      const t = e.querySelector(".lks-tom"); if (t) t.classList.toggle("lks-tom-nu", paa); });
+  } catch (e) {}
+}
+function renderOvelse() { try { setTimeout(lksOpgNuSync, 0); } catch (e) {}
   if (lekMb() && LEK_AABEN === mgBasisId(OVELSE.id)) { lekMbOvelseRender(); return; }   /* tilstand paa lektionssiden (15/9), ikke popup */
   const o = OVELSE, l = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(o.id));
   const body = document.getElementById("ideBody");
@@ -73152,7 +73164,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3482";
+const APP_VERSION = "3483";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -108877,8 +108889,8 @@ html body .kw-kunde { display:flex; justify-content:space-between; gap:8px; marg
 html body .kw-kn { border:1px solid #DEDEDE; background:#FFFFFF; border-radius:999px; padding:10px 20px; font:400 14px/20px Poppins,sans-serif; color:#1A1A1A; }
 html body .kw-kn.roed { background:#FC2404; border-color:#FC2404; color:#FFFFFF; padding:10px 32px; }
 /* v3415 · OPGAVEFLISERNE UNDER LEKTIONEN: lyseblå, den aktuelle mørkere blå, aldrig rød ramme */
-html body .lks-fl.lks-lek.lks-oev.lks-opg { background:#F4F7FA !important; border:0 !important; box-shadow:none !important; align-items:flex-start; padding-top:10px; padding-bottom:10px; }
-html body .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu, html body #lekVis .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu, html body #forloebTidslinje .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu { background:#C9DBE7 !important; }
+html body .lks-fl.lks-lek.lks-oev.lks-opg { background:#F4F7FA !important; border:1px solid #DEDEDE !important; box-shadow:none !important; align-items:center !important; gap:12px !important; padding-top:10px; padding-bottom:10px; }   /* v3482 (fund 17 + 18): lyseblå altid med 1 px #DEDEDE; cirklen centreret lodret ved 1–4 linjer */
+html body .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu, html body #lekVis .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu, html body #forloebTidslinje .lks-fl.lks-lek.lks-oev.lks-opg.opg-nu { background:#F4F7FA !important; border-color:#686868 !important; box-shadow:inset 0 0 0 1px #686868 !important; }   /* v3482 (fund 17): samme baggrund på alle; kun det åbne spørgsmål har 2 px kant i husets grå (aldrig rød ramme, låsen 20/11) */
 html body .lks-fl.lks-oev.lks-opg .lks-oe { font:400 11px/16px Poppins,sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:#686868; }
 html body .lks-fl.lks-oev.lks-opg.opg-nu .lks-oe { color:#1A1A1A; }
 html body .lks-fl.lks-oev.lks-opg .lks-ln { font-size:14px; line-height:20px; color:#1A1A1A; white-space:normal; }
@@ -109688,6 +109700,18 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 @media (min-width:900px) { html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .gd-eks-raekke { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
 /* v3482: i den foldede menu skjules Værktøjskassens pil, så kassen står i fuld størrelse som de andre ikoner (v3480 klemte den) */
 html body.nav-smal:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #sideNav:not(:hover) .sn-vk-pil { display:none !important; }
+/* v3482 (fund 19): ÉN REGEL FOR ÅBNE LEKTIONSNAVNE — Poppins 500, 24/30 på computer og iPad, 22/28 på telefon; ingen »gennemført« i titlen (status står i listen og fremdriften) */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lk-overblik-t, html body.lek-mb:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lk-overblik-t { font-family:Poppins,sans-serif !important; font-weight:500 !important; font-size:24px !important; line-height:30px !important; color:#1A1A1A !important; letter-spacing:0 !important; text-transform:none !important; }
+@media (max-width:767px) { html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lk-overblik-t, html body.lek-mb:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lk-overblik-t { font-size:22px !important; line-height:28px !important; } }
+html body.lek-mb.lek-ucov:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lku-titel { font:500 24px/30px Poppins,sans-serif !important; }
+@media (max-width:767px) { html body.lek-mb.lek-ucov:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lku-titel { font-size:22px !important; line-height:28px !important; } }
+html body.lek-mb.lek-ucov:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #lekVis#lekVis .lku-meta { font-size:14px !important; line-height:20px !important; font-weight:400 !important; }
+/* v3482 (fund 12): RUNDVISNINGENS FASTE BUNDRÆKKE — Tilbage til venstre (pladsen holdes på første trin), Spring over som tekstlink i midten, Næste til højre; alt mindst 44 px; tåler bred reserveskrift */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tfl:not(.tfl-velk) .tfl-kn.tfl-kn3 { display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important; align-items:center !important; gap:8px !important; width:100% !important; box-sizing:border-box !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tfl:not(.tfl-velk) .tfl-kn.tfl-kn3 > .tfl-tl { justify-self:start !important; min-width:0 !important; max-width:100% !important; padding:0 20px !important; box-sizing:border-box !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tfl:not(.tfl-velk) .tfl-kn.tfl-kn3 > .tfl-hk { justify-self:end !important; min-width:0 !important; max-width:100% !important; padding:0 20px !important; box-sizing:border-box !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tfl-kn3 > .tfl-plads { display:block; min-width:0; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tfl-kn3 > .tfl-spring-l { display:inline-flex !important; align-items:center !important; justify-content:center !important; min-height:44px !important; padding:0 4px !important; color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important; font:400 14px/20px Poppins,sans-serif !important; text-decoration:underline !important; text-underline-offset:3px !important; white-space:nowrap !important; cursor:pointer !important; }
 /* v3395 (Ida 20/11) — MODULFLISERNE: cirkel som lektionerne (tom · rødt flueben · hængelås), ingen pil, ingen fold-ud */
 html body #forloebTidslinje .ftl2 .ftl2-hoved, html body #forloebTidslinje .ftl2 .ftl2-rk.laast { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:16px !important; cursor:pointer; }
 html body #forloebTidslinje .ftl2 .ftl2-rk.laast { cursor:default; }
@@ -109800,7 +109824,7 @@ body.sk-holder, body.sk-holder .content, body.sk-holder #dashMain, [data-bs-hold
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3482</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3483</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

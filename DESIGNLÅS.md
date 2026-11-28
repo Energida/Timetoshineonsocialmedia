@@ -1,3 +1,11 @@
+## 28. november · v3483 · YOU GOT THIS UDGAVE C (DEL 2): OPGAVEKORT, CIRKLER, LEKTIONSNAVNE OG RUNDVISNINGENS BUNDRÆKKE — BYGGET, IKKE UDE
+
+- **Fund 17:** alle opgavekort har samme lyse #F4F7FA med 1 px #DEDEDE; #C9DBE7 er fjernet som baggrund. Kun det spørgsmål, kunden står på, har en 2 px kant i husets grå #686868 (aldrig rød ramme — låsen 20/11 vinder over rapportens orange). Er opgaven åben, følger markeringen den side, kunden bladrer til; højst én pr. opgave. Gennemført vises med flueben.
+- **Fund 18:** cirklen (22 px) står lodret centreret i kortet med 12 px til teksten, ved én til fire linjer (målt: 0 px forskel ved 58, 78 og 98 px høje kort).
+- **Fund 19:** åbne lektionsnavne er Poppins 500, 24/30 px på computer og iPad, 22/28 px på telefon; modul-linjen under står for sig i 14 px, vægt 400. »gennemført« er fjernet fra den åbne titel (også spørgeskemaets); status står i listen og fremdriften.
+- **Fund 12 (aftalt med Ida 26/11, vælter pillen øverst fra 23/11):** rundvisningens trin har én fast bundrække: Tilbage til venstre (pladsen holdes på første trin), Spring over som understreget tekstlink i midten, Næste til højre; sidste trin: Tilbage og Gå til lektion. Alt mindst 44 px. Målt på 360, 390, 820 og 1440 uden overløb.
+- **Fund 11 er IKKE bygget:** rapportens kort uden fast højde er i konflikt med låsen »kassen står fast« (rundvisningens flise har samme boks på alle trin, målt i porten). Låsen vinder.
+
 ## 26. november · LEVERANCEN GÅR DIREKTE IGENNEM (HÅRD, Ida 26/11: »SØRG for den er grøn. det er din opgave at levere indhold der går direkte igennem! Skriv dette ind i låsen!!«)
 
 - **Den, der lægger ud, leverer kun noget, der går direkte igennem GitHubs port i første forsøg.** En udgave, der er grøn lokalt men rød hos GitHub, er en fejl i leverancen — ikke i porten.
