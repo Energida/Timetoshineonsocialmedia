@@ -1,9 +1,8 @@
 ## 29. november · v3485 · BYGGELISTEN UNDER TEKNIK — BYGGET, IKKE UDE
 
 - **Idas ord (28/11):** »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«.
-- Under Teknik i Backstage, lige under versionen: én flise »Byggelisten« med chips (Alle · I kø · Bygges · Klar til dit ja · Ude, kun dem der har rækker, med antal) og én række pr. bestilling: navn, kort beskrivelse, status som pille med prik og version. Husets farver: rød prik = klar til dit ja, mørk = ude, grå = bygges, lys = i kø.
+- Under Teknik i Backstage, lige under versionen: afsnittet »Byggelisten« med Backstages egen afsnitsoverskrift (bf3Ver, som på Hjem) og én flise (bs3-fl) pr. bestilling: navnet som flisens titel og linjen under med status, version og kort beskrivelse (som Mails › Rapporter). Ingen chips, ingen nye farver eller symboler — kun eksisterende elementer (Ida 29/11 via Ny chef: »intet uden for det, der er besluttet og låst«; porten fangede »liste i én flise« og »små knapper« i første udkast).
 - Listen står i koden (BYGGELISTE) og rettes af den aktive tråd i samme udgave som ændringen, fyldt fra GODKENDT MEN IKKE UDE.md. Ingen database.
-- Telefon: versionen står i beskrivelsen; chips mindst 44 px.
 
 ## 28. november · v3484 · »HVAD ER DIN IDÉ?« (TØM HOVEDET → CONTENT-IDÉ OG IDÉBANKENS PLUS): ARKET FØLGER INDHOLDET, GEM I-LISTEN BLIVER I VINDUET — BYGGET, IKKE UDE
 
