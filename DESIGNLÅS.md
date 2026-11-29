@@ -1,3 +1,10 @@
+## 29. november · v3485 · BYGGELISTEN UNDER TEKNIK — BYGGET, IKKE UDE
+
+- **Idas ord (28/11):** »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«.
+- Under Teknik i Backstage, lige under versionen: én flise »Byggelisten« med chips (Alle · I kø · Bygges · Klar til dit ja · Ude, kun dem der har rækker, med antal) og én række pr. bestilling: navn, kort beskrivelse, status som pille med prik og version. Husets farver: rød prik = klar til dit ja, mørk = ude, grå = bygges, lys = i kø.
+- Listen står i koden (BYGGELISTE) og rettes af den aktive tråd i samme udgave som ændringen, fyldt fra GODKENDT MEN IKKE UDE.md. Ingen database.
+- Telefon: versionen står i beskrivelsen; chips mindst 44 px.
+
 ## 28. november · v3484 · »HVAD ER DIN IDÉ?« (TØM HOVEDET → CONTENT-IDÉ OG IDÉBANKENS PLUS): ARKET FØLGER INDHOLDET, GEM I-LISTEN BLIVER I VINDUET — BYGGET, IKKE UDE
 
 - **Idas ord (28/11):** »jeg synes ikke tøm hovedet fungerer optimalt på b2b versionen hvis man har en content ide - og derefter også vil placere den i en mappe. layoutet er ikke optimalt« · »Ja, byg det nye«.
