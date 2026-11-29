@@ -2,6 +2,7 @@
 
 - Idas ja til at bygge (25/11, »samme baggrundsfarve som idag! Så må du gerne implementere det«) og til rækkefølgen (29/11 via Ny chef: før Månedsrapporten). Patchen fra 25/11 (ideebank-mobil, base 3463) er flettet ind uden ændringer i koden; reglerne står i afsnittet »25. november · IDÉBANKEN OG INSPIRATION PÅ TELEFONEN« længere nede.
 - R23 (Ida 25/11: »Når jeg vil gemme en ide ser jeg ikke hele feltet«): feltet »Ny mappe« i Gem i-vælgeren hedder nu »Ny mappe« for skærmlæseren (ikke »Navn på ny mappe«) og bærer autocorrect="off" og et eget navn, så iOS ikke foreslår »Autoudfyld kontakt«. IKKE MÅLT på en rigtig iPhone; testes af Ida. At feltet klippes med tastaturet åbent, er ikke målt i testudgaven (Chrome har intet iOS-tastatur).
+- Porten fangede to ting i patchen (rettet): trykfeltet »Hvad er din idé?« var 38 høj → mindst 44 (låsen om trykfelter); »Se alle« var en lille knap → et link med samme udseende og samme handling (låsen om små knapper; links er undtaget).
 
 ## 29. november · v3486 · »HVAD VIL DU LAVE?«: VALGENE UNDER FELTET, »GEM I INDBAKKEN« SIDST — BYGGET, IKKE UDE
 
