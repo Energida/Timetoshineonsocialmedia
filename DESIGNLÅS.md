@@ -1,3 +1,10 @@
+## 29. november · v3486 · »HVAD VIL DU LAVE?«: VALGENE UNDER FELTET, »GEM I INDBAKKEN« SIDST — BYGGET, IKKE UDE
+
+- **Idas ord (29/11):** »fortsat uændret og duer ikke« (om plus-arket på telefonen) · »Ja, byg det« på det byggede.
+- Rækkefølgen i plus-arket, hvor der er et skrivefelt (Forsiden, Content kalenderen og de øvrige sider uden egen vej): titel · rød knap med sidens vigtigste valg · skrivefeltet med grå mikrofon · de små valg (Story · Content-idé · Aftale m.fl.) · grå »Gem i Indbakken« til sidst. Før stod »Gem i Indbakken« mellem feltet og valgene, så valgene så ud som noget sekundært, selv om de er stedet, teksten skal hen.
+- Kun rækkefølgen er ændret; alle elementer er låsen 19.–20/11 (»Plusset er ét ark«): rød knap 56, valgfliser 54 med lyseblåt symbolfelt 36 med grå ramme, grå »Gem i Indbakken« 56. Teksten følger med i alle valg som før.
+- Kendt, ikke rettet: i Aftale står teksten i et felt på én linje og skæres af; i Story bliver teksten storyens navn, men ses ikke i Story-arket.
+
 ## 29. november · v3485 · BYGGELISTEN UNDER TEKNIK — BYGGET, IKKE UDE
 
 - **Idas ord (28/11):** »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«.
