@@ -1,3 +1,9 @@
+## 30. november · v3489 · INSPIRATIONS BILLEDER MED UNDERSKREVNE ADRESSER (SIKKERHED, INTET SYNLIGT) — BYGGET, IKKE UDE
+
+- **Fund (»Ny chef« 30/11, MÅLT):** storage-bucketen »inspiration« er offentlig; kontraktens §7 forbyder offentlig kundestorage.
+- **Appen:** et billede, et link eller en baggrund med en offentlig adresse fra bucketen byttes ved visning til en underskrevet adresse (createSignedUrls, 1 time, hentes igen efter 50 min). Adresserne i basen er uændrede, ingen ny kolonne. Kan adressen ikke underskrives, beholdes den gamle. Billedet står skjult, til adressen er byttet. Målt i testudgaven: img, a og style byttes; fejl beholder den gamle; andre billeder røres ikke.
+- **Bucketen gøres privat af »Ny chef«, først når denne version er live** (læsepolitik: egen mappe eller admin; rolletest og log i hændelsesloggen).
+
 ## 29. november · v3488 · MÅNEDSRAPPORTEN EFTER IDAS SKABELON — BYGGET, IKKE UDE
 
 - **Idas ord (28/11):** »en skabelon ala dette ind i systemet, så man på månedsrapporten fik sådan en her analyse« · »Ja, byg begge«. Skabelonen: Energida_maanedsrapport_skabelon.pptx (12 sider; side 12 er skriveeksemplet og vises aldrig for kunden — den er pladsholdertekst i Backstage).

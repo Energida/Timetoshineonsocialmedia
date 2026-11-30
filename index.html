@@ -73366,7 +73366,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3488";
+const APP_VERSION = "3489";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -77512,6 +77512,43 @@ renderIdeas();
 const STORE_KEY = "tts_customers";
 const USE_SUPABASE = !!(window.SUPABASE_URL && window.SUPABASE_ANON_KEY);
 let sb = null;
+/* v3489 · INSPIRATIONS BILLEDER MED UNDERSKREVNE ADRESSER (sikkerhedskontrakten §7, fund af »Ny chef« 30/11, MÅLT: bucketen »inspiration« er public).
+   Adresserne i basen står uændret (ingen ny kolonne). Når et billede fra bucketen skal vises (img src, et link eller en baggrund i style), byttes den offentlige adresse
+   til en underskrevet adresse (createSignedUrls, 1 time, gemt i hukommelsen pr. fil og hentet igen efter 50 minutter). Kan den ikke underskrives (fx før læsepolitikken findes),
+   beholdes den gamle adresse, så intet forsvinder, før bucketen gøres privat. Billedet er skjult, indtil adressen er byttet, så der ikke blinker et brudt billede. */
+const INSP_SIGN = { cache: {}, venter: {}, koe: [], timer: null };
+const INSP_PUB_RE = /\/storage\/v1\/object\/public\/inspiration\/([^?"')\s]+)/;
+function inspSti(u) { const m = String(u || "").match(INSP_PUB_RE); if (!m) return ""; try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; } }
+function inspSignFaerdig(sti) { const c = INSP_SIGN.cache[sti]; return c && (Date.now() - c.t < 50 * 60 * 1000) ? c.u : ""; }
+function inspSignHent(sti) {
+  if (INSP_SIGN.venter[sti]) return INSP_SIGN.venter[sti];
+  INSP_SIGN.venter[sti] = new Promise(function (ok) { INSP_SIGN.koe.push({ sti: sti, ok: ok });
+    if (!INSP_SIGN.timer) INSP_SIGN.timer = setTimeout(async function () {
+      const koe = INSP_SIGN.koe.splice(0); INSP_SIGN.timer = null; const stier = koe.map(function (x) { return x.sti; });
+      let svar = {};
+      try { if (sb) { const r = await sb.storage.from("inspiration").createSignedUrls(stier, 3600); (r && r.data || []).forEach(function (d) { if (d && d.signedUrl && !d.error) svar[d.path] = d.signedUrl; }); } } catch (e) {}
+      koe.forEach(function (x) { const u = svar[x.sti] || ""; if (u) INSP_SIGN.cache[x.sti] = { u: u, t: Date.now() }; delete INSP_SIGN.venter[x.sti]; x.ok(u); });
+    }, 30); });
+  return INSP_SIGN.venter[sti];
+}
+function inspSignEl(el) {
+  try {
+    const attr = el.tagName === "IMG" ? "src" : (el.tagName === "A" ? "href" : (el.tagName === "SOURCE" ? "srcset" : "style"));
+    const v = el.getAttribute(attr) || ""; const sti = inspSti(v); if (!sti) return;
+    const brug = function (u) { const gl = el.getAttribute(attr) || ""; if (!inspSti(gl)) return; const m = gl.match(INSP_PUB_RE);
+      el.setAttribute(attr, u ? gl.replace(new RegExp("https?://[^\"')\\s]*" + m[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\?[^\"')\\s]*)?"), u) : gl); el.removeAttribute("data-insp-skjul"); if (!u) el.setAttribute("data-insp-pub", "1"); };
+    const klar = inspSignFaerdig(sti); if (klar) { brug(klar); return; }
+    if (el.getAttribute("data-insp-pub") === "1") return;
+    if (el.tagName === "IMG") el.setAttribute("data-insp-skjul", "1"); inspSignHent(sti).then(brug);   /* kun billedet skjules, aldrig et kort med baggrund */
+  } catch (e) {}
+}
+function inspSignScan(rod) {
+  try { (rod && rod.querySelectorAll ? rod : document).querySelectorAll('img[src*="/object/public/inspiration/"], a[href*="/object/public/inspiration/"], [style*="/object/public/inspiration/"]').forEach(inspSignEl);
+    if (rod && rod.nodeType === 1 && rod.matches && rod.matches('img[src*="/object/public/inspiration/"], a[href*="/object/public/inspiration/"], [style*="/object/public/inspiration/"]')) inspSignEl(rod); } catch (e) {}
+}
+try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "attributes") { inspSignEl(m.target); return; } m.addedNodes && m.addedNodes.forEach(function (n) { if (n.nodeType === 1) inspSignScan(n); }); }); })
+  .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href", "style"] }); inspSignScan(document); } catch (e) {}
+
 if (USE_SUPABASE) {
   if (window.supabase) { sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); }   /* sessionen huskes i browseren (Ida 12/9: »skal jeg logge ind paa ny HVER GANG?«) */
   else { console.warn("Supabase-biblioteket kunne ikke indlæses — falder tilbage til localStorage."); }
@@ -101622,6 +101659,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Sikkerhed: Inspirations billeder private", b: "Billederne vises med underskrevne adresser · lageret gøres privat af Ny chef bagefter", s: "ude", v: "3489" },
   { n: "Månedsrapporten efter din skabelon", b: "Siderne fra skabelonen · tallene tastes i Backstage · kunden bladrer og henter PDF", s: "ude", v: "3488" },
   { n: "Idébanken og Inspiration på telefonen", b: "Budet fra 25/11 · swipe mod venstre sletter en idé · feltet »Ny mappe« uden kontaktforslag", s: "ude", v: "3487" },
   { n: "Tøm hovedet: »Hvad vil du lave?«", b: "Valgene står lige under feltet · »Gem i Indbakken« sidst", s: "ude", v: "3486" },
@@ -110095,6 +110133,8 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
   html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #mr2Red .mr2-rk5 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #mr2Red .mr2-ovalg-liste { grid-template-columns:minmax(0,1fr); } html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #mr2Red .mr2-g12 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
+/* v3489: et billede fra Inspiration står skjult, til den underskrevne adresse er sat (ingen brudt billede-blink) */
+[data-insp-skjul="1"] { visibility:hidden !important; }
 /* v3395 (Ida 20/11) — MODULFLISERNE: cirkel som lektionerne (tom · rødt flueben · hængelås), ingen pil, ingen fold-ud */
 html body #forloebTidslinje .ftl2 .ftl2-hoved, html body #forloebTidslinje .ftl2 .ftl2-rk.laast { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:16px !important; cursor:pointer; }
 html body #forloebTidslinje .ftl2 .ftl2-rk.laast { cursor:default; }
@@ -110322,7 +110362,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3488</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3489</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
