@@ -12,6 +12,38 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Energida">
+<script>/* v3491 NEDBRUDSLØKKEN BRYDES (Ida 30/11: »Når jeg klikker på icons fra min CRM-genvej, så kan jeg ikke komme ind. Så siger den, at der er problemer«; fundet af Ny chef).
+   CRM-ikonerne åbner »#somkunde=KODE&fane=8&brief=ID« i en ny fane, og opstarten åbnede kortet af sig selv. Gik siden ned, genindlæste iOS SAMME adresse → kortet åbnede igen → ned igen → »gentagne problemer«.
+   Nu, FØR alt andet: 1) et ufærdigt spor fra den sorte boks flyttes til køen »energida_spor_send« (højst 3), så den nye start aldrig sletter det;
+   2) brief= tages ud af adressen med history.replaceState, så en genindlæsning aldrig åbner kortet igen; id'et huskes kun i fanens sessionStorage i 60 sek. (til en ?frisk=-genstart);
+   3) døde den forrige indlæsning I DENNE FANE, mens et kort åbnede, åbnes kortet ikke af sig selv (window.__SPOR_DOEDE) — kalenderen vises, og man trykker selv. */
+(function () {
+  try {
+    var fid = ""; try { fid = sessionStorage.getItem("energida_fane") || ""; if (!fid) { fid = Math.random().toString(36).slice(2, 10); sessionStorage.setItem("energida_fane", fid); } } catch (e) {}
+    window.__FANE_ID = fid;
+    var raa = null; try { raa = localStorage.getItem("energida_spor"); } catch (e) {}
+    if (raa) {
+      var l = null; try { l = JSON.parse(raa); } catch (e) {}
+      var faerdig = !Array.isArray(l) || !l.length || (l[l.length - 1] && l[l.length - 1].s === "kort færdigt");
+      var hoved = (Array.isArray(l) && l[0]) || {}, egen = !!fid && hoved.fane === fid, sidst = Number(hoved.sidst || 0);
+      if (faerdig) { try { localStorage.removeItem("energida_spor"); } catch (e) {} }
+      else if (egen || !sidst || Date.now() - sidst > 15000) {   /* en anden fane, der stadig åbner et kort lige nu, får lov at skrive færdig */
+        var q = []; try { q = JSON.parse(localStorage.getItem("energida_spor_send") || "[]"); } catch (e) {} if (!Array.isArray(q)) q = [];
+        q.push(l); if (q.length > 3) q = q.slice(q.length - 3);
+        try { localStorage.setItem("energida_spor_send", JSON.stringify(q)); localStorage.removeItem("energida_spor"); } catch (e) {}
+        if (egen) window.__SPOR_DOEDE = true;
+      }
+    }
+    var h = location.hash || "", m = /(^#|&)brief=([^&]*)/.exec(h);
+    if (m) {
+      var id = ""; try { id = decodeURIComponent(m[2]); } catch (e) { id = m[2]; }
+      try { sessionStorage.setItem("energida_hash_brief", JSON.stringify({ id: id, t: Date.now() })); } catch (e) {}
+      var rest = h.slice(1).split("&").filter(function (x) { return x && x.indexOf("brief=") !== 0; }).join("&");
+      try { history.replaceState(history.state, "", location.pathname + location.search + (rest ? "#" + rest : "")); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+</script>
 <script>
 function erTlfBred() { try { return window.matchMedia((document.body && document.body.classList.contains("dash-mode")) || location.hash.indexOf("#admin") === 0 ? "(max-width:760px)" : "(max-width:899px)").matches; } catch (e) { return false; } }   /* TELEFON = UNDER 900 px (Ida 20/11: »under 900 er det telefonens udseende«); Backstage beholder 760 */
 function erTlfLyt(fn) { try { ["(max-width:760px)", "(max-width:899px)"].forEach(function (q) { window.matchMedia(q).addEventListener("change", fn); }); } catch (e) {} }
@@ -2619,7 +2651,7 @@ body.mb #aftaleListHome .aft-tom, body.mb #kundeOpgaverKort .opg-tom { backgroun
 #dagensKort.vaek { opacity:0; transition:opacity 260ms ease; pointer-events:none; }
 body:has(#dagensKort) .plus-menu { z-index:960; }   /* B2B: Toem hovedet aabner OVER dagens kort */
 body:has(.ark-slor.paa-foto) #dagensKort .dk-bund { opacity:0; pointer-events:none; }
-body:has(.ark-slor) #dagensKort .dk-bund, body:has(#bsFlytMenu[style*="flex"]) #dagensKort .dk-bund { opacity:0; pointer-events:none; }   /* swipe op aabner arket OVER startkortet (24/9) — kortets egne linjer staar ikke under arket */   /* arket ligger over kortets bund — Luk maa ikke staa oven i »Let's do some magic« (MAALT 11/9 i selen) */
+body:has(.ark-slor) #dagensKort .dk-bund, body.bs-flyt-aaben #dagensKort .dk-bund { opacity:0; pointer-events:none; }   /* v3491 LYNHURTIG: før body:has(#bsFlytMenu[style*="flex"]) — MÅLT i selen: den regel fik browseren til at gennemsøge HELE siden ved hver eneste stil-skrivning med »flex« i appen (sideskiftets frysning 110 ms → 4 ms uden). Klassen sættes af flytVagt nedenfor, der kun ser på #bsFlytMenu. */   /* swipe op aabner arket OVER startkortet (24/9) — kortets egne linjer staar ikke under arket */   /* arket ligger over kortets bund — Luk maa ikke staa oven i »Let's do some magic« (MAALT 11/9 i selen) */
 body:has(.ark-slor.paa-foto) #dagensKort .dk-tekst { opacity:0; }   /* Ida 11/9 kl. 13.57: »Når man har swipet op og skal skrive skal øverste tekst fra første skærm ikke være der« */
 #dagensKort .dk-tekst, #dagensKort .dk-bund { transition:opacity 220ms ease; }
 @media (prefers-reduced-motion: reduce) { .ark, .ark-slor { transition:none; } .ark-mik.tale-lytter { animation:none; } #dagensKort .dk-foto, #dagensKort .dk-toner, #dagensKort.vaek { transition:none; } }
@@ -27286,11 +27318,11 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
       if (e.closest(".mb-baand, .navsti, .bottom-nav, #bottomNav, svg, .brief-raketkort, .ark, .modal, .modal-back, #hjemFacit, #dagensKort, .hf-hero, body.lek-mb #lekVis, .kk-ini, .ftl2-knap, .vkn, .ibv-ide .insp-mappe-knap, .ibn-rod, #ibnMarkVt, .sbm2")) return;   /* Mit Shinebarometer (24/11) har MÅLKORTETS egne knapper: 56 på telefon, 44 på computer, ikonknap 36 */   /* Noter (11/11): egne laaste former — soegefelt, faner, kort */   /* initialerne er runde 32 px og har deres egen laaste form (MAALT 27/9: paa telefonen blev de sorteret som pille og tegnet 32×36) */   /* lektionssiden (15/9) har sine egne, laaste former */   /* Hjem-facittet (11/9) er sin egen laaste flade: MAALT paa Idas telefon 15/9 kl. 17.53 — I dag-kortene blev tomme piller */
       const cs = getComputedStyle(e); if (cs.display === "none") return;
       const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
-      const tag = e.tagName, t = (e.innerText || "").trim();
+      const tag = e.tagName; let t0 = null; const t = function () { if (t0 === null) t0 = (e.innerText || "").trim(); return t0; };   /* v3491 LYNHURTIG: teksten læses først, når en regel skal bruge den — MÅLT: innerText på hver beholder (hele dens indhold) var det tunge i ensretteren */
       const erKnap = tag === "BUTTON" || e.getAttribute("role") === "button" || ((tag === "A" || tag === "SPAN" || tag === "DIV") && e.hasAttribute("onclick") && r.height <= 48 && r.width <= 320);
       const rad = px(cs.borderTopLeftRadius);
       /* versaler: smaa uppercase-etiketter */
-      if (cs.textTransform === "uppercase" && px(cs.fontSize) <= 12.5 && t && e.children.length <= 2 && !erKnap && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.classList.contains("kk-titel") && !e.classList.contains("kk-et")) {   /* klipflisens titel og feltord er Poppins (Ida 21/9 kl. 19.10) — ensretteren maa ikke laase dem som versal */
+      if (cs.textTransform === "uppercase" && px(cs.fontSize) <= 12.5 && t() && e.children.length <= 2 && !erKnap && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.classList.contains("kk-titel") && !e.classList.contains("kk-et")) {   /* klipflisens titel og feltord er Poppins (Ida 21/9 kl. 19.10) — ensretteren maa ikke laase dem som versal */
         e.classList.add(hvid(cs.color) ? "mb-versal-hvid" : (roed(cs.color) ? "mb-versal-roed" : "mb-versal"));
         if (e.classList.contains("mb-versal") && e.style.color) e.style.removeProperty("color");   /* MAALT i Idas Chrome 15/9 kl. 19.05: en inline color: var(--gray3) paa Hjem vandt over reglen — versalen blev graa, ikke roed */
         return;
@@ -27301,14 +27333,14 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
         const bgTom = /rgba\(0, ?0, ?0, ?0\)|transparent/.test(cs.backgroundColor);
         if (cirkel) { e.classList.add("mb-cirkel"); return; }
         const erKort = !!e.querySelector("div, p, h1, h2, h3") || r.height > 60;   /* et kort med flere linjer er aldrig en pille */
-        if (pilleform && !erKort && (t || e.classList.contains("kort-plus") || e.classList.contains("uge-opret"))) {
+        if (pilleform && !erKort && (t() || e.classList.contains("kort-plus") || e.classList.contains("uge-opret"))) {
           if (roed(cs.backgroundColor)) e.classList.add("mb-roed");
           else if (/rgb\(24[0-9], ?2[34][0-9], ?2[23][0-9]\)|rgb\(242, ?240, ?237\)|rgb\(243, ?240, ?234\)|rgb\(249, ?248, ?246\)/.test(cs.backgroundColor)) e.classList.add("mb-graa");   /* kun det, der VAR graa, males hvidt */
           const lang = !e.classList.contains("cm-chip") && (tlf ? (r.width >= innerWidth * 0.6) : (r.width >= 220 || r.height >= 46));   /* content makker-chippen er en chip i egen bredde, selv om ordene er lange (Idas klik 15/9 kl. 20.10) */
           e.classList.add(lang ? "mb-pil" : "mb-chip");
           return;
         }
-        if (bgTom && px(cs.borderTopWidth) === 0 && t && (roed(cs.color) || /rgb\(154, ?149, ?144\)|rgb\(111, ?107, ?102\)/.test(cs.color)) && r.height <= 34) { e.classList.add("mb-tekstknap"); return; }
+        if (bgTom && px(cs.borderTopWidth) === 0 && t() && (roed(cs.color) || /rgb\(154, ?149, ?144\)|rgb\(111, ?107, ?102\)/.test(cs.color)) && r.height <= 34) { e.classList.add("mb-tekstknap"); return; }
       }
       /* felter */
       if (tag === "TEXTAREA" || (tag === "INPUT" && /^(text|date|time|url|email|search|number|tel)$/.test(e.type))) {
@@ -28728,7 +28760,10 @@ function b3BlivEfterStatus(id, st) {
 }
 function b3SaetPostet() { try { if (BRIEF_ID) briefStatusVaelg(BRIEF_ID, "Postet"); } catch (e) {} }
 /* oversigten tegnes om af sig selv (gem, upload) — de to nye blokke sættes ind igen */
-(function () { let t = null; try { const mo = new MutationObserver(function () { if (B3_VIS === "skriv" && !document.getElementById("b3Vaelger") && !b3Aktiv()) return; clearTimeout(t); t = setTimeout(function () { try { b3Tegn(); } catch (e) {} }, 60); });
+/* v3491 · B3-RINGEN BRUDT (Ny chef 1/12, MÅLT på Idas iPhone: tryk på en idé → b3Tegn → b3FeltPynt → briefTitelBlyant kørte i ring ca. hvert 64. ms, fordi b3Tegn selv ændrer screen7, som observeren lytter på).
+   Observeren tegner nu højst 2 gange, til kunden selv trykker eller skriver igen eller et andet kort åbnes, og den glemmer de ændringer, tegningen selv lavede (takeRecords). */
+(function () { let t = null, n = 0, id = null; try { const nulstil = function () { n = 0; }; ["pointerdown", "keydown", "input"].forEach(function (h) { document.addEventListener(h, nulstil, true); });
+  const mo = new MutationObserver(function () { if (B3_VIS === "skriv" && !document.getElementById("b3Vaelger") && !b3Aktiv()) return; clearTimeout(t); t = setTimeout(function () { try { const nu = String(typeof BRIEF_ID !== "undefined" ? BRIEF_ID : ""); if (nu !== id) { id = nu; n = 0; } if (n >= 2) return; n++; b3Tegn(); } catch (e) {} try { mo.takeRecords(); } catch (e) {} }, 60); });
   const start = function () { const s7 = document.getElementById("screen7"); if (s7) mo.observe(s7, { childList: true, subtree: true }); }; if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start(); } catch (e) {} })();
 
 /* ===== SØJLEHJÆLP I BRIEFEN — KLADDE 8/10 (lokal, ikke udgivet) =====
@@ -29091,7 +29126,10 @@ function cvFontTjek(d) {
 try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { try { cvGentegn(); } catch (e) {} }); } catch (e) {}
 /* VAERKTOEJETS ELEMENTER SLAAS OP DER, HVOR VAERKTOEJET STAAR (14/11, Idas anledning: karrusellen laves direkte under Fasthold dem): coverets ark (#cvEd) eller karrusellens vaerktoej paa siden (#kvRod) — de bruger samme id'er (cvC, cvStr, cvPanel …), saa et opslag maa aldrig ramme det andet sted. */
 function cvEl(id) { const r = CV && CV.rod; if (r) return r.querySelector("#" + id); return document.getElementById(id); }
-function cvGentegn() { try { if (CV && CV.inline) kvTegnAlle(); else if (CV) cvTegnNu(); cvForsideTegn(); } catch (e) {} try { ssTegnAlle(); } catch (e) {} }
+/* v3491 HØJST ÉN GENTEGNING PR. BILLEDE (iPhone-SOS 30/11): hver skrifttype og hvert billede, der blev færdigt, tegnede ALLE lærreder igen med det samme — MÅLT ved åbning af Acorns' Story:
+   cvGentegn 24 gange og ssTegnAlle 27 gange. Nu samles kaldene, og der tegnes én gang i næste billede (requestAnimationFrame). Alle kaldere er hændelser (skrift/billede indlæst, medie valgt). */
+function cvGentegn() { if (cvGentegn.__raf) return; try { cvGentegn.__raf = requestAnimationFrame(function () { cvGentegn.__raf = 0; cvGentegnNu(); }); } catch (e) { cvGentegnNu(); } }
+function cvGentegnNu() { try { if (CV && CV.inline) kvTegnAlle(); else if (CV) cvTegnNu(); cvForsideTegn(); } catch (e) {} try { ssTegnAlle(); } catch (e) {} }
 async function cvFavHent() {
   if (CV_FAV) return CV_FAV;
   CV_FAV = [];
@@ -30615,10 +30653,17 @@ function skFrys(gammel) {
     /* foerst LAESES alt (een stil-beregning), saa SKRIVES alt */
     const laes = []; const w = document.createTreeWalker(gammel, NodeFilter.SHOW_ELEMENT); let e = gammel;
     const spring = function (el) { let nx = null; let x = el; while (x && x !== gammel && !(nx = x.nextElementSibling)) x = x.parentElement; return (nx && gammel.contains(nx)) ? nx : null; };
+    /* v3491 · KUN DET SYNLIGE FRYSES (Ny chef 1/12, MÅLT med Idas 483 idéer: tryk på en idé låste siden i 6,8 sek., fordi hver flise i Idébanken blev læst og skrevet — også dem under folden).
+       Et element, der ligger helt under eller over vinduet, springes over med hele sit indhold: det kan ikke ses, så det kan ikke hoppe. Skjulte elementer (ingen kasse) tjekkes stadig,
+       så det skjulte forbliver skjult. Over 600 synlige elementer fryses kun synlighed, placering og størrelse. */
+    let antal = 0; const SK_FRYS_LET = ["display", "position", "width", "height"];
     while (e) {
+      const r = e.getBoundingClientRect();
+      const tom = r.width === 0 && r.height === 0;
+      if (!tom && e !== gammel && (r.top >= H || r.bottom <= 0)) { const nx = spring(e); if (!nx) break; w.currentNode = nx; e = nx; continue; }   /* helt uden for vinduet: hverken læses eller skrives */
       const cs = getComputedStyle(e);
       if (cs.display === "none") { laes.push([e, ["display"], ["none"]]); const nx = spring(e); if (!nx) break; w.currentNode = nx; e = nx; continue; }   /* et skjult elements indhold er skjult med det */
-      const r = e.getBoundingClientRect();
+      if (++antal > 600) { laes.push([e, SK_FRYS_LET, SK_FRYS_LET.map(function (k) { return cs.getPropertyValue(k); })]); e = w.nextNode(); continue; }
       /* BREDDEN FRYSES NØJAGTIGT (Ida 25/11, video fra Acorns 1280 px: »14 dage« stod nede i ugegitteret, når hun trykkede på et opslag i kalenderen).
          MÅLT i selen 1280: getComputedStyle runder til tre decimaler — værktøjsrækken var 441,234375 px og blev frosset til 441,234 px. Så var der ikke plads
          til »+ Ny«; den brød om på en ny linje, mens kalenderhovedets højde var frosset, og lå oven i gitteret, til holdet slap. Nu tages bredde og højde
@@ -30632,24 +30677,34 @@ function skFrys(gammel) {
     }
     for (let a = gammel.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) { const cs = getComputedStyle(a); laes.push([a, ["padding-top", "padding-bottom", "margin-top"], ["padding-top", "padding-bottom", "margin-top"].map(function (k) { return cs.getPropertyValue(k); })]); }   /* .content/.phone: polstringen skifter ogsaa med body-klassen */
     const kort = new Map();
+    /* v3491 LYNHURTIG (Ida 30/11: »sindssygt langsom … der går mange sekunder fra man klikker til der sker noget«). MÅLT i selen 390 (kalenderen, 92 elementer):
+       ~2.600 setProperty-kald, der hver vækkede husets MutationObservere på style-attributten. Nu skrives hvert element ÉN gang
+       (cssText = egen stil + de frosne værdier med !important) — samme værdier, samme forrang, samme billede. */
     laes.forEach(function (l) {
-      const el = l[0], f = { e: el, k: l[1], d: l[2], o: l[1].map(function (k) { return [el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]; }) };
+      const el = l[0], f = { e: el, k: l[1], d: l[2], css: el.style.cssText, o: l[1].map(function (k) { return [el.style.getPropertyValue(k), el.style.getPropertyPriority(k)]; }) };
       SK_FROSNE.push(f); kort.set(el, f);
-      l[1].forEach(function (k, i) { el.style.setProperty(k, l[2][i], "important"); });
+      let ny = f.css; if (ny && !/;\s*$/.test(ny)) ny += ";";
+      l[1].forEach(function (k, i) { if (l[2][i] !== "" && l[2][i] != null) ny += " " + k + ": " + l[2][i] + " !important;"; });
+      try { el.style.cssText = ny; } catch (e) { l[1].forEach(function (k, i) { el.style.setProperty(k, l[2][i], "important"); }); }
     });
     /* SIDENS EGEN KODE SKRIVER OGSAA (maalt: contentFacitTegn saetter #contentFacit.style.display = "none", naar current skifter) — en skrivning
        paa et frosset element huskes (den gaelder, naar holdet slipper) og saettes tilbage, foer skaermen tegnes */
     try {
       if (SK_FRYS_MO) SK_FRYS_MO.disconnect();
-      SK_FRYS_MO = new MutationObserver(function (ms) { ms.forEach(function (m) { const f = kort.get(m.target); if (!f) return; const st = m.target.style; f.k.forEach(function (k, i) { if (st.getPropertyValue(k) !== f.d[i] || st.getPropertyPriority(k) !== "important") { f.o[i] = [st.getPropertyValue(k), st.getPropertyPriority(k)]; st.setProperty(k, f.d[i], "important"); } }); }); });
+      SK_FRYS_MO = new MutationObserver(function (ms) { ms.forEach(function (m) { const f = kort.get(m.target); if (!f) return; f.rort = true; const st = m.target.style; f.k.forEach(function (k, i) { if (st.getPropertyValue(k) !== f.d[i] || st.getPropertyPriority(k) !== "important") { f.o[i] = [st.getPropertyValue(k), st.getPropertyPriority(k)]; st.setProperty(k, f.d[i], "important"); } }); }); });
       SK_FRYS_MO.observe(gammel.parentElement || gammel, { attributes: true, attributeFilter: ["style"], subtree: true });
     } catch (e) {}
   } catch (err) {}
 }
 function skToe() {
-  try { if (SK_FRYS_MO) SK_FRYS_MO.disconnect(); } catch (e) {} SK_FRYS_MO = null;
+  /* v3491: skrivninger, sidens egen kode nåede at lave, men som observeren ikke har leveret endnu, tælles med (takeRecords), før den kobles fra */
+  try { if (SK_FRYS_MO) { const rest = SK_FRYS_MO.takeRecords(); if (rest.length) { const rt = new Set(rest.map(function (m) { return m.target; })); SK_FROSNE.forEach(function (f) { if (rt.has(f.e)) f.rort = true; }); } SK_FRYS_MO.disconnect(); } } catch (e) {} SK_FRYS_MO = null;
   const l = SK_FROSNE; SK_FROSNE = [];
-  l.forEach(function (f) { f.k.forEach(function (k, i) { try { const o = f.o[i]; if (o[0]) f.e.style.setProperty(k, o[0], o[1]); else f.e.style.removeProperty(k); } catch (e) {} }); });
+  /* v3491: baglæns, så et element, der blev frosset to gange, ender i sin allerførste form. Uberørte elementer får deres egen stil tilbage i ÉN skrivning;
+     har sidens kode skrevet i et frossent element, bruges den gamle vej, så dens skrivninger bevares (de frosne egenskaber får de gemte værdier). */
+  for (let j = l.length - 1; j >= 0; j--) { const f = l[j];
+    if (!f.rort && typeof f.css === "string") { try { f.e.style.cssText = f.css; continue; } catch (e) {} }
+    f.k.forEach(function (k, i) { try { const o = f.o[i]; if (o[0]) f.e.style.setProperty(k, o[0], o[1]); else f.e.style.removeProperty(k); } catch (e) {} }); }
   document.querySelectorAll("[data-sk-frossen]").forEach(function (g) { g.removeAttribute("data-sk-frossen"); });
 }
 try { document.addEventListener("pointerdown", function () { try { const a = document.querySelector(".screen.active"); window.__SK_TRYK_POS = a ? { el: a, top: a.getBoundingClientRect().top, t: Date.now() } : null; } catch (e) {} }, true); } catch (e) {}   /* hvor siden stod, da der blev trykket (22/11) */
@@ -33184,7 +33239,7 @@ function ssHtml() {
   if (!ssErStory()) return "";
   const a = ssListe(), ak = ssAktIdx(), bred = ssBred();
   setTimeout(function () { try { ssHentVideoer(); ssTegnAlle(); } catch (e) {} }, 150);
-  try { if (a.some(function (e) { return e.t === "Tekst"; })) { cvFontHent(); if (!CV_FAV) cvFavHent().then(function () { try { if (document.getElementById("storySerie")) ssRerend(); } catch (e) {} }); } } catch (e) {}
+  try { if (a.some(function (e) { return e.t === "Tekst"; })) { cvFontHent(); if (!CV_FAV) cvFavHent().then(function () { try { if (document.getElementById("storySerie")) ssRerend(undefined, true); } catch (e) {} }); } } catch (e) {}
   let rk = "";
   if (bred) { rk = ssElHtml(a[ak], ak, a.length, false) + (ak + 1 < a.length ? ssElHtml(a[ak + 1], ak + 1, a.length, true) : ssSpoegHtml(ak + 1)); }
   else { rk = a.map(function (e, i) { return ssElHtml(e, i, a.length, false); }).join("") + ssSpoegHtml(a.length); }
@@ -33201,16 +33256,18 @@ function ssPrik() {
 }
 function ssTil(k) { if (ssBred()) { ssAkt(k); return; } const rk = document.getElementById("ssRk"); const el = rk && rk.querySelectorAll(".ss-el")[k]; if (el) rk.scrollTo({ left: el.offsetLeft - rk.offsetLeft, behavior: "smooth" }); }
 function ssAkt(k) { ssLaes(); SS_AKT = k; ssRerend(k); }
-function ssRerend(vis) {
+/* v3491 LYNHURTIG: »bare« = en ren genopfriskning (skrifterne eller skabelonerne kom fra basen, skærmen skiftede bredde) — intet er ændret, så der gemmes ikke.
+   MÅLT før: at ÅBNE en Story planlagde et gem af hele briefen (kladde + saveBrief efter 1,2 s), uden at kunden havde rørt noget. */
+function ssRerend(vis, bare) {
   const h = document.getElementById("storySerie"); if (!h) return;
   const rk0 = document.getElementById("ssRk"), sl = rk0 ? rk0.scrollLeft : 0;
   const t = document.createElement("div"); t.innerHTML = ssHtml(); h.outerHTML = t.innerHTML;
   const rk = document.getElementById("ssRk");
   if (rk) { if (vis != null && !ssBred()) { const el = rk.querySelectorAll(".ss-el")[vis]; rk.scrollLeft = el ? el.offsetLeft - rk.offsetLeft : 0; } else rk.scrollLeft = sl; }
   try { ssPrik(); } catch (e) {}
-  try { briefAutosavePlan(); } catch (e) {}
+  if (bare !== true) { try { briefAutosavePlan(); } catch (e) {} }
 }
-window.addEventListener("resize", function () { try { const h = document.getElementById("storySerie"); if (h && (ssBred() ? "1" : "0") !== h.getAttribute("data-bred")) { ssLaes(); ssRerend(); } else ssTegnAlle(); } catch (e) {} });
+window.addEventListener("resize", function () { try { const h = document.getElementById("storySerie"); if (h && (ssBred() ? "1" : "0") !== h.getAttribute("data-bred")) { ssLaes(); ssRerend(undefined, true); } else ssTegnAlle(); } catch (e) {} });
 function ssPv(i, v) { const p = document.getElementById("bf_ss_" + i + "_pv"); if (p) p.textContent = v; }
 function ssType(i, t) { ssLaes(); const e = ssListe()[i]; if (!e) return; e.t = (e.t === t) ? "" : t; if (e.t === "Afstemning" && !(Array.isArray(e.s) && e.s.length >= 2)) e.s = ["", ""]; ssRerend();
   /* »+ TEKST« SÆTTER MARKØREN I FELTET (Ida 23/11): feltet står under placering og skabelon og var ude af syne på telefonen */
@@ -33536,7 +33593,7 @@ async function stbTplHent() {
       STB.tpl = { liste: Array.isArray(s.liste) ? s.liste.filter(function (x) { return x && x.id && x.navn; }) : [], sidst: String(s.sidst || "") }; STB.tplKode = kode; }
   } catch (x) {}
   STB.tplHenter = false;
-  try { if (document.getElementById("storySerie")) { ssLaes(); ssRerend(); } } catch (x) {}
+  try { if (document.getElementById("storySerie")) { ssLaes(); ssRerend(undefined, true); } } catch (x) {}
 }
 async function stbTplGem() {
   if (!sb || !currentKode || STB.tplKode !== currentKode) return false;
@@ -73366,7 +73423,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3490";
+const APP_VERSION = "3491";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -77564,15 +77621,17 @@ function sporSkriv(skridt) {
     if (l.length > 1 && sidst && sidst.s === s) { sidst.n = (sidst.n || 1) + 1; sidst.t2 = Date.now() - SPOR.t0; sidst.m = sporMem(); }   /* gentagelser slås sammen */
     else l.push({ t: Date.now() - SPOR.t0, s: s, m: sporMem(), d: document.getElementsByTagName("*").length });
     if (l.length > SPOR_MAKS) l = [l[0]].concat(l.slice(l.length - SPOR_MAKS + 1));   /* startlinjen (version, telefon, standalone) bliver altid stående */
+    if (l[0]) l[0].sidst = Date.now();   /* v3491: hvornår sporet sidst blev skrevet — så en anden fane kan se, om det stadig lever */
     localStorage.setItem(SPOR_NOEGLE, JSON.stringify(l));
   } catch (e) {}
 }
 function sporStart(hvad) {
   try {
+    try { if (!SPOR.aktiv) { const g = JSON.parse(localStorage.getItem(SPOR_NOEGLE) || "null"); if (Array.isArray(g) && g.length && !(g[g.length - 1] && g[g.length - 1].s === "kort færdigt") && g[0] && g[0].fane !== (window.__FANE_ID || "") && Date.now() - Number(g[0].sidst || 0) > 15000) sporKoe(g); } } catch (e) {}   /* v3491: et gammelt, ufærdigt spor slettes aldrig af et nyt */
     SPOR.t0 = Date.now(); SPOR.aktiv = true; clearTimeout(SPOR.slut);
     let sa = false; try { sa = !!(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } catch (e) {}
     localStorage.setItem(SPOR_NOEGLE, JSON.stringify([{ t: 0, s: "start " + hvad, v: (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), sa: sa, ua: String(navigator.userAgent || "").slice(0, 200),
-      w: innerWidth + "x" + innerHeight + "@" + (window.devicePixelRatio || 1), tryk: SPOR.tryk, tid: new Date().toISOString(), m: sporMem() }]));
+      w: innerWidth + "x" + innerHeight + "@" + (window.devicePixelRatio || 1), tryk: SPOR.tryk, tid: new Date().toISOString(), m: sporMem(), fane: window.__FANE_ID || "", sidst: Date.now() }]));
     SPOR.slut = setTimeout(function () { sporSkriv("kort færdigt"); SPOR.aktiv = false; }, 10000);
   } catch (e) {}
 }
@@ -77582,7 +77641,7 @@ function sporPak(navn, aabner) {
   try {
     const o = window[navn]; if (typeof o !== "function" || o.__spor) return;
     const ny = function () {
-      if (aabner) sporStart(navn); const med = SPOR.aktiv; if (med) sporSkriv(navn); const t1 = Date.now();
+      if (aabner && (!SPOR.aktiv || Date.now() - SPOR.t0 > 2000)) sporStart(navn); const med = SPOR.aktiv;   /* v3491: skridt inde i samme åbning (briefSideVis i openBriefSide) starter ikke sporet forfra */ if (med) sporSkriv(navn); const t1 = Date.now();
       const r = o.apply(this, arguments);
       if (med) { if (r && typeof r.then === "function") r.then(function () { if (SPOR.aktiv) sporSkriv(navn + " færdig efter " + (Date.now() - t1) + " ms"); }, function (e) { if (SPOR.aktiv) sporSkriv(navn + " FEJL " + (e && e.message)); }); else if (Date.now() - t1 >= 30) sporSkriv(navn + " tog " + (Date.now() - t1) + " ms"); }
       return r;
@@ -77590,22 +77649,45 @@ function sporPak(navn, aabner) {
     Object.keys(o).forEach(function (k) { ny[k] = o[k]; }); ny.__spor = 1; window[navn] = ny;
   } catch (e) {}
 }
+function sporKoe(l) { try { let q = []; try { q = JSON.parse(localStorage.getItem("energida_spor_send") || "[]"); } catch (e) {} if (!Array.isArray(q)) q = []; q.push(l); if (q.length > 3) q = q.slice(q.length - 3); localStorage.setItem("energida_spor_send", JSON.stringify(q)); } catch (e) {} }
+/* v3491: køen »energida_spor_send« (fyldt i toppen af filen) sendes, så snart basen findes — ikke efter 8 sek., hvor siden kan være død igen. Et spor, der ikke kom igennem, bliver i køen til næste gang. */
+let SPOR_SENDER = false;
 async function sporSend() {
+  if (SPOR_SENDER) return; SPOR_SENDER = true;
   try {
-    const raa = localStorage.getItem(SPOR_NOEGLE); if (!raa) return; let l = null; try { l = JSON.parse(raa); } catch (e) {}
-    if (!Array.isArray(l) || !l.length) { localStorage.removeItem(SPOR_NOEGLE); return; }
-    if (l[l.length - 1] && l[l.length - 1].s === "kort færdigt") { localStorage.removeItem(SPOR_NOEGLE); return; }
     if (!sb) return; const fra = sb.__fromUdenVagt || sb.from.bind(sb);
+    let q = []; try { q = JSON.parse(localStorage.getItem("energida_spor_send") || "[]"); } catch (e) { q = []; } if (!Array.isArray(q)) q = [];
     const kode = (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE) || (typeof currentKode !== "undefined" && currentKode) || "";
-    const r = await fra("fejlspor").insert({ kode: kode, version: (l[0] && l[0].v) || (typeof APP_VERSION !== "undefined" ? APP_VERSION : ""), spor: l });
-    if (r && !r.error) localStorage.removeItem(SPOR_NOEGLE);   /* fejler det (fx tabellen findes ikke endnu), prøves igen ved næste start */
-  } catch (e) {}
+    const tilbage = [];
+    for (let i = 0; i < q.length; i++) {
+      const l = q[i]; if (!Array.isArray(l) || !l.length) continue;
+      let ok = false; try { const r = await fra("fejlspor").insert({ kode: kode, version: (l[0] && l[0].v) || (typeof APP_VERSION !== "undefined" ? APP_VERSION : ""), spor: l }); ok = !!(r && !r.error); } catch (e) {}
+      if (!ok) tilbage.push(l);
+    }
+    /* køen læses igen: et spor, der kom til, mens der blev sendt, går ikke tabt */
+    let nu = []; try { nu = JSON.parse(localStorage.getItem("energida_spor_send") || "[]"); } catch (e) {} if (!Array.isArray(nu)) nu = [];
+    const sendt = q.filter(function (l) { return tilbage.indexOf(l) < 0; }).map(function (l) { return JSON.stringify(l); });
+    const rest = nu.filter(function (l) { return sendt.indexOf(JSON.stringify(l)) < 0; }).slice(-3);
+    if (rest.length) localStorage.setItem("energida_spor_send", JSON.stringify(rest)); else localStorage.removeItem("energida_spor_send");
+  } catch (e) {} finally { SPOR_SENDER = false; }
 }
 document.addEventListener("click", function (e) { try { const el = e.target && e.target.closest ? e.target.closest("[onclick],[data-id],[data-v],button,a,[role=button]") : null; SPOR.tryk = el ? (el.tagName + "." + String(el.className || "").slice(0, 40) + " " + String(el.getAttribute("onclick") || "").slice(0, 60)) : ""; } catch (x) {} }, true);
 document.addEventListener("DOMContentLoaded", function () {
   SPOR_AABNER.forEach(function (n) { sporPak(n, true); }); SPOR_SKRIDT.forEach(function (n) { sporPak(n, false); });
-  setTimeout(sporSend, 8000);
+  sporSend(); setTimeout(sporSend, 8000);   /* v3491: med det samme — og én gang til, hvis basen ikke svarede første gang */
 });
+
+/* v3491 LYNHURTIG (Ida 30/11: »sindssygt langsom«): FLYTTEMENUENS VAGT. Erstatter CSS-reglen body:has(#bsFlytMenu[style*="flex"]), der gjorde hver stil-skrivning i hele appen dyr.
+   Samme betingelse som før — menuens style indeholder »flex« — men nu læses kun menuen selv, og kun når dens egen style ændres, eller den lægges ind/fjernes fra body. */
+(function flytVagt() {
+  try {
+    let set = null, ao = null;
+    const tjek = function () { try { const m = document.getElementById("bsFlytMenu"); const til = !!(m && String(m.getAttribute("style") || "").indexOf("flex") > -1); if (document.body.classList.contains("bs-flyt-aaben") !== til) document.body.classList.toggle("bs-flyt-aaben", til); } catch (e) {} };
+    const bind = function () { try { const m = document.getElementById("bsFlytMenu"); if (m !== set) { if (ao) ao.disconnect(); ao = null; set = m; if (m) { ao = new MutationObserver(tjek); ao.observe(m, { attributes: true, attributeFilter: ["style"] }); } } } catch (e) {} tjek(); };
+    const start = function () { try { bind(); new MutationObserver(bind).observe(document.body, { childList: true }); } catch (e) {} };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  } catch (e) {}
+})();
 
 if (USE_SUPABASE) {
   if (window.supabase) { sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); }   /* sessionen huskes i browseren (Ida 12/9: »skal jeg logge ind paa ny HVER GANG?«) */
@@ -80945,7 +81027,9 @@ async function enterApp() {
          klikket lander paa DEN brief, der venter, og ikke bare et sted i kundens studio.
          Der ventes paa at idéerne ER hentet: uden dem findes briefen ikke endnu. */
       try {
-        const bId = (location.hash.match(/brief=([^&]+)/) || [])[1];
+        /* v3491: id'et kommer fra fanens hukommelse (adressen er allerede renset, se toppen af filen) — og aldrig, hvis forrige indlæsning døde under et kort */
+        let bId = null; try { const hb = JSON.parse(sessionStorage.getItem("energida_hash_brief") || "null"); sessionStorage.removeItem("energida_hash_brief"); if (hb && hb.id && Date.now() - Number(hb.t || 0) < 60000) bId = encodeURIComponent(hb.id); } catch (e) {}
+        if (window.__SPOR_DOEDE) bId = null;
         if (bId) {
           const maal = decodeURIComponent(bId);
           let fors = 0;
@@ -101718,8 +101802,11 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
   { n: "Sikkerhed: Inspirations billeder private", b: "Billederne vises med underskrevne adresser · lageret gøres privat af Ny chef bagefter", s: "ude", v: "3489" },
-  { n: "iPhone: appen fra hjemmeskærmen starter lettere", b: "Baggrundshjælperen læser ikke længere hele appen ved hver åbning, og alle telefoner henter en frisk kopi én gang", s: "bygges", v: "3490" },
-  { n: "iPhone: sort boks, når et opslag åbnes", b: "Usynligt spor af hvert skridt; et spor, der ikke blev færdigt, sendes til Ny chef ved næste start", s: "bygges", v: "3490" },
+  { n: "CRM-ikonerne kan ikke længere sende appen i ring", b: "Kortets id tages ud af adressen, så snart det er læst · døde siden under et kort, vises kalenderen i stedet · den sorte boks sender sporet med det samme og sletter det aldrig selv", s: "ude", v: "3491" },
+  { n: "Appen låser ikke længere med mange idéer", b: "Kun det synlige fryses ved sideskift (483 idéer: 6,6 sek. → 0,5 sek.) · kortets tegning kan ikke længere sætte sig selv i gang i ring", s: "ude", v: "3491" },
+  { n: "Lynhurtig: hvert klik svarer hurtigere", b: "Én CSS-regel gjorde hver stilændring dyr · sideskiftets frysning skrives én gang pr. element · lærrederne tegnes én gang pr. billede · at åbne en Story gemmer ikke længere", s: "ude", v: "3491" },
+  { n: "iPhone: appen fra hjemmeskærmen starter lettere", b: "Baggrundshjælperen læser ikke længere hele appen ved hver åbning, og alle telefoner henter en frisk kopi én gang", s: "ude", v: "3490" },
+  { n: "iPhone: sort boks, når et opslag åbnes", b: "Usynligt spor af hvert skridt; et spor, der ikke blev færdigt, sendes til Ny chef ved næste start", s: "ude", v: "3490" },
   { n: "Månedsrapporten efter din skabelon", b: "Siderne fra skabelonen · tallene tastes i Backstage · kunden bladrer og henter PDF", s: "ude", v: "3488" },
   { n: "Idébanken og Inspiration på telefonen", b: "Budet fra 25/11 · swipe mod venstre sletter en idé · feltet »Ny mappe« uden kontaktforslag", s: "ude", v: "3487" },
   { n: "Tøm hovedet: »Hvad vil du lave?«", b: "Valgene står lige under feltet · »Gem i Indbakken« sidst", s: "ude", v: "3486" },
@@ -110422,7 +110509,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3490</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3491</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
