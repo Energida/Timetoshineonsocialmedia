@@ -22,7 +22,12 @@
 /* BUMPET 27/10 (v7): Ida købte med en ny rabatkode i Safari og landede på build 2775 fra 9/10, mens serveren var 2998.
    Safari lod igen baggrundshentningen dø, saa den gamle kopi blev svaret i to uger. Nu hentes den nye FØR der svares,
    naar serveren er nyere (loft 8 sek.) — og bumpet tvinger alle enheder friske denne ene gang. */
-const CACHE = "energida-v7";
+/* BUMPET 30/11 (v8): iPhone-SOS (Ida kl. 17.03: kunder fra ikonet paa hjemmeskaermen fik »Der var gentagne problemer«).
+   Workeren laeste HELE den gemte side (11 MB) som tekst ved hver aabning bare for at finde versionsnummeret. Nu ligger
+   versionen i sin egen lille post ved siden af (APP_VER_NOEGLE), og den store fil laeses aldrig som tekst. Bumpet smider
+   den gamle kopi og den gamle worker een gang paa alle enheder. */
+const CACHE = "energida-v8";
+const APP_VER_NOEGLE = "__app-version";
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -64,7 +69,9 @@ function erAppFilen(req) {
    hvert femte minut, uden at nogen laeste dem igen. */
 function erVersionsFilen(req) { const u = req.url.split("?")[0]; return u.endsWith("/version.txt") || u.endsWith("/haster.txt"); }   /* haster.txt (30/10) følger samme regel */
 
-function versionIHtml(txt) { const m = txt.match(/const APP_VERSION = "(\d{1,6})"/); return m ? Number(m[1]) : null; }
+/* Versionen paa den gemte appfil ligger i en lille post for sig (30/11) — den store fil laeses aldrig som tekst. */
+async function gemtVersion(cache) { try { const r = await cache.match(APP_VER_NOEGLE); if (!r) return null; const t = (await r.text()).trim(); return /^[0-9]{1,6}$/.test(t) ? Number(t) : null; } catch (e) { return null; } }
+async function gemVersion(cache, v) { try { if (v != null) await cache.put(APP_VER_NOEGLE, new Response(String(v), { headers: { "Content-Type": "text/plain" } })); else await cache.delete(APP_VER_NOEGLE); } catch (e) {} }
 
 /* Appfilen har EEN plads i cachen: basen uden parametre. Saa kan ?frisk= og ?nulstil= ikke
    efterlade hver sin kopi, og en frisk hentning erstatter altid den, den naeste plain visning
@@ -123,9 +130,9 @@ self.addEventListener("fetch", (e) => {
     if (erAppFilen(e.request)) {
       const noegle = appFilNoegle(e.request);
       const gemtApp = friskKraevet(e.request) ? null : await cache.match(noegle);
-      const hentNy = async () => {
-        const res = await fetch(e.request, { cache: "reload" });
-        if (res && res.ok) { try { await cache.put(noegle, res.clone()); } catch (err) {} }
+      const hentNy = async (kendt) => {
+        const [res, v] = await Promise.all([fetch(e.request, { cache: "reload" }), kendt != null ? kendt : udeVersion(4000)]);
+        if (res && res.ok) { try { await cache.put(noegle, res.clone()); await gemVersion(cache, v); } catch (err) {} }
         return res;
       };
       if (!gemtApp) {
@@ -133,9 +140,9 @@ self.addEventListener("fetch", (e) => {
         const n = await cache.match(noegle);
         return n || new Response("", { status: 504 });
       }
-      const gammel = versionIHtml(await gemtApp.clone().text());
+      const gammel = await gemtVersion(cache);
       const ude = await udeVersion(1200);
-      if (gammel == null || ude == null || ude <= gammel) return gemtApp;
+      if (ude == null || (gammel != null && ude <= gammel)) return gemtApp;
       /* SERVEREN ER NYERE — MEN SKAERMEN MAA IKKE STAA TOM MENS VI HENTER (Ida 14/9 kl. 09.23:
          »Forstaar stadig heller ikke hvorfor jeg i admin skal kigge mere end 6 sekunder paa denne
          skaerm EFTER loading siden er faerdig??«).
@@ -147,7 +154,7 @@ self.addEventListener("fetch", (e) => {
          forfra paa en adresse uden kopi. Det er 4/9-reglen: kunden venter aldrig paa den store fil. */
       /* SERVEREN ER NYERE = DEN NYE SVARES (27/10): baggrundshentningen døde på Safari, og kunden stod på en uge gammel app.
          Nu hentes den nye i forgrunden og svares; kun hvis nettet er for langsomt (8 sek.), svares kopien, mens hentningen kører videre. */
-      const ny = hentNy().catch(() => null);
+      const ny = hentNy(ude).catch(() => null);
       const vundet = await Promise.race([ny, new Promise((res) => setTimeout(() => res(null), 8000))]);
       if (vundet && vundet.ok) return vundet;
       e.waitUntil(ny.then((res) => { if (res && res.ok) return sigTilSiderne({ type: "ny-version" }); }).catch(() => null));

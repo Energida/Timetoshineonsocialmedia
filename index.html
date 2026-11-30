@@ -73366,7 +73366,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3489";
+const APP_VERSION = "3490";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -77548,6 +77548,64 @@ function inspSignScan(rod) {
 }
 try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === "attributes") { inspSignEl(m.target); return; } m.addedNodes && m.addedNodes.forEach(function (n) { if (n.nodeType === 1) inspSignScan(n); }); }); })
   .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href", "style"] }); inspSignScan(document); } catch (e) {}
+
+/* SORT BOKS · iPHONE-SOS (Ida 30/11 kl. 17.03 og 19.xx: »Når jeg klikker på opslaget går den ned« — både Story og Reel, på iPhone, ikke på Mac).
+   Ingen synlig ændring. Når et content-kort åbnes, skrives hvert skridt SYNKRONT i localStorage »energida_spor« (højst 40 linjer), så sporet
+   overlever, at iOS lukker siden. Sporet slutter med »kort færdigt« 10 sek. efter åbningen. Ved næste start sendes et spor, der IKKE sluttede
+   sådan, én gang til tabellen fejlspor (Ny chefs; kun admin kan læse den) og slettes lokalt. Sendes via døren uden vagt (som pulsen): det er
+   telemetri, ikke kundens ændring, og må aldrig udløse »ikke gemt«. */
+const SPOR_NOEGLE = "energida_spor", SPOR_MAKS = 40;
+const SPOR = { aktiv: false, t0: 0, slut: null, tryk: "" };
+function sporMem() { try { const m = performance && performance.memory; return m ? Math.round(m.usedJSHeapSize / 1048576) + "/" + Math.round(m.jsHeapSizeLimit / 1048576) : ""; } catch (e) { return ""; } }
+function sporSkriv(skridt) {
+  try {
+    let l = []; try { l = JSON.parse(localStorage.getItem(SPOR_NOEGLE) || "[]"); } catch (e) { l = []; } if (!Array.isArray(l)) l = [];
+    const s = String(skridt).slice(0, 120), sidst = l[l.length - 1];
+    if (l.length > 1 && sidst && sidst.s === s) { sidst.n = (sidst.n || 1) + 1; sidst.t2 = Date.now() - SPOR.t0; sidst.m = sporMem(); }   /* gentagelser slås sammen */
+    else l.push({ t: Date.now() - SPOR.t0, s: s, m: sporMem(), d: document.getElementsByTagName("*").length });
+    if (l.length > SPOR_MAKS) l = [l[0]].concat(l.slice(l.length - SPOR_MAKS + 1));   /* startlinjen (version, telefon, standalone) bliver altid stående */
+    localStorage.setItem(SPOR_NOEGLE, JSON.stringify(l));
+  } catch (e) {}
+}
+function sporStart(hvad) {
+  try {
+    SPOR.t0 = Date.now(); SPOR.aktiv = true; clearTimeout(SPOR.slut);
+    let sa = false; try { sa = !!(window.navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } catch (e) {}
+    localStorage.setItem(SPOR_NOEGLE, JSON.stringify([{ t: 0, s: "start " + hvad, v: (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), sa: sa, ua: String(navigator.userAgent || "").slice(0, 200),
+      w: innerWidth + "x" + innerHeight + "@" + (window.devicePixelRatio || 1), tryk: SPOR.tryk, tid: new Date().toISOString(), m: sporMem() }]));
+    SPOR.slut = setTimeout(function () { sporSkriv("kort færdigt"); SPOR.aktiv = false; }, 10000);
+  } catch (e) {}
+}
+const SPOR_AABNER = ["openBriefSide", "openBrief", "briefSideVis", "briefSideGaa"];
+const SPOR_SKRIDT = ["b3Tegn", "b3FeltPynt", "ssRerend", "ssTegnAlle", "ssHentVideoer", "stbTegnAlle", "cvFontKlar", "cvForsideTegn", "cvMedieHent", "briefForsideTegn", "briefTitelBlyant", "skFrys", "skHoldStart", "skHoldSlip"];
+function sporPak(navn, aabner) {
+  try {
+    const o = window[navn]; if (typeof o !== "function" || o.__spor) return;
+    const ny = function () {
+      if (aabner) sporStart(navn); const med = SPOR.aktiv; if (med) sporSkriv(navn); const t1 = Date.now();
+      const r = o.apply(this, arguments);
+      if (med) { if (r && typeof r.then === "function") r.then(function () { if (SPOR.aktiv) sporSkriv(navn + " færdig efter " + (Date.now() - t1) + " ms"); }, function (e) { if (SPOR.aktiv) sporSkriv(navn + " FEJL " + (e && e.message)); }); else if (Date.now() - t1 >= 30) sporSkriv(navn + " tog " + (Date.now() - t1) + " ms"); }
+      return r;
+    };
+    Object.keys(o).forEach(function (k) { ny[k] = o[k]; }); ny.__spor = 1; window[navn] = ny;
+  } catch (e) {}
+}
+async function sporSend() {
+  try {
+    const raa = localStorage.getItem(SPOR_NOEGLE); if (!raa) return; let l = null; try { l = JSON.parse(raa); } catch (e) {}
+    if (!Array.isArray(l) || !l.length) { localStorage.removeItem(SPOR_NOEGLE); return; }
+    if (l[l.length - 1] && l[l.length - 1].s === "kort færdigt") { localStorage.removeItem(SPOR_NOEGLE); return; }
+    if (!sb) return; const fra = sb.__fromUdenVagt || sb.from.bind(sb);
+    const kode = (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE) || (typeof currentKode !== "undefined" && currentKode) || "";
+    const r = await fra("fejlspor").insert({ kode: kode, version: (l[0] && l[0].v) || (typeof APP_VERSION !== "undefined" ? APP_VERSION : ""), spor: l });
+    if (r && !r.error) localStorage.removeItem(SPOR_NOEGLE);   /* fejler det (fx tabellen findes ikke endnu), prøves igen ved næste start */
+  } catch (e) {}
+}
+document.addEventListener("click", function (e) { try { const el = e.target && e.target.closest ? e.target.closest("[onclick],[data-id],[data-v],button,a,[role=button]") : null; SPOR.tryk = el ? (el.tagName + "." + String(el.className || "").slice(0, 40) + " " + String(el.getAttribute("onclick") || "").slice(0, 60)) : ""; } catch (x) {} }, true);
+document.addEventListener("DOMContentLoaded", function () {
+  SPOR_AABNER.forEach(function (n) { sporPak(n, true); }); SPOR_SKRIDT.forEach(function (n) { sporPak(n, false); });
+  setTimeout(sporSend, 8000);
+});
 
 if (USE_SUPABASE) {
   if (window.supabase) { sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); }   /* sessionen huskes i browseren (Ida 12/9: »skal jeg logge ind paa ny HVER GANG?«) */
@@ -101660,6 +101718,8 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
   { n: "Sikkerhed: Inspirations billeder private", b: "Billederne vises med underskrevne adresser · lageret gøres privat af Ny chef bagefter", s: "ude", v: "3489" },
+  { n: "iPhone: appen fra hjemmeskærmen starter lettere", b: "Baggrundshjælperen læser ikke længere hele appen ved hver åbning, og alle telefoner henter en frisk kopi én gang", s: "bygges", v: "3490" },
+  { n: "iPhone: sort boks, når et opslag åbnes", b: "Usynligt spor af hvert skridt; et spor, der ikke blev færdigt, sendes til Ny chef ved næste start", s: "bygges", v: "3490" },
   { n: "Månedsrapporten efter din skabelon", b: "Siderne fra skabelonen · tallene tastes i Backstage · kunden bladrer og henter PDF", s: "ude", v: "3488" },
   { n: "Idébanken og Inspiration på telefonen", b: "Budet fra 25/11 · swipe mod venstre sletter en idé · feltet »Ny mappe« uden kontaktforslag", s: "ude", v: "3487" },
   { n: "Tøm hovedet: »Hvad vil du lave?«", b: "Valgene står lige under feltet · »Gem i Indbakken« sidst", s: "ude", v: "3486" },
@@ -110362,7 +110422,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3489</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3490</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
