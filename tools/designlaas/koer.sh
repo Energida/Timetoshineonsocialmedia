@@ -429,5 +429,15 @@ done
 # tools/sikkerhedschefen/tjek_stille.py (loefte 15) koeres nu ogsaa i porten: kundeappen og Backstage paa 1440, 6 sideskift hver.
 UDST=$(python3 "$ROD/tools/sikkerhedschefen/tjek_stille.py" 2>&1 | grep -a "· 15 ·")
 if echo "$UDST" | grep -q "FEJLET" || ! echo "$UDST" | grep -q "BESTÅET"; then echo "$UDST" | grep -a "FEJLET" | cut -c1-400; echo "SELE STILLE FEJL: computeren staar ikke stille ved sideskift"; HERO_OK=0; else echo "SELE STILLE OK: kundeappen og Backstage staar stille ved sideskift paa 1440 ($(echo "$UDST" | grep -c "BESTÅET") tjek)"; fi
+# NEDBRUDSPORTEN (Ida 1/12: »aldrig nedbrud« — Ny chefs bevis: iPhonen dræbte appen to gange, fordi Inspiration lagde 163 Instagram-indlejringer ind, og 3492-porten
+# kunne ikke se det, fordi den maalte med tomme data). tools/nedbrud/nedbrud.py koerer kundeappen som en telefon i RIGTIG tid med to store datasaet (486 idéer · 175 opslag,
+# begge med 165 Instagram/TikTok-inspirationer) gennem Forside → Idébanken → idé → Kalenderen → Story → opslag, to gange, og maaler den nye udgave mod origin/produktion
+# paa samme maskine: hoejst 2 rammer og intet udefra uden tryk · intet nedbrud · hukommelse ≤ 450 MB og runde 2 ≤ runde 1 + 30 MB · intet tryk over 500 ms (Macen)
+# og ruten hoejst 10 % langsommere · ro 4,5 sek. efter hvert tryk. Kalibreret 1/12: v3491 STOPPES (166 rammer, 165 hentninger udefra), v3493 og v3494 bestaar.
+# Paa GitHub (Node 20) koeres den med --experimental-websocket; den springes ALDRIG over.
+UDNB=$(CHROME="$C" python3 "$ROD/tools/nedbrud/nedbrud.py" "$ROD" ${NEDBRUD_UD:+--ud "$NEDBRUD_UD"} 2>&1)
+echo "$UDNB"
+echo "$UDNB" | grep -q "^NEDBRUD OK" || HERO_OK=0
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && { echo "## Nedbrudsporten"; echo "$UDNB" | grep -a "^NEDBRUD OK\|^NEDBRUD FEJL\|^NEDBRUD FUND" | head -20 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
 [ "$STREG_OK" = "1" ] && [ "$PLUS_OK" = "1" ] && [ "$DAEK_OK" = "1" ] && [ "$HERO_OK" = "1" ] && [ "$MAAL_OK" = "1" ] && [ "$REGLER_OK" = "1" ] && echo "$UDG" | grep -q "SELE GENSTART OK" && echo "$UD0" | grep -q "SELE POPUP-KILDE OK" && echo "$UD" | grep -q "SELE LAAS OK" && echo "$UD2" | grep -q "SELE SIDER OK" && echo "$UD4" | grep -q "SELE SIDER OK" && echo "$UD5" | grep -q "SELE BUD OK" && echo "$UD6" | grep -q "SELE BUD OK" && [ "$UX_OK" = "1" ] && [ "$BS_OK" = "1" ] && echo "$UD3" | grep -q "SELE BRIEF OK" && exit 0
 echo "SELE LAAS FEJL: maalingen sagde ikke OK"; exit 1

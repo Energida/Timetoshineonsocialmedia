@@ -1,3 +1,18 @@
+## 26. november · KONTOUDTOGETS FARVER ER LÅST: GRØN #00C853 · GUL #F5B800 · RØD #FC2404, HELFARVET MED HVID TEKST (Ida 26/11: »lås 1 så«, farvebud Nui77zFtoo8dbLVHBUiK3X v4)
+- Ida 26/11: »kan du lave farverne ens? så den gule er den samme gule« · »bare lave den helfarvet« · »farverne skal være meget mere klare - lyse - energiske« · »gul er stadig nærmest sennep?« · »der skal være samme farve tekst på alle« · »lås 1 så«.
+- ÉN grøn, ÉN gul og ÉN rød overalt i kontoudtoget og alt, der bygger på det (knapperne Grøn · Gul · Rød, linjerne, fordelingsbjælken, dagssøjlerne, prikkerne ved definitionerne, tankerne i 2.5, Min Energibank): grøn #00C853 · gul #F5B800 · rød #FC2404.
+- Knapper og linjer er helfarvede med hvid tekst på alle tre. Ingen lyse toner, ingen kant i en anden farve.
+- Grøn #00C853 og gul #F5B800 er nye i husets palet og må KUN bruges til kontoudtogets tre farver. VÆLTER de tidligere grøn/gul (#3F9A63 / #E5AE1F) og trafiklystonerne i kontoudtoget.
+
+## 25.–26. november · MODUL 2 · ENERGIBANKEN: REDSKABERNE (Idas »Ja, byg Modul 2« 25/11, skitse TREs2knmtuyNw2p8jSTAgn, tegning 7U3mcn55mDQWkJu7GzR6iK v4) · bygget i testudgaven, ikke ude
+- Ét system: kunden registrerer kun én gang. 2.5 henter Tanker fra kontoudtoget, 2.6 henter tanken fra 2.5, og Min Energibank bygger på kontoudtoget. Alt virker med de dage og svar, der er.
+- 2.1 og 2.2: ingen øvelse (2.2's syvdagesopgave er væk, fordi ugen registreres i kontoudtoget). 2.3: Refleksionsøvelse uden felter (Idas fire spørgsmål og farverne) og kan afsluttes uden at skrive. Opgave og Refleksionsøvelse har hver sit navn igen (Ida 25/11).
+- 2.4 Opgave · Mit kontoudtog: syv dage fra den første registrering, dag-vælger, to rammer Tid (Det synlige forbrug) og Tanker (Det usynlige forbrug) med bjælke. Feltet + knapperne Grøn · Gul · Rød tilføjer posten i sin farve med ét tryk. Et tryk på en linje åbner farverne og skraldespanden. Side 2 »Ugen samlet«: fordeling, dagssøjler, Tid/Tanker-tal og Idas linjer.
+- 2.5 Opgave · Bullshitdetektoren: Tanker fra kontoudtoget kan vælges med ét tryk, kortet (»Din tanke«, Bodoni-kursiv) kan også skrives, »Hvad ved jeg helt konkret?« og »Og hvad antager jeg?«.
+- 2.6 Opgave · Bullshitdetektoren: kortet fra 2.5, de tre cirkler, tre spørgsmål med en lille cirkel, »Hvad er faktisk din del?«, »Og er det fair …?«. Hvid knap »Jeg vil handle på det« viser de fire felter (kun én rød knap på siden).
+- Redskaberne vinder over de gamle spørgsmål i Studio for 3-1 … 3-6 og sættes kun på, når lektionens titel passer (sikring mod kodens reserveliste).
+- Idas godkendte pladsholdere: Tid · Tanker · Det synlige forbrug · Det usynlige forbrug · Hvad brugte du tid på? · Hvad brugte du tanker på? · Ugen samlet · Fra dit kontoudtog · Din tanke · Jeg vil handle på det.
+
 ## 30. november · v3489 · INSPIRATIONS BILLEDER MED UNDERSKREVNE ADRESSER (SIKKERHED, INTET SYNLIGT) — BYGGET, IKKE UDE
 
 - **Fund (»Ny chef« 30/11, MÅLT):** storage-bucketen »inspiration« er offentlig; kontraktens §7 forbyder offentlig kundestorage.
