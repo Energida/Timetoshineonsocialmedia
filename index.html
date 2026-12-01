@@ -38688,23 +38688,24 @@ function synligSlet(id) { RD_AABEN = ""; rdRet(function (d) { d.p = (d.p || []).
 function farveHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), syn = k.p.filter(function (p) { return p.s === "tid"; }), fv = d.f || {};
   if (!syn.length) return '<div class="rd">' + rdTomKonto("Dit kontoudtog fra forrige lektion er tomt endnu. Notér først aktiviteterne fra dine tre dage.") + '</div>';
-  const dage = k.dage.filter(function (x) { return syn.some(function (p) { return p.d === x; }); }), dag = rdAktivDag(dage);
-  const rk = syn.filter(function (p) { return p.d === dag; }).map(function (p) {
-    const f = (fv[p.id] && fv[p.id].f) || "", tekst = esc(p.t) + (p.tid ? ' · ' + esc(p.tid) : '') + (f === "u" ? ' · Usikker' : '');
-    if (RD_AABEN === p.id) return '<div class="rd-post aaben"' + rdPostStil(f) + '><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button>' + rdVaelg("farveSaet", f, p.id)
-      + '<div class="rd-bem">' + rdFeltHtml("b_" + p.id, (fv[p.id] && fv[p.id].b) || "", "Kort bemærkning (valgfri)", false, 2) + '</div></div>';
-    return '<button type="button" class="rd-post' + (f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(f) + ' onclick="rdAaben(\'' + p.id + '\')">' + tekst + '</button>';
-  }).join("");
+  /* v3496 (Ida 1/12: »den skal bare hente det automatisk … tydeligt og let for kunden at vælge … så man ser det kontoudtog, man lige har lavet, og så skal man farvelægge det«):
+     hele kontoudtoget står fremme med alle tre dage, og hver aktivitet har de fire farveknapper direkte. Bemærkningen åbner i den række, kunden lige har farvet. */
+  const dage = k.dage.filter(function (x) { return syn.some(function (p) { return p.d === x; }); });
+  const dagHtml = function (dag) { return '<div class="rd-fdag"><div class="rd-et rd-fdag-n">' + esc(rdDagNavn(dag)) + '</div><div class="rd-poster">' + syn.filter(function (p) { return p.d === dag; }).map(function (p) {
+    const f = (fv[p.id] && fv[p.id].f) || "", tekst = esc(p.t) + (p.tid ? ' · ' + esc(p.tid) : '');
+    return '<div class="rd-post rd-fpost' + (f && f !== "u" ? ' farvet' : '') + (f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(f) + '><div class="rd-fpost-t">' + tekst + '</div>' + rdVaelg("farveSaet", f, p.id)
+      + (RD_AABEN === p.id ? '<div class="rd-bem">' + rdFeltHtml("b_" + p.id, (fv[p.id] && fv[p.id].b) || "", "Kort bemærkning (valgfri)", false, 2) + '</div>' : '') + '</div>';
+  }).join("") + '</div></div>'; };
   return '<div class="rd">'
-    + rdTekst(["Find dit kontoudtog fra forrige lektion. Du skal arbejde videre med de samme aktiviteter og dage.", "Giv hver aktivitet en farve ud fra din oplevelse. Tænk på, hvordan du havde det under aktiviteten og bagefter."])
+    + rdTekst(["Giv hver aktivitet en farve ud fra din oplevelse. Tænk på, hvordan du havde det under aktiviteten og bagefter."])
     + rdDefHtml()
-    + '<section class="rd-ramme">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + '<div class="rd-fl"><div class="rd-spm">Hvordan påvirkede denne aktivitet din energi på den pågældende dag?</div>' + rdDagVaelg(dage, dag, "rdDag") + '<div class="rd-poster">' + rk + '</div></div></section>'
+    + '<section class="rd-ramme">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + '<div class="rd-fl"><div class="rd-spm">Hvordan påvirkede denne aktivitet din energi på den pågældende dag?</div>' + dage.map(dagHtml).join("") + '</div></section>'
     + rdTekst(["“Usikker” er en midlertidig markering, ikke en fjerde energifarve.", "Farven beskriver energibelastningen. En aktivitet kan godt være hyggelig, vigtig eller nødvendig og samtidig være rød.", "Du kan eksempelvis have glædet dig til en middag og haft en god aften, men stadig være helt flad bagefter.", "Vurder aktiviteten, som den faktisk foregik den dag. Samme aktivitet kan have forskellig farve afhængigt af dit overskud, varigheden og rammerne omkring den.", "Tilføj gerne en kort bemærkning ved de aktiviteter, hvor farven overrasker dig, eller hvor du er i tvivl. Du behøver ikke skrive en forklaring til hver eneste række."])
     + rdTekst(["#Hvis du er usikker", "Notér din usikkerhed, og læg mærke til, hvordan aktiviteten påvirker dig næste gang. Det er også et nyttigt resultat at opdage, at noget ikke var så energigivende, som du havde forestillet dig."])
     + rdTekst(["Nu har du vurderet dit synlige forbrug. Før vi arbejder med ændringer, skal vi også have de usynlige poster med.", "Gem dit kontoudtog med farverne. Du bruger det igen i de næste lektioner."])
     + '</div>';
 }
-function farveSaet(id, f) { rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: f }); }, true); }
+function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: f }); }, true); }
 /* ---- 2.5 · det usynlige forbrug på de samme dage, uden tid ---- */
 function usynligHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), dage = k.dage, dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
@@ -38714,7 +38715,7 @@ function usynligHtml(it, v) {
     return '<button type="button" class="rd-post' + (x.f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(x.f) + ' onclick="rdAaben(\'' + x.id + '\')">' + tekst + '</button>';
   }).join("");
   return '<div class="rd">'
-    + rdTekst(["Find dit kontoudtog frem igen. Gå tilbage til de samme tre dage.", "Denne gang undersøger du, hvad der fyldte i dig, mens dagen foregik. Det kan være tanker, bekymringer, grublerier eller forventninger til dig selv.", "Brug Tanketurneringen som hjælp til at huske, hvad der optog dig. Det kan handle om tryghed og økonomi, relationer til andre og dig selv eller opgaver, du skulle præstere i.", "Du skal kun skrive det, der faktisk er relevant for dine dage. Eksemplerne er hjælp til at huske, ikke en liste, du skal kunne sætte kryds ved."])
+    + rdTekst(["Gå tilbage til de samme tre dage.", "Denne gang undersøger du, hvad der fyldte i dig, mens dagen foregik. Det kan være tanker, bekymringer, grublerier eller forventninger til dig selv.", "Brug Tanketurneringen som hjælp til at huske, hvad der optog dig. Det kan handle om tryghed og økonomi, relationer til andre og dig selv eller opgaver, du skulle præstere i.", "Du skal kun skrive det, der faktisk er relevant for dine dage. Eksemplerne er hjælp til at huske, ikke en liste, du skal kunne sætte kryds ved."])
     + '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
     + '<div class="rd-et">Hvad fyldte?</div>' + rdNyFelt("rdNyHvad", "Med dine egne ord") + '<div class="rd-et">Eventuel sammenhæng</div>' + rdNyFelt("rdNySam", "Fx under en bestemt aktivitet")
     + '<div class="rd-spm">Hvordan oplevede du, at denne tanke eller bekymring påvirkede din energi?</div>' + rdVaelg("usynligTilfoej", "")
@@ -73688,7 +73689,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3495";
+const APP_VERSION = "3496";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102079,6 +102080,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Modul 2 · 2.4 farvelæg hele kontoudtoget", b: "Kontoudtoget fra 2.3 står fremme med alle tre dage, og hver aktivitet har Grøn · Gul · Rød · Usikker direkte; bemærkningen åbner i rækken, man lige har farvet. »Find dit kontoudtog« er væk i 2.4 og 2.5 (Ida 1/12)", s: "ude", v: "3496" },
   { n: "Modul 2 · Energibanken: redskaberne efter Idas endelige opgavetekster", b: "Ét kontoudtog gennem modulet: 2.3 tre dage med aktivitet og cirka tid · 2.4 farvelæg (Grøn · Gul · Rød · Usikker + bemærkning) · 2.5 de usynlige poster på de samme dage · 2.6 undersøg, hvad du kan ændre · 2.7 hvad ved du, og hvad antager du · 2.8 hvad kan du gøre noget ved · Min Energibank bygger på det samme", s: "ude", v: "3495" },
   { n: "Nedbrudsporten", b: "Hver udgave køres som en telefon med 486 idéer, 175 opslag og 165 inspirationer: højst 2 rammer, intet udefra uden tryk, under 450 MB, ingen tryk over 500 ms, ro efter hvert tryk — målt mod den udgave, kunderne har nu", s: "ude", v: "3495" },
   { n: "Sikkerhed: Inspirations billeder private", b: "Billederne vises med underskrevne adresser · lageret gøres privat af Ny chef bagefter", s: "ude", v: "3489" },
@@ -109602,6 +109604,16 @@ html body .rd .rd-refl p.rd-pkt::before { content:""; position:absolute; left:4p
 html body .rd-bem .rd-felt { min-height:64px; }
 html body .rd-ret-fyld { flex:1; }
 html body .rd-et { font:400 14px/20px Poppins,sans-serif; color:#1A1A1A; margin:0 0 -4px; }
+/* v3496 · 2.4 (Ida 1/12): hele kontoudtoget fremme, fire farveknapper på hver række */
+html body .rd-fdag { display:flex; flex-direction:column; gap:10px; } html body .rd-fdag + .rd-fdag { margin-top:10px; }
+html body .rd .rd-fdag-n { margin:0; }
+html body .rd .rd-post.rd-fpost { display:flex; flex-direction:column; gap:10px; cursor:default; padding:12px; }
+html body .rd .rd-fpost-t { font:400 14px/22px Poppins,sans-serif; padding:2px 2px 0; }
+html body .rd .rd-fpost .rd-vaelg.rd-vaelg4 { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+html body .rd .rd-fpost .rd-vk { height:40px; min-height:40px; padding:0 2px; font-size:13px; }
+html body .rd .rd-post.rd-fpost.farvet .rd-vk { background:transparent; border:1px solid #FFFFFF; color:#FFFFFF; box-shadow:none; }
+html body .rd .rd-post.rd-fpost.farvet .rd-vk.on { background:#FFFFFF; border-color:#FFFFFF; color:#1A1A1A; }
+html body .rd .rd-post.rd-fpost.rd-pu .rd-vu.on { border:2px solid #686868; }
 html body .rd .rd-ny > div { top:0 !important; bottom:0 !important; transform:none !important; display:flex; align-items:center; }
 /* v3467 · Mit Shinebarometer som barometeret fra videoen, efter designmanualen og MÅLKORT (Ida 24/11) */
 html body .sbm-side.sbm2 { gap:0; }
@@ -110871,7 +110883,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3495</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3496</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
