@@ -60520,7 +60520,7 @@ function inspMapperTegn() {
   const fl = INSP_MAPPER.map(function (m) {
     const kort = INSPIRATION.filter(function (x) { return inspMappeAf(x) === String(m.id); });
     /* mosaikken: kortets billede/skærmbillede — ellers selve Instagram-opslaget (Instagram udleverer ikke et forsidebillede til en browser, MÅLT 20/10 på Acorns' reels) */
-    const celler = kort.map(function (x) { const b = inspBilledeAf(x); if (b) return '<div style="background-image:url(\'' + esc(b).replace(/'/g, "%27") + '\')"></div>'; const u = inspUrl(x); const emb = (u && x.type !== "billede") ? inspEmbedUrl(u) : ""; return emb ? '<div class="insp-mos-ig' + (inspIgType(u) === "Reel" ? ' insp-reel' : '') + '"><iframe src="' + esc(emb).replace(/"/g, "&quot;") + '" loading="lazy" title="" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>' : ""; }).filter(Boolean).slice(0, 4);
+    const celler = kort.map(function (x) { const b = inspBilledeAf(x); if (b) return '<div style="background-image:url(\'' + esc(b).replace(/'/g, "%27") + '\')"></div>'; const u = inspUrl(x); const emb = (u && x.type !== "billede") ? inspEmbedUrl(u) : ""; void emb; return ""; }).filter(Boolean).slice(0, 4);
     let mos = ""; for (let i = 0; i < 4; i++) mos += celler[i] || '<div></div>';
     return '<div class="insp-mappe" data-mappe="' + esc(String(m.id)) + '" role="button" tabindex="0" onclick="inspMappeAabn(\'' + kn(m.id) + '\')" onkeydown="if(event.key===\'Enter\')inspMappeAabn(\'' + kn(m.id) + '\')" ondragover="inspMappeOver(event)" ondragleave="this.classList.remove(\'slip\')" ondrop="inspMappeSlip(event)">'
       + '<div class="insp-mos">' + mos + '</div><div class="insp-mappe-n">' + esc(m.navn) + '</div></div>';
@@ -61309,13 +61309,15 @@ function inspKortHtml(x) {
     const igType = erIg ? inspIgType(uu) : "", igProfil = erIg ? inspIgProfil(uu) : "";
     /* Instagram-kortet: ikonet, typen og profilen staar altid bagved; opslaget lægger sig ovenpå, naar det er hentet (.klar) */
     const igBag = '<div class="insp-ig-bag"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg><span>' + esc(igType) + '</span>' + (igProfil ? '<span class="insp-ig-profil">' + esc(igProfil) + '</span>' : '') + '</div>';
+    /* v3493 · INGEN INDLEJRING I GITTERET (Ny chef 1/12, BEVIST med Idas iPhones egen log: WebKit-processen overskred 2048 MB og blev dræbt to gange i træk — »Der var gentagne problemer«.
+       Acorns har 163 Instagram-links; hvert kort lagde en levende Instagram-ramme ind: 319 rammer, 1660 filer og 284 lydmotorer ved rul). Kortet viser nu kun det, der stod bagved (ikon · type · profil),
+       eller kundens eget billede; den levende indlejring findes kun i det åbne ark, én ad gangen. */
     const medie = billede
       ? '<img src="' + iv(billede) + '" loading="lazy" alt="" class="insp-medie">'
       : erIg
-      ? '<div class="insp-mini insp-ig' + (igType === "Reel" ? ' insp-reel' : '') + '">' + igBag + (emb ? '<iframe src="' + iv(emb) + '" data-src="' + iv(emb) + '" loading="lazy" title="Opslaget" scrolling="no" tabindex="-1" aria-hidden="true" onload="this.parentNode.classList.add(\'klar\')"></iframe>' : '') + '</div>'
-      : (emb
-        ? '<div class="insp-mini"><iframe src="' + iv(emb) + '" loading="lazy" title="Opslaget" scrolling="no" tabindex="-1" aria-hidden="true"></iframe></div>'
-        : '<div class="insp-mini insp-mini-tom"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#686868" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + pIkon + '</svg></div>');
+      ? '<div class="insp-mini insp-ig' + (igType === "Reel" ? ' insp-reel' : '') + '">' + igBag + '</div>'
+      : '<div class="insp-mini insp-mini-tom"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#686868" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + pIkon + '</svg></div>';
+    void emb;
     const slet = '<button type="button" class="insp-slet" title="Slet" aria-label="Slet" onclick="event.stopPropagation();inspSletSpoerg(\'' + idS + '\')"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" data-tegn-ok="1"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
     /* KLIK PAA ET INSTAGRAM-KORT = OPSLAGET PAA INSTAGRAM I EN NY FANE (Ida 10/10); »Lav til idé« og »Hent billede igen« staar under navnet */
     const klik = erIg ? "window.open(" + JSON.stringify(String(uu)).replace(/"/g, "&quot;") + ",'_blank','noopener')" : "inspAabnArk(\'" + idS + "\')";
@@ -73423,7 +73425,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3491";
+const APP_VERSION = "3493";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -89366,6 +89368,7 @@ function arkLuk(stille) {
   /* kalenderen/uret lukker med popuppen (Ida 24/9: »så står den og sejler på mit dashboard«) */
   ["eDatoPop", "eTidPop", "eVaelgPop"].forEach(function (id) { try { const x = document.getElementById(id); if (x) x.remove(); } catch (e) {} });
   const d = document.getElementById("arkSlor"); const efter = ARK && ARK.efterLuk; ARK = null;
+  try { if (d) d.querySelectorAll("iframe").forEach(function (f) { try { f.src = "about:blank"; } catch (e) {} f.remove(); }); } catch (e) {}   /* v3493: en indlejring lever kun, mens arket står åbent */
   if (d) { try { window.__POPUP_LUKKET = performance.now(); } catch (e) {} if (stille) d.remove(); else { d.classList.remove("on"); setTimeout(function () { d.remove(); }, 300); } }
   if (!stille && typeof efter === "function") { try { efter(); } catch (e) {} }
 }
@@ -101803,6 +101806,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 const BYGGELISTE = [
   { n: "Sikkerhed: Inspirations billeder private", b: "Billederne vises med underskrevne adresser · lageret gøres privat af Ny chef bagefter", s: "ude", v: "3489" },
   { n: "CRM-ikonerne kan ikke længere sende appen i ring", b: "Kortets id tages ud af adressen, så snart det er læst · døde siden under et kort, vises kalenderen i stedet · den sorte boks sender sporet med det samme og sletter det aldrig selv", s: "ude", v: "3491" },
+  { n: "iPhone: Inspiration kan ikke længere fylde telefonens hukommelse", b: "Ingen Instagram-indlejring i gitteret og i mapperne (kun ikon, type og profil eller kundens billede) · det åbne ark har højst én, og den fjernes, når arket lukkes", s: "ude", v: "3493" },
   { n: "Appen låser ikke længere med mange idéer", b: "Kun det synlige fryses ved sideskift (483 idéer: 6,6 sek. → 0,5 sek.) · kortets tegning kan ikke længere sætte sig selv i gang i ring", s: "ude", v: "3491" },
   { n: "Lynhurtig: hvert klik svarer hurtigere", b: "Én CSS-regel gjorde hver stilændring dyr · sideskiftets frysning skrives én gang pr. element · lærrederne tegnes én gang pr. billede · at åbne en Story gemmer ikke længere", s: "ude", v: "3491" },
   { n: "iPhone: appen fra hjemmeskærmen starter lettere", b: "Baggrundshjælperen læser ikke længere hele appen ved hver åbning, og alle telefoner henter en frisk kopi én gang", s: "ude", v: "3490" },
@@ -110509,7 +110513,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3491</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3493</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
