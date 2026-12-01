@@ -134,13 +134,17 @@ def main():
             # OPVARMNING (1/12, målt på GitHub i v3495-kørslen #1405): den FØRSTE rute efter de andre målinger var 2,8 gange langsommere end resten
             # (kalender ny 8156/8242 ms mod forrige 2834/2944 ms, begge forsøg) — uanset udgave, fordi Chrome og maskinen er kolde. Lokalt var de ens.
             # Derfor køres én rute først, som ikke tælles med, så ny og forrige måles på en varm maskine.
-            try:
-                kold = os.path.join(mappe, "opvarmning.json")
-                subprocess.run(node + [os.path.join(HER, "rute.mjs"), chrome, "http://127.0.0.1:%d/%s/index-sele.html?selekode=%s" % (port, "forrige" if har_forrige else "ny", DATASAET[0][1]), kold, DATASAET[0][2]],
-                               capture_output=True, text=True, timeout=600)
-                print("NEDBRUD OPVARMNING: én rute kørt først, tælles ikke med")
-            except Exception as e:
-                print("NEDBRUD OPVARMNING: sprunget over (%s)" % type(e).__name__)
+            # Rettet 1/12 (GitHub-kørslen af 3496, #1406): opvarmningen kørte kun »forrige«, og »ny« var stadig 2,5 gange langsommere på den FØRSTE rute
+            # (kalender 12526 mod 4905 ms), mens idé-ruten bagefter var ens (ca. 14.900 ms begge). Lokalt var de ens, også 4 gange langsommere og på UTC.
+            # Det kolde er altså første åbning af HVER udgave — derfor varmes begge udgaver op.
+            for hvem in (["ny", "forrige"] if har_forrige else ["ny"]):
+                try:
+                    kold = os.path.join(mappe, "opvarmning-%s.json" % hvem)
+                    subprocess.run(node + [os.path.join(HER, "rute.mjs"), chrome, "http://127.0.0.1:%d/%s/index-sele.html?selekode=%s" % (port, hvem, DATASAET[0][1]), kold, DATASAET[0][2]],
+                                   capture_output=True, text=True, timeout=600)
+                    print("NEDBRUD OPVARMNING: én rute kørt først på %s, tælles ikke med" % hvem)
+                except Exception as e:
+                    print("NEDBRUD OPVARMNING: %s sprunget over (%s)" % (hvem, type(e).__name__))
             for navn, kode, slags in DATASAET:
                 r = {}
                 for hvem in (["ny", "forrige"] if har_forrige else ["ny"]):
