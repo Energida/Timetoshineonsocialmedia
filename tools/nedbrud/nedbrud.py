@@ -157,6 +157,12 @@ def main():
                         continue
                     r[hvem] = json.load(open(ud, encoding="utf-8"))
                     print("NEDBRUD %s %s (v%s): %s" % (navn, hvem, vny if hvem == "ny" else vf, (p.stdout.strip().splitlines() or ["?"])[-1]))
+                # TRIN FOR TRIN (2/12): GitHub #1405–1407 målte kalender-ruten 2,8 gange langsommere i ny, men ikke Macen (heller ikke 4x langsommere,
+                # på UTC eller med GitHubs Chromium 129). Derfor skrives hvert trin i loggen, så det langsomme trin kan ses — grænserne er uændrede.
+                tn, tf = trin(r.get("ny", {})), trin(r.get("forrige") or {})
+                for i, x in enumerate(tn):
+                    y = tf[i] if i < len(tf) else {}
+                    print("NEDBRUD TRIN %s · %s: ny %d ms%s" % (navn, x.get("navn", "?"), x.get("blokke_i_alt", 0), (" · forrige %d ms" % y.get("blokke_i_alt", 0)) if y else ""))
                 fejl, fund, tal = dom(r.get("ny", {}), r.get("forrige"), navn)
                 alle_fejl += fejl; alle_fund += fund
                 resultat["datasaet"][navn] = {"tal": tal, "fejl": fejl, "fund": fund, "ny": r.get("ny"), "forrige": r.get("forrige")}
