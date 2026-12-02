@@ -88,8 +88,18 @@ def dom(ny, forrige, navn):
     lang = [x for x in lang if KENDT.get((navn, x["navn"].split(": ", 1)[-1]), 0) < x["blok"]]
     for x in lang[:3]:
         (fund if PAA_GITHUB else fejl).append("%s · %s blokerede %d ms — højst %d%s" % (navn, x["navn"], x["blok"], BLOK_MS, " (GitHubs maskine: kun i rapporten)" if PAA_GITHUB else ""))
-    sum_ny = sum(x.get("blokke_i_alt", 0) for x in t)
-    sum_f = sum(x.get("blokke_i_alt", 0) for x in trin(forrige)) if forrige else None
+    # SAMMENLIGN KUN DE TRIN, BEGGE UDGAVER GENNEMFØRTE (2/12, GitHub #1405–1408): v3494 gik i stå hos GitHub ved »et opslag«, og alle trin
+    # derefter stod til 0 ms — så den gamle så hurtigere ud, fordi den gjorde mindre (trin-udskriften i #1408: »et opslag: ny 574 ms · forrige 0 ms«;
+    # de fem trin, begge nåede, var 2772 mod 2771 ms). Grænserne (FART_PCT, FART_MIN_MS) er uændrede; kun grundlaget er rettet: et trin tælles kun,
+    # når begge udgaver fandt det, og den forrige udgave stadig målte noget (efter dens sidste trin med tid er den gået i stå).
+    tf = trin(forrige) if forrige else []
+    sidst_f = max([i for i, y in enumerate(tf) if y.get("blokke_i_alt", 0) > 0] or [-1])
+    par = [(x, tf[i]) for i, x in enumerate(t) if i <= sidst_f and x.get("fundet") and tf[i].get("fundet")]
+    sum_ny = sum(x.get("blokke_i_alt", 0) for x, _ in par) if forrige else sum(x.get("blokke_i_alt", 0) for x in t)
+    sum_f = sum(y.get("blokke_i_alt", 0) for _, y in par) if forrige else None
+    mangler_f = [x.get("navn", "?") for i, x in enumerate(t) if x.get("fundet") and not (i <= sidst_f and i < len(tf) and tf[i].get("fundet"))] if forrige else []
+    if mangler_f:
+        fund.append("%s · udgaven, kunderne har nu, gennemførte ikke %d trin (fx »%s«) — de tælles ikke med i sammenligningen" % (navn, len(mangler_f), mangler_f[0]))
     if sum_f is not None and sum_ny > sum_f * (1 + FART_PCT / 100.0) and sum_ny - sum_f >= FART_MIN_MS:
         fejl.append("%s · hele ruten blokerede %d ms mod %d ms i udgaven, kunderne har nu (+%d %%)" % (navn, sum_ny, sum_f, round(100.0 * (sum_ny - sum_f) / max(1, sum_f))))
     # 5 RO
