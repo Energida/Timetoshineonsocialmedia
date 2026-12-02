@@ -31,6 +31,13 @@
 //   Backstage › Mails › Rapporter (lektion_oevelser »ida:rapporter«.aktiveret = false). Service-role, efter getUser, til: læse
 //   lektion_oevelser »ida:rapporter« og virksomhedskoder (virksomhedens navn), læse/skrive mail_log, skrive skema_svar ENERGIDA/Ida/rapport_sidst_aktiveret.
 //   Omkostning: højst én ekstra Brevo-mail pr. nyt login.
+//   ÆNDRING 2/12 (Ida om rækken »Hvem · Købte selv«: »det her hvem forstår jeg ikke lige?« · »ja bestil det - og gennemtænk om det kan gøres endnu mere smart« ·
+//   »Ja, ændr den« på prøven bud/aktiveret/proeve-ny-konto-aktiveret.html): mailen »Ny konto aktiveret« siger »Rolle« (Køberen / Kollega hos … / Privatperson),
+//   viser for køberen Telefon, Kom fra (kilde · rabatkode) og Købte, og knappen hedder »Åbn kunden« (admin.energida.dk/?kunde=KODE). »Virksomhed« og »Kode« er ude.
+//   Service-role, efter getUser, når ÉT sted mere: den læser kalderens EGEN købsrække i contacts (rækken med »Kode: <kalderens kode>«, kun telefon, source,
+//   kommentar og created_at). Koden kommer fra kalderens app_metadata og tjekkes mod [A-Z0-9ÆØÅ-], før den bruges i søgningen. Modtageren er stadig ALTID
+//   Kontakt@energida.dk. Øvrige linjer uændrede: Verify JWT TIL, samme kaldere, samme skrivninger, ingen ny hemmelighed, ingen ny omkostning.
+// 24/11 SUPPORT (Ida: »Ja, sæt den ind«): kundemails svarer til support@energida.dk (alias på Kontakt@, regel → mappen Support), og standardfoden nævner adressen. Seks linjer uændrede.
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -152,7 +159,7 @@ function mailsHtml(m, o) {
     + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">'
     + (m.foto === "ingen" || harHero ? '' : heroRk(true))   /* »Fjern« (Idas klik 15/11): foto = "ingen"; ligger fotoet i listen, står det dér */
     + fl + tom
-    + '<tr><td align="center" style="padding:28px 16px 0;font-family:Poppins,Arial,sans-serif;">' + ((typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail.") ? '<p style="margin:0 0 24px;font-size:14px;color:#1A1A1A;">' + esc(typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail.") + '</p>' : '')
+    + '<tr><td align="center" style="padding:28px 16px 0;font-family:Poppins,Arial,sans-serif;">' + ((typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail, eller skriv til support@energida.dk.") ? '<p style="margin:0 0 24px;font-size:14px;color:#1A1A1A;">' + esc(typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail, eller skriv til support@energida.dk.") + '</p>' : '')
     + '<img src="https://b2b.energida.dk/mail/logo.png" width="60" alt="Energida" style="display:block;margin:0 auto 14px;width:60px;height:auto;border:0;">'
     + '<p class="firma" style="margin:0;font-size:10.5px;line-height:1.7;color:#686868;white-space:nowrap;"><span style="white-space:nowrap;">Kontakt@energida.dk · +45 28 60 30 36</span><span class="fsep"> · </span><span style="white-space:nowrap;">Holstebrovej 80, 6950 Ringkøbing · CVR: 45114651</span></p></td></tr>'
     + (o.afmeld ? '<tr><td align="center" style="padding:14px 16px 0;font-family:Poppins,Arial,sans-serif;"><p style="margin:0;font-size:11px;line-height:1.6;color:#686868;">Vil du ikke have flere mails fra Energida? <a href="' + (o.afmeld === true ? '{afmeld}' : '#') + '" style="color:#686868;text-decoration:underline;">Afmeld her</a></p></td></tr>' : '')   /* AFMELDING (23/10): kun i mails, der sendes til kunder/leads — mail-udsend skriver det personlige link ind i {afmeld} */
@@ -206,7 +213,7 @@ async function sendVelkomst(bruger: any) {
     headers: { "api-key": noegle, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       sender: { name: String(g.fra || "Energida").replace(/[\r\n<>"]/g, "").slice(0, 60) || "Energida", email: "Kontakt@energida.dk" },
-      replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
+      replyTo: { email: "support@energida.dk", name: "Energida support" },
       to: [{ email: mail }],
       subject: m.emne,
       htmlContent: html,
@@ -235,7 +242,22 @@ async function sendAktiveret(bruger: any, somKalder: any) {
   /* PRIVATPERSON (Ida 24/11: »Ingen og køberen virker heller ikke optimalt«): kortet har privat: true, eller virksomheden hedder »Ingen« o.l. */
   if (kode) { try { const { data: kd } = await db.from("skema_svar").select("svar").eq("kode", kode).eq("navn", "config").eq("skema", "kunde_def").maybeSingle(); privat = !!(kd && kd.svar && kd.svar.privat); } catch (_e) { /* som før */ } }
   if (/^(ingen|intet|privat|privatperson|nej|-+)$/i.test(virk.trim())) privat = true;
-  const hvemTekst = !kode ? "" : privat ? "Privatperson" : kollega ? "Kollega hos " + (virk || "virksomheden") : "Købte selv";
+  const hvemTekst = !kode ? "" : privat ? "Privatperson" : kollega ? "Kollega hos " + (virk || "virksomheden") : "Køberen";
+  /* KØBERENS EGEN KØBSRÆKKE (2/12): telefon, hvor kunden kom fra, og hvornår der blev købt. Kun for køberen selv — en kollega har ikke købt, og telefonen er ikke kollegaens. */
+  let tlf = "", komFra = "", koebt = "";
+  if (kode && !kollega && /^[A-Z0-9ÆØÅ-]{4,40}$/.test(kode)) {
+    try {
+      const { data: kr } = await db.from("contacts").select("telefon,source,kommentar,created_at").ilike("kommentar", "%Kode: " + kode + "%").order("created_at", { ascending: true }).limit(1);
+      const c = kr && kr[0];
+      if (c && new RegExp("Kode:\\s*" + kode + "(\\s|·|$)", "i").test(String(c.kommentar || ""))) {
+        tlf = String(c.telefon || "").trim().slice(0, 30);
+        const kilde = String(c.source || "").replace(/^YOU GOT THIS\s*·?\s*/i, "").trim().slice(0, 60);
+        const rm = String(c.kommentar || "").match(/Rabatkode:\s*([A-Z0-9ÆØÅ_-]{2,40})/i);
+        komFra = [kilde, rm ? rm[1].toUpperCase() : ""].filter((x) => x).join(" · ");
+        const kd = new Date(String(c.created_at || "")); if (!isNaN(kd.getTime())) koebt = kd.toLocaleString("da-DK", { timeZone: "Europe/Copenhagen", dateStyle: "long", timeStyle: "short" });
+      }
+    } catch (_e) { /* mailen sendes uden de tre rækker */ }
+  }
   const emne = "Ny konto aktiveret · " + (privat ? (navn || mail) + " · Privatperson" : (virk || navn || mail));
   /* pladsen tages FØRST: det unikke indeks (mail_id + e-mail, status sendt) afviser nr. 2 */
   const krav = await db.from("mail_log").insert({ email: mail, mail_id: "aktiveret", emne, status: "sendt" }).select("id");
@@ -244,11 +266,18 @@ async function sendAktiveret(bruger: any, somKalder: any) {
   const esk = (t: string) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]);
   const tid = new Date().toLocaleString("da-DK", { timeZone: "Europe/Copenhagen", dateStyle: "long", timeStyle: "short" });
   const linje = (et: string, v: string) => v ? '<tr><td style="padding:4px 14px 4px 0;color:#686868;font-size:13px;white-space:nowrap;vertical-align:top;">' + et + '</td><td style="padding:4px 0;font-size:13px;color:#1A1A1A;">' + esk(v) + '</td></tr>' : '';
+  const linjeLink = (et: string, href: string, v: string) => v ? '<tr><td style="padding:4px 14px 4px 0;color:#686868;font-size:13px;white-space:nowrap;vertical-align:top;">' + et + '</td><td style="padding:4px 0;font-size:13px;color:#1A1A1A;"><a href="' + esk(href) + '" style="color:#1A1A1A;">' + esk(v) + '</a></td></tr>' : '';
+  /* telefonen: kun cifre og et plus i linket; et dansk nummer vises i par (+45 12 34 56 78), alt andet som det står */
+  const tlfRen = tlf.replace(/[^0-9+]/g, ""); const tlfHref = /^\+?[0-9]{6,15}$/.test(tlfRen) ? tlfRen : "";
+  const tlfVis = /^\+45[0-9]{8}$/.test(tlfRen) ? "+45 " + tlfRen.slice(3).replace(/(..)(?=.)/g, "$1 ") : tlf;
+  const kodeOk = /^[A-Z0-9ÆØÅ-]{4,40}$/.test(kode);
+  const knapHref = kodeOk ? "https://admin.energida.dk/?kunde=" + encodeURIComponent(kode) : "https://admin.energida.dk/";
+  const knapTekst = kodeOk ? "Åbn kunden" : "Åbn Backstage";
   const html = '<div style="background:#F8F8F8;padding:24px 16px;font-family:Poppins,Arial,sans-serif;color:#1A1A1A;"><div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #DEDEDE;border-radius:16px;padding:28px;">'
     + '<p style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#686868;margin:0 0 6px;">Ny konto aktiveret</p>'
     + '<p style="font-size:22px;margin:0 0 18px;">' + esk(privat ? (navn || mail) : (virk || navn || mail)) + '</p>'
-    + '<table style="border-collapse:collapse;">' + linje("Navn", navn) + linje("E-mail", mail) + linje("Virksomhed", privat ? "" : virk) + linje("Forløb", forloeb) + linje("Kode", kode) + linje("Hvem", hvemTekst) + linje("Tid", tid) + '</table>'
-    + '<div style="margin:22px 0 0;"><a href="https://admin.energida.dk/" style="display:inline-block;background:#FC2404;color:#FFFFFF;text-decoration:none;font-size:14px;line-height:48px;height:48px;padding:0 26px;border-radius:999px;">Åbn Backstage</a></div>'
+    + '<table style="border-collapse:collapse;">' + linje("Navn", navn) + linje("Rolle", hvemTekst) + linjeLink("E-mail", "mailto:" + mail, mail) + (tlfHref ? linjeLink("Telefon", "tel:" + tlfHref, tlfVis) : linje("Telefon", tlfVis)) + linje("Kom fra", komFra) + linje("Forløb", forloeb) + linje("Købte", koebt) + linje("Aktiverede", tid) + '</table>'
+    + '<div style="margin:22px 0 0;"><a href="' + knapHref + '" style="display:inline-block;background:#FC2404;color:#FFFFFF;text-decoration:none;font-size:14px;line-height:48px;height:48px;padding:0 26px;border-radius:999px;">' + knapTekst + '</a></div>'
     + '</div></div>';
   const noegle = Deno.env.get("BREVO_API_KEY"); if (!noegle) { await db.from("mail_log").update({ status: "fejl", fejl: "ingen Brevo-nøgle" }).eq("id", rid); return svar({ ok: false, grund: "ikke-klar" }, 200); }
   let ok = false, besked: string | null = null, bid: string | null = null;
@@ -298,7 +327,7 @@ Deno.serve(async (req) => {
     headers: { "api-key": noegle, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       sender: { name: fraNavn, email: "Kontakt@energida.dk" },
-      replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
+      replyTo: { email: "support@energida.dk", name: "Energida support" },
       to: [{ email: mail }],
       subject: "Prøve · " + emne,
       htmlContent: maerk(html, navn),

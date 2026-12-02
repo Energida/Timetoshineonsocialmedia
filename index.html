@@ -27955,6 +27955,13 @@ function briefFtfTrin(it) {
   const b = (it && it.brief) || {};
   const harFormat = !!String(b.format || "").trim() || FTF_FORMATER.concat(["Prøvereel", "Story"]).indexOf(String(it && it.type || "")) > -1;
   /* OPRET OPSLAG PAA TELEFONEN (Ida 12/11, Artifact LyGHGyTzBMzUUAPffxsfLd: »første spørgsmål: hvad vil du oprette … så skal man vælge dato«): et NYT opslag fra plusset faar fem trin i fast rækkefølge — Hvad · Hvornår · Format · Navn · Indholdssøjle. En idé har ingen dato; en story ingen indholdssøjle. */
+  /* FORMAT FØRST FRA PLUSSET (Ida 2/12: »man skal vælge format som det første når man klikker på plusset på en given dato i kalenderen!!! og derefeter skal man så vælge om det er opbygnign til deling eller daglig check ind«) — VÆLTER 23/11 (indholdssøjlen først) for et nyt opslag fra plusset, telefon og computer:
+     Format · (Story: Opbygning til deling eller Daglig check-in · ved Opbygning: hvilket opslag den hører til) · (ellers: Indholdssøjle · Navn). Uden dato spørges »Hvornår« først på telefonen som før. */
+  if (ftfNyPlus(it)) { const t3 = []; if (briefTelefonBred() && FTF_HVAD !== "ide" && !(it && it.dato)) t3.push("postes"); if (!/^prøvereel$/i.test(String((it && it.type) || ""))) t3.push("format");
+    const fm3 = (FTF_FORMAT && FTF_FORMAT !== "__ingen") ? FTF_FORMAT : "";
+    if (/^story$/i.test(fm3)) { t3.push("storytype"); if (storyTypeNoegle(FTF_STORYTYPE) === "Opbygning til deling") t3.push("titel"); }
+    else { if (alle.length) t3.push("soejle"); t3.push("titel"); }
+    return t3; }
   if (ftfNyTlf(it)) { const t2 = FTF_FRA_PLUS ? [] : ["hvad"]; if (FTF_HVAD !== "ide" && !(FTF_FRA_PLUS && it && it.dato)) t2.push("postes"); if (!(FTF_FRA_PLUS && /^prøvereel$/i.test(String((it && it.type) || "")))) t2.push("format");   /* v3419 (gennemgangen 21/11): »Prøvereel« fra plusset HAR svaret på formatet */
     /* INDHOLDSSØJLEN FØRST, SÅ FORMATET, SÅ NAVNET (Ida 23/11: »rækkefølgen laves om - så valg af indholdssøje først og så format«) — VÆLTER 12/11 (Format · Navn · Indholdssøjle). Story har stadig ingen indholdssøjle: vælges Story på formattrinnet, går søjletrinnet ud af listen igen (briefFtfFormatVaelg). */
     const fm2 = (FTF_FORMAT && FTF_FORMAT !== "__ingen") ? FTF_FORMAT : ""; const fi2 = t2.indexOf("format"); if (alle.length && !/^story$/i.test(fm2)) { if (fi2 > -1) t2.splice(fi2, 0, "soejle"); else t2.push("soejle"); } t2.push("titel"); return t2; }
@@ -27982,6 +27989,7 @@ function briefFtfTrin(it) {
 }
 let FTF_HVAD = "", FTF_KLOK = false, FTF_FRA_PLUS = false;
 /* v3422: PRØVET OG RULLET TILBAGE 21/11 — telefonens vej (Hvornår · Format · Navn · Indholdssøjle) på computeren: trinnet »Hvornår« er kun tegnet til telefonen og stod som en lang, ustylet datoliste på 1440. Kræver en datovælger til computeren først. */
+function ftfNyPlus(it) { try { return !!(it && FTF_FRA_PLUS && window.__FTF_NY && String(window.__FTF_NY) === String(it.id)); } catch (e) { return false; } }   /* nyt opslag fra et plus (Format først, Ida 2/12) */
 function ftfNyTlf(it) { try { return !!(it && briefTelefonBred() && window.__FTF_NY && String(window.__FTF_NY) === String(it.id) && !/^story$/i.test(String(it.type || ""))); } catch (e) { return false; } }
 function briefFtfHvadVaelg(v) { FTF_HVAD = v; try { const F = window.__FTF, it0 = window.__SOEJLE_ARK_IT; if (F && it0 && F.ny) { F.trin = briefFtfTrin(it0); F.i = 0; } } catch (e) {} briefSoejleArkDropTegn(); }
 /* HJULET (Ida 12/11: »et hjul til klokkeslæt vælgeren« · »slå til hvis man vil vælge tidspunkt«): datoen i ét hjul; kontakten »Vælg klokkeslæt« lægger timer og minutter i samme hjul. Hvert hjul er en liste, der klikker på plads (scroll-snap); det midterste er valgt. */
@@ -28139,7 +28147,7 @@ function briefSoejleArkDropTegn() {
     krop = '<div class="ark-t">Hvornår skal det postes?</div><div class="ftf-hjulrum">' + ftfHjulHtml() + '</div>';
   } else if (F.ny && t === "format") {
     krop = '<div class="ark-t">Vælg format</div><div class="ark-chips i-fladen sa-chips">' + FTF_FORMATER.concat(["Prøvereel", "Story"]).map(function (f) { return flNy(f === "Kort-reel" ? "Kort reel" : f, FTF_FORMAT === f, "briefFtfFormatVaelg('" + f + "')", f === "Kort-reel" ? "4-6 sekunder" : ""); }).join("") + vedIk(FTF_FORMAT === "__ingen", "briefFtfFormatVaelg('__ingen')") + '</div>';
-  } else if (F.ny && t === "titel") {
+  } else if (F.ny && t === "titel" && !/^story$/i.test(String(it.type || "")) && !/^story$/i.test(String(FTF_FORMAT || ""))) {
     krop = '<div class="ark-t">Giv opslaget et navn</div><textarea id="ftfTitel" class="ark-titel-felt ftf-titel ftf-stor" rows="4" maxlength="90" autocomplete="off" oninput="FTF_TITEL=this.value" onkeydown="if(event.key===\'Enter\'){event.preventDefault();briefFtfNaeste();}">' + esc(FTF_TITEL) + '</textarea>';
   } else if (F.ny && t === "soejle") {
     krop = '<div class="ark-t">Vælg indholdssøjle</div><div class="ark-chips i-fladen sa-chips">' + alle.map(function (x) { return flNy(soejleVis(x), SOEJLE_ARK_VALG === x, "briefSoejleArkVaelg('" + esc(x).replace(/'/g, "\\'") + "')"); }).join("") + vedIk(SOEJLE_ARK_VALG === "__ingen", "briefSoejleArkVaelg('__ingen')") + '</div>';
@@ -28148,7 +28156,7 @@ function briefSoejleArkDropTegn() {
     krop = ''   /* krydset i hjørnet sættes af husets ark selv (arkKrydsPlacer) */
       + '<div class="ark-t">Story</div>'
       + '<div class="ark-chips i-fladen sa-chips sa-story">' + STORY_TYPER.map(x => '<button type="button" class="ark-chip' + (storyTypeNoegle(FTF_STORYTYPE) === x ? ' on' : '') + '" onclick="briefFtfStorytypeVaelg(\'' + x + '\')">' + esc(storyTypeVis(x)) + '</button>').join("") + '</div>';
-  } else if (t === "titel" && /^story$/i.test(String(it.type || ""))) {
+  } else if (t === "titel" && (/^story$/i.test(String(it.type || "")) || /^story$/i.test(String(FTF_FORMAT || "")))) {
     const ops = briefFtfStoryOpslagListe(it), visFelt = FTF_NYTNAVN || !ops.length;
     krop = '<div class="ark-t">Hvilket opslag hører den til?</div>'
       + '<div class="ark-chips i-fladen sa-chips">' + ops.map(x => chip(x, !FTF_NYTNAVN && FTF_TITEL === x, "briefFtfStoryOpslag('" + esc(x).replace(/'/g, "\\'") + "')")).join("") + chip("Nyt navn", visFelt, "briefFtfStoryNyt()") + '</div>'
@@ -28284,6 +28292,10 @@ async function briefFtfSkriv(it, F) {
   if ((F.trin.indexOf("hvad") > -1 || (F.ny && FTF_FRA_PLUS)) && FTF_HVAD) { const st = FTF_HVAD === "ide" ? "Idé" : (FTF_HVAD === "forslag" ? "Klar til godkendelse" : "Planlagt"); if (it.status !== st) { it.status = st; opd.status = st; } if (FTF_HVAD === "ide" && it.dato) { it.dato = null; opd.dato = null; } }
   if (F.trin.indexOf("soejle") > -1 && SOEJLE_ARK_VALG && SOEJLE_ARK_VALG !== "__ingen") { it.soejle = SOEJLE_ARK_VALG; opd.soejle = SOEJLE_ARK_VALG; }
   if (F.trin.indexOf("format") > -1 && FTF_FORMAT && FTF_FORMAT !== "__ingen") { it.brief.format = FTF_FORMAT; it.type = FTF_FORMAT; opd.type = FTF_FORMAT; opd.brief = it.brief; if (BRIEF_ID === id && BRIEF_STATE) BRIEF_STATE.format = FTF_FORMAT; }
+  if (ftfNyPlus(it) && F.trin.indexOf("format") > -1 && /^story$/i.test(String(FTF_FORMAT || ""))) {   /* som plussets »Story« (opretOpslag): søjlen »Story« og navnet »Story N« for dagen, til kunden vælger et opslag */
+    if (it.soejle !== "Story") { it.soejle = "Story"; opd.soejle = "Story"; }
+    if (!String(it.titel || "").trim()) { let n = 1; try { const nn = (IDEER || []).filter(function (x) { return x && x.id !== it.id && String(x.type || "") === "Story" && x.status !== "Arkiveret" && String(x.dato || "") === String(it.dato || "") && /^Story \d+$/.test(String(x.titel || "")); }).map(function (x) { return parseInt(String(x.titel).slice(6), 10) || 0; }); n = (nn.length ? Math.max.apply(null, nn) : 0) + 1; } catch (e) {} it.titel = "Story " + n; opd.titel = it.titel; }
+  }
   if (SOEJLE_ARK_MG) { it.brief.maalgruppe = SOEJLE_ARK_MG; opd.brief = it.brief; if (BRIEF_ID === id && BRIEF_STATE) BRIEF_STATE.maalgruppe = SOEJLE_ARK_MG; }
   /* fakta fra de nye trin (22/9): kun de trin, der var med, skrives */
   const S = (BRIEF_ID === id && BRIEF_STATE) ? BRIEF_STATE : null;
@@ -48314,7 +48326,7 @@ function ygtHold(def) {
   try {
     def = def || (typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null);
     if (!def || def.type !== "kursus" || !/^(YOU GOT THIS|Gratis kursusadgang)/i.test(String(def.forloeb || ""))   /* ÉT YOU GOT THIS (Ida 11/11: »you got this detail skal helt slettes«): alle YOU GOT THIS-koder får ÉT layout, også dem hvis forløb stadig staar som »… — DETAIL« i basen. */) return false;   /* 9/11: Ringkøbing-kunder (Gratis kursusadgang) er YOU GOT THIS-kunder — samme menu, samme rundvisning, samme låse (Ida 9/11 efter testkøbet: Content Studio og Performance stod i menuen) */
-    if (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE) return false;
+    /* »SE KUNDENS VERSION« = 1:1 (Ida 2/12: »når jeg klikker på se kundens version SKAL jeg sku se 1;1 kundes version«) — vælter 18/11 (intet låst, når Ida kigger); låste og skjulte lektioner ses i Studio */
     return true;
   } catch (e) { return false; }
 }
@@ -48328,7 +48340,7 @@ function ygtModulHold(def) {
   try {
     def = def || (typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null);
     if (!def || def.type !== "kursus" || !/^(YOU GOT THIS|Gratis kursusadgang)/i.test(String(def.forloeb || ""))) return false;
-    if (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE) return false;
+    /* »SE KUNDENS VERSION« = 1:1 (Ida 2/12: »når jeg klikker på se kundens version SKAL jeg sku se 1;1 kundes version«) — vælter 18/11 (intet låst, når Ida kigger); låste og skjulte lektioner ses i Studio */
     return true;
   } catch (e) { return false; }
 }
@@ -48404,7 +48416,8 @@ function kursusModulerAktive() {
      at se — tidligere betød "ingen adgangsliste" at kunden så ALT. */
   return KURSUS_MODULER
     .map(m => {
-      const lek = m.lektioner.filter(l => !(LEK_SKJULT_KUNDE[l.id] && !KLIP_ER_IDA) && pubErPubliceret(l.id) && (!adg || adg.has(l.id)) && (KLIP_ER_IDA || lekHarVideo(l)));
+      const idaSer = KLIP_ER_IDA && !somKundeKigger();   /* »Se kundens version«: skjulte lektioner og lektioner uden video er væk, som hos kunden (Ida 2/12) */
+      const lek = m.lektioner.filter(l => !(LEK_SKJULT_KUNDE[l.id] && !idaSer) && pubErPubliceret(l.id) && (!adg || adg.has(l.id)) && (idaSer || lekHarVideo(l)));
       /* Nummeret laeses af lektions-id'et ("2-1" -> "2") og BAERER modulet. Titlen kan
          derfor overskrives fra Maskinrummet uden at grupperingen roeres — se
          MODUL-FORSIDER nedenfor. Findes ingen tekst, staar tavlens navn uroert. */
@@ -49551,7 +49564,7 @@ function profilProeve() { try { return VELKOMST_TIL || /[?&]velkomst=1/.test(loc
 function lekLaastAfSkema(id) {
   try {
     const d = typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null;
-    if (!d || d.type !== "kursus" || SOM_KUNDE) return false;
+    if (!d || d.type !== "kursus") return false;   /* som kunden ser det (Ida 2/12, 1:1) */
     if (ygtAltAabent()) return false;   /* testprofilen: alt åbent (17/11) */
     if (profilProeve() && id != null && (parseInt(modulNrFor(id), 10) || 0) <= 1) return false;   /* MODUL 0 ER AABENT MED DET SAMME (Ida 17/10) — skemaet laaser modul 1 */
     return OB_SKEMA === false;
@@ -73469,12 +73482,15 @@ function kundeSideUkendt(kode) {
     if (c && typeof openModal === "function") { openModal(String(c.id)); return; } } catch (e) {}
   try { husBesked("Kunden findes ikke længere."); } catch (e) {}
 }
+/* ÅBN EN KUNDE, OGSÅ EN HELT NY (2/12): kendes koden ikke endnu, hentes kartoteket først — så »Købene i dag« og »Inde lige nu« altid åbner kundens side */
+async function ksAabnFrisk(kode) { kode = String(kode || "").toUpperCase(); if (!kode) return; try { if (!(VIRKSOMHEDSKODER || {})[kode]) await hentDynKoder(); } catch (e) {} kundeSideVis(kode); }
 function kundeSideVis(kode) {
   try { if (!(VIRKSOMHEDSKODER || {})[kode]) { kundeSideUkendt(kode); return; } } catch (e) {}
   try { document.body.classList.remove("ms2-lek"); } catch (e) {}
   BS_KUNDE = kode;
   if (!window.__KS_BEHOLD) { window.__KS_KODE = kode; window.KS_VIS = "forside"; } window.__KS_BEHOLD = false;   /* en kunde fra listen åbner på forsiden (bud 1, 19/10) */
   try { visDashSide("kundeside"); } catch (e) {}
+  try { sessionStorage.setItem("dash_side_reload", "ks:" + kode); } catch (e) {}
   const navn = (VIRKSOMHEDSKODER[kode] && VIRKSOMHEDSKODER[kode].virksomhed) || kode;
   try { navstiSaet([{ navn: "CRM", klik: "visDashSide('crm')" }, { navn: navn }], function () { visDashSide("crm"); }); } catch (e) {}
   kundeSideTegn();
@@ -73702,7 +73718,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3497";
+const APP_VERSION = "3498";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -82600,8 +82616,8 @@ function visDashSide(side) {
  }, 0);
   histSkub({ t: "side", side: side });
   /* SOEGESIDEN GENAABNES ALDRIG (28/9): soegningen huskes ikke, saa en genindlaesning gav en helt tom side bag taeppet og »Appen kunne ikke starte«. */
-  try { if (side !== "kunde" && side !== "soeg") localStorage.setItem("dash_side", side); } catch(e) {}
-  try { if (side !== "kunde" && side !== "soeg") sessionStorage.setItem("dash_side_reload", side); } catch(e) {}   // reload bliver på siden (Ida 21/7)
+  try { if (side !== "kunde" && side !== "soeg" && side !== "kundeside") localStorage.setItem("dash_side", side); } catch(e) {}
+  try { if (side !== "kunde" && side !== "soeg" && side !== "kundeside") sessionStorage.setItem("dash_side_reload", side); } catch(e) {}   /* KUNDESIDEN GENÅBNES MED SIN KODE (2/12, Ny chefs fund 4: »kundeside« uden kunde gav »Appen kunne ikke starte«) — se kundeSideVis */   // reload bliver på siden (Ida 21/7)
   if (side === "gsd") setTimeout(async () => {   // Get shit done-dashboardet: hent alt fanget, render
     try { await refreshEnergidaIdeas(); } catch(e) {}
     try { await appFunkHent(); } catch(e) {}
@@ -87992,8 +88008,11 @@ function pulsStart() {
       await fromUdenVagt("skema_svar").insert({ kode: currentKode, navn: CURRENT_NAVN || "bruger", skema: "app_puls", svar: svar });
     } catch(e) {}
   };
-  skriv();
-  if (!PULS_TIMER) PULS_TIMER = setInterval(skriv, 180000);
+  /* AKTIV, IKKE BARE ÅBEN (Ida 2/12: »ja bestil det så den skelner mellem aktiv og åben - jeg vil kun have aktiv«): pulsen skrives kun, når kunden har rørt appen (tryk, rul, tast) eller en lektionsvideo spiller, siden sidste puls — og kun i en synlig fane. Højst én skrivning hvert 3. minut som før. »Sidst aktiv« og »Sidst i appen« betyder dermed »sidst brugt«. */
+  if (!window.__PULS_ROER) { window.__PULS_ROER = true; window.__PULS_RORT = Date.now(); const roert = function () { window.__PULS_RORT = Date.now(); }; ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) { try { window.addEventListener(ev, roert, { passive: true, capture: true }); } catch (e) {} }); try { window.addEventListener("scroll", roert, { passive: true, capture: true }); } catch (e) {} }
+  const aktivSkriv = function () { try { if (document.hidden) return; const sidst = window.__PULS_SKREVET || 0; const brugt = (window.__PULS_RORT || 0) > sidst || window.__LEK_SPILLER === true; if (!brugt) return; window.__PULS_SKREVET = Date.now(); } catch (e) {} skriv(); };
+  aktivSkriv();
+  if (!PULS_TIMER) PULS_TIMER = setInterval(aktivSkriv, 180000);
   try { mailKlikSend(); } catch (e) {}
 }
 async function mailKlikSend() {
@@ -90599,8 +90618,13 @@ function showMain() {
     /* Ida 20/7: en NY åbning lander altid på forsiden. Ida 21/7: et RELOAD bliver
        på den side, man stod på — sessionStorage overlever reload men dør med fanebladet,
        så begge regler holder. */
+    /* LINKET ?kunde=KODE ÅBNER KUNDENS SIDE (2/12, mailen »Ny konto aktiveret«: »Åbn kunden«) — samme vej som en genindlæsning på kundesiden; ukendt kode → CRM */
+    try { const qk = String(new URLSearchParams(location.search).get("kunde") || "").toUpperCase().replace(/[^A-Z0-9ÆØÅ_-]/g, ""); if (qk) { sessionStorage.setItem("dash_side_reload", "ks:" + qk); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
     let rl = ""; try { rl = sessionStorage.getItem("dash_side_reload") || ""; } catch(e) {}
-    if (rl === "soeg") rl = "";   /* en gammel fane med soegesiden gemt lander paa Hjem (28/9) */
+    if (rl === "soeg" || rl === "kundeside") rl = "";   /* en gammel »kundeside« uden kode lander paa Hjem (2/12) */
+    if (rl && rl.indexOf("ks:") === 0) { const ksKode = rl.slice(3); genskabt = true; const nrK = DASH_SIDE_NR;
+      hentDynKoder().then(function () { if (DASH_SIDE_NR !== nrK) return; if (!VIRKSOMHEDSKODER[ksKode]) { try { sessionStorage.removeItem("dash_side_reload"); } catch (e) {} visDashSide("crm"); return; } try { kundeSideVis(ksKode); } catch (e) { visDashSide("overblik"); } }).catch(function () { if (DASH_SIDE_NR === nrK) visDashSide("overblik"); });
+      rl = ""; }   /* en gammel fane med soegesiden gemt lander paa Hjem (28/9) */
     if (rl && rl.indexOf("kunde:") === 0) {
       const rlKode = rl.slice(6);
       genskabt = true;
@@ -98677,7 +98701,8 @@ function indeHtml() {
   }
   return hoved + '<div class="bs3-fl ind-fl">' + A.map(function (r) {
     const h = indeHvem(r), m = Math.floor((nu - r.t) / 60000);
-    return '<div class="ind-rk"><span class="ind-prik" aria-hidden="true"></span><div class="ind-t"><div class="ind-n">' + esc(h.navn) + '</div>' + (h.virk ? '<div class="ind-v">' + esc(h.virk) + '</div>' : '') + '</div><div class="ind-tid">' + (m < 1 ? "nu" : "for " + m + " min siden") + '</div></div>';
+    const kK = String(r.kode || "").toUpperCase().replace(/[^A-Z0-9ÆØÅ_-]/g, "");   /* NAVNET ÅBNER KUNDENS SIDE (Ida 2/12: »jeg skal kunne klikke på kunderne fra mit dashboard fra deres navn her!!«) */
+    return '<div class="ind-rk' + (kK ? ' bs3-klik" role="button" tabindex="0" title="Åbn kundens side" style="cursor:pointer" onclick="ksAabnFrisk(\'' + kK + '\')"' : '"') + '><span class="ind-prik" aria-hidden="true"></span><div class="ind-t"><div class="ind-n">' + esc(h.navn) + '</div>' + (h.virk ? '<div class="ind-v">' + esc(h.virk) + '</div>' : '') + '</div><div class="ind-tid">' + (m < 1 ? "nu" : "for " + m + " min siden") + '</div></div>';
   }).join("") + '</div>';
 }
 function indeTegn() {
@@ -100237,6 +100262,7 @@ async function kundeSideTegn() {
      Forsiden: Venter på dig (rød) · Næste møde + Sæt contentmødet · Noter til næste møde · Næste opslag · fire døre (Kalenderen · Aftaler · Kundeoplysninger · Indstillinger).
      Kundekortet med alle fanerne er urørt og ligger bag dørene (KS_VIS = "kort") — intet er slettet. Plusset: Contentmøde · Aftale · Besked (+ Forløb på I GOT YOU). */
   if (window.__KS_KODE !== k) { window.__KS_KODE = k; window.KS_VIS = "forside"; }
+  try { if (!el.querySelector(".bs-hero") || el.getAttribute("data-ks") !== k) { el.setAttribute("data-ks", k); el.innerHTML = '<div class="bs-hero bs-hero-streg">' + esc(navn) + '</div><div class="bs3"><div class="ks2-tom">Henter …</div></div>'; } } catch (e) {}   /* ALDRIG EN TOM SIDE (2/12, Ny chefs fund 3): navnet står straks, mens kundens tal hentes */
   const kort = window.KS_VIS === "kort";
   const underVis = /^(ks-|ygt-)/.test(String(window.KS_VIS || "")) ? window.KS_VIS : "";   /* siden tegnes om, mens Ida står på en underside (fx efter et gem): hun bliver stående dér (CRM-revision 16/11) */
   try { await venterHent(); } catch (e) {}
@@ -100493,7 +100519,7 @@ async function ksYgtTegn(k, o) {
   /* BUTIKKEN = KUNDENS EGNE SVAR EFTER LOGIN (Idas klik 28/10 »Behold dem efter login + Drejebogen bruger svarene«) */
   const P = D.profil || {}, koebOrd = { butik: "I butikken", butik_webshop: "I butikken og på webshop", webshop: "Kun på webshop", raadgiver: "Ydelser, rådgivning eller behandlinger" };
   const adr = [P.adresse, [P.postnr, P.by].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const butik = (FL && !D.profil) ? '' : ksyGruppe("Forretningen",
+  const butik = (FL && !D.profil) ? '' : ksyGruppe("Om virksomheden",
     ksyFelt("Navn", P.butik_navn ? esc(P.butik_navn) : "Ikke svaret")
     + ksyFelt("Adresse", adr ? esc(adr) : "Ikke svaret")
     + (P.cvr ? ksyFelt("CVR", esc(P.cvr)) : '')
@@ -100564,11 +100590,14 @@ async function ksYgtTegn(k, o) {
   const tilf = '<span class="ks2-tilfoej">Tilføj</span>';   /* et tomt felt kan tilføjes fra siden (CRM-revision 16/11) */
   const kRk2 = rk2("Navn", kNavn ? esc(personNavn(kNavn)) : tilf, kEd("kontakt")) + rk2("Mail", mail ? esc(mail) : tilf, kEd("mail")) + rk2("Telefon", tlfNr ? esc(tlfNr) : tilf, kEd("tlf")) + (FL ? rk2("Adresse", iAdr ? esc(iAdr) : tilf, kEd("adresse")) : '');
   const kontakt2 = blok("Kontakt", (kRk2 || kFoed) ? (kRk2 + (kFoed ? rk2("Fødselsdag", esc(kFoed)) : '')) : '<div class="ks2-tom" role="button" tabindex="0" style="cursor:pointer" onclick="' + kEd("kontakt") + '">Ingen kontaktoplysninger endnu</div>');
-  const bRk = (P.butik_navn ? rk2("Navn", esc(P.butik_navn)) : '') + (adr ? rk2("Adresse", esc(adr)) : '') + (P.cvr ? rk2("CVR", esc(P.cvr)) : '') + (P.branche ? rk2(/,/.test(P.branche) || P.branche === "Andet" ? "Fag" : "Sælger", esc(P.branche === "Andet" && P.branche_andet ? P.branche_andet : P.branche)) : '') + (P.forretningstype ? rk2("Kunderne køber", esc(koebOrd[P.forretningstype] || P.forretningstype)) : '');
+  const bRk = (P.butik_navn ? rk2("Navn", esc(P.butik_navn)) : '') + (adr ? rk2("Adresse", esc(adr)) : '') + (P.cvr ? rk2("CVR", esc(P.cvr)) : '') + (P.branche ? rk2(/,/.test(P.branche) || P.branche === "Andet" ? "Fag" : "Sælger", esc(P.branche === "Andet" && P.branche_andet ? P.branche_andet : P.branche)) : '') + (P.forretningstype ? rk2("Kunderne køber", esc(koebOrd[P.forretningstype] || P.forretningstype)) : '')
+    /* ALT, KUNDEN SVARER I PROFILEN (Ida 2/12: »så jeg kan se antal medarbejdere osv - alt det de svare«): ansatte og afdelinger står altid (»Ikke svaret« hos ældre kunder), resten når det findes */
+    + (d.privat || P.privat ? '' : rk2("Ansatte", String(P.medarbejdere == null ? "" : P.medarbejdere).trim() ? esc(String(P.medarbejdere)) : "Ikke svaret") + rk2("Afdelinger", String(P.afdelinger == null ? "" : P.afdelinger).trim() ? esc(String(P.afdelinger)) : "Ikke svaret"))
+    + (String(P.udfyldt_af || "").trim() ? rk2("Udfyldt af", esc(String(P.udfyldt_af))) : '');
   /* BUTIKKEN HEDDER FORRETNINGEN, OG KONTAKTENS ROLLE STÅR DÉR (Ida 16/11: »hvorfor er det den står der som personerne og ikke rolle? hvis det er rolle skal den under butikken - og butikken skal hedde forretningen«) */
   const kRolle = kPers ? (kPers.ejer === true ? "Ejer" : String(kPers.rolle || "").trim()) : "";
   const fRk = bRk + (kRolle ? rk2("Rolle", esc(storStart(kRolle))) : '');
-  const butik2 = (FL && !D.profil && !kRolle) ? '' : blok(d.privat ? "Om " + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") : "Forretningen", fRk || tom2(d.privat ? "Ikke udfyldt endnu" : "Forretningen er ikke udfyldt endnu"));   /* forløbskunden uden egne profilsvar: ingen flise (som den gamle butik-linje) — adressen står i Kontakt (CRM-revision 16/11) */
+  const butik2 = (FL && !D.profil && !kRolle) ? '' : blok(d.privat ? "Om " + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") : "Om virksomheden", fRk || tom2(d.privat ? "Ikke udfyldt endnu" : "Kunden har ikke udfyldt profilen endnu"))   /* »Forretningen« hedder »Om virksomheden« (Ida 2/12) */;   /* forløbskunden uden egne profilsvar: ingen flise (som den gamle butik-linje) — adressen står i Kontakt (CRM-revision 16/11) */
   /* PERSONERNE STÅR LIGE UNDER KONTAKT og kun dem, der ikke ER kontakten (Ida 16/11: »vil gerne have at personerne bliver flyttet op under kontakt«) */
   const andrePers = (D.personer || []).filter(function (x) { return x !== kPers; });
   const personer2 = andrePers.length ? blok("Personerne", andrePers.map(function (x) { return rk2(esc(personNavn(x.navn) || x.email || "Ukendt"), esc([x.ejer === true ? "Ejer" : (x.rolle || ""), (x !== kPers && fDato(x.foedselsdag)) ? "Fødselsdag " + fDato(x.foedselsdag) : ""].filter(Boolean).join(" · ") || "")); }).join("")) : '';
@@ -102093,6 +102122,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "CRM-rettelserne og Format først", b: "Backstage: genindlæsning på en kundeside starter igen (før »Appen kunne ikke starte«) · navnet og »Henter …« straks, aldrig en tom side · nye kunder på listen uden genindlæsning · navnene i »Inde lige nu« og »Købene i dag« åbner kundens side · »Om virksomheden« med alle profilens svar (ansatte, afdelinger) · ?kunde=KODE åbner kunden (mailen »Åbn kunden«) · »Se kundens version« = kundens visning 1:1 · »Inde lige nu« kun aktive kunder. Kundeappen: plusset i kalenderen spørger først om format; Story → Opbygning til deling eller Daglig check-in (Ida 2/12)", s: "ude", v: "3498" },
   { n: "YOU GOT THIS-rettelserne 2/12", b: "Opgaven: »Jeg gør det senere« ved den røde (går til næste lektion) · »Done - Videre til næste lektion«, grå til der er skrevet · »Skriv et par ord« væk · »Hvem kan se dit svar« ved »Kun dig«. Lektionen: beskrivelsen i fuld bredde med afsnit · »Mine noter til denne lektion« i noteflisen, overskrift og »Alle mine noter« over flisen væk · menuen markerer lektionen eller den åbne opgave (lyseblå, grå kant), den forrige lektions opgave folder sammen. Feedback: pladsholder lys og til venstre, »Spring over« væk, »Videre til næste lektion« (Ida 2/12)", s: "ude", v: "3497" },
   { n: "Modul 2 · 2.4 farvelæg hele kontoudtoget", b: "Kontoudtoget fra 2.3 står fremme med alle tre dage, og hver aktivitet har Grøn · Gul · Rød · Usikker direkte; bemærkningen åbner i rækken, man lige har farvet. »Find dit kontoudtog« er væk i 2.4 og 2.5 (Ida 1/12)", s: "ude", v: "3496" },
   { n: "Modul 2 · Energibanken: redskaberne efter Idas endelige opgavetekster", b: "Ét kontoudtog gennem modulet: 2.3 tre dage med aktivitet og cirka tid · 2.4 farvelæg (Grøn · Gul · Rød · Usikker + bemærkning) · 2.5 de usynlige poster på de samme dage · 2.6 undersøg, hvad du kan ændre · 2.7 hvad ved du, og hvad antager du · 2.8 hvad kan du gøre noget ved · Min Energibank bygger på det samme", s: "ude", v: "3495" },
@@ -102307,11 +102337,11 @@ function liveOverblikHtml(D) {
     + '<div class="lv-tre"><div><b>' + iGaar + '</b><span>I går</span></div><div><b>' + uge + '</b><span>Sidste 7 dage</span></div><div><b>' + maaned.length + '</b><span>Sidste 30 dage</span></div></div></div>';
   const koebRk = iDag.slice().sort(function (a, b) { return b.tid - a.tid; }).map(function (k) {
     const kl = new Date(k.tid).toTimeString().slice(0, 5).replace(":", ".");
-    const kode = String(k.kode || "").toUpperCase(); const kanAabne = !!(kode && typeof VIRKSOMHEDSKODER !== "undefined" && VIRKSOMHEDSKODER[kode]);
+    const kode = String(k.kode || "").toUpperCase(); const kanAabne = !!kode;   /* også dagens nye køb kan åbnes: koden hentes, hvis den er ny (Ida 2/12) */
     const firma = k.butik ? navnHvisSmaat(k.butik) : (k.navn ? personNavn(k.navn) : "Ny kunde"), person = (k.navn && k.navn !== k.butik) ? personNavn(k.navn) : "";   /* personnavne med stort (Ida 16/11) */
     const rabat = k.rabat || "";
     const kr = (k.kr != null && !isNaN(k.kr)) ? Number(k.kr).toLocaleString("da-DK") + " kr." : "";
-    return '<div class="bs3-fl lv-kb' + (kanAabne ? ' bs3-klik" role="button" tabindex="0" title="Åbn kundekortet" onclick="kundeSideVis(\'' + esc(kode) + '\')"' : '"') + '>'
+    return '<div class="bs3-fl lv-kb' + (kanAabne ? ' bs3-klik" role="button" tabindex="0" title="Åbn kundens side" onclick="ksAabnFrisk(\'' + esc(kode) + '\')"' : '"') + '>'
       + '<span class="lv-kb-kl">' + kl + '</span><span class="lv-kb-firma">' + esc(firma) + '</span><span class="lv-kb-person">' + esc(person) + '</span>'
       + '<span class="lv-kb-rabat">' + esc(rabat) + '</span><span class="lv-kb-kr">' + esc(kr) + '</span></div>';
   }).join("");
@@ -102509,6 +102539,7 @@ async function dtHent(tving) {
   if (DT.henter) return; if (!tving && DT.kunder && Date.now() - DT.hentet < 5 * 60000) return;
   DT.henter = true; DT.fejlTekst = "";
   try {
+    try { await hentDynKoder(); } catch (e) {}   /* NYE KUNDER KOMMER MED UDEN GENINDLÆSNING (Ida 2/12: »de nye der opretter sig kommer ikke frem her!!!«; Ny chefs fund 1: kartoteket blev kun hentet ved opstart) */
     await dtLogHent(); try { await dtKolHent(); } catch (e) {}
     try { if (!LIVE_DATA && typeof liveOverblikHent === "function") await liveOverblikHent(); } catch (e) {}   /* v3439: testkøbenes koder skal være kendt, før kundelisten bygges */
     const kr = await liveAlle(function () { return sb.from("contacts").select("id,email,telefon,kommentar,created_at").like("source", "YOU GOT THIS%").order("created_at"); });
@@ -110912,7 +110943,7 @@ html body .lk-overblik-bes, html body .lku-bes { white-space:pre-line; }
 html body .lk-overblik-bes.lk4-bes { width:100%; max-width:none; margin:0 0 16px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3497</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3498</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
