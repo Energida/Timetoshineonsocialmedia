@@ -10503,6 +10503,7 @@ body.ov-ark-aaben { overflow:hidden; }
 .ova-fl { background:#fff; border-radius:20px; box-shadow:0 0 4px rgba(26,26,26,.10),0 0 28px rgba(26,26,26,.10); padding:22px 20px; }
 .ova-spm { font-size:20px; line-height:1.35; color:#1A1A1A; }
 .ova-besk { font-size:13.5px; line-height:1.6; color:#686868; margin-top:8px; }
+.ova-anv { margin:12px 0 6px; } .ova-anv p { margin:0 0 8px; font-size:14px; line-height:1.6; color:#1A1A1A; font-weight:400; } .ova-anv p:last-child { margin-bottom:0; }   /* 2.3: Idas anvisning (3/12) */
 .ova-hvem { font-size:12.5px; line-height:1.5; color:#686868; margin-top:8px; }   /* HVEM SER SVARET (Ida 16/11): fast linje under feltet, Idas valg pr. opgave */
 .ova-felt-ramme { margin-top:16px; position:relative; }
 html body .ova-felt-ramme .tale-knap { position:absolute; right:6px; bottom:6px; margin:0; z-index:1; }   /* MIKROFONEN ALTID INDE I FELTET (DESIGNLÅS, Ida 16/11): også når arket står uden for lektionssiden */
@@ -38684,7 +38685,8 @@ let KT_TRIN = {}, KT_DAG_TLF = "", KT_RET = "", KT_NY = null, KT_VAELG = "", KT_
 const KT_PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const KT_UGD = ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"], KT_MDR = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
 const KT_BESK = ["Kig tilbage på de seneste dage.", "Skriv ned, hvad du brugte din tid på. Tag gerne kalenderen frem, men husk også alt det, der ikke stod i den. Få både arbejde, praktiske gøremål, sociale aktiviteter og fritid med.", "Du skal skabe overblik. Du skal endnu ikke vurdere eller ændre noget."];   /* ordret, 2.3 i OPGAVETEKSTER-ENDELIG-3-december.md */
-function ktTlf() { try { return window.matchMedia("(max-width:899px)").matches; } catch (e) { return false; } }
+let KT_I_POP = false, KT_SMAL = false;   /* POPUPPEN ER 520 (låst 20/11): med flere end tre dage blev den fjerde dag klippet på 1440 (Ida 3/12) — så viser popuppen telefonens visning, én dag ad gangen med datoerne som faner */
+function ktTlf() { if (KT_SMAL) return true; try { return window.matchMedia("(max-width:899px)").matches; } catch (e) { return false; } }
 function ktH() { return ktTlf() ? 44 : 48; }
 function ktKl(m) { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
 function ktTidTekst(fra, til) { return ktKl(fra) + "–" + ktKl(til); }
@@ -38726,6 +38728,7 @@ function ktFliseHtml(x, H, laes) {
 }
 /* selve kalenderen — laes = eksemplet (kun til at se på) */
 function ktKalHtml(d, laes) {
+  if (!laes) { try { KT_SMAL = false; KT_SMAL = !!(KT_I_POP && ktDage(d).length > 3); } catch (e) { KT_SMAL = false; } }
   const tlf = ktTlf(), H = ktH(), dage = ktDage(d), rk = ktRk(d), timer = KT_TIL - KT_FRA;
   const aktiv = dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : dage[dage.length - 1];
   const vis = tlf ? (dage.length ? [aktiv] : []) : dage;
@@ -38870,6 +38873,7 @@ function ktTrin(l) { const id = String(l.id); if (KT_TRIN[id]) return KT_TRIN[id
 function ktTil(id, n) { try { ovelseGem(); } catch (e) {} KT_TRIN[String(id)] = n; KT_RET = ""; KT_NY = null; KT_VAELG = ""; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
 function ktGemAendringer() { ktGemAaben(true); try { ovelseGem(); } catch (e) {} try { ovelseServerAuto(); } catch (e) {} rdTegn(); try { husKvit("Dine ændringer er gemt"); } catch (e) {} }
 function ktOpgaveFlise(l, o, item, navn, hvem) {
+  KT_I_POP = false;
   const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
   const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Tilbage</button>';
   const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
@@ -50769,6 +50773,7 @@ function lekHvemSerMaerke(id, tving) {
 }
 function oevHvemSerTekst(id) { return oevIdaSer(id) ? "Ida kan se dit svar, så hun kan bruge det i dit forløb." : "Dit svar bliver kun hos dig. Ida kan ikke se det."; }
 function lekMbOvelseRender() {
+  KT_I_POP = false;
   if (LEK_OEV && LEK_OEV.trin === "spm" && OVELSE && String(LEK_OEV.id) === String(mgBasisId(OVELSE.id))) { LEK_TILSTAND = "oevelse"; lekOevTegn(); return; }   /* i videoens flise (19/11) */
   /* ARKET »ÉN TING AD GANGEN« (Idas klik 11/11, bud 1): helskærm over lektionen, etiket + kryds, trinviser (1 af N), ét spørgsmål med Idas uddybning, felt med grå mikrofon, »Næste spørgsmål« / »Markér som udført« nederst. Computeren: samme ark i én kolonne på 680 px. */
   const o = OVELSE, l = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(o.id)); if (!l) return;
@@ -50787,6 +50792,7 @@ function lekMbOvelseRender() {
     + '<div class="ova-fl" id="lekOvFlise">'
     + '<div class="ova-spm">' + esc(spm) + '</div>'
     + (besk ? '<div class="ova-besk">' + esc(besk) + '</div>' : '')
+    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + KT_BESK.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen forsvandt i v3501, da opgaven blev en kalender (Ida 3/12) — ordret KT_BESK */
     + (erEjerOevelse(l.id) ? '<div class="ova-besk">Ejerens øvelse: ét fælles svar for forretningen.</div>' : '')
     + '<div class="ova-hvem">' + esc(oevHvemSerTekst(l.id)) + '</div>'   /* under spørgsmålet, over feltet (Ida 16/11) */
     + (erKonto ? '<div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div>' : erDage
@@ -51795,6 +51801,7 @@ function renderOvelse() { try { setTimeout(lksOpgNuSync, 0); } catch (e) {}
   /* BUNDARK paa telefonen (Idas klik 13/9): klassen ov-ark laegger popup'en i bunden med greb
      og glid; computeren beholder midterpopup'en. closeIdeaWizard fjerner klassen igen. */
   try { document.getElementById("ideBack").classList.add("ov-ark"); } catch (e) {}
+  KT_I_POP = true;
   body.innerHTML = '<button class="modal-close" onclick="closeIdeaWizard()">&times;</button>'
     + '<div class="ov-greb"></div>'
     + '<div style="font-size:11px;font-weight:400;letter-spacing:1.8px;text-transform:uppercase;color:var(--red);">' + esc(l.titel) + '</div>'
@@ -51802,6 +51809,7 @@ function renderOvelse() { try { setTimeout(lksOpgNuSync, 0); } catch (e) {}
        popup-overskrifter, men et spoergsmaal over to-tre linjer skal LAESES. Almindelig skrift. */
     + '<h2 style="font-size:19px;line-height:1.35;margin-top:2px;text-transform:none;">' + esc(spm) + '</h2>'
     + (besk ? '<div style="font-size:12.5px;color:var(--gray3);line-height:1.6;margin:5px 0 2px;">' + esc(besk) + '</div>' : '')
+    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + KT_BESK.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen mellem formålslinjen og kalenderen (Ida 3/12) */
     + '<div class="msub">Spørgsmål ' + (o.i + 1) + ' af ' + l.ovelse.length + '</div>'
     + (erEjerOevelse(l.id) ? '<div class="msub" style="margin-top:-4px;color:var(--red);">Ejerens øvelse — ét fælles svar for forretningen' + (erEjer() ? '' : '. Kig med her, og lad ejeren skrive svaret') + '.</div>' : '')
     + '<div style="display:flex;gap:4px;margin-bottom:14px;">' + l.ovelse.map((_, n) => '<div style="flex:1;height:4px;border-radius:12px;background:' + (n < o.i ? 'var(--red)' : 'var(--border)') + ';"></div>').join("") + '</div>'
@@ -70474,6 +70482,7 @@ async function huskeTilfoej() {
 }
 async function huskeFjern(i) { HUSKE.splice(i, 1); huskeRenderListe(); await huskeGemEgne(); }
 function closeIdeaWizard() {
+  try { KT_I_POP = false; KT_SMAL = false; } catch (e) {}
   const ib = document.getElementById("ideBack");
   ib.classList.remove("on");
   /* Refleksionen laaner den roede spoergsmaals-form; idé-guiden deler det SAMME
@@ -74018,7 +74027,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3501";
+const APP_VERSION = "3502";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102463,6 +102472,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "2.3 · Anvisningen tilbage over kalenderen", b: "I v3501 forsvandt anvisningen i opgave-popuppen, da 2.3 blev en kalender. Idas godkendte tekst (OPGAVETEKSTER-ENDELIG-3-december.md) står igen ordret mellem formålslinjen og kalenderen, på computer og telefon. Den fjerde dag blev klippet i popuppen på 1440 (popuppen er låst til 520): med flere end tre dage viser popuppen nu én dag ad gangen med datoerne som faner, som på telefonen. Tre dage er uændret (Ida 3/12)." },
   { n: "Låsen og slutningen efter Hans og Mette-testen", b: "Efter 2.8 stod »Færdig — forløbet er i mål«, og slutskemaet blev tilbudt, fordi modul 3 ingen video har. Nu er forløbet først færdigt, når alle lektioner i hele forløbet kan ses (samme vagt i lekMoment, renderLektionVis, lekMbRender og slutskemaet); efter den sidste åbne lektion siger kortet, hvornår næste modul åbner, og knappen er »Tilbage til forløbet«. Låsearket nævner det modul, man trykker på, og moduler låst af skemaet står med hængelås i oversigten. Spørgeskemaet og profil-/velkomstspørgsmålene siger »du«: »Hvor er du til stede …«, »… besøger dine sociale medier …«, »… for dig i dag?«, »Hvilken branche passer på dig?«, »Har du én eller flere afdelinger/forretninger?«, »Hvordan handler kunderne hos dig i dag?« (Idas klik 3/12)." },
   { n: "2.3 · Kontoudtoget som kalender", b: "Opgaven i 2.3 i tre trin: beskrivelsen (Idas tekst ordret) · et fyldt eksempel + »Start opgaven« · kundens egen kalender som Outlook: kun de datoer, kunden vælger (gråt plus), ugekalenderens top, klokkeslæt 06–22 med timelinjer, fliser der kan flyttes og trækkes længere/kortere, »Hvad lavede du her?« kun i en ny tom dag, »Gem ændringer«; ingen kasse at rulle i; telefonen én dag ad gangen med datofaner. Samme kontoudtog som 2.4–2.6; gamle svar bevares (Ida 3/12, GODKENDT-3-december.md)", s: "ude", v: "3500" },
   { n: "Kundens nye forside · Inspiration og Idébanken · story-rettelserne · lyd i Backstage", b: "Storysiden: billedet fylder rammen, ingen skabelon fra start, Placering fjernet, afstemning og træk sletter ikke billedet (Idas »Ja, læg ud« 2/12) · Forsiden som dashboard (ugen mandag–søndag, I dag, Det skal gøres med rullemenu og personchips, Kommende opslag; tegning v129) · Inspiration › Mine på telefonen og Idébanken på telefon og computer (Idas »Ja, læg det ud«) · Backstage: rolig tone ved nyt køb og ny aktivering (Ida 2/12)", s: "ude", v: "3499" },
@@ -111588,7 +111598,7 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3501</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3502</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
