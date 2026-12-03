@@ -15,78 +15,36 @@ setTimeout(async function () {
     var rod = function () { return tlf ? document.getElementById("hjemFacit") || document.querySelector(".hf-ark") : document.getElementById("screen3"); };
     var tegn = async function () { try { document.body.classList.remove("hjem-facit"); } catch (e) {} showTab(3); renderHome(); try { renderAftaler(); } catch (e) {} try { renderKundeOpgaver(); } catch (e) {} try { hjemFacitTegn(); } catch (e) {} try { hjemUgeTegn(); } catch (e) {} await vent(1500); };
     /* HJEM = UGESTRIMLEN OG DAGEN (Idas valg 25/9, bud 5 + djaevlens advokat STbDzj4hKY7tMKaZaJgWbJ) — de gamle loefter (I dag-listen, Kommende aktiviteter, Denne uge) er afloest i SAMME commit */
+    /* NY FORSIDE (Ida 1.–2/12, tegning v129, DESIGNLÅS 2/12; Idas »Ja, læg 3499 ud«): løfterne er skrevet om i SAMME commit som forsiden.
+       Ugen mandag–søndag med syv datofliser (i dag fyldt rød) · »Uge N« og to pile på computeren · »I dag« · »Det skal gøres« med rullemenu · »Kommende opslag«
+       · telefonen i rækkefølgen strib, I dag, Det skal gøres, Kommende opslag · ingen vandret rulning. YOU GOT THIS-kunder før modul 8 ser deres egen forside (hfAktiv). */
     var maal = function (tilstand) {
-      var r = tlf ? document.getElementById("hjemUgeTlf") : document.getElementById("hjemUge");
-      if (!r || !synlig(r)) { F(tilstand + ": Hjem (ugestrimlen) ikke fundet"); return; }
-      var tekst = (r.innerText || "").replace(/\s+/g, " ");
-      /* TELEFONENS HJEM PAA COMPUTEREN (Idas klik 31/10, v3040 · HJEM_PC_SOM_TLF): computeren holder telefonens loefter + maaneden i datofliserne */
-      var somTlf = tlf || !!r.querySelector(".hu-pctlf");
-      if (!tlf && somTlf) { var mnd = [].filter.call(r.querySelectorAll(".hu-strib .hu-dag .hu-mn"), synlig); if (mnd.length !== 7) F(tilstand + ": computerens datofliser viser maaneden " + mnd.length + " gange, ikke 7"); }
-      /* 1) HEROEN: hilsnen; telefonen MED dato under hilsenen (Ida 9/10, vaelter 25/9), computeren m. datoen i baandet */
-      if (tlf) {
-        var hh = document.querySelector(".hf-hero-hilsen"), hd = document.querySelector(".hf-hero-dato");
-        if (!synlig(hh) || !/aften|morgen|dag|formiddag|eftermiddag|Go'|God/i.test(hh.textContent)) F(tilstand + ": telefonens hero mangler hilsnen");
-        if (!synlig(hd)) F(tilstand + ": datoen mangler under hilsnen i telefonens hero");   /* Ida 11/11: datoen under heroen paa Hjem igen */
-      } else {
-        var mn = document.querySelector("#screen3 .mb-navn");
-        if (!mn || !/aften|morgen|dag|Go'|God/i.test(mn.textContent)) F(tilstand + ": computerens baand mangler hilsnen");
+      var r = document.querySelector(tlf ? ".hf.hf-tlf" : ".hf");
+      if (!r || !synlig(r)) { F(tilstand + ": den nye forside (.hf) ikke fundet"); return; }
+      var dage = [].filter.call(r.querySelectorAll(".hf-strib .hf-dag"), synlig);
+      if (dage.length !== 7) F(tilstand + ": ugestrimlen har " + dage.length + " datofliser, ikke 7");
+      var idag = r.querySelector(".hf-strib .hf-dag.idag");
+      if (!idag) F(tilstand + ": i dag er ikke markeret"); else if (!/252,\s*36,\s*4/.test(getComputedStyle(idag).backgroundColor)) F(tilstand + ": i dag er ikke fyldt roed (" + getComputedStyle(idag).backgroundColor + ")");
+      if (!tlf) {
+        var sek = r.querySelector(".hf-uge-rk .hf-sek"); if (!synlig(sek) || !/^Uge \d+$/i.test(sek.textContent.trim())) F(tilstand + ": »Uge N« mangler over ugen");
+        var pile = [].filter.call(r.querySelectorAll(".hf-pile .hf-pil"), synlig); if (pile.length !== 2) F(tilstand + ": pilene ved ugen er " + pile.length + ", ikke 2");
       }
-      /* 2) LINJEN »I dag« m. to pile + syv datofliser, i dag fyldt roed */
-      var linje = r.querySelector(".hu-linje");
-      /* TELEFONEN: »I DAG« STÅR UNDER DATOFLISERNE (Ida 29/10: »… står under kalenderen på samme måde med versaler: I DAG«) — rækken over har kun pilene og Dag/Uge. Står der intet under dagen, står etiketten ikke (den må ikke svæve). */
-      var dagSek = r.querySelector(".hu-dagsek");
-      if (tlf) {
-        /* TELEFONEN HAR INGEN PILE OG INGEN DAG/UGE (Ida 2/11: »fjerner dag, uge og pilene … swipe mellem datoerne øverst«): ugen skiftes ved swipe paa datorækken. Computerens regler er uaendrede. */
-        var tlfStyr = [].filter.call(r.querySelectorAll(".hu-linje .hu-pil, .hu-visning"), synlig); if (tlfStyr.length) F(tilstand + ": telefonen viser pile eller Dag/Uge (" + tlfStyr.length + ")");
-        if (dagSek && !/^I dag/i.test((dagSek.innerText || "").trim())) F(tilstand + ": linjen »I dag« mangler");
-      } else {
-        /* HJEM PAA COMPUTEREN = BUD 4B (Ida 4/11): ingen »I dag«-linje med pile og Dag/Uge — pilene er to runde knapper ved datofliserne (.hu-strib-rk), og »I dag« står kun, naar der er noget under */
-        if (somTlf) { if (dagSek && !/^I dag/i.test((dagSek.innerText || "").trim())) F(tilstand + ": linjen »I dag« mangler");
-          var pileN = [].filter.call(r.querySelectorAll(".hu-strib-rk > .hu-pil"), synlig); if (pileN.length !== 2) F(tilstand + ": pilene ved datofliserne er " + pileN.length + ", ikke 2"); }
-        else { if (!synlig(linje)) F(tilstand + ": linjen »I dag« mangler"); else if (!/^I dag/i.test((linje.innerText || "").trim())) F(tilstand + ": linjen »I dag« mangler");
-          var pile = [].filter.call(r.querySelectorAll(".hu-linje .hu-pil"), synlig); if (pile.length !== 2) F(tilstand + ": pilene ved »I dag« er " + pile.length + ", ikke 2"); }
+      var bl = { idag: r.querySelector(".hf-blok.hf-idag"), dsg: r.querySelector(".hf-blok.hf-dsg"), kop: r.querySelector(".hf-blok.hf-kop") };
+      Object.keys(bl).forEach(function (k) { if (!synlig(bl[k])) F(tilstand + ": flisen " + k + " mangler"); });
+      if (synlig(bl.dsg)) { var th = bl.dsg.querySelector(".hf-dh"); if (!th || th.textContent.trim() !== "Det skal gøres") F(tilstand + ": »Det skal gøres« mangler sin overskrift"); if (!synlig(bl.dsg.querySelector(".hf-dd"))) F(tilstand + ": rullemenuen i »Det skal gøres« mangler"); }
+      if (synlig(bl.kop)) { var kh = bl.kop.querySelector(".hf-dh"); if (!kh || kh.textContent.trim() !== "Kommende opslag") F(tilstand + ": »Kommende opslag« mangler sin overskrift"); }
+      if (tlf && synlig(bl.idag) && synlig(bl.dsg) && synlig(bl.kop)) {
+        var s = r.querySelector(".hf-strib").getBoundingClientRect().top, a = bl.idag.getBoundingClientRect().top, b = bl.dsg.getBoundingClientRect().top, c = bl.kop.getBoundingClientRect().top;
+        if (!(s < a && a < b && b < c)) F(tilstand + ": telefonens rækkefølge er ikke strib · I dag · Det skal gøres · Kommende opslag");
       }
-      var dage = [].filter.call(r.querySelectorAll(".hu-strib .hu-dag"), synlig); if (dage.length !== 7) F(tilstand + ": ugestrimlen har " + dage.length + " datofliser, ikke 7");
-      var idag = r.querySelector(".hu-dag.idag"); if (!idag || getComputedStyle(idag).backgroundColor !== "rgb(252, 36, 4)") F(tilstand + ": i dag er ikke fyldt roed");
-      dage.forEach(function (d) { var q = d.getBoundingClientRect(); if (q.width < 44 || q.height < 44) F(tilstand + ": en datoflise er under 44 px (" + Math.round(q.width) + "x" + Math.round(q.height) + ")"); });
-      /* 3) DAGEN: kort med symbol, hoejst to linjer tekst, hoejst fem; tom = spoergsmaal + graa knap */
-      var kort = [].filter.call(r.querySelectorAll(".hu-dagen .hu-kort, .hu-kal-top .hu-kort"), synlig);   /* paa computeren staar dagens fliser uden klokkeslaet over datofelterne (26/9) */
+      if (document.documentElement.scrollWidth > innerWidth + 1) F(tilstand + ": siden ruller vandret (" + document.documentElement.scrollWidth + " > " + innerWidth + ")");
       if (tilstand === "fuld") {
-        var blokke = [].filter.call(r.querySelectorAll(".hu-dagen .hk-blk"), synlig);   /* KALENDERDAGEN (Idas klik 26/9, bud 1): paa computeren staar dagens punkter med klokkeslaet som blokke i kalenderen */
-        if (!kort.length && !blokke.length) F("fuld: dagen viser ingen kort");
-        /* blokkene i kalenderdagen har INTET symbol (Idas kommentar 26/9) */
-        if (kort.length > 5) F("fuld: dagen viser " + kort.length + " kort, hoejst fem");
-        kort.forEach(function (k) { if (!k.closest(".hu-kal") && !synlig(k.querySelector(".hu-sym"))) F("fuld: et kort mangler symbolet");   /* kalenderdagen paa computeren har intet symbol (Ida 26/9) */ var t = k.querySelector(".hu-titel"); if (t && t.getBoundingClientRect().height > 52) F("fuld: en titel fylder mere end to linjer");   /* v2324 (Idas klik 25/9): dagens kort har hoejst TO linjer tekst — vaelter 20/9-buddets een linje */ });
+        if (synlig(bl.idag) && !(bl.idag.querySelector(".hf-liste") && bl.idag.querySelector(".hf-liste").children.length)) F("fuld: »I dag« viser ikke dagens opslag");
+        if (synlig(bl.kop) && !(bl.kop.querySelector(".hf-liste") && bl.kop.querySelector(".hf-liste").children.length)) F("fuld: »Kommende opslag« viser ingen opslag");
       } else {
-        /* TOM DAG (Ida 7/10: »der skal altid kun tilføjes øverst«): ingen spørgsmål + Tilføj-knap nederst i en tom dag mere — plusset øverst er eneste vej; intet at måle her */
+        if (synlig(bl.idag) && !synlig(bl.idag.querySelector(".hf-tom"))) F("tom: »I dag« siger ikke, at dagen er tom");
+        if (synlig(bl.kop) && !synlig(bl.kop.querySelector(".hf-tom, .hf-tomk"))) F("tom: »Kommende opslag« har ingen tom-tekst");
       }
-      /* 4) TRE RING-FLISER; ugens fokus aldrig paa telefonen */
-      var ringe = [].filter.call(r.querySelectorAll(".hu-ring"), synlig); if (ringe.length !== 2) F(tilstand + ": ringene er " + ringe.length + ", ikke 2");   /* to ringe, kun denne uge (Ida 6/10, v2513) */
-      if (tlf && synlig(r.querySelector(".hu-fokus"))) F(tilstand + ": ugens fokus staar paa telefonen (ude 25/9)");
-      /* 5) OPGAVER: hoejst fem + »Se alle« for enden af stregen (29/9); tom = spoergsmaal + graa knap */
-      var td = [].filter.call(r.querySelectorAll(".hu-td"), synlig);
-      if (td.length > 5) F(tilstand + ": to-do viser " + td.length + ", hoejst fem");
-      if (tilstand === "fuld") { if (!td.length) F("fuld: to-do'en staar ikke som flise"); if (!/se alle/i.test(tekst)) F("fuld: »Se alle« ved Opgaver mangler");   /* bud 1 29/9 afloeser »Gå til Get shit done« */ }
-      else if (!/Er der noget, du skal huske\?/.test(tekst)) F("tom: to-do mangler spoergsmaalet");
-      /* 6) RAEKKEFOELGE/SPALTER */
-      var top = function (sel) { var e = r.querySelector(sel); return synlig(e) ? e.getBoundingClientRect() : null; };
-      var L = top(".hu-linje"), S = top(".hu-strib"), D = top(".hu-dagen"), R = top(".hu-ringe"), T = top(".hu-td, .hu-hoejre .hu-tom, .hu-tlf > .hu-tom, .hpt-v > .hu-tom");
-      if (somTlf) { if (L && S && D && R && T && !(L.top < S.top && S.top < D.top && D.top < R.top && R.top < T.top)) F(tilstand + ": telefonens raekkefoelge er ikke linjen · strimlen · dagen · ringene · to-do"); }
-      else if (L && T) {
-        if (innerWidth >= 1360) { if (!(T.left > L.right)) F(tilstand + ": to-do staar ikke i hoejre spalte"); var TL = top(".hu-hoejre .hu-sek"); if (TL && Math.abs(TL.top - L.top) > 6) F(tilstand + ": to-do-linjen flugter ikke med »I dag« (" + Math.round(TL.top - L.top) + " px)"); }
-        else if (!(T.top > D.bottom)) F(tilstand + ": under 1360 px staar to-do ikke under dagen");
-        if (R && !(R.bottom <= L.top)) F(tilstand + ": ringene staar ikke over dagen");
-      }
-      /* 7) UX-POLITIET: ingen lange streger, aldrig fed, fliserne uden kant (skyggeflisen) */
-      if (/—/.test(tekst)) F(tilstand + ": en lang streg (—) staar i Hjems tekst");
-      [].forEach.call(r.querySelectorAll("*"), function (e) { if (e.children.length || !synlig(e)) return; var fw = parseInt(getComputedStyle(e).fontWeight, 10); if (fw >= 600) F(tilstand + ": fed Poppins i " + (e.textContent || "").trim().slice(0, 30)); });
-      [].forEach.call(r.querySelectorAll(".hu-ring, .hu-dag, .hu-fokus, .hu-td"), function (e) { if (e.closest(".hh-panel")) return; /* fliser i bud 4B-panelerne har ramme 1 px #DEDEDE og ingen skygge (4/11) */ var c = getComputedStyle(e); if (synlig(e) && parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== "none") F(tilstand + ": en flise har kant i stedet for skygge"); });
-      /* 8) 32 PX FRA BUEN til det foerste under heroen (buen = 28 px af baandet) */
-      var heroEl = tlf ? document.querySelector(".hf-hero") : document.querySelector("#screen3 .mb-baand");
-      var foerste = somTlf ? L : R;
-      if (heroEl && foerste) { var luft = Math.round(foerste.top - (heroEl.getBoundingClientRect().bottom - 28)); if (Math.abs(luft - 32) > 4) F(tilstand + ": luften fra buen til Hjems foerste flise er " + luft + " px, ikke 32"); }
-      /* 9) INTET KLIPPET I VENSTRE KANT */
-      [].forEach.call(r.querySelectorAll(".hu-kort, .hu-dag, .hu-ring, .hu-td"), function (e) { if (synlig(e) && e.getBoundingClientRect().left < 0) F(tilstand + ": klippet i venstre kant"); });
     };
     /* FULD FORSIDE */
     var d0 = iso(0);

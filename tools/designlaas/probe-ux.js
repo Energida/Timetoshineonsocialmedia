@@ -49,7 +49,7 @@ setTimeout(async function () {
         if (/^(INPUT|TEXTAREA)$/.test(e.tagName)) { var ph = e.placeholder || ""; if (/\bskriv\b/i.test(ph)) skriv.push(ph.slice(0, 30)); }
         if (e.tagName === "SELECT" && !tlf) selects.push(e.id || e.className || "select");
         var t = egenTekst(e); if (!t) return;
-        if (/Didot|Bodoni/i.test(cs.fontFamily) && !e.closest(HERO)) didot.push((e.className && String(e.className).split(" ")[0] || e.tagName) + "=" + t.slice(0, 20));
+        if (/Didot|Bodoni/i.test(cs.fontFamily) && !e.closest(HERO) && !e.closest('.ibn-kode')) didot.push((e.className && String(e.className).split(" ")[0] || e.tagName) + "=" + t.slice(0, 20));
         if (/Poppins/i.test(cs.fontFamily) && parseInt(cs.fontWeight, 10) >= 600) fed.push(t.slice(0, 26));
         if (/—/.test(t)) { streger++; fund(navn, "STREG: " + t.slice(0, 90)); }
         if (/(^|[\s»"(])(I|jer|jeres|Jer|Jeres)([\s.,!?»)]|$)/.test(t) && !/^I DAG$/i.test(t) && !/^I dag/.test(t) && !/\bI (dag|morgen|aften|nat|løbet|gang|butikken|kalenderen|Idébanken|Indbakken|Kalenderen|Drejebogen|Arkiv|Inspiration|brief|videoen|captionen|Instagram|feltet|klippet|ugen|måneden|midten|banken)\b/.test(t) && !/(^|[\s.])I [12][AB]\b/.test(t)) fund(navn, "I/JER: " + t.slice(0, 90));

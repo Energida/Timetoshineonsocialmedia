@@ -225,6 +225,7 @@ async function maalHjem(vent){
   /* HJEM (Ida valgte bud 4B, 4/11): computer = to paneler #F8F8F8 (radius 28, luft 12) med hvide fliser 80 høje, radius 20, ramme 1 px #DEDEDE, ingen skygge, 10 imellem, overskrift→flise 16, panel→overskrift 24, rød datobjælke 44, ingen Dag/Uge; ingen rød flise på hverken computer eller telefon */
   try{ window.__kundeAftaler=[{id:1,titel:"Contentgennemgang",dato:huIso(new Date()),tid:"10:00",tid_slut:"11:00"},{id:2,titel:"Fotografering",dato:huIso(new Date(Date.now()+86400000)),tid:"09:00",tid_slut:"11:00"}]; OPGAVER.push({id:"mko1",titel:"Bestil nye poser",deadline:"2026-10-30",done:false,aktiv:true},{id:"mko2",titel:"Ring til leverandøren",deadline:"2026-11-05",done:false,aktiv:true}); }catch(e){}
   showTab(3); try{ hjemUgeTegn(); }catch(e){} await vent(1500);
+  if(document.querySelector("#screen3 .hf")) return;   /* DEN NYE FORSIDE (Ida 1.–2/12, v3499): måles af probe-bud.js efter løfterne fra 2/12 — 4/11-reglerne nedenfor gælder den gamle */
   var rod=document.getElementById("hjemUge"); if(!rod){ fejl("HJEM: #hjemUge findes ikke"); return; }
   N++; if([].slice.call(document.querySelectorAll("#screen3 .idag-roed, #hjemUge .hu-naeste .idag-roed")).some(synlig)) fejl("HJEM: den røde flise (Næste skridt / I dag) står stadig");
   N++; if(document.querySelector("#hjemUge .hu-visning")) fejl("HJEM: Dag/Uge-chips står stadig");

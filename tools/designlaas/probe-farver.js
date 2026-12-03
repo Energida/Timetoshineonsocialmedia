@@ -18,7 +18,9 @@ function scan(){
     if(e.closest(UDENFOR)||/^(SCRIPT|STYLE|LINK|META|svg|path|circle|line|rect|polyline|polygon|g)$/i.test(e.tagName)) return;
     if(!synlig(e)) return;
     var cs=getComputedStyle(e), bg=rgb(cs.backgroundColor); N++;
-    if(FORBUDT[bg]) fejl("SANDFLADE "+FORBUDT[bg], e);
+    /* B2B-FORSIDEN ER VARM HVID #FAF9F5 (Idas klik 1/12, DESIGNLÅS 2/12) — kun på den nye forside (.hf); alle andre steder er sandflader forbudt som før */
+    var hfSide = !!document.querySelector("#screen3.screen.active");   /* Hjem er den nye forside (også i øjeblikket før den er tegnet igen) */
+    if(FORBUDT[bg] && !(hfSide && bg==="rgb(250,249,245)")) fejl("SANDFLADE "+FORBUDT[bg], e);
     /* KUN HVID TEKST PÅ RØD (HÅRD, Ida 20/11: »det KUN må være hvid tekst på rød!!!«): hver synlig tekst, hvis nærmeste flade er Energida-rød, skal være hvid */
     if([].some.call(e.childNodes,function(n){return n.nodeType===3&&n.textContent.trim();})){ var f=e, fb=""; while(f&&f!==document.documentElement){ fb=rgb(getComputedStyle(f).backgroundColor); if(fb!=="rgba(0,0,0,0)"&&fb!=="transparent") break; f=f.parentElement; } N++; if(fb==="rgb(252,36,4)"&&rgb(cs.color)!=="rgb(255,255,255)"&&rgb(cs.color)!=="rgba(0,0,0,0)"&&parseFloat(cs.fontSize)>0) fejl("TEKST PÅ RØD ER IKKE HVID ("+rgb(cs.color)+")", e); }
     /* FARVEMANUALEN (HÅRD, Ida 20/11): de gamle varme grå og den gamle lyseblå må ikke findes som flade eller kant */
@@ -36,7 +38,7 @@ function scan(){
 function hvidSide(){
   var b=rgb(getComputedStyle(document.body).backgroundColor); N++; if(b!=="rgb(255,255,255)") fejl("SIDEN ER IKKE HVID: body "+b);
   var bi=getComputedStyle(document.body).backgroundImage; N++; if(bi&&bi!=="none") fejl("SIDEN HAR ET BAGGRUNDSBILLEDE: "+bi.slice(0,40));
-  [].slice.call(document.querySelectorAll(".screen.active, .content, .phone, #app, html")).filter(function(e){ return e===document.documentElement||synlig(e); }).forEach(function(e){ var c=rgb(getComputedStyle(e).backgroundColor); N++; if(c!=="rgba(0,0,0,0)"&&c!=="rgb(255,255,255)") fejl("SIDEFLADEN ER IKKE HVID: "+c, e); });
+  [].slice.call(document.querySelectorAll(".screen.active, .content, .phone, #app, html")).filter(function(e){ return e===document.documentElement||synlig(e); }).forEach(function(e){ var c=rgb(getComputedStyle(e).backgroundColor); N++; if(c!=="rgba(0,0,0,0)"&&c!=="rgb(255,255,255)"&&!(c==="rgb(250,249,245)"&&document.querySelector("#screen3.screen.active"))) fejl("SIDEFLADEN ER IKKE HVID: "+c, e); });
 }
 function alt(){ scan(); hvidSide(); }
 var VAGT=setTimeout(function(){ console.log("SELE FARVER FEJL: proben nåede ikke i mål på 80 s — sidste trin: "+TRIN); },80000);
