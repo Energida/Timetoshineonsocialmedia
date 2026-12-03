@@ -11606,6 +11606,7 @@ html body #bsKunder .bs3-chips .ark-chip.on { background:var(--red) !important; 
 .bs3-mf-kol { display:grid; gap:20px; align-content:start; min-width:0; }
 .bs3-mf { min-width:0; }
 .bs3-mf-l { font:400 12.5px/1.4 Poppins,sans-serif; color:#686868; margin:0 0 8px; }
+.bs3-raa-l { margin-top:24px; } #bf3Raa { width:100%; box-sizing:border-box; } .bs3-raa-st { min-height:18px; margin-top:6px; font-size:13px; color:#686868; } .bs3-raa-st.fejl { color:var(--red); }   /* råfil-feltet under Optag (Ida 3/12) */
 .bs3-mf-f { display:block; width:100%; box-sizing:border-box; min-height:44px; background:#fff; border:1px solid #DEDEDE; border-radius:14px; padding:10px 16px; font:400 15px/1.5 Poppins,sans-serif; color:var(--black); text-align:left; white-space:pre-line; overflow-wrap:anywhere; }
 button.bs3-mf-f { cursor:pointer; }
 .bs3-mf-f.tom { color:#686868; }
@@ -74027,7 +74028,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3504";
+const APP_VERSION = "3505";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -101666,10 +101667,23 @@ function bf3LekFaneFyld() {
   const m = document.getElementById("bf3Manus");
   if (m) { const t = String(o.manus_tekst || "").trim(); m.innerHTML = (t ? '<div class="bs3-mf-l">Manus</div><div class="bs3-manus">' + esc(t.length > 1800 ? t.slice(0, 1800) + " …" : t) + '</div>' : '<div class="bs3-tomfl">Intet manus endnu.</div>') + '<button type="button" class="kbu-knap bs3-roedknap" onclick="bf3LekGaa(\'' + id + '\',\'skriv\')">' + (t ? "Ret manus" : "Skriv manus") + '</button>'; }
   const op = document.getElementById("bf3Optag");
-  if (op) { const vl = String(o.video_link || "").trim(); let lg = ""; try { lg = bf3LekVarighed(o) || ""; } catch (e) {} op.innerHTML = '<div class="bs3-mf-l">Optagelse</div><div class="bs3-tomfl">' + (vl ? "Videoen er lagt ind" + (lg ? " · " + esc(lg) : "") + "." : "Der er ingen video på lektionen endnu.") + '</div><button type="button" class="kbu-knap bs3-roedknap" onclick="bf3LekGaa(\'' + id + '\',\'optag\')">Åbn optagelsen</button>'; }
+  if (op) { const vl = String(o.video_link || "").trim(); let lg = ""; try { lg = bf3LekVarighed(o) || ""; } catch (e) {} op.innerHTML = '<div class="bs3-mf-l">Optagelse</div><div class="bs3-tomfl">' + (vl ? "Videoen er lagt ind" + (lg ? " · " + esc(lg) : "") + "." : "Der er ingen video på lektionen endnu.") + '</div><button type="button" class="kbu-knap bs3-roedknap" onclick="bf3LekGaa(\'' + id + '\',\'optag\')">Åbn optagelsen</button>'
+    + '<div class="bs3-mf-l bs3-raa-l">Link til råfilerne</div><input id="bf3Raa" class="kbu-felt" type="url" inputmode="url" autocomplete="off" aria-label="Link til råfilerne" value="' + esc(String(o.raafiler_link || "")) + '" onchange="bf3RaaGem(\'' + esc(String(o.id)) + '\',this)"><div id="bf3RaaSt" class="bs3-raa-st" aria-live="polite"></div>'; }   /* RÅFIL-FELTET (Ida 3/12: »Byg et felt "Link til råfilerne" under fanen Optag på hver lektion i Studio … kun mig … gem må ikke ændre udgivelsen«): gemmes kun i video_opgaver.raafiler_link — udgivelsen sammenligner titel, beskrivelse og video_link og røres ikke */
   /* 4 · DELTAGERE: hvem har set den, stjerner og feedback (Ida 20/11) */
   const dl = document.getElementById("bf3Delt");
   if (dl && BF3_LEK_FANE === "deltagere") dl.innerHTML = bf3DeltHtml(o);
+}
+async function bf3RaaGem(oid, el) {
+  const st = document.getElementById("bf3RaaSt"); const v = String((el && el.value) || "").trim() || null;
+  const o = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(oid); });
+  if (st) { st.textContent = "Gemmer …"; st.classList.remove("fejl"); }
+  if (sb) {
+    try { const res = await sb.from("video_opgaver").update({ raafiler_link: v }).eq("id", oid).select("id"); if (res.error || !res.data || !res.data.length) throw new Error("ikke gemt"); }   /* kvittering kræves: en RLS-afvist update giver error = null */
+    catch (e) { if (st) { st.textContent = "Ikke gemt. Prøv igen."; st.classList.add("fejl"); } return; }
+  }
+  if (o) o.raafiler_link = v;
+  if (!sb) { try { klipSaveLocal(); } catch (e) {} }
+  if (st) st.textContent = "Gemt";
 }
 function bf3OevOpret(art) { try { kbuOpgSikr(); KBU.oev.art = "opgave"; kbuOpgGemKladde(); kbuOpgTegn(); kbuStatusTegn(); } catch (e) {} bf3LekFaneFyld(); }
 function bf3DeltHtml(o) {
@@ -102576,6 +102590,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Studio: Link til råfilerne under Optag", b: "Hver lektion i Studio har feltet »Link til råfilerne« under fanen Optag. Det gemmes i lektionens videoopgave (raafiler_link) med kvittering og ændrer ikke udgivelsen. Kun i Backstage (Ida 3/12)." },
   { n: "CRM: Idas syv ønsker", b: "Firkant i hver række og handl samlet (slet kun rækker uden kundekode) · kolonnebredde med træk og dobbeltklik, gemt i visningen · status kan skiftes på kunder med kode · klik på navnet åbner kortet · kundernes aktivitet i listen (Nået til, Færdige af åbne, Sidst aktiv, Feedback) fra samme kilde som Hjem · skjulte spørgsmål står ikke som »Ikke besvaret« · stjernerne fremme på kundens side (Idas ønsker 3/12, bygget af CRM-tråden)." },
   { n: "2.3 · Anvisningen tilbage over kalenderen", b: "I v3501 forsvandt anvisningen i opgave-popuppen, da 2.3 blev en kalender. Idas godkendte tekst (OPGAVETEKSTER-ENDELIG-3-december.md) står igen ordret mellem formålslinjen og kalenderen, på computer og telefon. Den fjerde dag blev klippet i popuppen på 1440 (popuppen er låst til 520): med flere end tre dage viser popuppen nu én dag ad gangen med datoerne som faner, som på telefonen. Tre dage er uændret (Ida 3/12)." },
   { n: "Låsen og slutningen efter Hans og Mette-testen", b: "Efter 2.8 stod »Færdig — forløbet er i mål«, og slutskemaet blev tilbudt, fordi modul 3 ingen video har. Nu er forløbet først færdigt, når alle lektioner i hele forløbet kan ses (samme vagt i lekMoment, renderLektionVis, lekMbRender og slutskemaet); efter den sidste åbne lektion siger kortet, hvornår næste modul åbner, og knappen er »Tilbage til forløbet«. Låsearket nævner det modul, man trykker på, og moduler låst af skemaet står med hængelås i oversigten. Spørgeskemaet og profil-/velkomstspørgsmålene siger »du«: »Hvor er du til stede …«, »… besøger dine sociale medier …«, »… for dig i dag?«, »Hvilken branche passer på dig?«, »Har du én eller flere afdelinger/forretninger?«, »Hvordan handler kunderne hos dig i dag?« (Idas klik 3/12)." },
@@ -111731,7 +111746,7 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3504</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3505</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
