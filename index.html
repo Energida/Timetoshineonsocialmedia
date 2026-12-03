@@ -74028,7 +74028,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3505";
+const APP_VERSION = "3506";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102590,6 +102590,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Nyhedsbrevet »Hvad skal jeg poste?«", b: "b2b.energida.dk/bekraeft.html: linket i bekræftelsesmailen lander her, og først knappen skriver personen op (siden gør intet ved at blive åbnet). Mails › Nyhedsbrev viser de bekræftede tilmeldinger (nyeste pr. adresse, afmeldte står ikke). Månedens udgave skrives og sendes som de andre mails til gruppen »Hvad skal jeg poste?« gennem mail-udsend. Funktionens kilde ligger i supabase/functions/nyhedsbrev-tilmeld (Idas »Ja, byg den« 3/12)." },
   { n: "Studio: Link til råfilerne under Optag", b: "Hver lektion i Studio har feltet »Link til råfilerne« under fanen Optag. Det gemmes i lektionens videoopgave (raafiler_link) med kvittering og ændrer ikke udgivelsen. Kun i Backstage (Ida 3/12)." },
   { n: "CRM: Idas syv ønsker", b: "Firkant i hver række og handl samlet (slet kun rækker uden kundekode) · kolonnebredde med træk og dobbeltklik, gemt i visningen · status kan skiftes på kunder med kode · klik på navnet åbner kortet · kundernes aktivitet i listen (Nået til, Færdige af åbne, Sidst aktiv, Feedback) fra samme kilde som Hjem · skjulte spørgsmål står ikke som »Ikke besvaret« · stjernerne fremme på kundens side (Idas ønsker 3/12, bygget af CRM-tråden)." },
   { n: "2.3 · Anvisningen tilbage over kalenderen", b: "I v3501 forsvandt anvisningen i opgave-popuppen, da 2.3 blev en kalender. Idas godkendte tekst (OPGAVETEKSTER-ENDELIG-3-december.md) står igen ordret mellem formålslinjen og kalenderen, på computer og telefon. Den fjerde dag blev klippet i popuppen på 1440 (popuppen er låst til 520): med flere end tre dage viser popuppen nu én dag ad gangen med datoerne som faner, som på telefonen. Tre dage er uændret (Ida 3/12)." },
@@ -105845,7 +105846,7 @@ function mailsListe() {
 }
 /* MAILS, DU SENDER SELV (Idas klik 19/10 »Byg bud 2«, artifact KFX8hQDsK1xMn7J9LGf9ym): kladder i mail_tekster.egne. Udsendelse til
    kunder er IKKE bygget — den kræver samtykke og afmelding (GDPR) først; kladden kan skrives og prøves på egen mail. */
-const MAILS_TIL = [{ k: "alle", n: "Alle kunder" }, { k: "gamle", n: "Gamle kunder" }, { k: "leads", n: "Leads i CRM" }, { k: "udvalgte", n: "Udvalgte" }, { k: "mig", n: "Kun mig" }];
+const MAILS_TIL = [{ k: "alle", n: "Alle kunder" }, { k: "gamle", n: "Gamle kunder" }, { k: "leads", n: "Leads i CRM" }, { k: "nyhedsbrev", n: "Hvad skal jeg poste?" }, { k: "udvalgte", n: "Udvalgte" }, { k: "mig", n: "Kun mig" }];   /* »Hvad skal jeg poste?« = de bekræftede tilmeldinger fra energida.dk (Idas »Ja, byg den« 3/12) */
 function mailsTilNavn(k) { const x = MAILS_TIL.find(function (t) { return t.k === k; }); return x ? x.n : ""; }
 function mailsEgne() {
   return ((MAILS_GEMT || {}).egne || []).map(function (e) {
@@ -106094,10 +106095,39 @@ function mailsDashInd() {
   return kpis + graf + '<div class="md-cols"><div><div class="md-sh"><b>Automatiske mails</b></div><div class="md-th"><div class="md-c1">Mail</div><div class="md-c2">Aktiv</div><div class="md-c5"></div></div>' + raekker + '</div>'
     + '<div><div class="md-sh"><b>Kræver dig</b></div>' + kraever + '</div></div>';
 }
+/* NYHEDSBREVET »HVAD SKAL JEG POSTE?« (Idas »Ja, byg den« 3/12): de bekræftede tilmeldinger fra energida.dk (nyhedsbrev_tilmelding, kun admin læser · rolletest af »Ny chef«).
+   Nyeste bekræftelse pr. adresse; afmeldte (mail_afmeldt) står ikke på listen. Månedens udgave skrives og sendes som de andre mails: »Ny udgave« opretter en kladde til gruppen
+   »Hvad skal jeg poste?«, og »Send mailen nu« går gennem mail-udsend (samme regler, afmeldingslink, mail_log). Ingen ny tabel, policy eller funktion fra appen. */
+let NYH_D = { liste: [], mails: {}, hentet: false, fejl: false };
+async function nyhHent() {
+  if (!sb) return;
+  try {
+    const [t, a] = await Promise.all([
+      sb.from("nyhedsbrev_tilmelding").select("email,navn,created_at,anmodet").order("created_at", { ascending: false }).limit(2000),
+      sb.from("mail_afmeldt").select("email").limit(5000)
+    ]);
+    if (t.error) throw t.error;
+    const af = {}; ((a && a.data) || []).forEach(function (x) { af[String(x.email || "").trim().toLowerCase()] = 1; });
+    const set = {}, liste = [];
+    (t.data || []).forEach(function (x) { const e = String(x.email || "").trim().toLowerCase(); if (!e || set[e] || af[e]) return; set[e] = 1; liste.push(x); });
+    NYH_D = { liste: liste, mails: set, hentet: true, fejl: false };
+  } catch (e) { NYH_D = { liste: [], mails: {}, hentet: true, fejl: true }; }
+  const h = document.getElementById("nyhHost"); if (h) h.innerHTML = nyhHtml();
+}
+function nyhHtml() {
+  if (!NYH_D.hentet) return bf3Tom("Henter tilmeldingerne …");
+  if (NYH_D.fejl) return bf3Tom("Tilmeldingerne kunne ikke hentes. Prøv igen.");
+  const n = NYH_D.liste.length;
+  const rk = NYH_D.liste.map(function (x) { const d = String(x.created_at || "").slice(0, 10); let dk = d; try { dk = dkDatoKort(d); } catch (e) {}
+    return '<div class="md-tr"><div class="md-c1"><b>' + esc(x.navn || x.email) + '</b><span>' + esc(x.navn ? x.email : "") + '</span></div><div class="md-c2">' + esc(dk) + '</div><div class="md-c5"></div></div>'; }).join("");
+  return '<div class="md"><div class="md-cols"><div><div class="md-sh"><b>' + n + (n === 1 ? ' tilmeldt' : ' tilmeldte') + '</b></div>'
+    + (n ? '<div class="md-th"><div class="md-c1">Navn</div><div class="md-c2">Bekræftet</div><div class="md-c5"></div></div>' + rk : bf3Tom("Ingen har bekræftet endnu."))
+    + '</div><div><div class="md-sh"><b>Månedens udgave</b></div><button type="button" class="kbu-knap bs3-roedknap" onclick="mailsNyArk()">Ny udgave</button></div></div></div>';
+}
 function mailsSideHtml(k) {
   if (k === "auto") { mailsLogHent(); return '<div id="mailsDash" class="md">' + mailsDashInd() + '</div>'; }
   if (k === "egne") { const egne = mailsEgne(); return '<div class="mails-liste">' + (egne.length ? egne.map(mailsFliseHtml).join("") : bf3Tom("Ingen mails endnu.")) + '</div>'; }
-  if (k === "nyhed") return bf3Tom("Nyhedsbrev kommer snart.");
+  if (k === "nyhed") { nyhHent(); return '<div id="nyhHost">' + nyhHtml() + '</div>'; }
   if (k === "stat") return bf3Tom("Statistik kommer snart.");
   if (k === "rapporter") return '<div class="rap" id="rapHost">' + rapHtml() + '</div>';
   return "";
@@ -106278,6 +106308,7 @@ function mailsModtagerIds(til, m) {
     if (!String(c.email || "").trim()) return false;
     if (til === "gamle") return String(c.source || "").trim() === "Gamle kunder";
     if (til === "leads") return mailsErLead(c);
+    if (til === "nyhedsbrev") return !!NYH_D.mails[String(c.email || "").trim().toLowerCase()];
     if (til === "alle") return !mailsErLead(c) && String(c.source || "").trim() !== "Gamle kunder";
     return false;
   }).map(function (c) { return String(c.id); });
@@ -106330,6 +106361,7 @@ function mailsUdvAlle(paa) { const v = MAILS_RET.udv || (MAILS_RET.udv = []); ma
 function mailsUdvFaerdig() { try { bsFlytLuk(); } catch (e) {} if (MAILS_RET) mailsRetVis(MAILS_RET.id); }
 async function mailsUdsendKald(m, proev) {
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
+  if (m.til === "nyhedsbrev") { try { await nyhHent(); } catch (e) {} if (NYH_D.fejl) return { fejl: "Tilmeldingerne kunne ikke hentes. Prøv igen." }; }   /* altid friske tilmeldinger før en udsendelse */
   const ids = mailsModtagerIds(m.til, m);
   if (!ids.length) return { fejl: "Ingen i " + mailsTilNavn(m.til).toLowerCase() + " har en mailadresse." };
   try {
@@ -111746,7 +111778,7 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3505</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3506</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
