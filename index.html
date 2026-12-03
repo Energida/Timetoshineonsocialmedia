@@ -74028,7 +74028,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3506";
+const APP_VERSION = "3508";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -99033,7 +99033,31 @@ async function indeHent() {
     ud.aktive = rk.filter(function (r) { return nu - r.t < 5 * 60 * 1000; });
     ud.sidst = rk.length ? rk[0] : null;
   } catch (e) { ud.fejl = true; if (INDE.hentet) { ud.aktive = INDE.aktive; ud.sidst = INDE.sidst; ud.fejl = false; } }
-  INDE = ud; return ud;
+  INDE = ud; try { await indeNotifTjek(ud); } catch (e) {} return ud;
+}
+/* LIVE-NOTIFIKATIONER (Ida 3/12 via Ny chef: Backstage siger til, når en kunde er aktiv, og hvad hun er gået i gang med).
+   Samme form og sted som »Nyt køb« (lv-toast). Kilder: pulsen fra »Inde lige nu« og kundens lektion_set_… i skema_svar. Kun læsning, kun i Backstage.
+   Én ved indgang og én ved en ny lektion; samme person igen tidligst efter 30 minutter. Første hentning efter åbning noterer kun — aldrig en bølge ved åbning. */
+let INDE_NOTI = null;
+async function indeNotifTjek(ud) {
+  if (typeof DEPLOY !== "undefined" && DEPLOY !== "crm" && !(document.body && document.body.classList.contains("dash-mode"))) return;
+  const nu = Date.now(), forste = INDE_NOTI === null; if (forste) INDE_NOTI = { inde: {}, lek: {}, sidst: {} };
+  const N = INDE_NOTI, ud2 = [];
+  (ud.aktive || []).forEach(function (r) { const n = String(r.kode).toUpperCase() + "·" + String(r.navn || "").toLowerCase(); if (!N.inde[n] && !forste && !(N.sidst[n] && nu - N.sidst[n] < 30 * 60000)) { const h = indeHvem(r); ud2.push(["Inde nu · " + h.navn, h.virk]); N.sidst[n] = nu; } N.inde[n] = nu; });
+  Object.keys(N.inde).forEach(function (n) { if (!(ud.aktive || []).some(function (r) { return String(r.kode).toUpperCase() + "·" + String(r.navn || "").toLowerCase() === n; })) delete N.inde[n]; });
+  try {
+    const q = await sb.from("skema_svar").select("kode,navn,skema,created_at").like("skema", "lektion_set_%").gte("created_at", new Date(nu - 20 * 60000).toISOString()).limit(200);
+    (q.data || []).forEach(function (x) { const kode = String(x.kode || ""); if (!kode || !erRigtigKunde(kode)) return; const key = kode.toUpperCase() + "·" + x.skema + "·" + String(x.navn || "").toLowerCase(); if (N.lek[key]) return; N.lek[key] = 1; if (forste) return;
+      const id = String(x.skema).slice(12); let t = ""; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === id; }); t = "Lektion " + lekVisNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) { t = "Lektion " + id; }
+      const h = indeHvem({ kode: kode, navn: String(x.navn || "") }); ud2.push([h.navn + " er færdig med " + t, h.virk]); });
+  } catch (e) {}
+  ud2.slice(0, 3).forEach(function (x, i) { setTimeout(function () { try { liveToastTekst(x[0], x[1]); } catch (e) {} }, i * 6500); });
+}
+function liveToastTekst(top, sub) {
+  let t = document.getElementById("lvToast"); if (!t) { t = document.createElement("div"); t.id = "lvToast"; t.className = "lv-toast"; document.body.appendChild(t); }
+  t.innerHTML = '<span class="lv-puls"></span><div><div>' + esc(top) + '</div>' + (sub ? '<div class="lv-toast-s">' + esc(sub) + '</div>' : '') + '</div>';
+  t.classList.remove("vis"); void t.offsetWidth; t.classList.add("vis");
+  clearTimeout(t.__t); t.__t = setTimeout(function () { t.classList.remove("vis"); }, 6000);
 }
 function indeHvem(r) {
   const virk = String((((typeof VIRKSOMHEDSKODER !== "undefined" && VIRKSOMHEDSKODER) || {})[r.kode] || {}).virksomhed || "").trim();
@@ -102590,6 +102614,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Live-notifikationer i Backstage", b: "Backstage siger til i samme felt som »Nyt køb«, når en kunde kommer ind (»Inde nu · navn«) og når hun gør en lektion færdig (»navn er færdig med Lektion 2.3 · titel«). Én ved indgang, samme person igen tidligst efter 30 minutter; ingen bølge, når siden åbnes; kun rigtige kunder; uden lyd. Kilder: pulsen fra »Inde lige nu« og lektion_set_… (kun læsning) (Ida 3/12)." },
   { n: "Nyhedsbrevet »Hvad skal jeg poste?«", b: "b2b.energida.dk/bekraeft.html: linket i bekræftelsesmailen lander her, og først knappen skriver personen op (siden gør intet ved at blive åbnet). Mails › Nyhedsbrev viser de bekræftede tilmeldinger (nyeste pr. adresse, afmeldte står ikke). Månedens udgave skrives og sendes som de andre mails til gruppen »Hvad skal jeg poste?« gennem mail-udsend. Funktionens kilde ligger i supabase/functions/nyhedsbrev-tilmeld (Idas »Ja, byg den« 3/12)." },
   { n: "Studio: Link til råfilerne under Optag", b: "Hver lektion i Studio har feltet »Link til råfilerne« under fanen Optag. Det gemmes i lektionens videoopgave (raafiler_link) med kvittering og ændrer ikke udgivelsen. Kun i Backstage (Ida 3/12)." },
   { n: "CRM: Idas syv ønsker", b: "Firkant i hver række og handl samlet (slet kun rækker uden kundekode) · kolonnebredde med træk og dobbeltklik, gemt i visningen · status kan skiftes på kunder med kode · klik på navnet åbner kortet · kundernes aktivitet i listen (Nået til, Færdige af åbne, Sidst aktiv, Feedback) fra samme kilde som Hjem · skjulte spørgsmål står ikke som »Ikke besvaret« · stjernerne fremme på kundens side (Idas ønsker 3/12, bygget af CRM-tråden)." },
@@ -111778,7 +111803,7 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3506</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3508</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
