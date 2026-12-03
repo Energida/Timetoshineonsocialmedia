@@ -55,23 +55,20 @@ function ens(a: string, b: string) { if (a.length !== b.length) return false; le
 function rens(t: string) { return String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string)); }
 function gyldigMail(e: string) { return e.length >= 6 && e.length <= 254 && /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[a-z0-9-]{2,}$/.test(e); }
 
-function mailHtml(navn: string, link: string) {
-  const hilsen = navn ? "Hej " + rens(navn) : "Hej";
+function mailHtml(link: string) {
+  /* Ordlyd og udseende godkendt af Ida 4/12 (»Ja, brug den«): »Du er næsten med«, knappen »Bekræft nyhedsbrev«, logoet nederst i den hvide kasse. */
   return '<!doctype html><html lang="da"><body style="margin:0;background:#F4F2EE;">' +
-    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Ét klik, så er du skrevet op.</div>' +
+    '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Ét klik, så er du med.</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F2EE;"><tr><td align="center" style="padding:40px 16px;">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">' +
-    '<tr><td align="center" style="padding-bottom:24px;"><img src="https://b2b.energida.dk/mail/logo.png" width="72" alt="Energida" style="display:block;border:0;"></td></tr>' +
-    '<tr><td style="background:#ffffff;border-radius:20px;padding:28px 24px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#000000;">' +
-    '<p style="margin:0 0 14px;">' + hilsen + '</p>' +
-    '<p style="margin:0 0 14px;">Du har bedt om at få »Hvad skal jeg poste?« én gang om måneden.</p>' +
-    '<p style="margin:0 0 22px;">Tryk på knappen, så er du skrevet op.</p>' +
+    '<tr><td style="background:#ffffff;border-radius:20px;padding:40px 26px 32px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#000000;text-align:center;">' +
+    '<p style="margin:0 0 12px;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#FC2404;">Du er næsten med</p>' +
+    '<p style="margin:0 0 28px;font-family:Didot,\'Bodoni Moda\',\'Times New Roman\',serif;font-size:34px;line-height:1.15;color:#000000;">Hvad skal jeg poste?</p>' +
     '<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" bgcolor="#FC2404" style="border-radius:999px;">' +
-    '<a href="' + link + '" style="display:block;padding:15px 20px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:15px;color:#ffffff;text-decoration:none;">Ja, skriv mig op</a></td></tr></table>' +
-    '<p style="margin:22px 0 14px;">Har du ikke bedt om det, skal du ikke gøre noget.</p>' +
-    '<p style="margin:0;">Kærlig hilsen<br>Ida</p>' +
+    '<a href="' + link + '" style="display:block;padding:17px 20px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:16px;font-weight:500;color:#ffffff;text-decoration:none;">Bekræft nyhedsbrev</a></td></tr></table>' +
+    '<img src="https://b2b.energida.dk/mail/logo.png" width="84" alt="Energida" style="display:block;border:0;margin:36px auto 0;">' +
     '</td></tr>' +
-    '<tr><td align="center" style="padding-top:16px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:12.5px;color:#6F6B66;">Kontakt@energida.dk</td></tr>' +
+    '<tr><td align="center" style="padding:18px 20px 0;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#6F6B66;">Har du ikke bedt om det, skal du ikke gøre noget.<br>Kontakt@energida.dk</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -133,7 +130,7 @@ Deno.serve(async (req) => {
   const noegle = Deno.env.get("BREVO_API_KEY"); if (!noegle) return svar(req, { fejl: "Prøv igen om lidt." }, 503);
   const last = b64url(JSON.stringify({ e: email, n: navn, i: Date.now() }));
   const link = BEKRAEFT_SIDE + "?k=" + last + "." + await underskrift(last);
-  const mailId = MAIL_ID + new Date().toISOString().slice(0, 10), emne = "Bekræft din tilmelding";
+  const mailId = MAIL_ID + new Date().toISOString().slice(0, 10), emne = "Bekræft nyhedsbrev";
   let status = "fejl", brevoId: string | null = null, besked: string | null = null;
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -144,7 +141,7 @@ Deno.serve(async (req) => {
         replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
         to: [{ email }],
         subject: emne,
-        htmlContent: mailHtml(navn.split(/\s+/)[0] || "", link),
+        htmlContent: mailHtml(link),
         tags: ["nyhedsbrev-bekraeft"],
       }),
     });
