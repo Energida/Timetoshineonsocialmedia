@@ -5,7 +5,7 @@ setTimeout(async function () {
   var vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var FLADE = (typeof STREG_FLADE === "string") ? STREG_FLADE : "kunde";
   /* KALENDERENS GITTER ER IKKE SKILLESTREGER (Ida 21/11: »mangler lodrette linjer mellem dagene (svagt grå) og jeg mangler linje under datoerne«): linjerne i ugegitteret (.uge-grid) måles ikke som streger */
-  var MENU = ".uge-grid, #sideNav, #burgerMenu, .bottom-nav, #versionsFod, .dash-sidebar, #dashSidebar, #virkMenu, #dashMenu, #bundNav, .bund-nav, .mb-baand, .bs-baand, .hf-hero, .lek-top, #turOverlay, .tur-slor, #dashFooter, #dashBundnav, #briefSideNav";
+  var MENU = ".uge-grid, .kok-kal, #sideNav, #burgerMenu, .bottom-nav, #versionsFod, .dash-sidebar, #dashSidebar, #virkMenu, #dashMenu, #bundNav, .bund-nav, .mb-baand, .bs-baand, .hf-hero, .lek-top, #turOverlay, .tur-slor, #dashFooter, #dashBundnav, #briefSideNav";
   var FELT = "input, textarea, select, [contenteditable=''], [contenteditable='true'], .bdrop-knap, .ark-felt, .bs3-felt, .bs3-drop";
   var rgb = function (s) { var m = String(s).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : +m[4] } : null; };
   var lys = function (c) { return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255; };

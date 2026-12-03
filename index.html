@@ -38600,7 +38600,7 @@ let RD_DAG = "", RD_AABEN = "", RD_USIKKER_TID = false;
 /* ---- det samlede kontoudtog: 2.3 + farverne fra 2.4 (og justeringer i 2.6) + de usynlige poster fra 2.5 ---- */
 function kontoHent() {
   const s = rdSvar("synlig"), fa = rdSvar("farve"), u = rdSvar("usynlig"), ae = rdSvar("aendre");
-  const dage = rdTreDage(s.dage), fv = fa.f || {}, just = ae.just || {};
+  const dage = ktDage(s), fv = fa.f || {}, just = ae.just || {};   /* 2.3 som kalender (Ida 3/12): kundens egne datoer */
   const syn = (Array.isArray(s.p) ? s.p : []).filter(function (p) { return p && String(p.t || "").trim(); }).map(function (p) {
     const f = KONTO_F[just[p.id]] ? just[p.id] : ((fv[p.id] && KONTO_F[fv[p.id].f]) ? fv[p.id].f : "");
     return { id: String(p.id), d: String(p.d || ""), s: "tid", t: String(p.t).trim(), tid: String(p.tid || "").trim(), u: !!p.u, f: f, b: (fv[p.id] && fv[p.id].b) || "" };
@@ -38659,32 +38659,6 @@ function rdTegn() {
 function kontoTegn() { rdTegn(); }
 function rdNyId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 /* ---- 2.3 · det synlige forbrug: tre dage, aktivitet og cirka tid ---- */
-function synligHtml(it, v) {
-  const d = rdJson(v), dage = rdTreDage(d.dage), dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
-  const dagvalg = '<div class="rd-fl"><div class="rd-spm">Dine tre dage</div><div class="rd-dage3">' + dage.map(function (x, i) {
-    const muligt = []; for (let k = 1; k <= 21; k++) muligt.push(rdPlus(rdIdag(), -k));
-    if (muligt.indexOf(x) < 0) muligt.unshift(x);
-    return '<label class="rd-dd"><select aria-label="Dag ' + (i + 1) + '" onchange="synligDato(' + i + ', this.value)">' + muligt.map(function (m) { return '<option value="' + m + '"' + (m === x ? ' selected' : '') + '>' + esc(rdDagNavn(m)) + '</option>'; }).join("") + '</select></label>';
-  }).join("") + '</div></div>';
-  const rk = p.filter(function (x) { return x.d === dag; }).map(function (x) {
-    const tekst = esc(x.t) + (x.tid ? ' · ' + esc(x.tid) : '') + (x.u ? ' · usikker' : '');
-    if (RD_AABEN === x.id) return '<div class="rd-post aaben"><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button><div class="rd-ret"><span class="rd-ret-fyld"></span><button type="button" class="rd-slet" aria-label="Slet aktiviteten" onclick="synligSlet(\'' + x.id + '\')">' + RD_SLET + '</button></div></div>';
-    return '<button type="button" class="rd-post" onclick="rdAaben(\'' + x.id + '\')">' + tekst + '</button>';
-  }).join("");
-  const ny = '<section class="rd-ramme">' + rdBjaelke("tid") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
-    + '<div class="rd-et">Aktivitet</div>' + rdNyFelt("rdNyAkt", "Hvad du konkret lavede") + '<div class="rd-et">Cirka tidsrum eller varighed</div>' + rdNyFelt("rdNyTid", "Fx 45 minutter")
-    + '<div class="rd-tilfrk"><button type="button" class="rd-chip' + (RD_USIKKER_TID ? ' on' : '') + '" aria-pressed="' + RD_USIKKER_TID + '" onclick="synligUsikker()">Usikker</button><button type="button" class="rd-tilf" onclick="synligTilfoej()">Tilføj</button></div>'
-    + (rk ? '<div class="rd-poster">' + rk + '</div>' : '') + '</div></section>';
-  return '<div class="rd">'
-    + rdTekst(["Vælg tre nylige dage, som du nogenlunde kan huske. Tag gerne forskellige typer dage med, hvis det er muligt, eksempelvis en arbejdsdag og en fridag.", "Skriv datoerne på dit kontoudtog. Du arbejder videre med de samme dage i de næste opgaver.", "Gennemgå én dag ad gangen. Notér, hvad du lavede, og cirka hvor lang tid du brugte på det. Brug din kalender som hjælp, og tilføj de aktiviteter, der ikke stod i den.", "Brug omtrentlige tider. Del dagen op i aktiviteter, der giver mening for dig, frem for at forsøge at genskabe hvert eneste minut."])
-    + dagvalg + ny
-    + rdTekst(["#Det skal med", "Tag både de store og små aktiviteter med. Det kan eksempelvis være:", "• At gøre dig klar, spise og komme ud ad døren.", "• Transport, aflevering og afhentning.", "• Kundebetjening, administration, møder og arbejde med sociale medier.", "• Forberedelse før en opgave og oprydning bagefter.", "• Indkøb, madlavning, rengøring og andre praktiske opgaver.", "• Pauser, afslapning, motion og socialt samvær.", "• Søvn, som gerne må stå som en samlet, omtrentlig varighed."])
-    + rdTekst(["#Gør aktiviteterne konkrete", "Hvis du skriver “arbejde – otte timer”, kan det være svært bagefter at se, hvad der krævede energi. Del derfor arbejdsdagen op i nogle meningsfulde dele, eksempelvis kundebetjening, varemodtagelse, administration og frokostpause.", "Du behøver ikke bruge faste kategorier, hvis dine egne beskrivelser gør det tydeligere, hvad du lavede."])
-    + rdTekst(["#Eksempler på rækker", "• Mandag · Gjorde mig klar og spiste morgenmad · 45 minutter", "• Mandag · Kørte på arbejde · 25 minutter", "• Mandag · Betjente kunder i butikken · Cirka to timer", "• Mandag · Spiste frokost og holdt pause · 20 minutter", "• Mandag · Arbejdede med et opslag til sociale medier · 40 minutter", "Eksemplerne er kun tænkte rækker, ikke en fuld dag eller et facit."])
-    + rdTekst(["#Hvis flere ting foregik samtidig", "Skriv dem gerne samlet, eksempelvis “lavede aftensmad og talte i telefon – 45 minutter”. Tiden skal ikke tælles to gange, fordi du lavede to ting samtidig.", "#Hvis du ikke kan huske det præcist", "Skriv et cirkaestimat, eller markér, at du er usikker. Formålet er at skabe et brugbart overblik over din hverdag."])
-    + rdTekst(["Når du har noteret aktiviteterne for dine tre dage, har du dit første overblik over det synlige forbrug. Gem kontoudtoget. I næste opgave tilføjer du farverne."])
-    + '</div>';
-}
 function rdDag(x) { RD_DAG = x; RD_AABEN = ""; rdTegn(); }
 function rdAaben(id) { RD_AABEN = id; rdTegn(); }
 function synligDato(i, x) { rdRet(function (d) { const dage = rdTreDage(d.dage); const gl = dage[i]; dage[i] = x; d.dage = dage; (d.p || []).forEach(function (p) { if (p.d === gl) p.d = x; }); if (RD_DAG === gl) RD_DAG = x; }, true); }
@@ -38697,6 +38671,214 @@ function synligTilfoej() {
   rdRet(function (d) { d.dage = rdTreDage(d.dage); const dag = rdAktivDag(d.dage); RD_DAG = dag; (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: akt.slice(0, 160), tid: tid.slice(0, 60), u: u }); }, true);
 }
 function synligSlet(id) { RD_AABEN = ""; rdRet(function (d) { d.p = (d.p || []).filter(function (p) { return p.id !== id; }); }, true); }
+/* ===== 2.3 · KONTOUDTOGET SOM KALENDER (Ida 3/12, bud/kontoudtog-2-3/GODKENDT-3-december.md — vælter v3496's tre rullefelter og lange tekstfliser) =====
+   Ida: »se det meget mere som en kalender … en kalenderdag fra morgen til aften« · »Dagen skal deles op i klokkeslæt, præcis som en almindelig Outlook-kalender« ·
+   »kun de datoer, kunden ser« · plusset »som hvis jeg ville tilføje en ny kolonne« · »samme layout i toppen af kalenderen, som jeg jo har i min rigtige kalender« ·
+   »en knap, der hedder gem ændringer« · »jeg skal kunne trække den op og trække den ned« · »hvad lavede du her … kun være der, når at de lige har oprettet dagen, og den er helt tom«.
+   Tre trin: 1) beskrivelsen (Idas tekst ordret fra OPGAVETEKSTER-ENDELIG-3-december.md) · 2) et fyldt eksempel + »Start opgaven« · 3) kundens egen kalender.
+   SAMME SVAR SOM FØR (kontoudtog_synlig: { dage:[iso], p:[{ id, d, t, tid, u, fra, til }] }): fra/til er minutter efter midnat. Gamle rækker uden klokkeslæt står fra kl. 8 i rækkefølge,
+   til kunden flytter dem — intet svar skrives om, før kunden selv ændrer noget. 2.4–2.6 læser de samme rækker og dage.
+   UNDTAGELSER FRA LÅSEN, SAGT AF IDA 3/12 FOR DENNE KALENDER: timelinjerne bag fliserne (»ÉN STREG«) og et gråt plus uden cirkel (»ÉT PLUS«). */
+const KT_FRA = 6, KT_TIL = 22, KT_SNAP = 15;
+let KT_TRIN = {}, KT_DAG_TLF = "", KT_RET = "", KT_NY = null, KT_VAELG = "", KT_TRAEK = null;
+const KT_PLUS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const KT_UGD = ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"], KT_MDR = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
+const KT_BESK = ["Kig tilbage på de seneste dage.", "Skriv ned, hvad du brugte din tid på. Tag gerne kalenderen frem, men husk også alt det, der ikke stod i den. Få både arbejde, praktiske gøremål, sociale aktiviteter og fritid med.", "Du skal skabe overblik. Du skal endnu ikke vurdere eller ændre noget."];   /* ordret, 2.3 i OPGAVETEKSTER-ENDELIG-3-december.md */
+function ktTlf() { try { return window.matchMedia("(max-width:899px)").matches; } catch (e) { return false; } }
+function ktH() { return ktTlf() ? 44 : 48; }
+function ktKl(m) { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
+function ktTidTekst(fra, til) { return ktKl(fra) + "–" + ktKl(til); }
+/* de valgte datoer + datoer, rækkerne står på — sorteret som en kalender (ældst til venstre) */
+function ktDage(d) {
+  let l = Array.isArray(d && d.dage) ? d.dage.filter(rdGyldig) : [];
+  (Array.isArray(d && d.p) ? d.p : []).forEach(function (p) { if (p && rdGyldig(p.d) && l.indexOf(p.d) < 0) l.push(p.d); });
+  return l.filter(function (x, i) { return l.indexOf(x) === i; }).sort();
+}
+function ktRk(d) { return (Array.isArray(d && d.p) ? d.p : []).filter(function (p) { return p && String(p.t || "").trim(); }); }
+/* placering i dagen: rækker med klokkeslæt står på deres tid; gamle rækker uden står fra kl. 8 i rækkefølge. Overlap deles side om side, som i Outlook. */
+function ktLayout(poster) {
+  let auto = 8 * 60;
+  const l = poster.map(function (p) {
+    let fra = +p.fra, til = +p.til;
+    if (!(isFinite(fra) && isFinite(til) && til > fra)) { fra = Math.min(auto, (KT_TIL - 1) * 60); til = fra + 60; auto += 60; }
+    fra = Math.max(KT_FRA * 60, Math.min(fra, KT_TIL * 60 - KT_SNAP)); til = Math.max(fra + KT_SNAP, Math.min(til, KT_TIL * 60));
+    return { p: p, fra: fra, til: til };
+  }).sort(function (a, b) { return a.fra - b.fra || a.til - b.til; });
+  const kl = []; let slut = -1;
+  l.forEach(function (x) { if (x.fra >= slut) kl.push([]); kl[kl.length - 1].push(x); slut = Math.max(slut, x.til); });
+  kl.forEach(function (g) { const ln = []; g.forEach(function (x) { let i = ln.findIndex(function (e) { return e <= x.fra; }); if (i < 0) { i = ln.length; ln.push(0); } ln[i] = x.til; x.lane = i; }); g.forEach(function (x) { x.lanes = ln.length; }); });
+  return l;
+}
+function ktTop(iso, cls, klik) {
+  const dt = rdDato(iso);
+  return '<div class="kok-dh uge-top' + (cls || '') + '"' + (klik ? ' role="button" tabindex="0" onclick="' + klik + '"' : '') + ' aria-label="' + esc(rdDagNavn(iso)) + '"><span class="uge-dn">' + KT_UGD[dt.getDay()] + '</span><span class="uge-dato">' + dt.getDate() + '</span><span class="uge-dn">' + KT_MDR[dt.getMonth()] + '</span></div>';
+}
+function ktFliseHtml(x, H, laes) {
+  const top = (x.fra - KT_FRA * 60) / 60 * H, h = Math.max(18, (x.til - x.fra) / 60 * H - 3);
+  const pos = 'top:' + (top + 1) + 'px;height:' + h + 'px;left:calc(' + (x.lane * 100 / x.lanes) + '% + 4px);width:calc(' + (100 / x.lanes) + '% - 8px)';
+  const id = esc(String(x.p.id));
+  if (!laes && KT_RET === String(x.p.id)) {
+    return '<div class="kok-fl kok-ret" data-id="' + id + '" style="' + pos + ';min-height:' + Math.max(h, 92) + 'px;z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" onkeydown="ktTast(event)">' + esc(x.p.t) + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktFelt") : '') + '</div><div class="kok-ret-rk"><span class="kok-tid">' + ktTidTekst(x.fra, x.til) + '</span><button type="button" class="kok-slet" aria-label="Slet aktiviteten" onclick="ktSlet(\'' + id + '\')">' + RD_SLET + '</button></div></div>';
+  }
+  const kort = x.til - x.fra <= 45;
+  return '<div class="kok-fl' + (kort ? ' kok-kort' : '') + (laes ? ' kok-laes' : '') + '" data-id="' + id + '" style="' + pos + '"' + (laes ? '' : ' onpointerdown="ktNed(event,this)"') + '>'
+    + '<span class="kok-tid">' + ktTidTekst(x.fra, x.til) + '</span><span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
+}
+/* selve kalenderen — laes = eksemplet (kun til at se på) */
+function ktKalHtml(d, laes) {
+  const tlf = ktTlf(), H = ktH(), dage = ktDage(d), rk = ktRk(d), timer = KT_TIL - KT_FRA;
+  const aktiv = dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : dage[dage.length - 1];
+  const vis = tlf ? (dage.length ? [aktiv] : []) : dage;
+  const kol = tlf ? '48px minmax(0,1fr)' : '56px ' + (vis.length ? 'repeat(' + vis.length + ',minmax(120px,1fr))' : '') + (laes ? '' : ' 56px');
+  const plus = laes ? '' : '<button type="button" class="kok-plus" aria-label="Tilføj en dato" onclick="ktVaelgAabn(\'ny\',event)">' + KT_PLUS + '</button>';
+  let hov;
+  const faner = tlf && (dage.length > 1 || !laes);   /* telefonen: én dag ad gangen — datoerne står som faner i kalenderens top (aldrig to rækker med datoer) */
+  hov = '';
+  const hoved = '<div class="kok-hov" style="grid-template-columns:' + kol + '"><div class="kok-gut"></div>'
+    + (faner ? '<div class="kok-faner">' + dage.map(function (x) { return ktTop(x, x === aktiv ? ' on' : '', x === aktiv && !laes ? 'ktVaelgAabn(\'' + x + '\',event)' : 'ktDagTlf(\'' + x + '\'' + (laes ? ',1' : '') + ')'); }).join("") + plus + '</div>' : vis.map(function (x) { return ktTop(x, '', laes ? '' : 'ktVaelgAabn(\'' + x + '\',event)'); }).join("")) + (laes || tlf ? '' : '<div class="kok-pk">' + plus + '</div>') + '</div>';
+  const gut = '<div class="kok-gut">' + Array.from({ length: timer }, function (_, i) { return '<span class="kok-kl" style="top:' + (i * H) + 'px">' + ktKl((KT_FRA + i) * 60) + '</span>'; }).join("") + '</div>';
+  const kolonner = vis.map(function (x) {
+    const egne = rk.filter(function (p) { return p.d === x; });
+    let ind = ktLayout(egne).map(function (y) { return ktFliseHtml(y, H, laes); }).join("");
+    if (!laes && KT_NY && KT_NY.d === x) ind += '<div class="kok-fl kok-ret kok-ny" style="top:' + ((KT_NY.fra - KT_FRA * 60) / 60 * H + 1) + 'px;min-height:92px;left:4px;width:calc(100% - 8px);z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet"' + (KT_NY.tom ? ' placeholder="Hvad lavede du her?"' : '') + ' onkeydown="ktTast(event)"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktFelt") : '') + '</div><div class="kok-ret-rk"><span class="kok-tid">' + ktTidTekst(KT_NY.fra, KT_NY.fra + 60) + '</span></div></div>';
+    else if (!laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="Hvad lavede du her?" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktTom_" + x) : '') + '</div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
+    return '<div class="kok-dag" data-d="' + x + '"' + (laes ? '' : ' onclick="ktKlikDag(event,this)"') + '>' + ind + '</div>';
+  }).join("");
+  const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
+  let vaelg = '';
+  if (!laes && KT_VAELG) {
+    const ny = KT_VAELG === "ny", lst = []; for (let k = 0; k < 14; k++) lst.push(rdPlus(rdIdag(), -k));
+    vaelg = '<div class="kok-vaelg" onclick="event.stopPropagation()"><div class="kok-vaelg-t">' + (ny ? 'Vælg en dato' : 'Skift dato') + '</div><div class="kok-vaelg-g">' + lst.reverse().map(function (x) {
+      const brugt = dage.indexOf(x) > -1 && x !== KT_VAELG;
+      return '<button type="button" class="kok-vd' + (x === KT_VAELG ? ' on' : '') + '"' + (brugt ? ' disabled' : '') + ' onclick="ktVaelgDato(\'' + x + '\')">' + ktTop(x) + '</button>';
+    }).join("") + '</div>' + (ny ? '' : '<button type="button" class="kok-fjern" onclick="ktFjernDag(\'' + KT_VAELG + '\')">Fjern dagen</button>') + '</div>';
+  }
+  return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + krop + '</div>' + vaelg + '</div>';
+}
+/* eksemplet (Ida 3/12 punkt 12: »et eksempel … hvor du fylder endnu mere ind af det synlige forbrug«) */
+function ktEksempel() {
+  const dg = ["2026-11-30", "2026-12-01", "2026-12-02"], r = [];
+  const til = function (d, a, b, t) { r.push({ id: "e" + r.length, d: d, t: t, fra: a * 60, til: b * 60 }); };
+  [[6, 7, "Gjorde børnene klar"], [7, 8, "Madpakker og aflevering"], [8, 9, "Kørte på arbejde"], [9, 12, "Åbnede og stod i butikken"], [12, 13, "Frokost ved computeren"], [13, 14, "Kundemøde med Hanne"], [14, 16, "Varebestilling og mails"], [16, 17, "Hentede børn"], [17, 18, "Forældresamtale"], [18, 19, "Indkøb og aftensmad"], [19, 20, "Vasketøj"], [20, 21, "Opslag til Instagram"], [21, 22, "Serie på sofaen"]].forEach(function (x) { til(dg[0], x[0], x[1], x[2]); });
+  [[6, 7, "Løbetur"], [7, 8, "Morgenmad og aflevering"], [8, 9, "Kørte på arbejde"], [9, 15, "I butikken"], [15, 16, "Bogføring"], [16, 17, "Hentede børn"], [17, 18, "Kørte til fodbold"], [18, 19, "Aftensmad"], [19, 20, "Ryddede op"], [20, 21, "Svarede kunder på mail"], [21, 22, "Ringede til min mor"]].forEach(function (x) { til(dg[1], x[0], x[1], x[2]); });
+  [[7, 8, "Morgenmad og aflevering"], [8, 9, "Tandlæge"], [9, 11, "Varebestilling"], [11, 14, "I butikken"], [14, 15, "Møde med banken"], [15, 17, "Pakkede webordrer"], [17, 18, "Indkøb"], [18, 20, "Middag med venner"], [20, 21, "Gik en tur"], [21, 22, "Læste"]].forEach(function (x) { til(dg[2], x[0], x[1], x[2]); });
+  return { dage: dg, p: r };
+}
+/* redskabet (bruges også af de ældre opgavevisninger og Studios »Sådan ser kunden opgaven«) */
+function synligHtml(it, v) { return ktKalHtml(rdJson(v), false); }
+/* ---- handlinger ---- */
+function ktDagTlf(x, laes) { KT_DAG_TLF = x; KT_RET = ""; KT_NY = null; if (laes) { try { lekOevTegn(); } catch (e) {} } else rdTegn(); }
+function ktVaelgAabn(x, e) { try { if (e) e.stopPropagation(); } catch (er) {} ktGemAaben(true); KT_VAELG = KT_VAELG === x ? "" : x; rdTegn(); }
+function ktVaelgDato(x) {
+  const gl = KT_VAELG; KT_VAELG = ""; KT_DAG_TLF = x;
+  rdRet(function (d) {
+    const dage = ktDage(d);
+    if (gl === "ny") { if (dage.indexOf(x) < 0) dage.push(x); }
+    else { const i = dage.indexOf(gl); if (i > -1) dage[i] = x; (d.p || []).forEach(function (p) { if (p.d === gl) p.d = x; }); }
+    d.dage = dage.filter(function (y, i) { return dage.indexOf(y) === i; }).sort();
+  }, true);
+}
+function ktFjernDag(x) {
+  let d0 = {}; try { d0 = rdSvar("synlig"); } catch (e) {}
+  const n = ktRk(d0).filter(function (p) { return p.d === x; }).length;
+  if (n && !confirm("Fjern " + rdDagNavn(x) + " og " + (n === 1 ? "dens aktivitet" : "dens " + n + " aktiviteter") + "?")) return;
+  KT_VAELG = "";
+  rdRet(function (d) { d.dage = ktDage(d).filter(function (y) { return y !== x; }); d.p = (d.p || []).filter(function (p) { return p.d !== x; }); }, true);
+}
+function ktTomFokus(x) { KT_NY = { d: x, fra: KT_FRA * 60, tom: true, felt: "ktTom_" + x }; }
+function ktKlikDag(e, el) {
+  if (KT_TRAEK || e.target.closest(".kok-fl")) return;
+  if (KT_VAELG) { KT_VAELG = ""; rdTegn(); return; }
+  if (ktGemAaben(false)) return;
+  const q = el.getBoundingClientRect(), H = ktH();
+  const fra = Math.min((KT_TIL - 1) * 60, KT_FRA * 60 + Math.floor((e.clientY - q.top) / H) * 60);
+  KT_RET = ""; KT_NY = { d: el.dataset.d, fra: fra };
+  rdTegn(); ktFokus();
+}
+function ktFokus() { setTimeout(function () { try { const f = document.getElementById("ktFelt"); if (f) { f.focus(); f.selectionStart = f.selectionEnd = f.value.length; } } catch (e) {} }, 30); }
+function ktTast(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ktGemAaben(false); } else if (e.key === "Escape") { KT_RET = ""; KT_NY = null; rdTegn(); } }
+/* gemmer det åbne skrivefelt (ny aktivitet eller rettelse) — true, hvis der var et */
+function ktGemAaben(stille) {
+  const nyFelt = KT_NY ? document.getElementById(KT_NY.felt || "ktFelt") : null;
+  if (KT_NY) {
+    const t = nyFelt ? String(nyFelt.value || "").trim() : "", ny = KT_NY; KT_NY = null;
+    if (t) { rdRet(function (d) { d.dage = ktDage(d); if (d.dage.indexOf(ny.d) < 0) d.dage.push(ny.d); d.dage.sort(); (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: ny.d, t: t.slice(0, 160), fra: ny.fra, til: ny.fra + 60, tid: ktTidTekst(ny.fra, ny.fra + 60) }); }, !stille); return true; }
+    if (!stille) rdTegn(); return !!nyFelt;
+  }
+  if (KT_RET) {
+    const f = document.getElementById("ktFelt"), id = KT_RET; KT_RET = "";
+    const t = f ? String(f.value || "").trim() : "";
+    rdRet(function (d) { if (!t) { d.p = (d.p || []).filter(function (p) { return String(p.id) !== id; }); return; } (d.p || []).forEach(function (p) { if (String(p.id) === id) p.t = t.slice(0, 160); }); }, !stille);
+    return true;
+  }
+  return false;
+}
+function ktSlet(id) { KT_RET = ""; rdRet(function (d) { d.p = (d.p || []).filter(function (p) { return String(p.id) !== String(id); }); }, true); }
+/* klik uden for det åbne felt gemmer det (mikrofonen og feltet selv lukker det ikke) */
+document.addEventListener("pointerdown", function (e) {
+  try {
+    if (!(KT_RET || KT_NY || KT_VAELG)) return;
+    if (e.target.closest(".kok-ret, .kok-vaelg, .kok-plus, .kok-dh")) return;
+    if (KT_VAELG && !e.target.closest(".kok-dag")) { KT_VAELG = ""; rdTegn(); return; }
+    if ((KT_RET || KT_NY) && !e.target.closest(".kok-dag")) ktGemAaben(false);
+  } catch (er) {}
+}, true);
+/* træk: flyt fliser (også til en anden dag) og træk i top og bund for at gøre dem længere eller kortere */
+function ktNed(e, el) {
+  if (e.button > 0) return;
+  const kol = el.closest(".kok-dag"); if (!kol) return;
+  const H = ktH(), gr = e.target.dataset ? e.target.dataset.gr : "";
+  const top0 = parseFloat(el.style.top) - 1, h0 = parseFloat(el.style.height) + 3;
+  KT_TRAEK = { el: el, id: el.dataset.id, gr: gr || "", y0: e.clientY, x0: e.clientX, top0: top0, h0: h0, H: H, kol: kol, flyttet: false };
+  try { el.setPointerCapture(e.pointerId); } catch (er) {}
+  el.onpointermove = ktFlyt; el.onpointerup = ktOp; el.onpointercancel = ktOp;
+}
+function ktSnap(px, H) { return Math.round(px / H * 60 / KT_SNAP) * KT_SNAP; }
+function ktFlyt(e) {
+  const t = KT_TRAEK; if (!t) return;
+  const dy = e.clientY - t.y0, dx = e.clientX - t.x0;
+  if (!t.flyttet && Math.abs(dy) < 5 && Math.abs(dx) < 5) return;
+  if (!t.flyttet) { t.flyttet = true; t.el.classList.add("kok-traek"); }
+  e.preventDefault();
+  const maks = (KT_TIL - KT_FRA) * t.H, min = KT_SNAP / 60 * t.H;
+  let top = t.top0, h = t.h0;
+  if (t.gr === "o") { top = Math.max(0, Math.min(t.top0 + dy, t.top0 + t.h0 - min)); h = t.h0 + (t.top0 - top); }
+  else if (t.gr === "u") { h = Math.max(min, Math.min(t.h0 + dy, maks - t.top0)); }
+  else {
+    top = Math.max(0, Math.min(t.top0 + dy, maks - t.h0));
+    const under = document.elementsFromPoint(e.clientX, e.clientY).find(function (x) { return x.classList && x.classList.contains("kok-dag") && x.dataset.d; });
+    if (under && under !== t.el.parentElement) { under.appendChild(t.el); t.el.style.left = "4px"; t.el.style.width = "calc(100% - 8px)"; }
+  }
+  t.top = top; t.h = h;
+  t.el.style.top = (top + 1) + "px"; t.el.style.height = (h - 3) + "px";
+  const fra = KT_FRA * 60 + ktSnap(top, t.H), til = fra + Math.max(KT_SNAP, ktSnap(h, t.H));
+  const tt = t.el.querySelector(".kok-tid"); if (tt) tt.textContent = ktTidTekst(fra, Math.min(til, KT_TIL * 60));
+}
+function ktOp(e) {
+  const t = KT_TRAEK; if (!t) return;
+  t.el.onpointermove = null; t.el.onpointerup = null; t.el.onpointercancel = null;
+  setTimeout(function () { KT_TRAEK = null; }, 0);
+  if (!t.flyttet) { if (e.type === "pointercancel") return; KT_NY = null; KT_RET = t.id; rdTegn(); ktFokus(); return; }
+  const top = t.top != null ? t.top : t.top0, h = t.h != null ? t.h : t.h0;
+  let fra = KT_FRA * 60 + ktSnap(top, t.H), til = fra + Math.max(KT_SNAP, ktSnap(h, t.H));
+  if (til > KT_TIL * 60) { fra -= til - KT_TIL * 60; til = KT_TIL * 60; }
+  const dag = (t.el.parentElement && t.el.parentElement.dataset.d) || "";
+  rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === t.id) { p.fra = fra; p.til = til; p.tid = ktTidTekst(fra, til); if (dag) p.d = dag; } }); }, true);
+}
+/* ---- de tre trin i lektionens opgaveflise ---- */
+function ktTrin(l) { const id = String(l.id); if (KT_TRIN[id]) return KT_TRIN[id]; let d = {}; try { d = rdSvar("synlig"); } catch (e) {} return (ktRk(d).length || ktDage(d).length) ? 3 : 1; }
+function ktTil(id, n) { try { ovelseGem(); } catch (e) {} KT_TRIN[String(id)] = n; KT_RET = ""; KT_NY = null; KT_VAELG = ""; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
+function ktGemAendringer() { ktGemAaben(true); try { ovelseGem(); } catch (e) {} try { ovelseServerAuto(); } catch (e) {} rdTegn(); try { husKvit("Dine ændringer er gemt"); } catch (e) {} }
+function ktOpgaveFlise(l, o, item, navn, hvem) {
+  const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
+  const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Tilbage</button>';
+  const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
+  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div>' + KT_BESK.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(""), kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
+  if (trin === 2) return { ind: '<div class="lsi-e lsi-e-rk"><span>Eksempel</span>' + hvem + '</div><div class="kok-flise">' + ktKalHtml(ktEksempel(), true) + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads" };
+  const naeste = lekOevHarNaeste(l.id) ? 'Done - Videre til næste lektion' : 'Done';
+  return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="kok-flise"><div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div></div>',
+    kn: tilb + senere + '<button type="button" class="lk-pil" onclick="ktGemAendringer()">Gem ændringer</button><button type="button" class="lk-pil roed" data-ov="done" onclick="ktGemAaben(true);ovelseNaeste()">' + naeste + '</button>', kl: " kok-plads" };
+}
 /* ---- 2.4 · farvelæg det synlige forbrug ---- */
 function farveHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), syn = k.p.filter(function (p) { return p.s === "tid"; }), fv = d.f || {};
@@ -38847,7 +39029,7 @@ function redskabHtml(it, v, k) {
 function ovSvarTekst(it, a) {
   if (!ovErRedskab(it)) return a;
   const d = rdJson(a), fo = function (f) { return KONTO_F[f] ? " (" + KONTO_F[f].ord.toLowerCase() + ")" : ""; };
-  if (it.type === "synlig") return rdTreDage(d.dage).map(function (x) { const p = (d.p || []).filter(function (q) { return q.d === x; }); return p.length ? rdDagNavn(x) + ": " + p.map(function (q) { return q.t + (q.tid ? " · " + q.tid : "") + (q.u ? " · usikker" : ""); }).join(", ") : ""; }).filter(Boolean).join("\n");
+  if (it.type === "synlig") return ktDage(d).map(function (x) { const p = (d.p || []).filter(function (q) { return q.d === x; }); return p.length ? rdDagNavn(x) + ": " + p.map(function (q) { return q.t + (q.tid ? " · " + q.tid : "") + (q.u ? " · usikker" : ""); }).join(", ") : ""; }).filter(Boolean).join("\n");
   if (it.type === "farve") { const k = kontoHent(); return k.p.filter(function (p) { return p.s === "tid" && (d.f || {})[p.id]; }).map(function (p) { const x = d.f[p.id]; return p.t + fo(x.f) + (x.b ? " · " + x.b : ""); }).join("\n"); }
   if (it.type === "usynlig") return (d.p || []).map(function (p) { return (rdGyldig(p.d) ? rdDagNavn(p.d) + ": " : "") + p.t + fo(p.f) + (p.sam ? " · " + p.sam : ""); }).join("\n");
   const ord = { akt: "Aktiviteten", hvad: "Det, der krævede energi", aendring: "Ændringen, jeg vil afprøve", foerefter: "Før eller efter", plan: "Plan for afprøvning", opf_maerke: "Det, jeg lagde mærke til", opf_videre: "Videre",
@@ -50225,7 +50407,9 @@ function lekOevTegn() {
       + '<p class="lsi-g">' + esc(oevHvemSerTekst(l.id)) + ' Du kan altid finde dine svar igen under lektionen.</p>'
       + par('<button type="button" class="lsi-knap lsi-hvid" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>', '<button type="button" class="lsi-knap" onclick="lekOevStart()">Start ' + esc(oevOrd(l.id, true)) + '</button>');
   }
-  main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk-oev-kn">' + kn + '</div>' : '');
+  let ktKlasse = "";
+  try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
+  main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk-oev-kn">' + kn + '</div>' : '');
   try { ovDoneTjek(); ovDoneVagt(); } catch (e) {}
   if (tlfListe) main.appendChild(tlfListe);
   try { const ta = document.getElementById("ovelseSvar"); let tlf = false; try { tlf = window.matchMedia("(max-width:899px)").matches; } catch (e) {} if (ta && !tlf) ta.focus(); } catch (e) {}
@@ -50238,7 +50422,7 @@ function lekOevSenere() { const id = LEK_OEV ? LEK_OEV.id : LEK_AABEN; try { if 
   LEK_OEV = null; if (naeste) { try { renderKursusHjem(); } catch (e) {} try { lekNaesteGaa(); try { husKvit("Dit svar er gemt"); } catch (e) {} return; } catch (e) {} }
   try { lukLektion(); } catch (e) {} try { husKvit("Dit svar er gemt"); } catch (e) {} }
 /* DONE ER FØRST RØD, NÅR DER ER SKREVET (Ida 2/12: »gør først "done" knappen rød, når der er skrevet min. 1 bogstav«): grå og uden virkning før; felter, flere felter og mikrofonen (vagten ser feltets værdi, også uden tastetryk). Redskaberne i Modul 2 og øvelser uden felter er altid klar. */
-function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; if (pl.querySelector("#ovelseKonto, #ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
+function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; const kk = pl.querySelector(".kok-kal[data-n]:not(.kok-eks)"); if (kk) return +kk.dataset.n > 0; if (pl.querySelector("#ovelseKonto, #ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
 function ovDoneTjek() { const k = document.querySelector(".lk-oev-kn [data-ov=done]"); if (!k) return; const klar = ovDoneKlar(); k.classList.toggle("ov-tom", !klar); k.setAttribute("aria-disabled", klar ? "false" : "true"); }
 function ovDoneVagt() { if (window.__OV_DONE_VAGT) return; window.__OV_DONE_VAGT = setInterval(function () { if (!document.querySelector(".lk-oev-kn [data-ov=done]")) { clearInterval(window.__OV_DONE_VAGT); window.__OV_DONE_VAGT = 0; return; } ovDoneTjek(); }, 400); }   /* kunderejsen punkt 8 (Idas »Ja, byg begge« 22/11): kladden og udsat-mærket gemmes som før; kunden lander på oversigten, og næste lektion åbnes ikke af sig selv */
 function lekOevFortsaet(id) { visLektion(id); LEK_OEV = { id: id, trin: "spm" }; startOvelse(id); }
@@ -73824,7 +74008,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3499";
+const APP_VERSION = "3500";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102269,6 +102453,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "2.3 · Kontoudtoget som kalender", b: "Opgaven i 2.3 i tre trin: beskrivelsen (Idas tekst ordret) · et fyldt eksempel + »Start opgaven« · kundens egen kalender som Outlook: kun de datoer, kunden vælger (gråt plus), ugekalenderens top, klokkeslæt 06–22 med timelinjer, fliser der kan flyttes og trækkes længere/kortere, »Hvad lavede du her?« kun i en ny tom dag, »Gem ændringer«; ingen kasse at rulle i; telefonen én dag ad gangen med datofaner. Samme kontoudtog som 2.4–2.6; gamle svar bevares (Ida 3/12, GODKENDT-3-december.md)", s: "ude", v: "3500" },
   { n: "Kundens nye forside · Inspiration og Idébanken · story-rettelserne · lyd i Backstage", b: "Storysiden: billedet fylder rammen, ingen skabelon fra start, Placering fjernet, afstemning og træk sletter ikke billedet (Idas »Ja, læg ud« 2/12) · Forsiden som dashboard (ugen mandag–søndag, I dag, Det skal gøres med rullemenu og personchips, Kommende opslag; tegning v129) · Inspiration › Mine på telefonen og Idébanken på telefon og computer (Idas »Ja, læg det ud«) · Backstage: rolig tone ved nyt køb og ny aktivering (Ida 2/12)", s: "ude", v: "3499" },
   { n: "CRM-rettelserne og Format først", b: "Backstage: genindlæsning på en kundeside starter igen (før »Appen kunne ikke starte«) · navnet og »Henter …« straks, aldrig en tom side · nye kunder på listen uden genindlæsning · navnene i »Inde lige nu« og »Købene i dag« åbner kundens side · »Om virksomheden« med alle profilens svar (ansatte, afdelinger) · ?kunde=KODE åbner kunden (mailen »Åbn kunden«) · »Se kundens version« = kundens visning 1:1 · »Inde lige nu« kun aktive kunder. Kundeappen: plusset i kalenderen spørger først om format; Story → Opbygning til deling eller Daglig check-in (Ida 2/12)", s: "ude", v: "3498" },
   { n: "YOU GOT THIS-rettelserne 2/12", b: "Opgaven: »Jeg gør det senere« ved den røde (går til næste lektion) · »Done - Videre til næste lektion«, grå til der er skrevet · »Skriv et par ord« væk · »Hvem kan se dit svar« ved »Kun dig«. Lektionen: beskrivelsen i fuld bredde med afsnit · »Mine noter til denne lektion« i noteflisen, overskrift og »Alle mine noter« over flisen væk · menuen markerer lektionen eller den åbne opgave (lyseblå, grå kant), den forrige lektions opgave folder sammen. Feedback: pladsholder lys og til venstre, »Spring over« væk, »Videre til næste lektion« (Ida 2/12)", s: "ude", v: "3497" },
@@ -111325,9 +111510,74 @@ html body .hf-tlf .hf-dato b { line-height:22px; margin:0; padding:0; }
 html body.nyt-b2b.hf-hjem:not(.dash-mode) { background:#FAF9F5 !important; }
 html:has(body.nyt-b2b.mb-hjem.hjem-uge:not(.dash-mode)) { background:#FAF9F5 !important; }
 html body.nyt-b2b.mb-hjem.hjem-uge:not(.dash-mode) .content { background:#FAF9F5 !important; }
+/* ===== 2.3 · KONTOUDTOGET SOM KALENDER (Ida 3/12) — hvid flise, husets kant og skygge, ingen lyseblå og ingen sandfarve; toppen = ugekalenderens .uge-top/.uge-dn/.uge-dato ===== */
+html body .lk-flise.lk-skema.lk-skema-intro.kok-plads { background:none !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }   /* ingen kasse at rulle i (Ida 3/12: »Det her dur jo ikke med, at kunden ikke kan se det hele og skal scrolle«) — opgavepladsen har ellers videoens 16:9 */
+html body #lekVis #lekOevPlads.kok-plads.lk-flise.lk-skema.lk-skema-intro, html body #lekOevPlads.kok-plads.lk-flise.lk-skema.lk-skema-intro { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; border-radius:0 !important; aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }
+html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok-plads > .lsi-e-rk { margin:0 0 14px !important; padding:0 4px !important; border:0 !important; }   /* ingen streg under etiketten (ÉN STREG) — kalenderen er den eneste flise */
+.kok-flise { background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:var(--mb-skygge); padding:18px 16px 16px 8px; position:relative; }
+.kok-kal { position:relative; font-family:Poppins,sans-serif; }
+.kok-gitter { overflow-x:auto; }
+.kok-hov, .kok-krop { display:grid; min-width:0; }
+.kok-hov { align-items:end; }
+.kok-hov .kok-dh { cursor:pointer; }
+.kok-kal .kok-dh.uge-top { flex-direction:column; gap:2px; margin:0; padding:0 0 10px; border-bottom:1px solid #DEDEDE; justify-content:center; align-items:center; }
+.kok-kal .kok-dh .uge-dn { font-size:9.5px; letter-spacing:1px; line-height:1.3; }
+.kok-kal .kok-dh .uge-dato { font-size:21px; font-weight:300; line-height:1.1; }
+.kok-hov > .kok-gut { border-bottom:1px solid #DEDEDE; align-self:stretch; }
+.kok-pk { display:flex; justify-content:center; align-items:flex-end; border-bottom:1px solid #DEDEDE; align-self:stretch; padding-bottom:10px; }
+.kok-plus { width:44px; height:44px; border:0; background:none; color:#686868; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; border-radius:12px; }
+.kok-plus:hover { color:#1A1A1A; }
+.kok-krop { position:relative; }
+.kok-krop > .kok-gut { position:relative; }
+.kok-kl { position:absolute; right:8px; transform:translateY(-50%); font-size:11px; color:#686868; font-variant-numeric:tabular-nums; line-height:1; }
+.kok-kl:first-child { transform:none; top:3px !important; }
+/* timelinjerne bag fliserne og linjerne mellem dagene (Idas undtagelse fra »ÉN STREG« 3/12: »hvor er hele stipuleringen med linjer i den her Outlook-kalender«) */
+.kok-dag { position:relative; border-left:1px solid rgba(222,222,222,.7); background-image:linear-gradient(rgba(222,222,222,.7) 1px, transparent 1px); background-size:100% var(--kok-h,48px); cursor:copy; }
+.kok-eks .kok-dag, .kok-tomkol { cursor:default; }
+.kok-fl { position:absolute; box-sizing:border-box; background:#fff; border:1px solid #DEDEDE; border-radius:10px; box-shadow:0 1px 3px rgba(26,26,26,.06); padding:5px 8px; overflow:hidden; display:flex; flex-direction:column; gap:1px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
+.kok-fl.kok-laes { cursor:default; touch-action:auto; }
+.kok-fl.kok-traek { cursor:grabbing; box-shadow:0 6px 18px rgba(26,26,26,.14); z-index:6; opacity:.96; }
+.kok-tid { font-size:10.5px; color:#686868; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.kok-t { font-size:12.5px; color:#1A1A1A; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; word-break:break-word; }
+.kok-fl.kok-kort { flex-direction:row; align-items:baseline; gap:6px; padding-top:3px; }
+.kok-fl.kok-kort .kok-t { -webkit-line-clamp:1; white-space:nowrap; text-overflow:ellipsis; display:block; }
+.kok-gr { position:absolute; left:0; right:0; height:8px; cursor:ns-resize; }
+.kok-gr-o { top:-1px; } .kok-gr-u { bottom:-1px; }
+.kok-fl.kok-ret { cursor:default; padding:6px; gap:6px; overflow:visible; height:auto !important; touch-action:auto; user-select:auto; -webkit-user-select:auto; box-shadow:0 6px 18px rgba(26,26,26,.12); }
+.kok-fl.kok-klar { box-shadow:none; z-index:2; }
+.kok-ramme { margin:0 !important; }
+.kok-felt { width:100%; box-sizing:border-box; border:0; resize:none; font:400 13px/1.4 Poppins,sans-serif; color:#1A1A1A; background:transparent; padding:8px 40px 8px 10px; min-height:56px; outline:none; }
+.kok-felt::placeholder { color:#B9B4AC; }
+.kok-ret-rk { display:flex; align-items:center; justify-content:space-between; padding:0 4px; min-height:24px; }
+.kok-slet { border:0; background:none; color:#686868; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+.kok-slet:hover { color:#FC2404; }
+/* datovalget: et lille ark under toppen (husets hvide flise) */
+.kok-vaelg { position:absolute; top:84px; right:8px; z-index:20; width:min(420px, calc(100% - 16px)); background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:0 8px 28px rgba(26,26,26,.14); padding:16px; box-sizing:border-box; }
+.kok-vaelg-t { font:600 11px/1.3 Poppins,sans-serif; letter-spacing:1.2px; text-transform:uppercase; color:#1A1A1A; margin:0 0 12px; }
+.kok-vaelg-g { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+.kok-vd { border:0; background:none; padding:4px 0; border-radius:12px; cursor:pointer; min-height:44px; }
+.kok-vd .kok-dh.uge-top { border:0; padding:0; gap:0; }
+.kok-vd .uge-dato { font-size:17px !important; }
+.kok-vd:hover:not([disabled]) { background:#F8F8F8; }
+.kok-vd.on .uge-dato, .kok-vd.on .uge-dn { color:#FC2404; }
+.kok-vd[disabled] { opacity:.35; cursor:default; }
+.kok-fjern { margin-top:12px; border:1px solid #DEDEDE; background:#fff; border-radius:999px; height:44px; padding:0 20px; font:400 14px Poppins,sans-serif; color:#1A1A1A; cursor:pointer; }
+/* telefonen: én dag ad gangen; datoerne står som faner over kalenderen */
+.kok-faner { display:flex; gap:2px; overflow-x:auto; align-self:stretch; align-items:flex-end; border-bottom:1px solid #DEDEDE; padding:0 0 6px; scrollbar-width:none; }
+.kok-faner::-webkit-scrollbar { display:none; }
+.kok-faner .kok-dh.uge-top { border:0; padding:4px 10px; min-width:52px; border-radius:12px; opacity:.45; }
+.kok-faner .kok-dh.uge-top.on { opacity:1; }
+.kok-faner .kok-dh .uge-dato { height:40px; display:flex; align-items:center; justify-content:center; margin:2px auto; }
+.kok-faner .kok-dh.on .uge-dato { background:#FC2404; color:#fff; width:40px; border-radius:50%; font-size:20px; }   /* telefonen: den valgte dag har appens røde cirkel (Ida 3/12 »Ja, sådan«) */
+.kok-faner .kok-plus { flex:none; align-self:center; margin-left:4px; }   /* plusset står lige efter den sidste dato */
+@media (max-width:899px) {
+  .kok-flise { padding:14px 10px 12px 4px; border-radius:20px; }
+  .kok-kl { font-size:10px; right:6px; }
+  .kok-vaelg { top:70px; right:4px; width:calc(100% - 8px); padding:14px; }
+}
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3499</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3500</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
