@@ -74167,7 +74167,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3513";
+const APP_VERSION = "3514";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -99205,13 +99205,13 @@ function indeHvem(r) {
 }
 function indeHtml() {
   const nu = Date.now(), A = INDE.aktive || [];
-  const hoved = '<div class="bs3-ver ind-ver"><span>Inde lige nu</span><span class="ind-tal' + (A.length ? "" : " nul") + '">' + A.length + '</span></div>';
+  const hoved = '<div class="bs3-ver ind-ver"><span>Aktive kunder lige nu</span><span class="ind-tal' + (A.length ? "" : " nul") + '">' + A.length + '</span></div>';
   if (INDE.fejl) return hoved + '<div class="bs3-fl ind-fl"><div class="ind-tom">Det kunne ikke hentes lige nu.</div></div>';
   if (!A.length) {
     let sidst = "";
     if (INDE.sidst) { const h = indeHvem(INDE.sidst); let kl = ""; try { kl = new Date(INDE.sidst.t).toLocaleTimeString("da-DK", { timeZone: "Europe/Copenhagen", hour: "2-digit", minute: "2-digit" }).replace(":", "."); } catch (e) {} let dag = ""; try { const d1 = datoDK(new Date(INDE.sidst.t).toISOString()), d0 = datoDK(new Date().toISOString()); if (d1 !== d0) dag = dkDatoKort(d1); } catch (e) { dag = ""; }   /* en anden dag end i dag: datoen står foran klokken */
       sidst = " Sidst: " + [h.navn, h.virk, [dag, kl ? "kl. " + kl : ""].filter(Boolean).join(" ")].filter(Boolean).join(", ") + "."; }
-    return hoved + '<div class="bs3-fl ind-fl"><div class="ind-tom">' + esc("Ingen kunder er inde lige nu." + sidst) + '</div></div>';
+    return hoved + '<div class="bs3-fl ind-fl"><div class="ind-tom">' + esc("Ingen aktive kunder lige nu." + sidst) + '</div></div>';
   }
   return hoved + '<div class="bs3-fl ind-fl">' + A.map(function (r) {
     const h = indeHvem(r), m = Math.floor((nu - r.t) / 60000);
@@ -99354,7 +99354,7 @@ async function dashForsideTegn() {
   void tlfPlus;   /* TILFOEJ = PLUSSET I HOEJRE HJOERNE (Ida 24/9: »på ALLE sider skal jeg kunne tilføje via plusset i højre hjørne … og altså ikke som her tilføj aftale«) — feltet og telefonens flydende plus er ude */
   const hoejre = bf3Ver("Kommende aftaler") + aftHtml + (forr ? '<div class="bs3-afsnit">' + bf3Ver("Forretningen") + '</div>' + forr : '');
   el.innerHTML = '<div class="bs-hjem-c bs3"><div class="bs-eye bs-eye-over">' + esc(dato) + esc(ugeS) + '</div><div class="bs-hero bs-hero-streg" data-mb-html="1">' + hilsen + '</div>'
-    + toem + pinHtml + '<div class="hj-to"><div class="hj-hoved"><div id="bsTodoHjem" class="bs3-blok">' + hjTodoHtml() + '</div><div id="bsLive" class="bs3-blok">' + (window.__LIVE_HTML || '') + '</div><div id="bsKap" class="bs3-blok"></div><div id="bsNuRes" class="bs3-blok"></div></div><aside class="hj-side"><div id="bsInde" class="bs3-blok">' + indeHtml() + '</div><div id="bsDagens" class="bs3-blok"></div></aside></div><div id="bsTabel" class="bs3-blok"></div>'   /* v3433-bud: live-afsnittet først, Dagens tjek i smal spalte til højre på computeren (Ida 22/11) */
+    + toem + pinHtml + '<div class="hj-to"><div class="hj-hoved"><div id="bsLive" class="bs3-blok">' + (window.__LIVE_HTML || '') + '</div><div id="bsKap" class="bs3-blok"></div><div id="bsNuRes" class="bs3-blok"></div></div><aside class="hj-side"><div id="bsInde" class="bs3-blok">' + indeHtml() + '</div><div id="bsTodoHjem" class="bs3-blok">' + hjTodoHtml() + '</div><div id="bsDagens" class="bs3-blok"></div></aside></div><div id="bsTabel" class="bs3-blok"></div>'   /* v3433-bud: live-afsnittet først, Dagens tjek i smal spalte til højre på computeren (Ida 22/11) */
     + (tlf ? venstre + '<div class="bs3-afsnit">' + hoejre + '</div>' : '<div class="bs3-to"><div>' + venstre + '</div><div>' + hoejre + '</div></div>')
     + '</div>';
   bf3Swipe(el);
@@ -99455,21 +99455,31 @@ function hjTodoListe() {
   const dag = function (x) { return x.dato ? String(x.dato).slice(0, 10) : ""; };
   const vaegt = function (x) { const d = dag(x); return !d ? 2 : d < idag ? 0 : d === idag ? 1 : 3; };   /* overskredet · i dag · uden dato · senere */
   const sorteret = L.map(function (x, i) { return [vaegt(x), dag(x), i, x]; }).sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || a[2] - b[2]; }).map(function (t) { return t[3]; });
-  const vist = sorteret.slice(0, 5);
+  const vist = HJT_FILTER === "alle" ? sorteret : sorteret.filter(function (x) { const d = dag(x); return d && d <= idag; });   /* I dag = i dag + overskredne; Alle = hele listen (Ida 3/12) */
   const rk = vist.map(function (x) {
     const id = esc(String(x.id)); const d = dag(x);
     const over = (d && d < idag) ? Math.max(1, Math.round((new Date(idag + "T12:00:00") - new Date(d + "T12:00:00")) / 86400000)) : 0;
     const linje = [over ? '<span class="bs3-over">Overskredet · ' + over + (over === 1 ? " dag" : " dage") + '</span>' : (d && d !== idag ? (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(dkDatoKort(d)) : ""), x.sfaere === "privat" ? "Privat" : ""].filter(Boolean).join(" · ");
     return '<div class="hjt-rk" data-todo="' + id + '" role="button" tabindex="0" onclick="bsTodoRet(\'' + id + '\')"><button type="button" class="mq-tap bs3-cirk hjt-cirk" aria-label="Klaret" title="Klaret" onclick="event.stopPropagation();hjTodoKlar(\'' + id + '\', this)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><div class="hjt-t"><div class="hjt-n">' + esc(storStart(x.t || "")) + '</div>' + (linje ? '<div class="hjt-s">' + linje + '</div>' : '') + '</div></div>';
   }).join("");
-  return { n: L.length, rk: rk };
+  return { n: L.length, rk: rk || '<div class="hjt-tom">' + (HJT_FILTER === "alle" ? "Ingen to-dos." : "Intet til i dag.") + '</div>' };
 }
+/* TO-DO-FILTERET (Ida 3/12: »filtrere på i dag og alle« som på kundens dashboard): samme rullemenu (.hf-dd/.hf-rul) som »Det skal gøres«; I dag er standard */
+let HJT_FILTER = "idag";
+function hjtRulHtml() {
+  const lab = { idag: "I dag", alle: "Alle" };
+  const vinkel = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const valg = ["idag", "alle"].map(function (k) { return '<button type="button" role="option" class="hf-rul-v' + (k === HJT_FILTER ? ' on' : '') + '" aria-selected="' + (k === HJT_FILTER ? 'true' : 'false') + '" onclick="hjtRulVaelg(\'' + k + '\')">' + lab[k] + '</button>'; }).join("");
+  return '<div class="hf-ddw hjt-ddw" id="hjtDdw"><button type="button" class="hf-dd" aria-haspopup="listbox" aria-expanded="false" onclick="hjtRulSkift(event, this)"><span>' + lab[HJT_FILTER] + '</span>' + vinkel + '</button><div class="hf-rul" role="listbox">' + valg + '</div></div>';
+}
+function hjtRulSkift(e, b) { try { if (e) e.stopPropagation(); } catch (x) {} const l = b && b.nextElementSibling; if (!l) return; const aaben = !l.classList.contains("on"); l.classList.toggle("on", aaben); b.setAttribute("aria-expanded", aaben ? "true" : "false"); if (aaben && !window.__hjtRulLyt) { window.__hjtRulLyt = true; document.addEventListener("click", function () { const q = document.querySelector("#hjtDdw .hf-rul.on"); if (q) { q.classList.remove("on"); const bb = document.querySelector("#hjtDdw .hf-dd"); if (bb) bb.setAttribute("aria-expanded", "false"); } }); } }
+function hjtRulVaelg(k) { HJT_FILTER = k; const w = document.getElementById("hjtDdw"); if (w) w.outerHTML = hjtRulHtml(); hjTodoTegn(false); }
 function hjTodoVerHtml(n) { return '<span>To-do' + (n ? ' · ' + n : '') + '</span>' + (n > 5 ? '<button type="button" class="hjt-se mq-tap" onclick="visDashSide(\'indbakke\')">Se alle</button>' : ''); }
 function hjTodoHtml() {
   const d = hjTodoListe();
   let mik = ""; try { mik = taleMikHtml("hjTodoNy"); } catch (e) {}
   const felt = sendFeltHtml({ id: "hjTodoNy", ph: "Tilføj to-do …", fn: "hjTodoNy()", aria: "Tilføj to-do", klasse: "bs-sendfelt hjt-felt" + (mik ? " hjt-med-mik" : "") }).replace('<button type="button" class="mq-tap sendfelt-knap"', mik + '<button type="button" class="mq-tap sendfelt-knap"');
-  return '<div class="bs3-ver hjt-ver" id="hjtVer">' + hjTodoVerHtml(d.n) + '</div><div class="bs3-fl hjt-fl">' + felt + '<div class="hjt-liste" id="hjtListe">' + d.rk + '</div></div>';
+  return '<div class="bs3-ver hjt-ver" id="hjtVer">' + hjTodoVerHtml(d.n) + '</div>' + hjtRulHtml() + '<div class="bs3-fl hjt-fl">' + felt + '<div class="hjt-liste" id="hjtListe">' + d.rk + '</div></div>';
 }
 /* kun listen og tallet tegnes om — skrivefeltet røres aldrig, så en tekst under skrivning, markøren og tastaturet bliver stående */
 function hjTodoTegn(fokus) {
@@ -102757,6 +102767,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Backstages Hjem: to-do til højre og »Aktive kunder lige nu« (3/12)", b: "Idas ordre 3/12 (glemt af byggetråden, fundet 4/12): to-do står i højre spalte under »Aktive kunder lige nu« (før »Inde lige nu«), med rullemenuen I dag · Alle som »Det skal gøres« hos kunden. I dag = i dag og de overskredne. En kunde tæller som aktiv, når hun har trykket, rullet eller skrevet i appen (fra 2/12)." },
   { n: "Story og brief på mobilen: de rene fejl (4/12)", b: "Idas punkter 4/12 via Ny chef. Story 1: tekst og meningsmåling er to lag, der kan stå samtidig (før slukkede målingen teksten), og målingen står som et hvidt kort på storyen. Story 3: coverets felter lige store (150 som pladsholderen; før 118), ét felt pr. coverbillede med samme tekst, pladsholderen med teksten lægger et nyt forslag ind med ét tryk. Brief 1: Lyd i Fakta er ét kort i rækkens bredde (før to løse kort, indrykket 20). Brief 2c: felterne hopper ikke, når man skriver (før 70 → 48 → 70). Brief 5: »opsaetning« og »skabeloner« står ikke længere som personer." },
   { n: "Morgenlistens Backstage-punkter (4/12)", b: "Idas »Alle Backstage-punkter« 4/12: CRM-ønskerne, Link til råfilerne under Optag, Nyhedsbrevet, Live-notifikationer, Kapløbet på Hjem og Push-klientsiden (slukket til nøglen findes). Content Studio-fanen hos kunden, Svar + tydelig klokke og 2.4–2.8 venter på kundeporten." },
   { n: "Push på telefonen (klientsiden) · nyhedsbrevets kort i Maskinrummet", b: "Kunden kan i Indbakken sige ja til »Få besked på telefonen«; abonnementet gemmes i hendes egen række i push_abonnement. Når Ida trykker »Svar« ved en feedback, sendes også en notifikation (push-send). Rækken vises først, når den offentlige nøgle står i PUSH_OFFENTLIG — indtil da ser kunden intet nyt. Maskinrummet har kortet for nyhedsbrev-tilmeld v2 (Lagt op af Claude). Funktionens kilde er opdateret til v2 (Idas klik 3/12; serverdelen af »Ny chef« 4/12)." },
@@ -111997,9 +112008,12 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
   .kok-kl { font-size:10px; right:6px; }
   .kok-vaelg { top:70px; right:4px; width:calc(100% - 8px); padding:14px; }
 }
+/* v3514 · to-do i højre spalte på Backstages Hjem med rullemenuen I dag / Alle (Ida 3/12) */
+html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
+html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3513</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3514</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
