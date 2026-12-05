@@ -169,6 +169,24 @@
         tjek(1, "Åben brief henter en anden enheds ændringer, når appen kommer frem", paaSkaerm, fIt.status + " · " + BRIEF_STATE.hookTekst + " · " + BRIEF_STATE.beskrivelse);
         tjek(1, "Egen rettelse og den andens ændringer står begge i basen efter gem", efF.status === "Klar til post" && efF.brief.hookTekst === "SC andens hook" && efF.brief.beskrivelse === "SC min rettelse", JSON.stringify({ s: efF.status, h: efF.brief.hookTekst, b: efF.brief.beskrivelse }));
       } catch (e) { tjek(1, "Frisk brief kunne testes", false, e.message); }
+      /* KUNDENS VEJ (5/12): der SKRIVES i feltet på skærmen (endnu ikke gemt), mens en anden enhed gemmer captionen; når appen kommer frem,
+         står kundens tekst stadig i feltet, og begge står i basen efter gem. Fejlede til v3515: feltet blev tegnet om med den gamle tekst. */
+      try {
+        var fK = await ideAdd({ titel: "SC frisk brief felt", type: "Reel", soejle: "", status: "Brief i gang", dato: "2026-12-22", brief: { format: "Reel", beskrivelse: "SC gammel" } });
+        openBriefSide(fK.id); await V(900);
+        if (window.innerWidth < 900) { try { briefProcesTrin(1); } catch (e) {} await V(900); }
+        var fEl = document.getElementById("bf_beskrivelse");
+        if (fEl) { fEl.focus(); fEl.value = "SC skrevet i feltet"; fEl.dispatchEvent(new Event("input", { bubbles: true })); }
+        var dbK = JSON.parse(localStorage.getItem("SELE_DB")); var rwK = dbK.content_ideer.find(function (x) { return String(x.id) === String(fK.id); });
+        rwK.brief = Object.assign({}, rwK.brief, { caption: "SC andens caption", sidstRettetAf: "SC Annette" }); localStorage.setItem("SELE_DB", JSON.stringify(dbK));
+        BRIEF_FRISK_SIDST = 0; document.dispatchEvent(new Event("visibilitychange")); await V(1500);
+        var fEl2 = document.getElementById("bf_beskrivelse"), paaK = fEl2 ? fEl2.value : "(feltet er væk)";
+        try { await saveBrief(true); } catch (e) {} await V(600);
+        var efK = JSON.parse(localStorage.getItem("SELE_DB")).content_ideer.find(function (x) { return String(x.id) === String(fK.id); });
+        try { briefTilbage(); } catch (e) {}
+        tjek(1, "Skrevet i feltet bliver stående, når en anden enheds ændring hentes", !!fEl && paaK === "SC skrevet i feltet", fEl ? paaK : "fandt ikke feltet");
+        tjek(1, "Skrevet i feltet og den andens caption står begge i basen efter gem", efK.brief.beskrivelse === "SC skrevet i feltet" && efK.brief.caption === "SC andens caption", JSON.stringify({ b: efK.brief.beskrivelse, c: efK.brief.caption }));
+      } catch (e) { tjek(1, "Frisk brief (skrevet i feltet) kunne testes", false, e.message); }
       /* FLERE MUSIKLINKS (Ida 27/10): to links via »Tilføj flere« + Gem står begge i basen */
       try {
         var mR = await ideAdd({ titel: "SC musik", type: "Reel", soejle: "", status: "Brief i gang", dato: "2026-12-21", brief: { format: "Reel", musikLink: "https://sc.dk/a" } });

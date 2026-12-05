@@ -60,7 +60,7 @@ def koer(bred=1440):
             url = f"http://127.0.0.1:{port}/sele.html?vis=kunde&fil={fil}&bred={bred}&hoej=900&kode={kode}"
             try:
                 p = subprocess.run([c, "--headless=new", "--disable-gpu", "--no-sandbox", f"--window-size={bred},900",
-                                    "--virtual-time-budget=45000", "--hide-scrollbars", "--enable-logging=stderr", "--v=0", "--screenshot=" + os.path.join(profil, "..", "sc-" + fase + ".png"), url], capture_output=True, text=True, timeout=180)
+                                    "--virtual-time-budget=52000", "--hide-scrollbars", "--enable-logging=stderr", "--v=0", "--screenshot=" + os.path.join(profil, "..", "sc-" + fase + ".png"), url], capture_output=True, text=True, timeout=180)
                 d = fortolk(p.stderr)
             except subprocess.TimeoutExpired:
                 d = None

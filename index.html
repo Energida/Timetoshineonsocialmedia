@@ -38105,10 +38105,16 @@ try {
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") briefGemVedSkjul(); });
   window.addEventListener("pagehide", briefGemVedSkjul);
 } catch (e) {}
-async function saveBrief(stille) {
+/* SKÆRMEN LÆSES IND I BRIEFEN (5/12 · løftet »Intet skrevet går tabt«): det, der står i felterne lige nu, er kundens seneste ord.
+   Bruges af gem OG af den friske hentning (briefFriskTjek), så en anden enheds ændring aldrig tegnes oven på noget, der er skrevet, men endnu ikke gemt.
+   gemt = den sidst gemte brief; så røres et tekstfelt kun, når skærmen afviger fra det gemte. */
+function briefSkaermLaes(gemt) {
   BRIEF_TEKSTFELTER.forEach(k => {
     const el = document.getElementById("bf_" + k);
-    if (el) BRIEF_STATE[k] = (el.dataset && el.dataset.na === "1" && !el.value.trim()) ? "na" : el.value.trim();   /* »ikke tilgængelig« bevares (17/11) */
+    if (!el) return;
+    const v = (el.dataset && el.dataset.na === "1" && !el.value.trim()) ? "na" : el.value.trim();   /* »ikke tilgængelig« bevares (17/11) */
+    if (gemt && v === String(gemt[k] == null ? "" : gemt[k]).trim()) return;   /* feltet står som det gemte: det er ikke rettet på skærmen, så briefens egen værdi bliver stående */
+    BRIEF_STATE[k] = v;
   });
   try { briefCaptionSaml(); } catch (e) {}
   const slideEls = document.querySelectorAll('[id^="bf_slide_"]');
@@ -38133,6 +38139,10 @@ async function saveBrief(stille) {
   if (tidEl) BRIEF_STATE.tid = tidEl.value || null;
   const optEl = document.getElementById("bf_optagedag");
   if (optEl) BRIEF_STATE.optagedag = optEl.value || null;
+  return nyDato;
+}
+async function saveBrief(stille) {
+  const nyDato = briefSkaermLaes(null);
   const it = IDEER.find(x => x.id === BRIEF_ID);
   const opdatering = { brief: BRIEF_STATE, dato: nyDato };
   /* Titel-feltet vinder (Ida 30/7); auto-titlen bruges kun, hvis feltet staar tomt */
@@ -70040,13 +70050,29 @@ async function briefFriskTjek(id) {
     const ens = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
     const topAendret = ["titel", "status", "dato", "soejle", "type"].some(function (k) { return String(row[k] == null ? "" : row[k]) !== String(it[k] == null ? "" : it[k]); });
     if (ens(remote, base) && !topAendret) return;
-    const lokal = (window.BRIEF_STATE && typeof BRIEF_STATE === "object") ? BRIEF_STATE : (it.brief || {});
+    /* INTET SKREVET GÅR TABT (5/12 · sikkerhedschefen løfte 1, MÅLT: kundens tekst i feltet blev erstattet af den gamle): BRIEF_STATE er en let-variabel og står
+       ALDRIG på window, så »window.BRIEF_STATE« var altid tom, og fletningen brugte den GEMTE brief som »min udgave«. Nu: skærmens felter læses først ind,
+       og den levende brief er min udgave. Egen titel og dato på skærmen bevares på samme måde. */
+    const aaben = typeof BRIEF_STATE !== "undefined" && BRIEF_STATE && typeof BRIEF_STATE === "object" && String(BRIEF_ID) === String(id);
+    let egenTitel, egenDato, fokus = null, egetAendret = false;
+    if (aaben) {
+      try { const tE = document.getElementById("bf_titel"); if (tE && tE.value.trim() && tE.value.trim() !== String(it.titel || "").trim()) egenTitel = tE.value.trim(); } catch (e) {}
+      try { const dE = document.getElementById("bf_dato"); if (dE && String(dE.value || "") !== String(it.dato || "")) egenDato = dE.value || null; } catch (e) {}
+      try { briefSkaermLaes(it.brief || {}); } catch (e) {}
+      try { const ae = document.activeElement; if (ae && ae.id && /^(TEXTAREA|INPUT)$/.test(ae.tagName)) fokus = { id: ae.id, a: ae.selectionStart, b: ae.selectionEnd }; } catch (e) {}
+      egetAendret = !ens(BRIEF_STATE, it.brief || {}) || egenTitel !== undefined || egenDato !== undefined;
+    }
+    const lokal = aaben ? BRIEF_STATE : (it.brief || {});
     const f = ideBriefFlet(id, lokal, remote);
     ["titel", "status", "dato", "soejle", "type"].forEach(function (k) { if (row[k] !== undefined) it[k] = row[k]; });
+    if (egenTitel !== undefined) it.titel = egenTitel;
+    if (egenDato !== undefined) it.dato = egenDato;
     it.brief = f.brief; try { Object.keys(f.brief).forEach(function (k) { BRIEF_STATE[k] = f.brief[k]; }); } catch (e) {}
     try { localStorage.setItem(nsKey("ideer_cache"), JSON.stringify(IDEER)); } catch (e) {}
     try { openBriefSide(id); } catch (e) {}
-    ideBaseSaet(id, remote, true);   /* EFTER tegningen: openBriefSide saetter udgangspunktet til skaermen — saa ville egne rettelser ligne »uaendret« og tabes ved naeste gem */
+    try { if (fokus) { const fe = document.getElementById(fokus.id); if (fe) { fe.focus(); try { fe.setSelectionRange(fokus.a, fokus.b); } catch (e) {} } } } catch (e) {}   /* markøren bliver, hvor kunden skrev */
+    ideBaseSaet(id, remote, true);
+    try { if (egetAendret && !BRIEF_AUTOTIMER) briefAutosavePlan(); } catch (e) {}   /* det, der kun stod på skærmen, gemmes også, selv om der ikke tastes mere */   /* EFTER tegningen: openBriefSide saetter udgangspunktet til skaermen — saa ville egne rettelser ligne »uaendret« og tabes ved naeste gem */
     try { const af = String(remote.sidstRettetAf || "").trim(); let mig = ""; try { mig = String(briefValgtAfNavn() || "").trim(); } catch (e) {} /* INGEN BESKED (Ida 30/10: »bliver SINDSSYG af dem!«) — den nyeste udgave tegnes stille */ void af; void mig; } catch (e) {}
   } catch (e) {}
 }
@@ -70098,7 +70124,7 @@ async function ideUpdate(id, patch) {
             if (f.fra.length) {
               const levende = patch.brief;   /* samme objekt som briefen paa skaermen: det flettede staar der ogsaa bagefter */
               Object.keys(f.brief).forEach(function (k) { levende[k] = f.brief[k]; });
-              try { if (window.BRIEF_STATE && BRIEF_ID === id && BRIEF_STATE !== levende) Object.keys(f.brief).forEach(function (k) { BRIEF_STATE[k] = f.brief[k]; }); } catch (e) {}
+              try { if (typeof BRIEF_STATE !== "undefined" && BRIEF_STATE && String(BRIEF_ID) === String(id) && BRIEF_STATE !== levende) Object.keys(f.brief).forEach(function (k) { BRIEF_STATE[k] = f.brief[k]; }); } catch (e) {}
               try { window.__BRIEF_FLETTET = { id: id, felter: f.fra.slice(0, 12), tid: Date.now() }; let af = ""; try { af = String(remote.sidstRettetAf || "").trim(); } catch (e) {} let mig = ""; try { mig = String(briefValgtAfNavn() || "").trim(); } catch (e) {}
                 /* INGEN BESKED (Ida 30/10: »bliver SINDSSYG af dem!«) — fletningen sker stille; intet går tabt */ void af; void mig; } catch (e) {}   /* Idas klik 18/10 — før: »En nyere udgave var gemt. Det, du ikke har rettet, er bevaret.« (lød som en fejl) */
             }
@@ -74167,7 +74193,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3514";
+const APP_VERSION = "3515";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102767,6 +102793,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Intet skrevet går tabt: den åbne brief (5/12)", b: "Idas ordre 5/12 efter morgentjekket: når en anden enhed havde gemt i samme brief, blev det, kunden netop havde skrevet, men endnu ikke gemt, erstattet af den gamle tekst. Nu læses skærmens felter ind først, kundens tekst bliver stående, og den andens ændringer flettes ind ved siden af. Målt på 390 og 1440 ad prøvens vej og ad kundens vej (skrevet i feltet)." },
   { n: "Backstages Hjem: to-do til højre og »Aktive kunder lige nu« (3/12)", b: "Idas ordre 3/12 (glemt af byggetråden, fundet 4/12): to-do står i højre spalte under »Aktive kunder lige nu« (før »Inde lige nu«), med rullemenuen I dag · Alle som »Det skal gøres« hos kunden. I dag = i dag og de overskredne. En kunde tæller som aktiv, når hun har trykket, rullet eller skrevet i appen (fra 2/12)." },
   { n: "Story og brief på mobilen: de rene fejl (4/12)", b: "Idas punkter 4/12 via Ny chef. Story 1: tekst og meningsmåling er to lag, der kan stå samtidig (før slukkede målingen teksten), og målingen står som et hvidt kort på storyen. Story 3: coverets felter lige store (150 som pladsholderen; før 118), ét felt pr. coverbillede med samme tekst, pladsholderen med teksten lægger et nyt forslag ind med ét tryk. Brief 1: Lyd i Fakta er ét kort i rækkens bredde (før to løse kort, indrykket 20). Brief 2c: felterne hopper ikke, når man skriver (før 70 → 48 → 70). Brief 5: »opsaetning« og »skabeloner« står ikke længere som personer." },
   { n: "Morgenlistens Backstage-punkter (4/12)", b: "Idas »Alle Backstage-punkter« 4/12: CRM-ønskerne, Link til råfilerne under Optag, Nyhedsbrevet, Live-notifikationer, Kapløbet på Hjem og Push-klientsiden (slukket til nøglen findes). Content Studio-fanen hos kunden, Svar + tydelig klokke og 2.4–2.8 venter på kundeporten." },
@@ -112013,7 +112040,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3514</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3515</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
