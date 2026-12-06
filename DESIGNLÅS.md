@@ -1,3 +1,39 @@
+## LÅST · 5. december · Skrivefelter er hvide med grå kant (Idas klik »A · Hvidt med grå kant«)
+Skrivefelter er hvide #FFFFFF med 1 px grå kant #DEDEDE. Ikke lysegrå flade uden kant. Mikrofonen står stadig i hvert fritekstfelt. Vist som bygget i briefen på 390 (oversigten 5/12).
+
+## LÅST · 5. december · Datokassen har ALTID ugedag (Ida 5/12: »Der mangler ugedag i kalendersymbolet flisen. hvordan helvede kan det lade sig gøre at den bliver lavet forskelligt HVER gang«)
+Datokassen (kalendersymbolet) har ÉN form overalt, på telefon OG computer: ugedag · tal · måned. VÆLTER »computeren (44): tal · måned« i låsen 2/12 (tekstskala og datokassen) og »aldrig ugedag« fra v3118 (3/11). Størrelse og skrift som låst 2/12 (ugedag og måned 13 grå, tallet 18 sort). Ikke bygget endnu.
+
+## LÅST · 5. december · Alt deles i afdelinger med én baggrundsflise (Ida 5/12: »jeg har sagt at jeg vil have alt delt op i afdelinger - så fx mangler der en baggrundsflise der binder alt det der hører sammen sammen«)
+Det, der hører sammen, står i ÉN hvid baggrundsflise med afdelingens overskrift inde i flisen og rækkerne under hinanden med streg imellem — som »I dag«, »Kommende opslag« og »Det skal gøres« på b2b-forsiden. Aldrig en løs versal-etiket over en stak af enkeltfliser (fx »Kommende møder« med ét møde pr. flise). Gælder kundens sider (Forsiden, Planlægning …). Ikke bygget endnu på Planlægning.
+
+## LÅST · 2. december · B2b-forsiden: tekstskala og datokassen (Idas klik »Ja, sådan« på v129)
+Alle tekster følger Energida Studios skala: overskrifter 28/36 (telefon 24/32) · titler 15/20 sort · status, klokkeslæt og visnings-chips 12,5 grå (samme størrelse) · personchips 13 · rullemenu 14. Dato har ÉN form på siden: ugedag og måned 13 grå, tallet 18 sort — i datostriben og i datokasserne. Datokassen på telefonen (64): ugedag · tal · måned (»Ons · 2 · Dec«); på computeren (44): tal · måned. Status over titlen på telefonen, til højre på computeren. Alt lodret centreret (målt 0 px). Bud: artifact 4iX24RoBtzfELWd9RMyb9P v129 (`gen35.py`). Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: overskrifterne i Poppins (Idas klik »Poppins«) — VÆLTER Didot-undtagelsen 1/12, som er slettet
+»I dag«, »Det skal gøres« og »Kommende opslag« står i Poppins 400, #1A1A1A, computer 28/36, telefon 24/32, spatiering −0,3 px. Didot står kun i heroen, også på forsiden. Bud: artifact 4iX24RoBtzfELWd9RMyb9P v125. Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: opgavens titel i »Det skal gøres« (Idas ord + klik »Ja, sådan«)
+En opgave til et opslag har indholdets titel med handlingen foran: reel = »Du skal optage: <titel>«, karrusel = »Du skal lave: <titel>«. Typen står som chip under titlen. Andre typer (billede, story …) er ikke afgjort. Bud: artifact 4iX24RoBtzfELWd9RMyb9P v125 (`gen30.py`). Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: linjen under titlen (Idas klik og ord 2/12)
+Under hver titel: grå tekst forrest (telefon: klokkeslæt under titlen, STATUS OVER TITLEN (Ida 2/12); computer: klokkeslæt og/eller status i højre kolonne, grå 12,5, lodret centreret), derefter visnings-chips: hvide, 1 px #DEDAD4, grå tekst #6F6B66, 12,5 px (= status og klokkeslæt), 20 høje, én linje (klippes ved kanten, swipe). Chips = type · person · indholdssøjle — søjlen med HELE navnet også på telefonen (klik »Hele navnet«). Status og klokkeslæt er ALDRIG chips. ALDRIG statusprikker. Intet fremhævet i sort eller fed. Kommende opslag har intet klokkeslæt; status står i stedet. Alt lodret centreret i rækken. Bud: artifact 4iX24RoBtzfELWd9RMyb9P v122–v124 (`gen29.py`). Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: ugen skiftes ét sted (Idas klik »Ja, den følger med«)
+Ugen skiftes kun med pilene ved »Uge N« over datostriben (telefon: swipe på striben). Rullemenuen i »Det skal gøres« følger selv med: skifter man til en anden uge, viser den »Uge 50 · 7.–13. dec.« og den uges opgaver; »I dag« og »Alle« kan stadig vælges. »I dag« og »Kommende opslag« står uændret. Godkendt bud: artifact 4iX24RoBtzfELWd9RMyb9P v116 (`gen22.py`). Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: »Det skal gøres« med rullemenu (Idas klik »Ja, sådan«)
+Opgaverne står kun i »Det skal gøres« (højre side på computeren). Under overskriften står en rullemenu i husets form (44 høj, hjørner 14, 1 px #DEDAD4, tekst til venstre i sort, grå pil til højre) med valgene »I dag« (standard) · »Denne uge« · »Alle«. »Se alle« og linjen med ugen er væk. »I dag« til venstre viser møder, stories og opslag — ingen opgaver. Godkendt bud: artifact 4iX24RoBtzfELWd9RMyb9P v114 (`gen21.py`). Ikke bygget endnu.
+
+## LÅST · 2. december · Teksten er aldrig højere end symbolet (Ida: »teksten må aldrig blive højere end symbolet« + klik »To linjer, ingen underlinje«)
+SYMBOLET ER ALDRIG MINDRE END TEKSTEN (Ida 2/12: »gør symbolet større«; vælter »skjul tekst«-løsningen). Telefon: alle symboler og datokasser er 64 px (hjørner 16, ikon 28) og ens på siden; computer 44. Hele symbolet skaleres med. Oprindelig regel: I en række med symbol eller datokasse (44) må tekstblokken aldrig være højere end symbolet: titel Poppins 400 15/20 + underlinje 12,5/17 (i alt 40). Er titlen så lang, at den fylder to linjer, står den på to linjer UDEN underlinje; et tryk på rækken åbner det hele. UNDTAGELSE (Idas klik 2/12 »Ja, status bliver«): status forsvinder aldrig — ved en titel på to linjer bliver status (grå tekst) stående under titlen, og kun chipsene forsvinder; netop den række må blive højere end symbolet. Tekststørrelsen gøres aldrig større for at løse læsbarhed (v110 afvist). Godkendt bud: artifact 4iX24RoBtzfELWd9RMyb9P v111. Ikke bygget endnu.
+
+## LÅST · 2. december · B2b-forsiden: baggrund og skygger (Idas klik »Ja, kun forsiden«)
+Siden er varm hvid #FAF9F5. »I dag« og »Det skal gøres« er hvide fliser med dyb lagdelt skygge: 0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07). »Kommende opslag« er en hvid flise med lav, blød skygge: 0 1px 2px rgba(26,26,26,.04), 0 3px 8px rgba(26,26,26,.05). Ingen lyseblå, grå eller sand som baggrund på forsidens fliser. Gælder KUN b2b-forsiden. Krav fra Ida i samme klik: ALT på forsiden kan klikkes (hver række, hver dag, hver opgave fører videre), og kalenderen scroller flydende. Godkendt bud: artifact 4iX24RoBtzfELWd9RMyb9P (v106, `gen11.py` c3/d3). Ikke bygget endnu.
+
+## LÅST · 6. oktober · Tidslinjen på hjemmesiden (Idas klik, bud 1)
+Forløb og rækkefølger (»Sådan foregår det«, modullisten) = ÉN hvid flise, radius 28, max 720 px på computer. Hvert punkt: rød prik 12 px på en grå tråd (2 px, --streg), tiden i rødt 14 px, titel 16 px, forklaring grå 14 px. Ingen fliser i flisen, ingen to kolonner. Gælder alle undersider (YGT, WGT, IGY). Bud: Qa7Zw2bu2iG7FysbmaEnnR.
+
 ## 26. november · KONTOUDTOGETS FARVER ER LÅST: GRØN #00C853 · GUL #F5B800 · RØD #FC2404, HELFARVET MED HVID TEKST (Ida 26/11: »lås 1 så«, farvebud Nui77zFtoo8dbLVHBUiK3X v4)
 - Ida 26/11: »kan du lave farverne ens? så den gule er den samme gule« · »bare lave den helfarvet« · »farverne skal være meget mere klare - lyse - energiske« · »gul er stadig nærmest sennep?« · »der skal være samme farve tekst på alle« · »lås 1 så«.
 - ÉN grøn, ÉN gul og ÉN rød overalt i kontoudtoget og alt, der bygger på det (knapperne Grøn · Gul · Rød, linjerne, fordelingsbjælken, dagssøjlerne, prikkerne ved definitionerne, tankerne i 2.5, Min Energibank): grøn #00C853 · gul #F5B800 · rød #FC2404.
