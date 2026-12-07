@@ -74217,7 +74217,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3519";
+const APP_VERSION = "3520";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -76588,7 +76588,7 @@ async function ibOpsHent() {
     const r = await sb.from("skema_svar").select("svar").eq("kode", kode).eq("skema", "ide_bank").eq("navn", "opsaetning").limit(1);
     if (kode === currentKode && !r.error) {
       const s = (r.data && r.data[0] && r.data[0].svar) || {};
-      IB_OPS = { covers: (s.covers && typeof s.covers === "object") ? s.covers : {}, temaer: Array.isArray(s.temaer) ? s.temaer.filter(function (x) { return x && x.id && x.navn; }) : [] };
+      IB_OPS = { covers: (s.covers && typeof s.covers === "object") ? s.covers : {}, temaer: Array.isArray(s.temaer) ? s.temaer.filter(function (x) { return x && x.id && x.navn; }) : [], rod: Array.isArray(s.rod) ? s.rod.map(String) : [] };
       IB_OPS_KODE = kode;
     }
   } catch (e) {}
@@ -76597,7 +76597,7 @@ async function ibOpsHent() {
 }
 async function ibOpsGem() {
   if (!sb || !currentKode || IB_OPS_KODE !== currentKode) return false;
-  const svar = { covers: IB_OPS.covers || {}, temaer: (IB_OPS.temaer || []).map(function (x) { const r = { id: String(x.id), navn: String(x.navn), slags: x.slags === "serie" ? "serie" : (x.slags === "mappe" ? "mappe" : "tema") }; if (x.foraelder) r.foraelder = String(x.foraelder); if (x.arkiveret) r.arkiveret = true; return r; }) };   /* mapper (22/11): slags »mappe«, foraelder og arkiveret følger med; gamle temaer og serier gemmes som før */
+  const svar = { covers: IB_OPS.covers || {}, temaer: (IB_OPS.temaer || []).map(function (x) { const r = { id: String(x.id), navn: String(x.navn), slags: x.slags === "serie" ? "serie" : (x.slags === "mappe" ? "mappe" : "tema") }; if (x.foraelder) r.foraelder = String(x.foraelder); if (x.arkiveret) r.arkiveret = true; if (Array.isArray(x.raekke) && x.raekke.length) r.raekke = x.raekke.map(String).slice(0, 1000); return r; }), rod: (IB_OPS.rod || []).map(String).slice(0, 300) };   /* 7/12: idéernes plads i en mappe (raekke) og forsidens rækkefølge med Story og Favoritter (rod) gemmes også */   /* mapper (22/11): slags »mappe«, foraelder og arkiveret følger med; gamle temaer og serier gemmes som før */
   try {
     const f = await sb.from("skema_svar").select("id").eq("kode", currentKode).eq("skema", "ide_bank").eq("navn", "opsaetning").limit(1);
     if (f.error) { try { visSyncFejl("skema_svar.select (ide_bank)"); } catch (e) {} return false; }
@@ -76786,10 +76786,10 @@ function ibnSjDel(n) { const m = /^(\d[A-Z])\s+(.+)$/.exec(ibnSjNavn(n)); return
 function ibnSjNavn(n) { if (String(n) === "Story") return "Story"; return String(soejleVis(n) || n).replace(/\s*·\s*/, " "); }   /* altid kode OG navn: »1A Produkt« */
 function ibnSoejler() { let s = []; try { s = soejleSort(ibIdeSoejler()).slice(); } catch (e) {} return s; }
 async function ibnOpsAendr(fn, fejl) {
-  const foer = JSON.parse(JSON.stringify(IB_OPS.temaer || []));
+  const foer = JSON.parse(JSON.stringify(IB_OPS.temaer || [])), rodFoer = (IB_OPS.rod || []).slice();   /* UX-politiet 7/12 pkt. 8: forsidens rækkefølge rulles også tilbage */
   try { fn(); } catch (e) { return false; }
   ibVaegOpfrisk();
-  if (!(await ibOpsGem())) { IB_OPS.temaer = foer; ibVaegOpfrisk(); husKvit(fejl || "Det blev ikke gemt. Prøv igen."); return false; }
+  if (!(await ibOpsGem())) { IB_OPS.temaer = foer; IB_OPS.rod = rodFoer; ibVaegOpfrisk(); husKvit(fejl || "Det blev ikke gemt. Prøv igen."); return false; }
   return true;
 }
 function ibnMappeNy(far) {
@@ -76839,8 +76839,18 @@ function ibnMappeSletSpoerg(id) {
     }, "Det blev ikke slettet. Prøv igen.");
   } });
 }
+/* FORSIDENS RÆKKEFØLGE (Ida 7/12 »ret også afvigelse 4-8«: Story og Favoritter flyttes som mapperne): IB_OPS.rod holder rækkefølgen af Story (@story), Favoritter (@fav) og mapperne øverst.
+   Det, der ikke står i listen endnu, står som før: Story og Favoritter først, så mapperne i deres egen rækkefølge. */
+function ibnRodOrden() { const r = (IB_OPS.rod || []).map(String); const alle = ["@story", "@fav"].concat(ibnBoern("").map(function (t) { return String(t.id); }));
+  return alle.map(function (k, i) { const j = r.indexOf(k); return { k: k, v: j > -1 ? j : 1e6 + i }; }).sort(function (a, b) { return a.v - b.v; }).map(function (x) { return x.k; }); }
+function ibnRodFliser(ideer) { const fa = ibnRmFaste(ideer); return ibnRodOrden().map(function (k) { if (k === "@story") return fa[0]; if (k === "@fav") return fa[1]; const t = ibTema(k); return t ? ibnRmMappe(ideer, t) : ""; }); }
+function ibnMpId(el) { return el ? (el.getAttribute("data-mpid") || el.getAttribute("data-v") || "") : ""; }
 async function ibnMappeRaekke(id, foran) {   /* træk en mappe hen på en anden = ny plads i listen */
   if (!id || !foran || String(id) === String(foran)) return;
+  const oeverst = function (k) { k = String(k); if (k.charAt(0) === "@") return true; const t = ibTema(k); return !!t && ibnFar(t) === ""; };
+  if (oeverst(id) && oeverst(foran)) { const l = ibnRodOrden(); const a = l.indexOf(String(id)), b = l.indexOf(String(foran)); if (a < 0 || b < 0) return;
+    l.splice(a, 1); const m = l.indexOf(String(foran)); l.splice(a < b ? m + 1 : m, 0, String(id));
+    await ibnOpsAendr(function () { IB_OPS.rod = l; }); return; }
   const l = IB_OPS.temaer || []; const a = l.findIndex(function (x) { return String(x.id) === String(id); }), b = l.findIndex(function (x) { return String(x.id) === String(foran); });
   if (a < 0 || b < 0 || ibnFar(l[a]) !== ibnFar(l[b])) return;
   await ibnOpsAendr(function () { const ny = l.slice(); const x = ny.splice(a, 1)[0]; const m = ny.findIndex(function (y) { return String(y.id) === String(foran); }); ny.splice(a < b ? m + 1 : m, 0, x); IB_OPS.temaer = ny; });
@@ -77033,8 +77043,12 @@ function ibnArkLuk() {
   if (k === "rediger") IBN_RED = null; if (k === "energida") IBN_EG = null;
   const m = document.getElementById("bsFlytMenu"); if (m && m.querySelector(".ibn-skrivark")) { m.style.display = "none"; m.innerHTML = ""; } ibnNyTegn("", true);
 }
+function ibnMappeSoejle(id) { const n = {}, sidst = {}; let i = 0;
+  ibnIdeer().filter(function (it) { return ibIdeTemaer(it).indexOf(String(id)) > -1; }).forEach(function (it) { const s = String(it.soejle || ""); if (!s || s === "Uden plads") return; n[s] = (n[s] || 0) + 1; const d = Date.parse(it.oprettet || it.created_at || "") || 0; sidst[s] = Math.max(sidst[s] || 0, d || ++i); });
+  return Object.keys(n).sort(function (a, b) { return (n[b] - n[a]) || (sidst[b] - sidst[a]); })[0] || ""; }
 async function ibnMGem(ta) { const t = ibnNy(); const id = IB_VAEG_TEMA; const tm = id ? ibTema(id) : null; if (!tm || tm.arkiveret) return;
   if (ta) t.tekst = ta.value; t.mapper = [String(id)];
+  if (!t.soejle) t.soejle = ibnMappeSoejle(id);   /* Idas klik 7/12 »Ja, giv den mappens«: idéen får mappens indholdssøjle (den, flest idéer i mappen har; ved lige mange den nyeste idés) */
   await ibnGem();
   if (ibnPc()) setTimeout(function () { const n = document.getElementById("ibnTekstM"); if (n) n.focus(); }, 60); }   /* computeren: feltet er klar til den næste idé */
 function ibnGem() {
@@ -77251,15 +77265,15 @@ function ibnKlik(e) {
   document.addEventListener("dragstart", function (e) {
     const el = e.target && e.target.closest ? e.target.closest(".ibn-rod [draggable='true']") : null; if (!el) return;
     if (el.classList.contains("ibn-ide")) ibvTraekStart(e, el);
-    else if (el.classList.contains("ibn-mp")) { try { IBN_MP_TRAEK = el.getAttribute("data-v"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", IBN_MP_TRAEK); el.classList.add("traekkes"); } catch (x) {} }
+    else if (el.classList.contains("ibn-mp") || el.classList.contains("ibn-fast")) { try { IBN_MP_TRAEK = ibnMpId(el); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", IBN_MP_TRAEK); el.classList.add("traekkes"); } catch (x) {} }
   });
   document.addEventListener("dragend", function () { ibvTraekSlut(); });
-  const maalAf = function (e) { const m = e.target && e.target.closest ? e.target.closest(".ibn-rod [data-ibslip]") : null; if (!m) return null; if (IBV_TRAEK) return m.getAttribute("data-ibslip") === "r:" + IBV_TRAEK ? null : m; if (IBN_MP_TRAEK && m.classList.contains("ibn-mp") && m.getAttribute("data-v") !== IBN_MP_TRAEK) return m; return null; };
+  const maalAf = function (e) { const m = e.target && e.target.closest ? e.target.closest(".ibn-rod [data-ibslip]") : null; if (!m) return null; if (IBV_TRAEK) return m.getAttribute("data-ibslip") === "r:" + IBV_TRAEK ? null : m; if (IBN_MP_TRAEK && (m.classList.contains("ibn-mp") || m.classList.contains("ibn-fast")) && ibnMpId(m) && ibnMpId(m) !== IBN_MP_TRAEK) return m; return null; };
   document.addEventListener("dragover", function (e) { if (!IBV_TRAEK && !IBN_MP_TRAEK) return; const m = maalAf(e); document.querySelectorAll(".ibn-rod .slip").forEach(function (x) { if (x !== m) x.classList.remove("slip"); }); if (!m) return; e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch (x) {} m.classList.add("slip"); });
   document.addEventListener("drop", function (e) {
     if (!IBV_TRAEK && !IBN_MP_TRAEK) return; const m = maalAf(e); if (!m) return; e.preventDefault(); m.classList.remove("slip");
     if (IBV_TRAEK) { const id = IBV_TRAEK; IBV_TRAEK = null; ibvLaegI(id, m.getAttribute("data-ibslip")); }
-    else { const id = IBN_MP_TRAEK; IBN_MP_TRAEK = null; ibnMappeRaekke(id, m.getAttribute("data-v")); }
+    else { const id = IBN_MP_TRAEK; IBN_MP_TRAEK = null; ibnMappeRaekke(id, ibnMpId(m)); }
   });
   /* højreklik på en idé = husets menu (Flyt til · Omdøb · Duplikér · Slet), som på de gamle fliser */
   document.addEventListener("contextmenu", function (e) { const f = e.target && e.target.closest ? e.target.closest(".ibn-rod .ibn-ide[data-ibid]") : null; if (!f) return; e.preventDefault(); if (IBN_PEGER === "mouse") { try { ibIdeMenu(f.getAttribute("data-ibid")); } catch (x) {} } }, true);
@@ -77278,7 +77292,7 @@ function ibnKlik(e) {
   const ryd = function () { if (rul) { clearInterval(rul); rul = null; } if (t) { clearTimeout(t); t = null; } if (spoeg) { spoeg.remove(); spoeg = null; } if (kort) kort.classList.remove("traekkes"); if (over) over.classList.remove("slip"); kort = null; over = null; document.body.classList.remove("ibv-traek-paa"); };
   document.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse") return;
-    const f = e.target && e.target.closest ? e.target.closest(".ibn-rod .ibn-ide[data-ibid], .ibn-rod .ibn-rm.ibn-mp[data-v]") : null; if (!f) return;
+    const f = e.target && e.target.closest ? e.target.closest(".ibn-rod .ibn-ide[data-ibid], .ibn-rod .ibn-rm.ibn-mp[data-v], .ibn-rod .ibn-rm.ibn-fast[data-mpid]") : null; if (!f) return;
     if (e.target.closest("button")) return;
     kort = f; x0 = e.clientX; y0 = e.clientY;
     t = setTimeout(function () {
@@ -77295,8 +77309,8 @@ function ibnKlik(e) {
     }, 400);
   }, true);
   const flyt = function (x, y) { xNu = x; yNu = y; spoeg.style.left = (x - spoeg.__dx) + "px"; spoeg.style.top = (y - spoeg.__dy) + "px"; const m = mappeVed(x, y); if (m !== over) { if (over) over.classList.remove("slip"); over = m; if (over) over.classList.add("slip"); } };
-  const slip = function (x, y) { const m = mappeVed(x, y); const erMappe = !kort.hasAttribute("data-ibid"); const id = erMappe ? kort.getAttribute("data-v") : kort.getAttribute("data-ibid"); const k = m ? m.getAttribute("data-ibslip") : ""; kort.__langt = Date.now(); ryd();
-    if (erMappe) { if (m && m.classList.contains("ibn-mp") && m.getAttribute("data-v") !== id) ibnMappeRaekke(id, m.getAttribute("data-v")); return; }
+  const slip = function (x, y) { const m = mappeVed(x, y); const erMappe = !kort.hasAttribute("data-ibid"); const id = erMappe ? ibnMpId(kort) : kort.getAttribute("data-ibid"); const k = m ? m.getAttribute("data-ibslip") : ""; kort.__langt = Date.now(); ryd();
+    if (erMappe) { if (m && (m.classList.contains("ibn-mp") || m.classList.contains("ibn-fast")) && ibnMpId(m) && ibnMpId(m) !== id) ibnMappeRaekke(id, ibnMpId(m)); return; }
     if (k && k !== "r:" + id) ibvLaegI(id, k); };
   document.addEventListener("pointermove", function (e) {
     if (!kort || e.pointerType === "mouse") return;
@@ -77332,12 +77346,12 @@ function ibnMappeFlise(t) {
 /* RIGTIGE MAPPER (Ida 2/12: »det skal ligne en rigtig mappe« + Pinterests opslagstavler): omslag med ét stort og to små felter (mappens tre seneste idétitler), navnet under. Ingen »Fast plads« og intet antal. */
 function ibnRmTitler(liste) { return liste.slice(0, 3).map(function (it) { return storStart(titelVis(it.titel || "Uden titel")); }); }
 function ibnRmOmslag(tt) { return '<div class="ibn-rm-oms" aria-hidden="true">' + [0, 1, 2].map(function (i) { return '<div class="ibn-rm-c ibn-rm-c' + i + '">' + (tt && tt[i] ? '<span>' + esc(tt[i]) + '</span>' : '') + '</div>'; }).join("") + '</div>'; }
-function ibnRmFlise(hvad, v, slip, navn, tt, ekstra, kl, traek) { return '<div class="ibn-rm' + (kl ? ' ' + kl : '') + '" data-ibn="' + hvad + '"' + (v != null ? ' data-v="' + ibnA(v) + '"' : '') + (slip ? ' data-ibslip="' + ibnA(slip) + '"' : '') + (traek ? ' draggable="true"' : '') + ' role="button" tabindex="0" lang="da">' + ibnRmOmslag(tt) + '<div class="ibn-rm-n">' + esc(navn) + (ekstra || '') + '</div></div>'; }
+function ibnRmFlise(hvad, v, slip, navn, tt, ekstra, kl, traek, mpid) { return '<div class="ibn-rm' + (kl ? ' ' + kl : '') + '" data-ibn="' + hvad + '"' + (v != null ? ' data-v="' + ibnA(v) + '"' : '') + (mpid ? ' data-mpid="' + ibnA(mpid) + '"' : '') + (slip ? ' data-ibslip="' + ibnA(slip) + '"' : '') + (traek ? ' draggable="true"' : '') + ' role="button" tabindex="0" lang="da">' + ibnRmOmslag(tt) + '<div class="ibn-rm-n">' + esc(navn) + (ekstra || '') + '</div></div>'; }
 function ibnRmNy(far) { return '<div class="ibn-rm ibn-rm-ny" data-ibn="nymappe" data-v="' + ibnA(far || "") + '" role="button" tabindex="0"><div class="ibn-rm-oms" aria-hidden="true"><span class="ibn-rm-plus">' + IBN_SV.plus + '</span></div><div class="ibn-rm-n">Ny mappe</div></div>'; }
 function ibnMappeIdeer(ideer, t) { const under = [String(t.id)].concat(ibnUnder(t.id)); return ideer.filter(function (it) { return ibIdeTemaer(it).some(function (x) { return under.indexOf(x) > -1; }); }); }
 function ibnRmMappe(ideer, t) { return ibnRmFlise("mp", t.id, "t:" + t.id, t.navn, ibnRmTitler(ibnMappeIdeer(ideer, t)), "", "ibn-mp", true); }
-function ibnRmFaste(ideer) { return [ibnRmFlise("sj", "Story", "s:Story", "Story", ibnRmTitler(ideer.filter(function (it) { return ibnStedAf(it) === "Story"; })), "", "ibn-fast"),
-  ibnRmFlise("fav", null, "fav", "Favoritter", ibnRmTitler(ideer.filter(function (it) { return !!(it.brief && it.brief.hjerte); })), '<span class="ibn-navn-hjerte" aria-hidden="true">' + IBN_SV.hjerte + '</span>', "ibn-fast")]; }
+function ibnRmFaste(ideer) { return [ibnRmFlise("sj", "Story", "s:Story", "Story", ibnRmTitler(ideer.filter(function (it) { return ibnStedAf(it) === "Story"; })), "", "ibn-fast", true, "@story"),
+  ibnRmFlise("fav", null, "fav", "Favoritter", ibnRmTitler(ideer.filter(function (it) { return !!(it.brief && it.brief.hjerte); })), '<span class="ibn-navn-hjerte" aria-hidden="true">' + IBN_SV.hjerte + '</span>', "ibn-fast", true, "@fav")]; }
 /* SERIE OG TEMA (Ida 2/12: »gennemtænk serier og temaer funktionerne så jeg under dem kan oprette ideer«): idéerne i mappens egen rækkefølge (t.raekke).
    En serie nummereres 1, 2, 3: idéer uden plads i t.raekke står sidst i den rækkefølge, de er oprettet (ældste først), så en ny idé lander som næste nummer, og Sortér ændrer ikke seriens numre (kvalitetskontrollen 5/12) */
 function ibnIRaekke(t, liste) { const r = Array.isArray(t.raekke) ? t.raekke.map(String) : []; const serie = ibnSlags(t) === "serie";
@@ -77528,9 +77542,9 @@ function ibVaegHtml() {
   const egne = IBN_SLAGS ? ibnTrae().map(function (x) { return x.t; }).filter(function (t) { return ibnSlags(t) === IBN_SLAGS; }) : ibnBoern("");
   const arkiv = (IB_OPS.temaer || []).filter(function (t) { return !!t.arkiveret; });
   const arkivHtml = arkiv.length ? '<button type="button" class="ibn-fl ibn-arkivlinje' + (IBN_ARKIV_AABEN ? ' aaben' : '') + '" data-ibn="arkivfold" aria-expanded="' + (IBN_ARKIV_AABEN ? 'true' : 'false') + '"><span>Arkiverede mapper (' + arkiv.length + ')</span>' + IBN_SV.vinkel + '</button>'
-    + (IBN_ARKIV_AABEN ? ibnGitter(arkiv.map(ibnMappeFlise), "ibn-mapper ibn-arkiv") : '') : '';
+    + (IBN_ARKIV_AABEN ? '<div class="ibn-rm-gitter ibn-arkiv">' + arkiv.map(function (t) { return ibnRmFlise("mp", t.id, "", t.navn, ibnRmTitler(ibnMappeIdeer(ideer, t)), "", "ibn-mp-ark", false); }).join("") + '</div>' : '') : '';
   /* TELEFONEN (Ida 25/11): »Se alle« = dagens mappeside; ellers forsiden i tre afsnitsrammer (ibnTlfHjemHtml) */
-  const rm = '<div class="ibn-rm-gitter">' + (IBN_SLAGS ? [] : ibnRmFaste(ideer)).concat(egne.map(function (t) { return ibnRmMappe(ideer, t); })).concat([ibnRmNy("")]).join("") + '</div>';
+  const rm = '<div class="ibn-rm-gitter">' + (IBN_SLAGS ? egne.map(function (t) { return ibnRmMappe(ideer, t); }) : ibnRodFliser(ideer)).concat([ibnRmNy("")]).join("") + '</div>';
   if (!pc && IBN_MAPPER_ALLE) return rod(chips + rm + arkivHtml);
   if (!pc) return rod(ibnTlfHjemHtml(ideer, soejler));
   return rod(top + midt + chips + rm + arkivHtml);
@@ -77553,12 +77567,12 @@ function ibnTlfHjemHtml(ideer, soejler) {
     .concat(ibnBoern("").map(function (t) { return mpFl("mp", t.id, "t:" + t.id, IBN_SV.mappe, t.navn, ibnSlagsNavn(ibnSlags(t))); }))
     .concat([mpFl("nymappe", "", "", IBN_SV.plus, "Ny mappe", "", " ibn-tmp-ny")]);
   const seAlle = '<a href="#" role="button" class="ibn-seall" data-ibn="mapperalle" onclick="event.preventDefault()">Se alle' + IBN_SV.vinkel + '</a>';
-  const mpRamme = ibnRamme("Mapper", seAlle, '<div class="ibn-rm-gitter">' + ibnRmFaste(ideer).concat(ibnBoern("").map(function (t) { return ibnRmMappe(ideer, t); })).concat([ibnRmNy("")]).join("") + '</div>');
+  const mpRamme = ibnRamme("Mapper", seAlle, '<div class="ibn-rm-gitter">' + ibnRodFliser(ideer).concat([ibnRmNy("")]).join("") + '</div>');
   const rk = ideer.map(function (it) { const sted = ibnStedAf(it); const til = !!(it.brief && it.brief.hjerte); const id = ibnA(it.id);
     return '<div class="ibn-ide ibn-tide" data-ibn="ide" data-v="' + id + '" data-ibid="' + id + '" data-slet="ibnSwipeSlet(\'' + esc(String(it.id)).replace(/'/g, "\\'") + '\',\'ide\')" role="button" tabindex="0">'
       + '<span class="ibn-tide-k">' + esc(ibnTlfKode(sted)) + '</span><span class="ibn-tide-str" aria-hidden="true"></span><span class="ibn-tide-t">' + esc(storStart(titelVis(it.titel || "Uden titel"))) + '</span>'
       + '<button type="button" class="ibn-hjerte ibn-tide-h' + (til ? ' til' : '') + '" data-ibn="hjerte" data-v="' + id + '" aria-pressed="' + (til ? 'true' : 'false') + '" aria-label="' + (til ? 'Fjern fra Favoritter' : 'Læg i Favoritter') + '" title="' + (til ? 'Fjern fra Favoritter' : 'Læg i Favoritter') + '">' + IBN_SV.hjerte + '</button></div>'; });
-  const ideRamme = ibnRamme("Alle idéer", "", rk.length ? '<div class="ibn-tliste">' + rk.join("") + '</div>' : '<div class="ibn-tom">' + tomKortHtml("Der ligger ingen idéer her endnu.", "", "") + '</div>');
+  const ideRamme = rk.length ? ibnRamme("Alle idéer", "", '<div class="ibn-tliste">' + rk.join("") + '</div>') : '';   /* tom liste = ingen ramme (tegningen, kvalitetskontrollen 5/12) */
   return felt + sjRamme + mpRamme + ideRamme;
 }
 /* SWIPE SLETTER PÅ TELEFONEN (Ida 24/11): husets swipe (bf3Swipe) kalder dette; spørgsmålet er det samme som i menuen (idé → Arkivet; inspiration → »Slet inspirationen?«). Svares der nej, tegnes kortet frem igen. */
@@ -103006,6 +103020,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Idébanken: rettelse 4–8 og mappens indholdssøjle (7/12)", b: "Idas klik 7/12 »Ja, læg 4–8 ud« og »Ja, giv den mappens«: Story og Favoritter kan flyttes blandt mapperne, idéernes plads i en mappe og forsidens rækkefølge gemmes, en tom »Alle idéer« har ingen ramme, luften på computeren følger tegningen, arkiverede mapper står som mappefliser, og en idé skrevet i en mappes felt får mappens indholdssøjle. Fejler gemningen, rulles rækkefølgen tilbage. UX-politiet har målt alle otte rettelser på 390 og 1440." },
   { n: "Content Studio i Backstage (7/12)", b: "Idas ordre 7/12 »content studio skal ud som det næste«: Backstage har menupunktet Content Studio med Energidas idébank, Skabeloner, Tekster til indholdssøjlerne og Guider, og kursusoptagelsen hedder Optagestudie (Idas »Ja, byg det« 24/11). Kundens fane »Energidas idébank« er slukket (Idas klik 7/12 »Ja, kun Backstage-delen«), så kunden ser det samme som før." },
   { n: "Briefen: valg i Lyd flytter ingen felter (7/12)", b: "Idas ord 7/12: »når jeg vælger i lyd så flytter teksten sig i coverteksten placeholder??« · klik »Ja, Lyd alene«. Når der vælges i Lyd, bliver »Tekst på coverbilledet« og beskrivelsen stående i samme højde og på samme plads. Hakjægeren har fået en scene, der vælger i Lyd og måler hvert felt. Målt på 390 og 1440." },
   { n: "Idébanken: tre rettelser (7/12)", b: "Idas klik 7/12 »Ja, læg dem ud«: »Hvad er din idé?« i en mappe er et rigtigt skrivefelt, og Enter og den røde pil gemmer idéen direkte i mappen; en serie tæller den ældste som nummer 1, en ny idé får næste nummer, og Sortér ændrer ikke numrene; »Gem i« står hvidt i arket. Målt på 390 og 1440." },
@@ -110561,6 +110576,14 @@ html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):
 html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt textarea.ibn-tekst.ibn-mtekst { flex:1 1 auto !important; min-width:0 !important; width:auto !important; height:42px; min-height:42px !important; max-height:110px !important; box-sizing:border-box !important; margin:0 !important; padding:10px 0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; outline:none !important; resize:none !important; overflow-y:auto !important; font-family:inherit !important; font-size:16px !important; line-height:22px !important; font-weight:400 !important; letter-spacing:0 !important; color:#1A1A1A !important; }
 html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt textarea.ibn-tekst.ibn-mtekst::placeholder { color:#686868 !important; opacity:1 !important; }
 html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt .ibn-tlf-felt.ibn-mfelt-boks button.ibn-tlf-mik, html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt .ibn-tlf-felt.ibn-mfelt-boks button.ibn-tlf-send { margin-bottom:1px !important; }
+
+/* Luften på computeren som tegningen (kvalitetskontrollen 5/12): fliserne 8 px lavere, chips 32 px under dem */
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-rod.ibn-pc .ibn-top { margin-top:8px !important; }
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-rod.ibn-pc .ibn-chips { margin-top:32px !important; }
+
+/* Arkiverede mapper står med samme luft under linjen som mellem mapperne */
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-rod .ibn-rm-gitter.ibn-arkiv { margin-top:12px !important; }
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-rod.ibn-pc .ibn-rm-gitter.ibn-arkiv { margin-top:24px !important; }
 </style>
 <style id="ibnCss">
 /* ===== DEN NYE IDÉBANK (Ida 22/11) — udseendet til fliserne, »Ny idé«, »Gem i«, mappernes menu og markens knapper. Tegnes af ibVaegHtml() og ibn-funktionerne.
@@ -112513,7 +112536,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3519</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3520</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
