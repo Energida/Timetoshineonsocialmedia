@@ -31,6 +31,18 @@ Denne fil ligger i repo-roden, fordi en tråd, der starter direkte her, ikke nø
 
 Historik: den oprindelige lås og baggrunden står i git-historikken for denne fil og i `../HÆNDELSESLOG - RLS (6.-7. august).md`. Grenen `parkeret-v1013-hjem-design-49b7654` er urørt.
 
+# RETTELSER UD SAMME DAG (Ida 7. december 2026 · klik: »Ja, skriv dem ind«)
+
+Idas ord: »hvordan undgår vi at rettelser fremover kommer ud azap og det ikke skal tage en uge?? hvordan sikrer vi at denne process aldrig gentager sig?!«
+
+1. **En rettelse går ud alene, samme dag.** En fejl lægges aldrig i samme udgave som noget, der venter på Idas klik. Én ting pr. udgave. Er rettelsen målt grøn, lægges den ud nu, ikke »sammen med resten«.
+2. **Nyt bygges slukket på sin egen gren.** Nyt design og nye funktioner bygges på en gren for sig og bag en kontakt, der står slukket, til Ida har klikket ja til det byggede. Det flettes aldrig ind i en arbejdskopi, der bærer rettelser.
+3. **Én kø til porten, og ingen bunker natten over.** Kun én tråd lægger ud og kører den tunge port (`koer.sh`, nedbrud, hakjægeren) ad gangen. Ingen arbejdskopi står med ucommittede ændringer natten over: enten er det lagt ud, eller også ligger det committet på sin egen gren og står på `GODKENDT MEN IKKE UDE.md`.
+4. **Ingen ny dag med godkendt, der ikke er live (Ida 7/12: »vi må aldrig gå videre til en ny dag uden alt godkendt og bygget er live. Så skal det køres over natten! Jeg må ALDRIG stå op til noget der er bygget og jeg har godkendt som ikke er live.«).** Alt, Ida har godkendt, og som er bygget, lægges ud samme døgn. Når det ikke ud om dagen, kører tråden det om natten: port, commit, push og tjek af live-versionen, én udgave ad gangen. Tråden stopper ikke for natten, mens noget godkendt og bygget ikke er live. Kan noget ikke komme ud (rød port, noget der kræver Idas egen hånd), står det øverst i morgenens besked med årsagen og et link.
+5. **DU er ansvarlig for at holde Ida opdateret (Ida 7/12: »skriv ind at DU er ansvarlig for at holde mig opdateret på hvis noget ikke er godkendt eller ikke bygget!!!«).** Tråden, Ida taler med, fortæller hende af sig selv, uden at hun spørger, hvad der ikke er godkendt, og hvad der ikke er bygget: hver gang noget ændrer sig, og samlet hver morgen. Hver ting med et klikbart link til netop den. Ida skal aldrig selv opdage, at noget ligger og venter.
+
+Baggrund: 7/12 lå Lyd-rettelsen i briefen målt og grøn, men kunne ikke komme ud, fordi den lå i samme arbejdskopi som coverbilledet, Content Studio og andre ting, der ventede på klik, og trådene måtte holde pause for hinandens port.
+
 # SUPABASE: DEN AKTIVE TRÅD LÆGGER SELV OP (Ida 30. september 2026 kl. ~01.15)
 
 Idas ord: »er der noget vi kan gøre for at jeg ikke selv skal lægge de kort op?«. Hendes klik: **»Ja, via CLI«**. Det vælter reglen om, at Ida selv ændrer Edge Functions og kører SQL-kortene.

@@ -32,7 +32,7 @@ def jaeger(repo=REPO, bred=390):
     # RIGTIG TID (19/11): med --virtual-time-budget saas hakket aldrig — et frys i appen var ikke et frys i maalingen. realtid.mjs koerer Chrome i rigtig tid.
     url = url.replace("&kode=", "&kode=" + urllib.parse.quote("window.__HAK_REALTID=1;"), 1)
     try:
-        p = subprocess.run(["node", os.path.join(HER, "lag2", "realtid.mjs"), c, url, str(bred), "900", "120"], capture_output=True, text=True, timeout=200)
+        p = subprocess.run(["node", os.path.join(HER, "lag2", "realtid.mjs"), c, url, str(bred), "900", "180"], capture_output=True, text=True, timeout=260)   # 180 s: scenen »valg i Lyd« (7/12) kom til
         t = p.stdout; i = t.find("@@"); j = t.rfind("@@")
         d = json.loads(t[i + 2:j]) if i > -1 and j > i else None
     except Exception:

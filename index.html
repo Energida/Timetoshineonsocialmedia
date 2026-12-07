@@ -28927,6 +28927,8 @@ function soejleHjaelpTegn() {
     /* v3430 · HUSETS KLASSER SÆTTES I SAMME HUG (MÅLT 22/11 i rigtig tid: ensTegn kom 120 ms efter og gjorde »Åbn EFU« 4–12 px lavere og Optags fliser 2 px lavere, så siden rykkede ca. 300 ms efter skiftet). Timeren står tilbage og finder intet at ændre. */
     try { if (typeof b3Aktiv === "function" && b3Aktiv()) ensTegn(); } catch (e) {}
     /* v3436 · FELTERNE HAR DERES HØJDE I SAMME HUG (MÅLT 22/11 i rigtig tid på 1280, Fang dem → Fasthold dem: hook-feltet i den låste scene 1 stod 72 højt og blev 48 i næste billede, fordi højden først blev regnet om i requestAnimationFrame — knapperne rykkede 24 px 18–40 ms efter skiftet) */
+    /* et tomt felt mærkes FØR højden måles (Ida 7/12, Lyd-hoppet): ellers måltes pladsholderen, mens vælg-cirklen endnu stod foran, og feltet blev 70 højt i stedet for de låste 48 (19/11) */
+    try { if (typeof briefTomCirkel === "function") briefTomCirkel(); } catch (e) {}
     try { if (typeof b3Aktiv === "function" && b3Aktiv() && typeof autoGro === "function") autoGroAlle(document.querySelectorAll("#briefWrap textarea")); } catch (e) {}
     return r; };
 })();
@@ -31456,10 +31458,23 @@ function briefGentegnStille() {
   const hold = function () { try { if (cEl) cEl.scrollTop = sc; else window.scrollTo(0, sc); } catch (e) {} };
   briefFaktaSyncIdee();
   const varSkriv = BRIEF_MB_VIS === "skriv", side0 = (typeof BRIEF_SIDE_AKTIV === "number") ? BRIEF_SIDE_AKTIV : null;
-  window.__BRIEF_STILLE = true;
-  try { openBriefSide(BRIEF_ID); } finally { window.__BRIEF_STILLE = false; }
-  /* SKRIVESIDEN BLIVER STAAENDE (Hans-testen 31/10, fund A3): valg af format paa skrivesiden tegnede briefen igen uden procesbaren — nu vises samme skriveside igen */
-  try { if (varSkriv && document.body.classList.contains("mb")) briefMbVis("skriv", side0 != null ? side0 : undefined, true); } catch (e) {}
+  /* INTET HOPPER EFTER ET VALG I FAKTA (Ida 7/12: »når jeg vælger i lyd så flytter teksten sig i coverteksten placeholder??«). MÅLT: gentegningen pudses af
+     forsinkede kald (30–120 ms: tomme felters cirkel, etiketter, klip 1's plads), så det første billede stod upudset — feltet »Tekst på coverbilledet« stod
+     148 lavere og med cirklen foran i ca. 50 ms. Nu samles de korte forsinkede kald, mens der tegnes, og køres MED DET SAMME i samme rækkefølge,
+     så det første billede er det færdige. Lange kald (over 130 ms) kører som før. */
+  const stOrig = window.setTimeout, koe = [];
+  try { window.setTimeout = function (fn, ms) { if (typeof fn === "function" && (+ms || 0) <= 130) { koe.push([+ms || 0, fn, Array.prototype.slice.call(arguments, 2)]); return 0; } return stOrig.apply(window, arguments); }; } catch (e) {}
+  try {
+    window.__BRIEF_STILLE = true;
+    try { openBriefSide(BRIEF_ID); } finally { window.__BRIEF_STILLE = false; }
+    /* SKRIVESIDEN BLIVER STAAENDE (Hans-testen 31/10, fund A3): valg af format paa skrivesiden tegnede briefen igen uden procesbaren — nu vises samme skriveside igen */
+    try { if (varSkriv && document.body.classList.contains("mb")) briefMbVis("skriv", side0 != null ? side0 : undefined, true); } catch (e) {}
+    for (let runde = 0; runde < 6 && koe.length; runde++) { koe.splice(0).sort(function (x, y) { return x[0] - y[0]; }).forEach(function (k) { try { k[1].apply(window, k[2]); } catch (e) {} }); }
+    /* ensretteren med det samme på briefen (Ida 7/12, fundet af hakjægerens nye scene): efter en tung gentegning springer ensretteren 400 ms over (ENS_TUNG), og felterne stod så uden .mb-felt — beskrivelsen faldt fra 70 til 48 og tilbage */
+    try { const bw = document.getElementById("briefWrap"); if (bw && typeof ensTegn === "function") ensTegn([bw]); } catch (e) {}
+    /* pladsholderens højde sættes i samme tur (phPlads ventede ellers til næste billede: beskrivelsen stod 48 og blev 70) */
+    try { if (typeof phPlads === "function") phPlads(); } catch (e) {}
+  } finally { try { window.setTimeout = stOrig; } catch (e) {} koe.splice(0).forEach(function (k) { try { stOrig(k[1], k[0]); } catch (e) {} }); }
   hold(); requestAnimationFrame(function () { hold(); requestAnimationFrame(hold); }); setTimeout(hold, 120); setTimeout(hold, 400);
 }
 /* GENÅBN BRIEFEN PÅ SAMME SIDE (Hans-testen 31/10, fund A3): valg af format/målgruppe/lyd tegnede briefen forfra — stod man på skrivesiden, forsvandt procesbaren. Nu vises samme skriveside igen. */
@@ -74193,7 +74208,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3517";
+const APP_VERSION = "3518";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102807,6 +102822,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Briefen: valg i Lyd flytter ingen felter (7/12)", b: "Idas ord 7/12: »når jeg vælger i lyd så flytter teksten sig i coverteksten placeholder??« · klik »Ja, Lyd alene«. Når der vælges i Lyd, bliver »Tekst på coverbilledet« og beskrivelsen stående i samme højde og på samme plads. Hakjægeren har fået en scene, der vælger i Lyd og måler hvert felt. Målt på 390 og 1440." },
   { n: "Idébanken: tre rettelser (7/12)", b: "Idas klik 7/12 »Ja, læg dem ud«: »Hvad er din idé?« i en mappe er et rigtigt skrivefelt, og Enter og den røde pil gemmer idéen direkte i mappen; en serie tæller den ældste som nummer 1, en ny idé får næste nummer, og Sortér ændrer ikke numrene; »Gem i« står hvidt i arket. Målt på 390 og 1440." },
   { n: "Kundens forside: tre rettelser efter tjekket (6/12)", b: "Idas klik 6/12 efter sammenligningen med den godkendte tegning: datokassen på computeren holder måneden inde i kassen, søjlen står nu også på telefonen (swipes sidelæns, uden prik: »2B Bag om forretningen«), og en titel på to linjer har ingen chips. Set på 390 og 1440." },
   { n: "Intet skrevet går tabt: den åbne brief (5/12)", b: "Idas ordre 5/12 efter morgentjekket: når en anden enhed havde gemt i samme brief, blev det, kunden netop havde skrevet, men endnu ikke gemt, erstattet af den gamle tekst. Nu læses skærmens felter ind først, kundens tekst bliver stående, og den andens ændringer flettes ind ved siden af. Målt på 390 og 1440 ad prøvens vej og ad kundens vej (skrevet i feltet)." },
@@ -112063,7 +112079,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3517</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3518</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

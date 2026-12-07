@@ -10,7 +10,7 @@
 (async function () {
   var r = { tjek: [] }; var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); };
   function tjek(n, ok, d) { r.tjek.push({ loefte: 15, navn: n, ok: !!ok, detalje: String(d || "").slice(0, 300) }); }
-  var L = function () { window.__HAK = r; console.log("@@" + JSON.stringify(r) + "@@"); }; var slut = setTimeout(L, 110000);
+  var L = function () { window.__HAK = r; console.log("@@" + JSON.stringify(r) + "@@"); }; var slut = setTimeout(L, 170000);
   var TITEL_A = "Hak A med cover", TITEL_B = "Hak B uden cover";
   /* lageret: coverets foto kommer efter 600 ms, som live */
   try {
@@ -75,6 +75,55 @@
     tjek(navn + " · intet hak", !fejl.length, fejl.join(" · ") + (fejl.length ? " [" + fra.join(",") + " → " + til.join(",") + "] " + info : ""));
   }
   function kort(titel) { return [].filter.call(document.querySelectorAll("#screen8 [onclick*='openBrief']"), function (e) { return e.getClientRects().length && (e.innerText || "").indexOf(titel) > -1; })[0]; }
+  /* VALG I FAKTA FLYTTER INGEN FELTER (Ida 7/12: »når jeg vælger i lyd så flytter teksten sig i coverteksten placeholder?? hvorfor har hak-jægeren ikke fundet det i sikkerhedstjekket?«).
+     Jægeren filmede kun sideskift — den valgte aldrig noget INDE i en brief, og dens hop-måler ser bort fra alt lige efter et tryk (hadRecentInput).
+     Her: på hvert af briefens trin, hvor Lyd kan vælges, vælges der i Lyd, og hvert synligt skrivefelt i briefen måles billede for billede.
+     Et felt, der skifter højde eller plads (over 1 px) eller forsvinder, er et hak. Lov: »Intet bevæger sig, når man arbejder i fakta« (4/10). */
+  async function valgIFakta() {
+    var navn = "Brief · valg i Lyd flytter ingen felter";
+    try { showTab(8); } catch (e) {} await V(2500);
+    var k = kort(TITEL_A); if (!k) { tjek(navn, false, "fandt ikke opslaget i kalenderen"); return; }
+    k.click(); await V(4500);
+    function felter() {
+      var w = document.getElementById("briefWrap"); if (!w) return {};
+      var wr = w.getBoundingClientRect(), ud = {}, n = 0;
+      [].forEach.call(w.querySelectorAll("textarea"), function (f) { if (!f.getClientRects().length || f.closest(".fb-ud, #briefRail")) return; var q = f.getBoundingClientRect(); ud[f.id || ("felt" + (n++))] = { top: Math.round((q.top - wr.top + w.scrollTop) * 10) / 10, h: Math.round(q.height * 10) / 10 }; });
+      return ud;
+    }
+    function knapper() { return [].filter.call(document.querySelectorAll('.fb-ud[data-for="lyd"] .bdrop-rk'), function (e) { return e.getClientRects().length; }); }
+    var fejl = [], valg = 0, trinMed = [], feltTal = 0;
+    for (var trin = 0; trin < 5; trin++) {
+      try { if (typeof briefProcesGaa === "function") briefProcesGaa(trin); } catch (e) {}
+      await V(1800);
+      var rk = document.querySelector('.fb-rk[data-key="lyd"]'); if (!rk || !rk.getClientRects().length) continue;
+      try { if (FB_AABEN !== "lyd") briefFaktaGaa("lyd"); } catch (e) {} await V(900);
+      if (!knapper().length) { try { briefDropAaben("bdrop_lyd"); } catch (e) {} await V(500); }
+      var navne = knapper().map(function (e) { return e.getAttribute("data-val") || (e.textContent || "").trim(); }).slice(0, 3);
+      if (!navne.length) continue;
+      trinMed.push(trin);
+      for (var i = 0; i < navne.length + 1; i++) {
+        var v = navne[i % navne.length];
+        try { if (FB_AABEN !== "lyd") { briefFaktaGaa("lyd"); await V(900); } if (!knapper().length) { briefDropAaben("bdrop_lyd"); await V(500); } } catch (e) {}
+        var kn = knapper().filter(function (e) { return (e.getAttribute("data-val") || (e.textContent || "").trim()) === v; })[0]; if (!kn) continue;
+        var foer = felter(); feltTal = Math.max(feltTal, Object.keys(foer).length);
+        var fund = await new Promise(function (ok) {
+          var n = 0, f1 = null;
+          kn.click(); valg++;
+          (function maal() {
+            var nu = felter();
+            if (!f1) Object.keys(foer).some(function (id) { var a = foer[id], b = nu[id]; if (!b) { f1 = "feltet " + id + " forsvandt"; return true; } if (Math.abs(a.h - b.h) > 1) { f1 = "feltet " + id + " skiftede højde fra " + a.h + " til " + b.h + " px"; return true; } if (Math.abs(a.top - b.top) > 1) { f1 = "feltet " + id + " flyttede sig " + Math.round((b.top - a.top) * 10) / 10 + " px"; return true; } return false; });
+            if (f1 || ++n > 90) ok(f1); else requestAnimationFrame(maal);
+          })();
+        });
+        if (fund) fejl.push("trin " + (trin + 1) + ", valget »" + v + "«: " + fund);
+        await V(500);
+      }
+      try { if (FB_AABEN) briefFaktaGaa(FB_AABEN); } catch (e) {} await V(300);
+    }
+    (r.info = r.info || []).push(navn + ": trin med Lyd " + trinMed.map(function (t) { return t + 1; }).join(",") + " · valg " + valg + " · felter målt " + feltTal);
+    if (!valg) { tjek(navn, false, "IKKE MÅLT: Lyd kunne ikke vælges på noget trin"); return; }
+    tjek(navn, !fejl.length, fejl.slice(0, 3).join(" · "));
+  }
   try {
     await V(3500);
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
@@ -96,6 +145,7 @@
     await film("Browserens Frem til Idébanken", function () { history.forward(); }, 3000, { skalSkifte: true });
     await film("Menu: Hjem", function () { showTab(3); }, 3000, { skalSkifte: true });
     await film("Browserens Tilbage fra Hjem", function () { history.back(); }, 3000, { skalSkifte: true });
+    await valgIFakta();
   } catch (e) { r.fejl = String(e && e.message || e); }
   clearTimeout(slut); L();
 })();
