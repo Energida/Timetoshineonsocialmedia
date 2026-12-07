@@ -1,3 +1,6 @@
+## LÅST · 7. december · »Dagens tjek« er ude af Backstages Hjem (Ida 7/12: »Fjern det her dagens tjek fra mit dashboard!«)
+Afsnittet »Dagens tjek« står ikke længere på Backstages Hjem. Højre spalte er »Aktive kunder lige nu« og »To-do«. »Skub« står stadig ved hver kunde i tabellen »Alle kunder i You got this«. VÆLTER »Dagens tjek« øverst (20/11) og rækkefølgen »… Inde lige nu · Dagens tjek · resten« (24/11).
+
 ## LÅST · 5. december · Skrivefelter er hvide med grå kant (Idas klik »A · Hvidt med grå kant«)
 Skrivefelter er hvide #FFFFFF med 1 px grå kant #DEDEDE. Ikke lysegrå flade uden kant. Mikrofonen står stadig i hvert fritekstfelt. Vist som bygget i briefen på 390 (oversigten 5/12).
 
