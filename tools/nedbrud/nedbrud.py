@@ -106,7 +106,10 @@ def dom(ny, forrige, navn):
     for x in t:
         sen = x.get("uro_sen", 0)
         if sen or x.get("tegnekald_sen", 0):
-            fejl.append("%s · %s: siden falder ikke til ro (stadig ændringer eller tegning %s sek. efter trykket: %s)" % (navn, x["navn"], "4,5–6,5", ", ".join(x.get("uro_hvor", [])[:2]) or "tegnekald"))
+            # GITHUBS MASKINE (7/12, kørslerne af 3520 og 3521): »en idé« tog 3076 ms dér mod 630 på Macen, så sidens efterarbejde gled ind i vinduet 4,5–6,5 sek.
+            # Målt på Macen med 3× og 4× langsommere maskine: 3519 (grøn hos GitHub) og 3520/3521 er ens. Det er maskinens fart, ikke udgaven.
+            # Samme regel som blokeringsgrænsen ovenfor: en ren tidsgrænse dømmes på Macen (porten køres altid dér før skub); hos GitHub står den kun i rapporten.
+            (fund if PAA_GITHUB else fejl).append("%s · %s: siden falder ikke til ro (stadig ændringer eller tegning %s sek. efter trykket: %s)%s" % (navn, x["navn"], "4,5–6,5", ", ".join(x.get("uro_hvor", [])[:2]) or "tegnekald", " (GitHubs maskine: kun i rapporten)" if PAA_GITHUB else ""))
         elif x.get("uro"):
             fund.append("%s · %s: efterarbejde %s ms efter trykket (%s)" % (navn, x["navn"], "–".join(str(v) for v in x.get("uro_tid", [])), ", ".join(x.get("uro_hvor", [])[:2])))
     tal = {"top_mb": top, "runde1_mb": r1, "runde2_mb": r2, "maks_rammer": mr, "laengste_blok_ms": max([x.get("blok", 0) for x in t] or [0]),
