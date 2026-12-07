@@ -1,3 +1,6 @@
+## LÅST · 7. december · Kapløbet: symbolerne en femtedel så store, navnet foran banen (Ida 7/12: »kapløbet oplever jeg nogle gange ikke virker og symbolerne skal være 5 gange så små så det ikke fylder så meget«)
+I kapløbet på Backstages Hjem er enhjørningen 34 px bred på computer og 26 px på telefon (før 170 og 132). Navnet står foran banen i sort, højst to linjer, og hele rækken er trykfeltet (mindst 44 px). Flisen står der altid: »Henter dine kunder …«, mens der hentes, og »Kapløbet kunne ikke hentes lige nu. Prøver igen om lidt.«, hvis det fejler. VÆLTER 4/12 »navnet i hvidt inde i kroppen«. Idas valg 5/12 (bud 5: rød streg, der stopper ved enhjørningen, »+N denne uge« og »Mangler N«) er IKKE bygget med denne lås og står stadig i køen.
+
 ## LÅST · 7. december · Hvert tal i sin egen flise · »Klik i dine mails« står på Mails (Ida 7/12: »jeg har sagt 100 gange at disse skal have deres egen flise« · »og dette skulle flyttes til mails?? (og self også have egen flise) hvorfor er dette ikke sket??«)
 På Backstages Hjem står hvert tal i »Vejen fra besøg til gennemført« i sin egen flise, med overskriften over fliserne. »Klik i dine mails« står ikke på Hjem, men øverst på Mails, med hver mail i sin egen flise. VÆLTER 20/11 »må ikke fjernes igen« om »Klik i dine mails« på Hjem.
 
