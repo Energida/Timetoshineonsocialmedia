@@ -8,6 +8,15 @@
 
 > **INTET BYGGES UDEN OM DESIGNLÅSEN OG SIKKERHEDSCHEFEN (Ida 18/11).** Før der bygges noget nyt: buddet siger, hvilke af husets dele hvert element er, og sikkerhedschefen har set, hvilke data det rører. Porten STOPPER afvigelser. Se regel 5 i `../CLAUDE.md` afsnit 0a.
 
+> **1:1-KONTROL FØR HVERT NUMMER (Ida 7/12 kl. ca. 12.00, ordret: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«).**
+> Intet nummer lægges ud, før UX-politiet har holdt det BYGGEDE op mod det GODKENDTE (tegningen og Idas ord) på 390 og 1440 og skrevet rapporten `tools/designlaas/kontrol/<nummer>.md` med linjerne »UDGAVE <nummer>« og »1:1-KONTROL: …«, hver afvigelse med målte tal, og hvad der ikke er målt. Porten (`koer.sh`) er rød uden rapporten — også hos GitHub. Ida får afvigelserne sammen med beskeden om, at nummeret er ude; en afvigelse, kunden kan se, rettes før udlægning eller går til Ida som klik.
+
+> **KUN BYGGETRÅDEN LÆGGER UD — ÉN UDGAVE AD GANGEN (Ida 7/12 kl. 11.15, ordret: »det skal du simpelthen få stoppet! INGEN andre tråde må komme med ændringer så den nuværende kørsel laves om. INGEN. Hvert nummer skal udgives live hurtigst mulig. dette skal skrives tydeligt så det ikke kan ske!!«).**
+> 1. **Kun byggetråden (»Appen: bygger og lægger ud«) committer til og pusher `dashboard-og-database`.** Ingen anden tråd pusher, heller ikke en lille rettelse, heller ikke med Idas ja hos sig selv.
+> 2. **Alle andre tråde afleverer en patch** mod den nyeste top i Ny chefs notemappe + én linje i `port-koe.md` (hvad, Idas ord/klik, hvad der er målt). Byggetråden lægger den ud som sit eget nummer.
+> 3. **Mens en udgave er på vej** (fra byggetrådens port starter, til `version.txt` viser nummeret på b2b og admin): ingen anden port, ingen `koer.sh`, ingen nedbrudsmåling, ingen tunge Chrome-målinger på Macen, og intet push. `pgrep -f koer.sh` og sidste linje i `port-koe.md` læses, før noget startes.
+> 4. **Ét nummer = én ting, og det går hele vejen til live, før det næste skubbes.** Køen og rækkefølgen står i `port-koe.md` og i `GODKENDT MEN IKKE UDE.md`; kun Ida ændrer rækkefølgen.
+
 # DEPLOY: DEN AKTIVE CODE-TRÅD DEPLOYER (Ida 27. september 2026)
 
 **Låsen fra 7. august (»kun sikkerhedstråden må committe og pushe«) er ophævet af Ida 27/9:** »Der er altid kun 1 aktiv code tråd og det er den der skal kunne gøre det.« RLS-oprydningen, som låsen beskyttede, er afsluttet; siden august har den aktive tråd deployet hver dag efter overleveringerne.
