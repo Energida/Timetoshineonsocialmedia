@@ -13,9 +13,12 @@ setTimeout(async function () {
     /* v3444 · »Klik i dine mails« er kun mails til kunder: en testkode, en slettet kode og en prøvemail tæller ikke */
     var nuT = new Date().toISOString(), tal = mailKlikTael([{ kode: "PROEVEYGT1", svar: { klik: [{ k: "velkomst", t: nuT }, { k: "Prøve · velkomst", t: nuT }] } }, { kode: "PROEVETEST1", svar: { klik: [{ k: "velkomst", t: nuT }] } }, { kode: "SLETTETKODE9", svar: { klik: [{ k: "velkomst", t: nuT }] } }]);
     if (tal.velkomst !== 1) fejl.push("klik i appen fra mails: velkomst tæller " + tal.velkomst + " (skal 1: kun kunden)"); if (Object.keys(tal).length !== 1) fejl.push("en prøvemail står blandt klik i appen: " + Object.keys(tal).join(", "));
-    var fl = liveOverblikHtml({ koeb: [], akt: [], lek: [], m0: {}, mangler: [], appKlik: tal, bv: { mails: [{ navn: "Prøve · Nyhedsbrev", klik: 3, sendt: 4 }, { navn: "Nyhedsbrev uge 47", klik: 2, sendt: 9 }] }, ga: { mails: [{ kampagne: "Test af velkomst", besoeg: 5 }] } });
-    var tmp = document.createElement("div"); tmp.innerHTML = fl; var mt = [].map.call(tmp.querySelectorAll(".lv-mails .lv-mail-n"), function (e) { return e.textContent; });
-    if (mt.indexOf("Nyhedsbrev uge 47") < 0 || mt.indexOf("velkomst") < 0) fejl.push("flisen »Klik i dine mails« mangler kundemailen: " + mt.join(" | ")); if (mt.some(function (x) { return /prøve|test/i.test(x); })) fejl.push("en prøve- eller testmail står i »Klik i dine mails«: " + mt.join(" | "));
+    /* v3522 · »Klik i dine mails« står på Mails (Ida 5/12 og 7/12), hver mail i sin egen flise (.mk-fl) — og ikke længere på Hjem */
+    var Dp = { koeb: [], akt: [], lek: [], m0: {}, mangler: [], appKlik: tal, bv: { mails: [{ navn: "Prøve · Nyhedsbrev", klik: 3, sendt: 4 }, { navn: "Nyhedsbrev uge 47", klik: 2, sendt: 9 }] }, ga: { mails: [{ kampagne: "Test af velkomst", besoeg: 5 }] } };
+    var hj = liveOverblikHtml(Dp); if (/klik i dine mails/i.test(hj)) fejl.push("»Klik i dine mails« står stadig på Hjem");
+    var gemD = LIVE_DATA; LIVE_DATA = Dp; var fl = ""; try { fl = mailKlikHtml(); } finally { LIVE_DATA = gemD; }
+    var tmp = document.createElement("div"); tmp.innerHTML = fl; var mt = [].map.call(tmp.querySelectorAll(".mk-fl .mk-n"), function (e) { return e.textContent; });
+    if (mt.indexOf("Nyhedsbrev uge 47") < 0 || mt.indexOf("velkomst") < 0) fejl.push("fliserne »Klik i dine mails« på Mails mangler kundemailen: " + mt.join(" | ")); if (mt.some(function (x) { return /prøve|test/i.test(x); })) fejl.push("en prøve- eller testmail står i »Klik i dine mails«: " + mt.join(" | "));
     kundeSideVis("PROEVEYGT1"); await V(2500);
     var el = document.getElementById("bsKundeside"), tx = el ? (el.innerText || "") : ""; var n = (tx.match(/contentmøde/gi) || []).length;
     if (!el || !tx.trim()) fejl.push("kundesiden for YOU GOT THIS-kunden blev ikke tegnet"); if (n) fejl.push("YOU GOT THIS-kundens side har " + n + " × »contentmøde«");

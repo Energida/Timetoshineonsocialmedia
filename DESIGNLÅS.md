@@ -1,3 +1,6 @@
+## LÅST · 7. december · Hvert tal i sin egen flise · »Klik i dine mails« står på Mails (Ida 7/12: »jeg har sagt 100 gange at disse skal have deres egen flise« · »og dette skulle flyttes til mails?? (og self også have egen flise) hvorfor er dette ikke sket??«)
+På Backstages Hjem står hvert tal i »Vejen fra besøg til gennemført« i sin egen flise, med overskriften over fliserne. »Klik i dine mails« står ikke på Hjem, men øverst på Mails, med hver mail i sin egen flise. VÆLTER 20/11 »må ikke fjernes igen« om »Klik i dine mails« på Hjem.
+
 ## LÅST · 7. december · »Dagens tjek« er ude af Backstages Hjem (Ida 7/12: »Fjern det her dagens tjek fra mit dashboard!«)
 Afsnittet »Dagens tjek« står ikke længere på Backstages Hjem. Højre spalte er »Aktive kunder lige nu« og »To-do«. »Skub« står stadig ved hver kunde i tabellen »Alle kunder i You got this«. VÆLTER »Dagens tjek« øverst (20/11) og rækkefølgen »… Inde lige nu · Dagens tjek · resten« (24/11).
 
