@@ -74193,7 +74193,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3516";
+const APP_VERSION = "3517";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -76894,6 +76894,11 @@ function ibnNyHtml(sted) {   /* sted: "flise" (computerens flise) · "tlf" (tele
   const spm = '<div class="ibn-spm">Hvad er din idé?</div>';
   /* TELEFONEN 25/11 (Idas »Så må du gerne implementere det«): skrivefeltet står direkte på siden uden flisen og uden spørgsmålet i 40 px — pladsholderen er spørgsmålet.
      Et tryk på feltet åbner skrivearket som før; mikrofonen åbner arket og begynder at lytte; den røde pil gemmer det, der står (ellers åbner den arket). Ingen ny gem-logik: ibnGem som før. */
+  /* I EN MAPPE (Ida 2/12: idéen gemmes DIREKTE i den mappe, man står i — ét skridt i samme boks): et rigtigt skrivefelt uden ark; Enter og den røde pil gemmer i mappen (ibnMGem), mikrofonen taler ind i samme felt */
+  if (sted === "mappe") {
+    return '<div class="ibn-tlf-felt ibn-mfelt-boks"><textarea class="ibn-tekst ibn-mtekst" id="ibnTekstM" data-mik="1" rows="1" placeholder="Hvad er din idé?" aria-label="Hvad er din idé?" enterkeyhint="done">' + esc(t.tekst) + '</textarea>'
+      + '<button type="button" class="ibn-tlf-mik" id="taleKnap_ibnTekstM" data-ibn="mik" data-v="ibnTekstM" aria-label="Tal i stedet for at skrive" title="Tal i stedet for at skrive">' + IBN_SV.mik + '</button>'
+      + '<button type="button" class="ibn-tlf-send" data-ibn="mgem" aria-label="Gem idéen i mappen" title="Gem idéen i mappen">' + (t.gemt ? IBN_SV.tjek : IBN_SV.pil) + '</button></div>'; }
   if (sted === "tlf") { const har = !!String(t.tekst || "").trim();
     return '<div class="ibn-tlf-felt"><div class="ibn-tlf-ind" role="button" tabindex="0" data-ibn="skrivark" aria-label="Skriv din idé">' + (har ? '<span class="ibn-tlf-tekst">' + esc(t.tekst) + '</span>' : '<span class="ibn-tlf-ph">Hvad er din idé?</span>') + '</div>'
       + '<button type="button" class="ibn-tlf-mik" data-ibn="tlfmik" aria-label="Tal i stedet for at skrive" title="Tal i stedet for at skrive">' + IBN_SV.mik + '</button>'
@@ -76914,7 +76919,7 @@ function ibnNyHtml(sted) {   /* sted: "flise" (computerens flise) · "tlf" (tele
   const lavt = (t.aaben && !pc) ? '<div class="ibn-lavt-slor" data-ibn="gemiluk"></div><div class="ibn-lavt" role="dialog" aria-label="Gem i"><div class="ibn-greb" aria-hidden="true"></div><div class="ibn-lavt-top"><div class="ibn-lavt-t">Gem i</div><button type="button" class="ibn-rundluk" data-ibn="gemiluk" aria-label="Luk" title="Luk">' + IBN_SV.luk + '</button></div><div class="ibn-lavt-liste">' + ibnGemIListe() + '</div><div class="ibn-lavt-fod"><button type="button" class="ibn-faerdig" data-ibn="gemiluk">Færdig</button></div></div>' : '';
   return '<div class="ibn-ark-krop">' + spm + felt + '</div><div class="ibn-ark-bund">' + linje + '</div>' + lavt;
 }
-function ibnVaert() { const a = document.querySelector("#bsFlytMenu #ibnNyArk [data-ibn-vaert]"); if (a && a.getClientRects().length) return a; return document.querySelector((ibnPc() ? "#ideBank" : "#ibMobil") + " [data-ibn-vaert]"); }
+function ibnVaert() { const a = document.querySelector("#bsFlytMenu #ibnNyArk [data-ibn-vaert]"); if (a && a.getClientRects().length) return a; const mv = document.querySelector(".ibn-rod [data-ibn-vaert='mappe']"); if (mv && mv.getClientRects().length) return mv; return document.querySelector((ibnPc() ? "#ideBank" : "#ibMobil") + " [data-ibn-vaert]"); }
 function ibnGemIMaal(rod) {   /* indholdssøjle og mappe på én linje med » · «, ellers på hver sin linje */
   try { (rod || document).querySelectorAll(".ibn-gemi-t").forEach(function (g) { g.classList.remove("to"); const h = g.querySelectorAll(".ibn-hel"); if (h.length === 2 && g.scrollWidth > g.clientWidth + 1) g.classList.add("to"); }); } catch (e) {}
 }
@@ -76962,6 +76967,10 @@ function ibnArkAabn(tekst) {
   ibnNyTegn("tekst");
 }
 function ibnArkLuk() { ibnSynk(); const t = ibnNy(); t.aaben = false; t.nyMappe = null; try { if (typeof TALE_REC !== "undefined" && TALE_REC) TALE_REC.stop(); } catch (e) {} try { bsFlytLuk(); } catch (e) {} const m = document.getElementById("bsFlytMenu"); if (m && m.querySelector("#ibnNyArk")) { m.style.display = "none"; m.innerHTML = ""; } ibnNyTegn("", true); }
+async function ibnMGem(ta) { const t = ibnNy(); const id = IB_VAEG_TEMA; const tm = id ? ibTema(id) : null; if (!tm || tm.arkiveret) return;
+  if (ta) t.tekst = ta.value; t.mapper = [String(id)];
+  await ibnGem();
+  if (ibnPc()) setTimeout(function () { const n = document.getElementById("ibnTekstM"); if (n) n.focus(); }, 60); }   /* computeren: feltet er klar til den næste idé */
 async function ibnGem() {
   const t = ibnNy(); if (IBN_GEMMER || t.gemt) return;
   try { if (ygtContentLaasVis("Idébanken")) return; } catch (e) {}   /* samme lås som den gamle »Ny idé« (YOU GOT THIS åbner Idébanken med modul 8) */
@@ -77121,6 +77130,7 @@ function ibnKlik(e) {
     case "nyfelt": t.nyMappe = v; ibnNyTegn("ny"); break;
     case "nyfeltgem": ibnNyFeltGem(el); break;
     case "gem": ibnGem(); break;
+    case "mgem": ibnMGem(document.getElementById("ibnTekstM")); break;
     case "mvis": if (IBN_MENU) { IBN_MENU.vis = v; ibnMenuTegn(); } break;
     case "momdoeb": ibnMenuLuk(); ibnMappeOmdoeb(v); break;
     case "mslags": { const id = IBN_MENU && IBN_MENU.id; ibnMenuLuk(); if (id) ibnMappeSlags(id, v); break; }
@@ -77136,7 +77146,7 @@ function ibnKlik(e) {
   document.addEventListener("pointerdown", function (e) { IBN_PEGER = e.pointerType || "mouse"; }, true);
   document.addEventListener("input", function (e) {
     const el = e.target; if (!el || !el.classList) return; const t = ibnNy();
-    if (el.classList.contains("ibn-tekst")) { t.tekst = el.value; return; }
+    if (el.classList.contains("ibn-tekst")) { t.tekst = el.value; if (el.id === "ibnTekstM") { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 110) + "px"; } return; }
     if (el.classList.contains("ibn-tagind")) {
       if (/[ ,]/.test(el.value)) { t.tagSkriv = ""; el.value.split(/[ ,]+/).forEach(ibnTagTilfoej); ibnNyTegn("tags"); return; }
       t.tagSkriv = el.value; ibnNyTegn("tags");
@@ -77145,6 +77155,7 @@ function ibnKlik(e) {
   document.addEventListener("keydown", function (e) {
     const el = e.target; if (!el || !el.classList) return; const t = ibnNy();
     if (e.key === "Escape") { if (ibnGemILuk()) { e.stopPropagation(); return; } if (document.getElementById("ibnMenu") || document.querySelector("#bsFlytMenu #ibnMenuArk")) { ibnMenuLuk(); return; } if (document.querySelector("#bsFlytMenu #ibnNyArk") && document.getElementById("bsFlytMenu").style.display !== "none") { ibnArkLuk(); return; } return; }
+    if (el.id === "ibnTekstM") { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ibnMGem(el); } return; }   /* i en mappe gemmer Enter direkte — også på telefonen */
     if (el.classList.contains("ibn-tekst")) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && ibnPc()) { e.preventDefault(); t.tekst = el.value; ibnGem(); } return; }   /* Enter gemmer på computeren; Skift+Enter giver en ny linje */
     if (el.classList.contains("ibn-tagind")) {
       if (e.key === "Enter") { e.preventDefault(); if (el.value.trim()) { ibnTagTilfoej(el.value); t.tagSkriv = ""; ibnNyTegn("tags"); } else if (ibnPc()) ibnGem(); }
@@ -77245,8 +77256,11 @@ function ibnMappeIdeer(ideer, t) { const under = [String(t.id)].concat(ibnUnder(
 function ibnRmMappe(ideer, t) { return ibnRmFlise("mp", t.id, "t:" + t.id, t.navn, ibnRmTitler(ibnMappeIdeer(ideer, t)), "", "ibn-mp", true); }
 function ibnRmFaste(ideer) { return [ibnRmFlise("sj", "Story", "s:Story", "Story", ibnRmTitler(ideer.filter(function (it) { return ibnStedAf(it) === "Story"; })), "", "ibn-fast"),
   ibnRmFlise("fav", null, "fav", "Favoritter", ibnRmTitler(ideer.filter(function (it) { return !!(it.brief && it.brief.hjerte); })), '<span class="ibn-navn-hjerte" aria-hidden="true">' + IBN_SV.hjerte + '</span>', "ibn-fast")]; }
-/* SERIE OG TEMA (Ida 2/12: »gennemtænk serier og temaer funktionerne så jeg under dem kan oprette ideer«): idéerne i mappens egen rækkefølge (t.raekke), nye lægges sidst; en serie nummereres 1, 2, 3 */
-function ibnIRaekke(t, liste) { const r = Array.isArray(t.raekke) ? t.raekke.map(String) : []; return liste.slice().sort(function (a, b) { const i = r.indexOf(String(a.id)), j = r.indexOf(String(b.id)); return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); }); }
+/* SERIE OG TEMA (Ida 2/12: »gennemtænk serier og temaer funktionerne så jeg under dem kan oprette ideer«): idéerne i mappens egen rækkefølge (t.raekke).
+   En serie nummereres 1, 2, 3: idéer uden plads i t.raekke står sidst i den rækkefølge, de er oprettet (ældste først), så en ny idé lander som næste nummer, og Sortér ændrer ikke seriens numre (kvalitetskontrollen 5/12) */
+function ibnIRaekke(t, liste) { const r = Array.isArray(t.raekke) ? t.raekke.map(String) : []; const serie = ibnSlags(t) === "serie";
+  const tid = function (x) { const v = new Date(x.oprettet || x.created_at || 0).getTime(); return v > 0 ? v : 9e15; };
+  return liste.slice().sort(function (a, b) { const i = r.indexOf(String(a.id)), j = r.indexOf(String(b.id)); const f = (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j); return f || (serie && i < 0 ? tid(a) - tid(b) : 0); }); }
 async function ibnIdeRaekke(id, foran) { const t = IB_VAEG_TEMA ? ibTema(IB_VAEG_TEMA) : null; if (!t || String(id) === String(foran)) return;
   const l = ibnIRaekke(t, ibnIdeer().filter(function (it) { return ibIdeTemaer(it).indexOf(String(t.id)) > -1; })).map(function (it) { return String(it.id); });
   const fra = l.indexOf(String(id)); if (fra < 0) return; l.splice(fra, 1); const til = l.indexOf(String(foran)); l.splice(til < 0 ? l.length : til, 0, String(id));
@@ -77260,7 +77274,7 @@ function ibnMappeKort(it, nr) { const sted = ibnStedAf(it); const til = !!(it.br
 function ibnMappeSide(ideer, t) {
   const alle = ibnTrae().map(function (x) { return x.t; });
   const chips = '<div class="ibn-mchips" role="group" aria-label="Mapper">' + alle.map(function (m) { const on = String(m.id) === String(t.id); return '<button type="button" class="ibn-mchip' + (on ? ' on' : '') + '" data-ibn="mp" data-v="' + ibnA(m.id) + '"' + (on ? '' : ' data-ibslip="m:' + ibnA(m.id) + '"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(m.navn) + '</button>'; }).join("") + '</div>';
-  const felt = t.arkiveret ? '' : '<div class="ibn-mfelt" data-ibn-vaert="tlf">' + ibnNyHtml("tlf") + '</div>';
+  const felt = t.arkiveret ? '' : '<div class="ibn-mfelt" data-ibn-vaert="mappe">' + ibnNyHtml("mappe") + '</div>';
   const serie = ibnSlags(t) === "serie";
   const liste = ibnIRaekke(t, ideer.filter(function (it) { return ibIdeTemaer(it).indexOf(String(t.id)) > -1; }));
   const under = ibnBoern(t.id);
@@ -102793,6 +102807,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Idébanken: tre rettelser (7/12)", b: "Idas klik 7/12 »Ja, læg dem ud«: »Hvad er din idé?« i en mappe er et rigtigt skrivefelt, og Enter og den røde pil gemmer idéen direkte i mappen; en serie tæller den ældste som nummer 1, en ny idé får næste nummer, og Sortér ændrer ikke numrene; »Gem i« står hvidt i arket. Målt på 390 og 1440." },
   { n: "Kundens forside: tre rettelser efter tjekket (6/12)", b: "Idas klik 6/12 efter sammenligningen med den godkendte tegning: datokassen på computeren holder måneden inde i kassen, søjlen står nu også på telefonen (swipes sidelæns, uden prik: »2B Bag om forretningen«), og en titel på to linjer har ingen chips. Set på 390 og 1440." },
   { n: "Intet skrevet går tabt: den åbne brief (5/12)", b: "Idas ordre 5/12 efter morgentjekket: når en anden enhed havde gemt i samme brief, blev det, kunden netop havde skrevet, men endnu ikke gemt, erstattet af den gamle tekst. Nu læses skærmens felter ind først, kundens tekst bliver stående, og den andens ændringer flettes ind ved siden af. Målt på 390 og 1440 ad prøvens vej og ad kundens vej (skrevet i feltet)." },
   { n: "Backstages Hjem: to-do til højre og »Aktive kunder lige nu« (3/12)", b: "Idas ordre 3/12 (glemt af byggetråden, fundet 4/12): to-do står i højre spalte under »Aktive kunder lige nu« (før »Inde lige nu«), med rullemenuen I dag · Alle som »Det skal gøres« hos kunden. I dag = i dag og de overskredne. En kunde tæller som aktiv, når hun har trykket, rullet eller skrevet i appen (fra 2/12)." },
@@ -110168,6 +110183,12 @@ html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):
 html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-rod .ibn-mide .ibn-titel { font-size:15px !important; }
 html body.ibn-tlf-under:not(.dash-mode) #screen2 .ch-faner { display:none !important; }
 }
+
+/* Feltet i en mappe er et rigtigt skrivefelt (kvalitetskontrollen 5/12): samme boks som før, 56 høj */
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt .ibn-tlf-felt.ibn-mfelt-boks { align-items:flex-end !important; min-height:56px !important; box-sizing:border-box !important; padding:6px 7px 6px 16px !important; }
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt textarea.ibn-tekst.ibn-mtekst { flex:1 1 auto !important; min-width:0 !important; width:auto !important; height:42px; min-height:42px !important; max-height:110px !important; box-sizing:border-box !important; margin:0 !important; padding:10px 0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; outline:none !important; resize:none !important; overflow-y:auto !important; font-family:inherit !important; font-size:16px !important; line-height:22px !important; font-weight:400 !important; letter-spacing:0 !important; color:#1A1A1A !important; }
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt textarea.ibn-tekst.ibn-mtekst::placeholder { color:#686868 !important; opacity:1 !important; }
+html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt .ibn-tlf-felt.ibn-mfelt-boks button.ibn-tlf-mik, html body:not(.dash-mode):not(#j1):not(#j2):not(#j3):not(#j4):not(#j5):not(#j6):not(#j7):not(#j8):not(#j9):not(#j10):not(#j11):not(#j12):not(#j13):not(#j14):not(#j15):not(#j16):not(#j17):not(#j18):not(#j19):not(#j20) .ibn-mfelt .ibn-tlf-felt.ibn-mfelt-boks button.ibn-tlf-send { margin-bottom:1px !important; }
 </style>
 <style id="ibnCss">
 /* ===== DEN NYE IDÉBANK (Ida 22/11) — udseendet til fliserne, »Ny idé«, »Gem i«, mappernes menu og markens knapper. Tegnes af ibVaegHtml() og ibn-funktionerne.
@@ -110247,7 +110268,7 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-tagsfelt .ibn-fs { flex:0 0 auto !important; height:30px !important; min-height:30px !important; margin:0 !important; padding:0 12px !important; border-radius:999px !important; background:#FFFFFF !important; border:1px dashed #DEDEDE !important; color:#686868 !important; font-family:Poppins,system-ui,sans-serif !important; font-size:13px !important; font-weight:400 !important; line-height:1 !important; white-space:nowrap !important; cursor:pointer !important; box-shadow:none !important; }
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemlinje { display:flex !important; gap:12px !important; align-items:center !important; margin:16px 0 0 !important; padding:0 !important; }
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemi-holder { position:relative !important; flex:1 1 auto !important; min-width:0 !important; margin:0 !important; padding:0 !important; }
-html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemlinje button.ibn-gemi { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:8px !important; width:100% !important; max-width:none !important; min-height:56px !important; height:auto !important; margin:0 !important; padding:7px 17px 7px 19px !important; background:#F4F7FA !important; border:1px solid #DEDEDE !important; border-radius:16px !important; font-family:Poppins,system-ui,sans-serif !important; font-size:14px !important; font-weight:400 !important; line-height:20px !important; letter-spacing:0 !important; text-transform:none !important; color:#1A1A1A !important; cursor:pointer !important; text-align:left !important; box-shadow:none !important; }
+html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemlinje button.ibn-gemi { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:8px !important; width:100% !important; max-width:none !important; min-height:56px !important; height:auto !important; margin:0 !important; padding:7px 17px 7px 19px !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:16px !important; font-family:Poppins,system-ui,sans-serif !important; font-size:14px !important; font-weight:400 !important; line-height:20px !important; letter-spacing:0 !important; text-transform:none !important; color:#1A1A1A !important; cursor:pointer !important; text-align:left !important; box-shadow:none !important; }
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemlinje button.ibn-gemi.aaben, html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemlinje button.ibn-gemi:hover { border-color:#686868 !important; }
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemi .ibn-gemi-t { flex:1 1 auto !important; min-width:0 !important; display:block !important; white-space:nowrap !important; overflow:hidden !important; color:#1A1A1A !important; }
 html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-gemi .ibn-gemi-t.to { white-space:normal !important; }
@@ -112042,7 +112063,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3516</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3517</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
