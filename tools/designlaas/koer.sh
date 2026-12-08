@@ -358,6 +358,15 @@ for KOB in "390 844" "1440 940"; do
   echo "${UDKO:-SELE KODE FEJL $1: ingen maaling}"
   echo "$UDKO" | grep -q "SELE KODE OK $1" || HERO_OK=0
 done
+# TO-DO-POPUPPEN ER LILLE (spaerre for fejlen 8/12, Ida: »den er ALT for stor og bred. Fjern microfpnen her«). probe-todopopup.js, Backstage 390 og 1440.
+KTDP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-todopopup.js")
+for TDPM in "390 844" "1440 940"; do
+  TDPB=${TDPM% *}; TDPH=${TDPM#* }
+  RAATDP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/todopopup-$TDPB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$TDPB&hoej=$TDPH&kode=$KTDP" 2>&1)
+  UDTDP=$(echo "$RAATDP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TODOPOPUP')
+  echo "${UDTDP:-SELE TODOPOPUP FEJL $TDPB: ingen maaling}"
+  echo "$UDTDP" | grep -q "SELE TODOPOPUP OK $TDPB" || HERO_OK=0
+done
 # OPTAGEDAGEN I ENERGIDA STUDIO (v3465, Ida 24/11: »Jeg skal til at optage flere moduler de kommende dage …« · »1. Optaget · Naeste lektion, 2. Status paa modulsiden, 5–7. Ryddeligere prompter og video«):
 # probe-studio.js paa 390 og 1440 med den huskende base: Optaget · Naeste lektion (status skrives, naeste klar lektion aabner, ingen naeste → Optaget · Luk), statusord paa modulsiden,
 # en Luk-knap, toppen vaek under afspilning, 3-2-1 med nummer og navn, og videoen under linket.
