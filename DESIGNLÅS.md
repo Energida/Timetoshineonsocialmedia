@@ -1,3 +1,6 @@
+## LÅST · 8. december · Kursusoptagelsen i Backstage hedder »Energida Studio« (Ida 8/12: »gider du lige omddøbe optagestudio til Energida Studio igen?«)
+Menupunktet, sidens overskrift, navstien, dørene og alle kvitteringer i Backstage siger »Energida Studio«. VÆLTER navnet »Optagestudie« fra 24/11 (Content Studio i Backstage). »Content Studio« hedder stadig Content Studio. Ét navn, ordret ens alle steder.
+
 ## LÅST · 8. december · Kapløbet: rød streg til enhjørningens midte, »Mangler N« og »+N denne uge« (Idas valg 5/12 af bud 5: »Ja, byg det« · hendes klik på det byggede 8/12: »Ja, læg det ud«)
 I kapløbet på Backstages Hjem går en rød streg (2 px, #FC2404) fra banens start til enhjørningens midte; enhjørningen står midt på stregen. For enden af banen står »Mangler N« (åbne lektioner minus færdige) eller »Helt med«, og yderst det, kortet er sorteret efter: »+N denne uge« i sort, eller gråt »Stille i N dage« (»Inde i dag« ved 0 dage), når ugen er 0. Enhjørningen galoperer, når mindst én lektion er blevet færdig denne uge. Størrelsen er stadig låsen fra 7/12 (34 px på computer, 26 px på telefon), og navnet står foran banen på højst to linjer. På telefon står navn og uge øverst, bane og »Mangler« under. VÆLTER »N af M« for enden af banen (Idas ord 5/12 om »5 af 13«). Sætningen i låsen fra 7/12 om, at bud 5 ikke er bygget, gælder ikke længere.
 

@@ -250,7 +250,7 @@
         /* 1 · menuen */
         var mn = menuNavne(); var iCs = mn.indexOf("Content Studio");
         ok("1 menuen: Content Studio lige efter Mails" + (PC ? "" : " (under Mere)"), iCs > 0 && mn[iCs - 1] === "Mails", mn.join(" | "));
-        ok("1 kursusoptagelsen hedder Optagestudie i menuen (og ikke Energida Studio)", mn.indexOf("Optagestudie") > -1 && mn.indexOf("Energida Studio") < 0, mn.join(" | "));
+        ok("1 kursusoptagelsen hedder Energida Studio i menuen (Ida 8/12) og ikke Optagestudie", mn.indexOf("Energida Studio") > -1 && mn.indexOf("Optagestudie") < 0, mn.join(" | "));
         klik([].filter.call(document.querySelectorAll("#dsbDoere .dsb-doer"), function (e) { return /Content Studio/.test(e.textContent); })[0]); await V(1800);
         if (!PC) { try { dsbPanelSkift(false); } catch (e) {} await V(300); }
         ok("1 siden hedder Content Studio", titel() === "Content Studio", titel());
@@ -367,12 +367,12 @@
         ok("10 Tilbage fra indholdssøjlen = Energidas idébank", titel() === "Energidas idébank" && !!Q("#csIbHost .ibn-ny"), titel());
         tilb(); await V(900);
         ok("10 Tilbage fra Energidas idébank = Content Studio", titel() === "Content Studio", titel());
-        /* 11 · Optagestudie */
-        klik([].filter.call(document.querySelectorAll("#dsbDoere .dsb-doer"), function (e) { return /Optagestudie/.test(e.textContent); })[0] || { dispatchEvent: function () {} }); await V(1500);
+        /* 11 · Energida Studio (hed Optagestudie 24/11–8/12) */
+        klik([].filter.call(document.querySelectorAll("#dsbDoere .dsb-doer"), function (e) { return /Energida Studio/.test(e.textContent); })[0] || { dispatchEvent: function () {} }); await V(1500);
         if (!PC) { try { dsbPanelSkift(false); } catch (e) {} await V(300); }
         var h2 = document.querySelector("#dside-klip .klip-hoved .ch-titel");
-        ok("11 Optagestudie åbner kursusoptagelsen med overskriften Optagestudie", !!h2 && h2.textContent.trim() === "Optagestudie" && getComputedStyle(document.getElementById("dside-klip")).display !== "none", h2 ? h2.textContent : "-");
-        ok("11 intet sted i Backstage siger længere Energida Studio om den side", !/Energida Studio/.test(document.getElementById("dashboard").innerText) , (document.getElementById("dashboard").innerText.match(/.{30}Energida Studio.{20}/) || [""])[0]);
+        ok("11 Energida Studio åbner kursusoptagelsen med overskriften Energida Studio", !!h2 && h2.textContent.trim() === "Energida Studio" && getComputedStyle(document.getElementById("dside-klip")).display !== "none", h2 ? h2.textContent : "-");
+        ok("11 intet sted i Backstage siger længere Optagestudie om den side (Ida 8/12)", !/Optagestudie/.test(document.getElementById("dashboard").innerText) , (document.getElementById("dashboard").innerText.match(/.{30}Optagestudie.{20}/) || [""])[0]);
         ok("11 ingen uventede fejl i konsollen", (r.fejlliste || []).filter(function (x) { return !/afvist \(sele\)|SYNC-FEJL/.test(x); }).length === 0, JSON.stringify(r.fejlliste || []));
     
         /* LÅS-MÅLING · Backstage › Content Studio */
