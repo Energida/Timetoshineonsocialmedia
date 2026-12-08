@@ -26,6 +26,9 @@ MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
+# SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
+# probe-farver ser kun kundeappen i hvile; denne læser hele stilarket — også valgt, fokus og Backstage — og stopper porten ved hver sort kant, flade eller omrids.
+UDSK=$(python3 "$ROD/tools/designlaas/sort-kant-kilde.py" "$ROD/index.html"); echo "$UDSK"; echo "$UDSK" | grep -q "SELE SORT-KANT OK" || { echo "SELE LAAS FEJL: sort kant i stilarket"; exit 1; }
 VER=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | head -1 | grep -o '[0-9]*')
 [ -z "$VER" ] && { echo "SELE LAAS FEJL: kunne ikke laese APP_VERSION"; exit 1; }
 C="${CHROME:-}"
