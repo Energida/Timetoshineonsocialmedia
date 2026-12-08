@@ -490,10 +490,13 @@
       try {
         var mmP = window.matchMedia; window.matchMedia = function () { return { matches: false }; };
         nytLeadArk(false); await V(200); gkTypeSaet(true);
-        document.getElementById("gkMail").value = "person@sc.dk"; await gamleKunderSend(null); var pTom = (document.getElementById("gkMsg") || {}).textContent || "";
+        var antP = function () { return ((JSON.parse(localStorage.getItem("SELE_DB") || "{}").contacts) || []).length; }, pFoer = antP();
+        document.getElementById("gkMail").value = "person@sc.dk"; await gamleKunderSend(null); await V(200);
+        /* fejlen står ved feltet (nlFejl → #gkNavnFejl), ikke længere i arkets fælles linje #gkMsg — løftet læser den, hvor Ida ser den, og kræver nu også, at intet blev gemt (8/12) */
+        var pTom = ((document.getElementById("gkNavnFejl") || {}).textContent || "") || ((document.getElementById("gkMsg") || {}).textContent || ""); var pGemtTom = antP() - pFoer;
         document.getElementById("gkNavn").value = "SC Opdigtet Person"; await gamleKunderSend(null); await V(300); window.matchMedia = mmP; try { bsFlytLuk(); } catch (e) {}
         var pR = ((JSON.parse(localStorage.getItem("SELE_DB") || "{}").contacts) || []).filter(function (x) { return x.kunde === "SC Opdigtet Person"; })[0];
-        tjek(1, "Person-lead uden navn gemmes ikke og siges", /personens navn/i.test(pTom), pTom);
+        tjek(1, "Person-lead uden navn gemmes ikke og siges", /personens navn/i.test(pTom) && pGemtTom === 0, (pTom || "ingen besked ved feltet") + (pGemtTom ? " · " + pGemtTom + " kontakt(er) blev gemt alligevel" : ""));
         tjek(1, "Person-lead gemmes uden butik under personens navn", !!(pR && pR.status === "Lead" && pR.kontaktperson === "SC Opdigtet Person"), pR ? JSON.stringify({ kunde: pR.kunde, status: pR.status }) : "ikke gemt");
       } catch (e) { tjek(1, "Person-lead kunne testes", false, e.message); }
       /* ÉT ARK TIL NYE LEADS (Ida 22/10: »jeg føler mig ikke tryg i at den lander i crm«): plusset/Tøm hovedet med Lead åbner Nyt lead med navnet; produktet gemmes på leadet */
@@ -553,13 +556,14 @@
       try {
         var mm = window.matchMedia, wo = window.open; window.matchMedia = function () { return { matches: false }; }; window.open = function (u) { window.__GK_MAIL = u; return {}; };
         gamleKunderArk(); await V(200);
-        await gamleKunderSend(null); var gkTom = (document.getElementById("gkMsg") || {}).textContent || "";
+        var antG = function () { return ((JSON.parse(localStorage.getItem("SELE_DB") || "{}").contacts) || []).length; }, gFoer = antG();
+        await gamleKunderSend(null); await V(200); var gkTom = ((document.getElementById("gkButikFejl") || {}).textContent || "") || ((document.getElementById("gkMsg") || {}).textContent || ""); var gGemtTom = antG() - gFoer;
         document.getElementById("gkNavn").value = "Hanne"; document.getElementById("gkButik").value = "SC Isenkram"; document.getElementById("gkMail").value = "hanne@sc.dk";
         await gamleKunderSend(null); await V(300);
         window.matchMedia = mm; window.open = wo; try { bsFlytLuk(); } catch (e) {}
         var gkRk = ((JSON.parse(localStorage.getItem("SELE_DB") || "{}").contacts) || []).filter(function (x) { return x.source === "Gamle kunder" && x.kunde === "SC Isenkram"; });
         var gkMail = decodeURIComponent(String(window.__GK_MAIL || "").split("body=")[1] || "");
-        tjek(1, "Gamle kunder: tom butik gemmes ikke og siges", /butikkens navn/i.test(gkTom), gkTom);
+        tjek(1, "Gamle kunder: tom butik gemmes ikke og siges", /butikkens navn/i.test(gkTom) && gGemtTom === 0, (gkTom || "ingen besked ved feltet") + (gGemtTom ? " · " + gGemtTom + " kontakt(er) blev gemt alligevel" : ""));
         tjek(1, "Gamle kunder: lead gemt i CRM", gkRk.length === 1 && gkRk[0].status === "Lead", gkRk.length + " række(r)");
         /* gem nu, send senere (13/10) */
         tjek(1, "Gamle kunder: arket sender ingen mail, kontakten venter på udsendelsen", !gkMail && gkRk.length === 1 && gkRk[0].kommentar === "Kode ikke sendt endnu", (gkMail ? "mail åbnet · " : "") + (gkRk[0] ? gkRk[0].kommentar : "ingen række"));
