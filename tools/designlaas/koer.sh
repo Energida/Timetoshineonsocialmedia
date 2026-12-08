@@ -448,6 +448,10 @@ done
 # tools/sikkerhedschefen/tjek_stille.py (loefte 15) koeres nu ogsaa i porten: kundeappen og Backstage paa 1440, 6 sideskift hver.
 UDST=$(python3 "$ROD/tools/sikkerhedschefen/tjek_stille.py" 2>&1 | grep -a "· 15 ·")
 if echo "$UDST" | grep -q "FEJLET" || ! echo "$UDST" | grep -q "BESTÅET"; then echo "$UDST" | grep -a "FEJLET" | cut -c1-400; echo "SELE STILLE FEJL: computeren staar ikke stille ved sideskift"; HERO_OK=0; else echo "SELE STILLE OK: kundeappen og Backstage staar stille ved sideskift paa 1440 ($(echo "$UDST" | grep -c "BESTÅET") tjek)"; fi
+# ALT ÅBENT = INGEN HÆNGELÅS PÅ OPGAVEN (8/12, Ida: »jeg har markeret denne kunde som alt åbent - og jeg kan gå til opgaven! Alligevel står der hængelås på opgaven?!«):
+# lektionslistens opgaveflise bygges for hver uset lektion med opgave, uden og med alt åbent. Uden: hængelås. Med: ingen hængelås. Tom måling består ikke.
+UDAA=$(CHROME="$C" python3 "$ROD/tools/designlaas/altaabent-laas.py" 2>&1); echo "$UDAA" | cut -c1-400
+echo "$UDAA" | grep -q "SELE ALT-ÅBENT OK" || HERO_OK=0
 # 1:1-KONTROLLEN (Ida 7/12: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«):
 # intet nummer kommer gennem porten uden en kontrolrapport for NETOP det nummer: tools/designlaas/kontrol/<nummer>.md. Rapporten laves af UX-politiet
 # (det byggede paa 390 og 1440 holdt op mod den godkendte tegning) og skal have linjen »UDGAVE <nummer>« og en linje, der begynder med »1:1-KONTROL:«.

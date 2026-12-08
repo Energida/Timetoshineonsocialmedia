@@ -17,6 +17,29 @@
 > 3. **Mens en udgave er på vej** (fra byggetrådens port starter, til `version.txt` viser nummeret på b2b og admin): ingen anden port, ingen `koer.sh`, ingen nedbrudsmåling, ingen tunge Chrome-målinger på Macen, og intet push. `pgrep -f koer.sh` og sidste linje i `port-koe.md` læses, før noget startes.
 > 4. **Ét nummer = én ting, og det går hele vejen til live, før det næste skubbes.** Køen og rækkefølgen står i `port-koe.md` og i `GODKENDT MEN IKKE UDE.md`; kun Ida ændrer rækkefølgen.
 
+> **HVER FEJL LUKKES MED EN SPÆRRE — GÆLDER ALLE TRÅDE (Ida 8/12 kl. ca. 09.55, ordret: »Jeg vil gerne have, at du laver en ordre til systemet og alle tråde, at hver eneste gang vi finder en fejl, at vi finder ud af, hvordan er fejlen opstået, og sørger for, at vores sikkerhedskontrol og at vores byggeprotokol, at det bliver opdateret, sådan at vi ikke laver de samme fejl igen, så vi grundigt, inden vi lægger noget nyt ud, sikrer, at vi i hvert fald ikke laver de samme fejl.«)**
+> 1. **Hver gang en fejl findes** (af Ida, en kunde, en tråd, porten eller sikkerhedstjekket), skrives den samme tur i `/Users/idajessen/Desktop/SoMe App/FEJL OG SPÆRRER.md`: hvad fejlen var, **hvordan den opstod**, og **hvorfor porten og sikkerhedstjekket ikke fangede den**.
+> 2. **Fejlen er først lukket, når der er en spærre:** en prøve i porten (`tools/designlaas/`), et løfte hos sikkerhedschefen (`tools/sikkerhedschefen/`) eller — kun hvis det ikke kan måles — en linje i byggeprotokollen her. Spærren skal være set falde på fejlen og bestå på rettelsen. Rettelsen og spærren går ud i samme nummer, eller spærren står som åben i fejlloggen med navn på den, der skylder den.
+> 3. **Før hvert nummer lægges ud,** læser byggetråden afsnittet »Åbne spærrer« i fejlloggen og 1:1-rapporten siger i én linje, at tidligere fejl på de berørte sider er tjekket (»TIDLIGERE FEJL: …«).
+> 4. En prøve må gøres **strengere** på denne ordre uden nyt klik. At **lempe eller fjerne** en prøve kræver stadig Idas klik.
+> 5. Andre tråde afleverer spærren sammen med patchen. En patch, der retter en fejl uden spærre eller uden linje i fejlloggen, sendes tilbage.
+
+> **FEJL ER DAGENS PRIORITET 1 — GÆLDER ALLE TRÅDE (Ida 8/12 kl. ca. 10.30, ordret: »hvordan sikrer vi at de fejl der bliver fundet bliver dagens prioritet 1??«; hendes klik: »Ja, lås den«).**
+> 1. **Fejl går forrest i køen.** Alt under »Åbne spærrer« i `FEJL OG SPÆRRER.md` og hvert fejlet løfte i morgenens sikkerhedsrapport lægges ud før nyt design og nye ønsker.
+> 2. **Dagen starter med fejlene.** Byggetråden læser sikkerhedsrapporten og fejlloggen som det første og skriver dagens rækkefølge i `port-koe.md` med fejlene øverst.
+> 3. **Hvert fejlet løfte får en række i fejlloggen samme morgen,** med navn på den tråd, der retter det.
+> 4. **Nyt går kun foran en fejl,** hvis fejlen venter på Idas klik, eller Ida selv siger, at noget andet skal først.
+> 5. **Ida får ét tal hver morgen:** hvor mange fejl der er åbne, og hvor mange der blev lukket i går.
+
+> **BILLEDSIDER TIL IDA LAVES KUN MED VÆRKTØJET (spærre efter fejlen 8/12; Ida: »tjekker du ikke igennem designlåsen før du viser mig noget? … 1 ekstra returbesked på alt er jo sindssygt hvad det koster i tid og brug«).** Hvert skærmbillede tages med `~/Energida-byg-logs/vaerktoej/udsnit.js` (samme luft på alle fire sider), og siden laves med `python3 ~/Energida-byg-logs/vaerktoej/billedside.py`. Den nægter at lave siden, hvis noget er skåret over, hvis »nu«-billedet har en sort eller mørk streg, ramme eller flade, eller hvis en flade ikke står i farvemanualen. Ingen billedside skrives i hånden, ingen kant eller ramme lægges om et skærmbillede, og intet sendes til Ida uden linjen »BILLEDSIDE OK«. Gælder alle tråde.
+
+> **HURTIGERE UD: SAMLEDE NUMRE, OG GITHUB ER DEN FULDE PORT (Ida 8/12 kl. ca. 12.15, ordret: »er det seriøst nødvendigt at ingen af de andre tråde skal være i bero for at du kan lægge ting ud? Jeg synes godt nok mine udgivelser går MARKANT langsommere end nogensinde før!«; hendes klik: »Ja, gør det sådan«). Denne lås er nyere end »ét nummer = én ting« og »koer.sh skal slutte med exit 0« lokalt og vinder, hvor de strider.**
+> 1. **Rettelser må samles:** højst fire pr. nummer, og kun rettelser, Ida allerede har godkendt, og som hver for sig er set bestå deres egen prøve (spærre). Noget, der venter på Idas klik, kommer aldrig med i et samlet nummer.
+> 2. **Nyt design og alt, der skal gennem kundeporten, går stadig ud alene** — ét nummer, én ting, med billederne og Idas klik.
+> 3. **GitHub kører den fulde port.** På Macen køres kun de hurtige prøver: kildeprøverne og de prøver, der rører ændringen, hver set grøn på det præcise træ. Intet når kunderne, før GitHub er grøn. Rød hos GitHub: den rettelse, prøven peger på, tages ud, og resten skubbes igen samme tur.
+> 4. **De andre tråde må bruge Chrome**, når byggetråden ikke selv måler; byggetråden skriver stadig »måler nu« / »fri« i `port-koe.md`, og kun byggetråden committer og pusher.
+> 5. 1:1-rapporten har én linje pr. rettelse i nummeret (hvad, Idas ord/klik, hvad der er målt, og »TIDLIGERE FEJL«).
+
 # DEPLOY: DEN AKTIVE CODE-TRÅD DEPLOYER (Ida 27. september 2026)
 
 **Låsen fra 7. august (»kun sikkerhedstråden må committe og pushe«) er ophævet af Ida 27/9:** »Der er altid kun 1 aktiv code tråd og det er den der skal kunne gøre det.« RLS-oprydningen, som låsen beskyttede, er afsluttet; siden august har den aktive tråd deployet hver dag efter overleveringerne.
