@@ -10,7 +10,9 @@
  function lum(c){ var a=c.slice(0,3).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }
  function kontrast(a,b){ var x=lum(a),y=lum(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
  function bagved(el){ /* første uigennemsigtige baggrund; billede/gradient = ukendt (null) */
-   for(var e=el;e&&e.nodeType===1;e=e.parentElement){ var s=getComputedStyle(e); if(s.backgroundImage&&s.backgroundImage!=="none") return null; var c=rgb(s.backgroundColor); if(c&&c[3]>0.85) return c; if(e.tagName==="IMG"||e.tagName==="VIDEO") return null; }
+   /* EN TEKST, DER STÅR UDEN FOR SIN FORÆLDERS FLADE, HAR IKKE DEN BAGGRUND (8/12): flisens overskrift (»I dag«) står siden 14/11 OVER den røde flise på hvidt; løftet regnede den som grå på rødt og faldt hver morgen */
+   var q0=el.getBoundingClientRect(), cx=q0.left+q0.width/2, cy=q0.top+q0.height/2;
+   for(var e=el;e&&e.nodeType===1;e=e.parentElement){ if(e!==el){ var b0=e.getBoundingClientRect(); if(b0.width>0&&b0.height>0&&(cx<b0.left||cx>b0.right||cy<b0.top||cy>b0.bottom)) continue; } var s=getComputedStyle(e); if(s.backgroundImage&&s.backgroundImage!=="none") return null; var c=rgb(s.backgroundColor); if(c&&c[3]>0.85) return c; if(e.tagName==="IMG"||e.tagName==="VIDEO") return null; }
    return [255,255,255,1]; }
  function egenTekst(e){ for(var i=0;i<e.childNodes.length;i++){ var n=e.childNodes[i]; if(n.nodeType===3&&n.textContent.trim().length>1) return n.textContent.trim(); } return ""; }
  (async function(){

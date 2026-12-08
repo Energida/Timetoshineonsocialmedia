@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
 from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 
-# CRM-plusset = valget »Nyt lead · Ny kunde« (Gamle kunder er et tag siden v2870). Rum-plusset åbner sendefeltet »Tilføj rum« (felt, ikke ark).
+# CRM har intet plus siden 11/11: knappen »Ny« i værktøjslinjen åbner »Nyt lead«. Rum-plusset åbner sendefeltet »Tilføj rum« (felt, ikke ark).
 # side -> ord, der skal stå i det ark, plusset åbner. Rækkefølgen går frem og tilbage, så et plus fra én side kan ikke hænge ved på den næste.
 RUNDE = [("energida", "Nyt rum"), ("overblik", "Tøm hovedet"), ("crm", "Nyt lead"), ("energida", "Nyt rum"), ("crm", "Nyt lead"),
          ("indbakke", "To-do"), ("crm", "Nyt lead"), ("overblik", "Tøm hovedet")]
@@ -18,6 +18,9 @@ JS = r"""(async function(){ var V=function(ms){return new Promise(function(r){se
  var overlag=function(){ return [].slice.call(document.querySelectorAll("body *")).filter(function(e){ var s=getComputedStyle(e); if(s.position!=="fixed") return false; var b=e.getBoundingClientRect(); return b.width>200&&b.height>100&&s.display!=="none"&&s.visibility!=="hidden"&&+s.opacity>0.1; }).map(function(e){return e.innerText.replace(/\s+/g," ")}).join(" | "); };
  try{ for (var i=0;i<RUNDE.length;i++){ var side=RUNDE[i][0], ord=RUNDE[i][1]; luk(); await V(300);
    visDashSide(side); await V(1500); var k=document.getElementById("bf3RumKnap"); var b=k&&k.querySelector("button");
+   var syn=function(e){ if(!e) return false; var q=e.getBoundingClientRect(), c=getComputedStyle(e); return q.width>0&&q.height>0&&c.display!=="none"&&c.visibility!=="hidden"; };
+   /* CRM HAR INTET PLUS (Idas lås 11/11: »Ny« står i værktøjslinjen). Løftet trykkede før på det SKJULTE plus fra den forrige side og faldt derfor hver morgen (8/12). Nu: plusset må ikke kunne ses på CRM, og »Ny« skal åbne »Nyt lead«. */
+   if(side==="crm"){ if(syn(k)){ r.tjek.push({ok:false,side:side,d:"plusset står på CRM (låst 11/11: »Ny« står i værktøjslinjen)"}); continue; } b=document.querySelector("#dside-crm .crm2-ny"); if(!syn(b)){ r.tjek.push({ok:false,side:side,d:"knappen »Ny« står ikke i CRM's værktøjslinje"}); continue; } }
    if(!b){ r.tjek.push({ok:false,side:side,d:"intet plus på siden"}); continue; }
    var foer=overlag(); b.click(); await V(1800); var efter=overlag(); var nyt=efter.replace(foer,"")+" "+[].slice.call(document.querySelectorAll("input,textarea")).filter(function(e){return e.getClientRects().length}).map(function(e){return e.placeholder||""}).join(" ");
    var ok=nyt.indexOf(ord)>=0; r.tjek.push({ok:ok,side:side,d:ok?"":("plus »"+b.title+"« åbnede: "+(nyt.trim().slice(0,120)||"ingenting")+" (ventede »"+ord+"«)")}); }
