@@ -74240,7 +74240,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3546";
+const APP_VERSION = "3547";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -99459,7 +99459,11 @@ async function indeHent() {
     const nu = Date.now();
     ud.aktive = rk.filter(function (r) { return nu - r.t < 5 * 60 * 1000; });
     ud.sidst = rk.length ? rk[0] : null;
-  } catch (e) { ud.fejl = true; if (INDE.hentet) { ud.aktive = INDE.aktive; ud.sidst = INDE.sidst; ud.fejl = false; } }
+    const idagI = datoDK(new Date().toISOString());   /* DAGENS AKTIVITET (Ida 8/12): dem, der har været inde i dag og ikke er inde nu — de nyeste øverst, højst otte */
+    ud.idag = rk.filter(function (r) { let d = ""; try { d = datoDK(new Date(r.t).toISOString()); } catch (e) {} return ud.aktive.indexOf(r) < 0 && d === idagI; }).slice(0, 8);
+    ud.seneste = ud.aktive.concat(ud.idag);
+    try { await indeHvadHent(ud.seneste); } catch (e) {}
+  } catch (e) { ud.fejl = true; if (INDE.hentet) { ud.aktive = INDE.aktive; ud.sidst = INDE.sidst; ud.seneste = INDE.seneste; ud.idag = INDE.idag; ud.fejl = false; } }
   INDE = ud; try { await indeNotifTjek(ud); } catch (e) {} return ud;
 }
 /* LIVE-NOTIFIKATIONER (Ida 3/12 via Ny chef: Backstage siger til, når en kunde er aktiv, og hvad hun er gået i gang med).
@@ -99491,21 +99495,45 @@ function indeHvem(r) {
   const person = (!r.navn || /^bruger$/i.test(r.navn) || r.navn.indexOf("@") > -1) ? "" : r.navn;
   return { navn: person || virk || r.kode, virk: person ? virk : "" };
 }
+/* HVAD KUNDEN LAVEDE DERINDE (Ida 8/12: »jeg vil have en flise med hvad kunden lavede derinde. altså hvem der var inde og hvad kunden lavede og vigtigst vil jeg kunne klikke på kunden
+   og komme ind på deres profil«). For hver person i flisen hentes det seneste, hun gjorde under besøget (højst to timer før den sidste puls): startede på en lektion, blev færdig med den,
+   gav stjerner eller lavede opgaven. Kun tidspunkt og lektion — aldrig kundens svar. Kun læsning i Backstage; ingen ændring i basen. Ved vi ikke mere, står der kun, at hun var inde. */
+async function indeHvadHent(rk) {
+  const koder = []; (rk || []).forEach(function (r) { r.hvad = ""; if (koder.indexOf(r.kode) < 0) koder.push(r.kode); });
+  if (!koder.length) return;
+  const q = await sb.from("skema_svar").select("kode,navn,skema,svar,created_at").in("kode", koder).or("skema.eq.lektion_sidst_vist,skema.like.lektion_set_%,skema.like.lektion_feedback_%,skema.like.lektion_gjort_%");
+  if (!q || q.error) return;
+  const lek = function (id) { let t = "lektion " + id; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === String(id); }); t = "lektion " + lekVisNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) {} return t; };
+  (rk || []).forEach(function (r) {
+    const mig = String(r.navn || "").toLowerCase(); let bedst = 0, ord = "";
+    const tag = function (t, o) { const ms = new Date(t).getTime(); if (isNaN(ms) || ms > r.t + 10 * 60000 || ms < r.t - 2 * 3600000) return; if (ms >= bedst) { bedst = ms; ord = o; } };
+    (q.data || []).forEach(function (x) {
+      if (String(x.kode || "") !== r.kode || String(x.navn || "").replace(/\s+/g, " ").trim().toLowerCase() !== mig) return;
+      const sk = String(x.skema || "");
+      if (sk === "lektion_sidst_vist") { const sv = x.svar || {}; Object.keys(sv).forEach(function (id) { tag(sv[id], "Startede på " + lek(id)); }); }
+      else if (sk.indexOf("lektion_set_") === 0) tag(x.created_at, "Færdig med " + lek(sk.slice(12)));
+      else if (sk.indexOf("lektion_feedback_") === 0) { const n = x.svar && +x.svar.stjerner; if (n) tag(x.created_at, "Gav " + n + (n === 1 ? " stjerne" : " stjerner") + " på " + lek(sk.slice(17))); }
+      else if (sk.indexOf("lektion_gjort_") === 0 && !(x.svar && x.svar.gjort === false)) { let o = "opgaven"; try { o = oevOrd(sk.slice(14), true); } catch (e) {} tag(x.created_at, "Lavede " + o + " i " + lek(sk.slice(14))); }
+    });
+    r.hvad = ord;
+  });
+}
 function indeHtml() {
   const nu = Date.now(), A = INDE.aktive || [];
   const hoved = '<div class="bs3-ver ind-ver"><span>Aktive kunder lige nu</span><span class="ind-tal' + (A.length ? "" : " nul") + '">' + A.length + '</span></div>';
   if (INDE.fejl) return hoved + '<div class="bs3-fl ind-fl"><div class="ind-tom">Det kunne ikke hentes lige nu.</div></div>';
-  if (!A.length) {
-    let sidst = "";
-    if (INDE.sidst) { const h = indeHvem(INDE.sidst); let kl = ""; try { kl = new Date(INDE.sidst.t).toLocaleTimeString("da-DK", { timeZone: "Europe/Copenhagen", hour: "2-digit", minute: "2-digit" }).replace(":", "."); } catch (e) {} let dag = ""; try { const d1 = datoDK(new Date(INDE.sidst.t).toISOString()), d0 = datoDK(new Date().toISOString()); if (d1 !== d0) dag = dkDatoKort(d1); } catch (e) { dag = ""; }   /* en anden dag end i dag: datoen står foran klokken */
-      sidst = " Sidst: " + [h.navn, h.virk, [dag, kl ? "kl. " + kl : ""].filter(Boolean).join(" ")].filter(Boolean).join(", ") + "."; }
-    return hoved + '<div class="bs3-fl ind-fl"><div class="ind-tom">' + esc("Ingen aktive kunder lige nu." + sidst) + '</div></div>';
-  }
-  return hoved + '<div class="bs3-fl ind-fl">' + A.map(function (r) {
+  /* ÉN RÆKKE PR. PERSON, OG TO AFSNIT (Ida 8/12: »det skal kun være aktive kunder der står under aktive - resten skal være under et nyt punkt under ala noget med dagens aktivitet«):
+     »Aktive kunder lige nu« har kun dem, der er inde nu (grøn prik). »Dagens aktivitet« lige under har dem, der har været inde i dag (klokkeslættet). Hele rækken åbner kundens side (Ida 2/12 og 8/12). */
+  const rkHtml = function (r, inde) {
     const h = indeHvem(r), m = Math.floor((nu - r.t) / 60000);
-    const kK = String(r.kode || "").toUpperCase().replace(/[^A-Z0-9ÆØÅ_-]/g, "");   /* NAVNET ÅBNER KUNDENS SIDE (Ida 2/12: »jeg skal kunne klikke på kunderne fra mit dashboard fra deres navn her!!«) */
-    return '<div class="ind-rk' + (kK ? ' bs3-klik" role="button" tabindex="0" title="Åbn kundens side" style="cursor:pointer" onclick="ksAabnFrisk(\'' + kK + '\')"' : '"') + '><span class="ind-prik" aria-hidden="true"></span><div class="ind-t"><div class="ind-n">' + esc(h.navn) + '</div>' + (h.virk ? '<div class="ind-v">' + esc(h.virk) + '</div>' : '') + '</div><div class="ind-tid">' + (m < 1 ? "nu" : "for " + m + " min siden") + '</div></div>';
-  }).join("") + '</div>';
+    let naar = m < 1 ? "nu" : "for " + m + " min siden";
+    if (!inde) { let kl = ""; try { kl = new Date(r.t).toLocaleTimeString("da-DK", { timeZone: "Europe/Copenhagen", hour: "2-digit", minute: "2-digit" }).replace(":", "."); } catch (e) {} naar = kl ? "kl. " + kl : ""; }
+    const kK = String(r.kode || "").toUpperCase().replace(/[^A-Z0-9ÆØÅ_-]/g, "");
+    return '<div class="ind-rk' + (inde ? '' : ' ind-var') + (kK ? ' bs3-klik" role="button" tabindex="0" title="Åbn kundens side" style="cursor:pointer" onclick="ksAabnFrisk(\'' + kK + '\')" onkeydown="if(event.key===\'Enter\'){ksAabnFrisk(\'' + kK + '\')}"' : '"') + '>' + (inde ? '<span class="ind-prik" aria-hidden="true"></span>' : '') + '<div class="ind-t"><div class="ind-n">' + esc(h.navn) + '</div>' + (h.virk ? '<div class="ind-v">' + esc(h.virk) + '</div>' : '') + (r.hvad ? '<div class="ind-h">' + esc(r.hvad) + '</div>' : '') + '</div><div class="ind-tid">' + esc(naar) + '</div></div>';
+  };
+  const D = INDE.idag || [];
+  return hoved + '<div class="bs3-fl ind-fl">' + (A.length ? A.map(function (r) { return rkHtml(r, true); }).join("") : '<div class="ind-tom">Ingen aktive kunder lige nu.</div>') + '</div>'
+    + (D.length ? '<div class="bs3-ver ind-ver ind-ver2"><span>Dagens aktivitet</span></div><div class="bs3-fl ind-fl ind-dag">' + D.map(function (r) { return rkHtml(r, false); }).join("") + '</div>' : '');
 }
 function indeTegn() {
   const el = document.getElementById("bsInde"); if (!el) return false;
@@ -103399,6 +103427,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Backstages Hjem: »Aktive kunder lige nu« og »Dagens aktivitet« (8/12)", b: "Idas ord 8/12: »jeg vil have en flise med hvad kunden lavede derinde. altså hvem der var inde og hvad kunden lavede og vigtigst vil jeg kunne klikke på kunden og komme ind på deres profil«. Under »Aktive kunder lige nu« står kun dem, der er inde nu; lige under står »Dagens aktivitet« med dagens øvrige besøg, virksomhed, klokkeslæt og det, de lavede. Hele rækken åbner kundens side." },
   { n: "Indbakken: »Ja« og »Nej« rammer det opslag, arket viser (8/12)", b: "Fejl fundet i gennemgangen af Indbakken: »Godkend« og »Send retur« i det lille ark kunne ramme et andet opslag end det viste, hvis listen var hentet igen imens. Opslaget findes nu på sit id; findes det ikke længere, tegnes Indbakken om, og intet ændres." },
   { n: "Kursusoptagelsen hedder Energida Studio igen (8/12)", b: "Idas ord 8/12: »gider du lige omddøbe optagestudio til Energida Studio igen?«. Menuen, overskriften, stien og knapperne i Backstage siger Energida Studio." },
   { n: "CRM: søgefeltet som én pille, e-mail i listen, Tilbage husker søgningen, menuens søgning finder alle (8/12)", b: "Søgefeltet i CRM er én pille uden hvid kasse indeni, »E-mail« står som kolonne på computeren, Tilbage fra en kunde husker søgningen, og søgningen i menuen finder de samme kunder og kontakter som CRM på navn og mail. Idas klik 8/12: »Ja, læg det ud«." },
@@ -112390,6 +112419,11 @@ html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-n { font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; overflow-wrap:anywhere !important; }
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-v { font:400 12px/16px Poppins,sans-serif !important; color:#686868 !important; overflow-wrap:anywhere !important; }
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-tid { flex:0 0 auto !important; font:400 12px/16px Poppins,sans-serif !important; color:#686868 !important; white-space:nowrap !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-ver2 { margin-top:24px !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-h { margin-top:4px !important; font:400 13px/18px Poppins,sans-serif !important; color:#1A1A1A !important; overflow-wrap:anywhere !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-rk { align-items:flex-start !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-rk .ind-prik { margin-top:6px !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-rk .ind-tid { margin-top:2px !important; }
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-tom { padding:12px 0 !important; font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; }
 /* v3464 · »Send et nyt link« står i samme boks som fejlen, grå over den røde Næste, 12 px imellem */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #pfFlow .pf-ark > #pfNytLink { margin:0 !important; }
@@ -113068,7 +113102,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3546</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3547</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
