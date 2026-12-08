@@ -227,6 +227,9 @@ done
 # HEROENS PLADS (HAARD, Ida 26/9): titlen 40 px over coverets bund, 20/48 px fra venstre — kundeappen og Backstage, 390 og 1440.
 KH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hero.js")
 HERO_OK=1
+# INGEN FORKLARINGSLINJER OM PLUSSET (spaerre for fejlen 8/12, Idas billede af Bibliotekets underside: »Plusset tilføjer en dropdown.« stod som en flise). forklaringslinjer-kilde.py laeser index.html.
+UDFK=$(python3 "$ROD/tools/designlaas/forklaringslinjer-kilde.py" "$ROD/index.html"); echo "$UDFK"
+echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0
 for HK in "390 kunde" "1440 kunde" "390 admin" "1440 admin"; do
   set -- $HK
   VIS=""; [ "$2" = "kunde" ] && VIS="vis=kunde&"
@@ -307,6 +310,12 @@ RAAO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual
 UDO=$(echo "$RAAO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPRET')
 echo "${UDO:-SELE OPRET FEJL: ingen maaling}"
 echo "$UDO" | grep -q "SELE OPRET OK" || HERO_OK=0
+# HVER STATUS, CRM VISER, KAN REDIGERES (spaerre for fejlen 8/12: kundekoder uden valgt status viste det indbyggede ord »Kunde«, som ikke staar under »Redigér egenskaber«). probe-crmstatus.js, Backstage 1440.
+KCS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmstatus.js")
+RAACR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/crmstatus.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KCS" 2>&1)
+UDCR=$(echo "$RAACR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMSTATUS')
+echo "${UDCR:-SELE CRMSTATUS FEJL: ingen maaling}"
+echo "$UDCR" | grep -q "SELE CRMSTATUS OK" || HERO_OK=0
 # HVEM TAELLER PAA BACKSTAGES HJEM (v3439, Ida 22/11: »men INGEN you got this kunder skal kunne have sæt contentmøde på deres crm« · »og hvorfor synkroniseres køb ikke?!?!«):
 # en YOU GOT THIS-kundes side har 0 × »contentmøde«, en kode uden opsaetning aabner aldrig kundesiden, og slettede koder og testkoeb staar i 0 fliser (probe-hjemtaeller.js).
 KHT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemtaeller.js")
@@ -520,6 +529,16 @@ done
 # tools/sikkerhedschefen/tjek_stille.py (loefte 15) koeres nu ogsaa i porten: kundeappen og Backstage paa 1440, 6 sideskift hver.
 UDST=$(python3 "$ROD/tools/sikkerhedschefen/tjek_stille.py" 2>&1 | grep -a "· 15 ·")
 if echo "$UDST" | grep -q "FEJLET" || ! echo "$UDST" | grep -q "BESTÅET"; then echo "$UDST" | grep -a "FEJLET" | cut -c1-400; echo "SELE STILLE FEJL: computeren staar ikke stille ved sideskift"; HERO_OK=0; else echo "SELE STILLE OK: kundeappen og Backstage staar stille ved sideskift paa 1440 ($(echo "$UDST" | grep -c "BESTÅET") tjek)"; fi
+# BACKSTAGE STÅR STILLE VED FRISK INDLÆSNING (8/12, Ida: alle fliserne i Content Studio flytter sig): Backstage kunne bruges, før stilarkene efter skriptet var læst.
+# probe-bskold.js i Backstage-selen på 390 og 1440: #dashMain er skjult, til dokumentet er læst, og synlig bagefter; siden indlæses en gang til i en ramme. Set falde på 3532.
+KBSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-bskold.js")
+for BSKM in "390 844" "1440 940"; do
+  BSKB=${BSKM% *}; BSKH=${BSKM#* }
+  RAABSK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/bskold-$BSKB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$BSKB&hoej=$BSKH&kode=$KBSK" 2>&1)
+  UDBSK=$(echo "$RAABSK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BSKOLD')
+  echo "${UDBSK:-SELE BSKOLD FEJL $BSKB: ingen maaling}"
+  echo "$UDBSK" | grep -q "SELE BSKOLD OK $BSKB" || HERO_OK=0
+done
 # ALT ÅBENT = INGEN HÆNGELÅS PÅ OPGAVEN (8/12, Ida: »jeg har markeret denne kunde som alt åbent - og jeg kan gå til opgaven! Alligevel står der hængelås på opgaven?!«):
 # lektionslistens opgaveflise bygges for hver uset lektion med opgave, uden og med alt åbent. Uden: hængelås. Med: ingen hængelås. Tom måling består ikke.
 UDAA=$(CHROME="$C" python3 "$ROD/tools/designlaas/altaabent-laas.py" 2>&1); echo "$UDAA" | cut -c1-400

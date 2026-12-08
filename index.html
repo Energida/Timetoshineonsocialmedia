@@ -14889,6 +14889,11 @@ html body #appLoader:not([data-fejl="1"]) > div, html body #energidaLoader > spa
 .swipe-raekke::-webkit-scrollbar, .ark-chips::-webkit-scrollbar, .ark-vrk::-webkit-scrollbar, .toem-chips::-webkit-scrollbar, .chips::-webkit-scrollbar, .mood-chips::-webkit-scrollbar, .bs-chips::-webkit-scrollbar, .ib-chips::-webkit-scrollbar, .kk-chips::-webkit-scrollbar, .htb-chips::-webkit-scrollbar, .cv-chips::-webkit-scrollbar, .pr-chips::-webkit-scrollbar, .kop-chips::-webkit-scrollbar, .is-chips::-webkit-scrollbar, .ark-tags-forslag::-webkit-scrollbar { display:none; }
 .swipe-raekke > *, .ark-chips > *, .ark-vrk > *, .toem-chips > *, .chips > *, .mood-chips > *, .bs-chips > *, .ib-chips > *, .kk-chips > *, .htb-chips > *, .cv-chips > *, .pr-chips > *, .kop-chips > *, .is-chips > *, .ark-tags-forslag > * { flex:0 0 auto !important; white-space:nowrap; }
 </style>
+<!-- BACKSTAGE STÅR STILLE VED FRISK INDLÆSNING (8/12, Ida: alle fliserne i Content Studio flytter sig). Backstage kunne bruges, før browseren havde læst de stilark, der står EFTER
+     skriptet (#csStil m.fl.): fliserne blev tegnet uden stil og hoppede på plads, og båndet skubbede dem igen. Indholdet i #dashMain holdes skjult, til hele dokumentet er læst
+     (DOMContentLoaded), med et loft på 6 sekunder, så siden aldrig kan blive stående tom. Kundeappen er ikke rørt. Prøven: tools/designlaas/probe-bskold.js. -->
+<style id="bsLaeserStil">html.bs-laeser body.dash-mode #dashMain { visibility:hidden !important; }</style>
+<script>(function () { try { var d = document.documentElement; d.classList.add("bs-laeser"); var f = function () { d.classList.remove("bs-laeser"); }; document.addEventListener("DOMContentLoaded", f); setTimeout(f, 6000); } catch (e) {} })();</script>
 </head>
 <body>
 <!-- Ventesiden. Staar FOERST i body, saa den daekker skallen, fra det foerste der males. -->
@@ -73179,7 +73184,7 @@ function dsbUnderMark(navn) { try { document.querySelectorAll(".dsb-under").forE
 /* EET ORDFORRAAD (Idas klik 16/9 kl. 10.44, nattens punkt 8): pipelinens chips og ringe laeser SAMME liste som kontaktkortet (STATUSES) —
    ingen status kan findes det ene sted og ikke det andet. Ringene viser alle statusser, der har kontakter. Ordet er »Opfoelgning« overalt. */
 /* STATUSES er en const laengere nede i filen — laeses foerst, naar der tegnes (typeof paa en TDZ-const kaster; MAALT i selen 16/9: hele scriptet doede) */
-function plStatusListe() { try { const l = STATUSES.slice(); if (l.indexOf("Kunde") < 0) { const i = l.indexOf("Aktiv"); l.splice(i > -1 ? i + 1 : l.length, 0, "Kunde"); } return l; } catch (e) { return ["Lead", "Kontaktet", "Aktiv", "Passiv", "Ikke sendt", "Ikke igang", "DIY sendt", "DIY igang", "Afsluttet"]; } }
+function plStatusListe() { try { const l = STATUSES.slice(); if (l.indexOf("Kunde") < 0 && (typeof crmKodeStd !== "function" || crmKodeStd() === "Kunde")) { const i = l.indexOf("Aktiv"); l.splice(i > -1 ? i + 1 : l.length, 0, "Kunde"); } return l; } catch (e) { return ["Lead", "Kontaktet", "Aktiv", "Passiv", "Ikke sendt", "Ikke igang", "DIY sendt", "DIY igang", "Afsluttet"]; } }
 let PL_CHIP = "";
 function plKontakter() { return (typeof CUSTOMERS !== "undefined" && Array.isArray(CUSTOMERS)) ? CUSTOMERS : []; }
 /* LEAD → KUNDE (Idas klik 22/10 »Begge dele«: »kan man gøre sådan at jeg får en notifikation eller at der står noget med lead er blevet til kunde«):
@@ -74221,7 +74226,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3542";
+const APP_VERSION = "3543";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -100654,7 +100659,7 @@ function crmRegelVaerdier(felt) {
 function crmRegelMatch(r, g) {
   if (g.vaerdi === null || g.vaerdi === undefined) return true;   /* en regel uden valgt værdi gør intet endnu */
   let m = false; const v = String(g.vaerdi);
-  if (g.felt === "status") m = String(r.st || "") === v;
+  if (g.felt === "status") m = String(r.st || "") === v || (v === "Kunde" && r.erKode && String(r.st || "") === crmKodeStd());   /* et gemt filter på »Kunde« finder stadig kunderne */
   else if (g.felt === "produkt") m = v === "" ? !r.produkt.length : crmFaneTil(r, "p:" + v);
   else if (g.felt === "type") m = crmTypeTil(r, v);
   else if (g.felt === "tags") m = v === "" ? !(r.tags || []).length : (r.tags || []).indexOf(v) > -1;
@@ -101005,8 +101010,11 @@ function crmPrDropdown(td, r) {
 /* CRM-ØNSKERNE 3/12 · 3: STATUS PÅ KUNDER MED KODE (Idas »ja«). MÅLT i koden: kode-kundens status har aldrig været gemt nogen steder — crmRaekker skrev altid »Kunde«, og kundesidens »Status«
    (På sporet · Gået i stå · Ikke logget ind) er et andet, udregnet ord. Det valgte gemmes derfor i Idas egen række »crm_felter« (samme lager som egne kolonner) under nøglen »_st« på rækken »k:KODE«:
    ingen ny tabel, intet i kundens egne rækker, og kunden kan ikke læse det. Vælges »Kunde« (eller samme status igen), fjernes valget, og rækken står som »Kunde« igen. */
-function crmKodeSt(k) { try { const f = CRM_EGNE_FELTER["k:" + k]; return String((f && f._st) || "").trim() || "Kunde"; } catch (e) { return "Kunde"; } }
-function crmVaelgSt(v) { const r = CRM_RK[CRM_AKTIV_KEY]; crmPopLuk(); if (!r) return; if (r.erKode) { crmFeltSkriv(r, "_st", (String(r.st) === String(v) || v === "Kunde") ? "" : v); return; } crmSkrivKontakt(r, "status", String(r.st) === String(v) ? "" : v); }   /* samme valg igen = tom celle */
+/* EN KUNDE UDEN VALGT STATUS ER »AKTIV« (Ida 8/12: »jeg gerne vil ændre egenskaben kunde til at hedde aktiv. Men kunde findes slet ikke når jeg går op for at redigere egenskaber??«):
+   før viste kundekoderne det indbyggede ord »Kunde«, som ikke er en af Idas egne statusser og derfor ikke kunne redigeres. Nu vises hendes egen status »Aktiv«. Findes »Aktiv« ikke længere (omdøbt eller arkiveret), står »Kunde« som før. Kun visning; ingen data ændres. */
+function crmKodeStd() { try { return crmStAlle().some(function (v) { return v && !v.arkiv && v.n === "Aktiv"; }) ? "Aktiv" : "Kunde"; } catch (e) { return "Kunde"; } }
+function crmKodeSt(k) { try { const f = CRM_EGNE_FELTER["k:" + k]; const s = String((f && f._st) || "").trim(); return (!s || s === "Kunde") ? crmKodeStd() : s; } catch (e) { return "Kunde"; } }
+function crmVaelgSt(v) { const r = CRM_RK[CRM_AKTIV_KEY]; crmPopLuk(); if (!r) return; if (r.erKode) { crmFeltSkriv(r, "_st", (String(r.st) === String(v) || v === crmKodeStd()) ? "" : v); return; } crmSkrivKontakt(r, "status", String(r.st) === String(v) ? "" : v); }   /* samme valg igen = tom celle */
 function crmVaelgPr(v) { const r = CRM_RK[CRM_AKTIV_KEY]; crmPopLuk(); if (!r) return; crmSkrivKontakt(r, "produkt", (r.produkt.length === 1 && r.produkt[0] === v) ? "" : v); }
 /* ---------- datovælger ved cellen (husets netbank-stil: runde dage, valgt rød, forbi lysegrå, hurtigvalg) ---------- */
 let CRM_DATO = null;
@@ -101123,7 +101131,7 @@ function crmValgKlon() { return JSON.parse(JSON.stringify(crmValg())); }
 async function crmValgGem() { const ok = await vaneGemRow("crm_valg", [crmValg()]); if (ok === false) { try { visSyncFejl("crm_valg — valgene blev ikke gemt"); } catch (e) {} } return ok !== false; }
 function crmStGrupper() { const gr = crmValg().status.grupper.map(function (g) { return [g.navn, g.valg.filter(function (v) { return !v.arkiv; }).map(function (v) { return v.n; })]; });
   /* »KUNDE« ER ALTID ET VALG (CRM-revision 16/11): kundekoderne og købene står som Kunde — uden ordet i listen kunne de hverken vælges eller filtreres. Kun visning; crm_valg ændres ikke */
-  try { if (!gr.some(function (g) { return g[1].indexOf("Kunde") > -1; })) { const g = gr.find(function (x) { return x[1].indexOf("Aktiv") > -1; }) || gr[gr.length - 1]; if (g) { const i = g[1].indexOf("Aktiv"); g[1].splice(i > -1 ? i + 1 : g[1].length, 0, "Kunde"); } } } catch (e) {}
+  try { if (crmKodeStd() === "Kunde" && !gr.some(function (g) { return g[1].indexOf("Kunde") > -1; })) { const g = gr.find(function (x) { return x[1].indexOf("Aktiv") > -1; }) || gr[gr.length - 1]; if (g) { const i = g[1].indexOf("Aktiv"); g[1].splice(i > -1 ? i + 1 : g[1].length, 0, "Kunde"); } } } catch (e) {}
   return gr; }
 function crmStAlle() { const a = []; crmValg().status.grupper.forEach(function (g) { g.valg.forEach(function (v) { a.push(v); }); }); return a; }
 function crmStFarve(n) { n = String(n || "").trim(); const v = crmStAlle().find(function (x) { return x.n === n; }); return v ? v.f : (CRM_ST_FARVE[n] || "gra"); }
@@ -103356,6 +103364,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Tre fejl i Backstage: fliserne hopper ikke, ingen forklaringslinjer i Biblioteket, »Kunde« står som status (8/12)", b: "Backstage vises først, når siden er læst færdig, så fliserne i Content Studio ikke flytter sig ved åbning. Biblioteket har ikke længere sætningerne »Plusset tilføjer en dropdown.« og »Plusset tilføjer et emne.«. Hver status, CRM viser, står under »Redigér egenskaber«. Idas ord 8/12." },
   { n: "Sikkerhedsløfte 1 læser fejlen ved feltet (8/12)", b: "Løftet om leads uden navn og gamle kunder uden butik læste fejlen det forkerte sted og faldt, selv om appen gjorde det rigtige. Det læser nu ved feltet og kræver også, at intet blev gemt. Ingen ændring i appen." },
   { n: "Kundens side: de små ark virker også for den næste kunde (8/12)", b: "Fejl fundet af sikkerhedsløfte 29: »Funktioner«, »Lektionsadgang« og de andre små ark åbnede intet for kunde nummer to, før siden blev hentet igen. Kundekortets skjulte del reddes nu hjem, før den næste kunde tegnes. Løfte 29 er skrevet om til kundens nye side (Idas ordre 8/12: »skriv sikkerhedsløfte 29 om nu«)." },
   { n: "Kundens side som overblik (8/12)", b: "Idas ord 8/12: »tænke moderne dashboard … visuelt give mig den bedst mulige forståelse af kunden … sørge for, at der ikke er nogen af dubletter«; klik »Ja, sådan« på det byggede. Hvert tal står i sin egen flise øverst, afsnittene er husets rammer, alt fra Indstillinger står på forsiden med rullemenu ved rækken, »Slet kunden« ligger bag de tre prikker, og hver oplysning står ét sted. Samtidig rettet: rullemenuen lukkede af sig selv på telefonen, selv om siden stod stille. Kun Backstage. Ny prøve i porten: probe-kundeindst.js." },
@@ -105932,7 +105941,7 @@ function b2RaekkeHtml(t, g, e, aaben) {
 function b2EmneHtml(e) {
   const grupper = b2Afsnit(e.id);
   let h = '<div class="bs3-fl bb-beskr"><div class="bs3-et"><span>Beskrivelse</span></div><textarea class="bb-tekst" data-f="beskrivelse" data-tabel="bib_emne" data-id="' + e.id + '" rows="1" placeholder="Beskrivelsen skrives her" aria-label="Beskrivelse">' + esc(e.beskrivelse || "") + '</textarea></div>';
-  if (!grupper.length) h += '<div class="bs3-fl bb-tom"><div class="bs3-n">Plusset tilføjer en dropdown.</div></div>';
+  /* INGEN FORKLARINGSLINJE PÅ EN TOM SIDE (Ida 8/12, billede af »Hofretter«: »det er jo HELT tilgrin at jeg kan finde en underside som denne« · fast regel 20/11: aldrig grå hjælpesætninger). Sætningen »Plusset tilføjer en dropdown.« er ude; knappen »Ny dropdown« står der altid. */
   grupper.forEach(function (g, i) {
     const nk = e.id + "|" + g.navn; const aaben = (nk in BIB2.aabne) ? BIB2.aabne[nk] : i === 0;
     h += '<div class="bb-sg" data-afsnit="' + esc(g.navn) + '"><button type="button" class="bb-sekh" data-menu="sek" data-sek="' + esc(g.navn) + '" aria-expanded="' + (aaben ? "true" : "false") + '"><span>' + esc(g.navn || "Andet") + '</span><i class="bb-chev"></i></button>';
@@ -105942,7 +105951,7 @@ function b2EmneHtml(e) {
     }
     h += '</div>';
   });
-  return h + '<div id="bbNy"></div>' + (grupper.length ? '<button type="button" class="bb-knap bb-tilfoej" data-a="ny-dropdown">Ny dropdown</button>' : "");
+  return h + '<div id="bbNy"></div>' + '<button type="button" class="bb-knap bb-tilfoej" data-a="ny-dropdown">Ny dropdown</button>';
 }
 function b2SoegHtml(q) {
   const s = String(q || "").trim().toLowerCase(); if (!s) return "";
@@ -105972,7 +105981,7 @@ function b2ForsideHtml() {
 }
 function b2DorHtml(d) {
   let h = '<div id="bbNy"></div>';
-  const kids = b2Boern(d.id); if (!kids.length) return h + '<div class="bs3-fl bb-tom"><div class="bs3-n">Plusset tilføjer et emne.</div></div>';
+  const kids = b2Boern(d.id); if (!kids.length) return h;   /* ingen forklaringslinje på en tom side (Ida 8/12 · fast regel 20/11); plusset står der */
   const tile = function (e) { return '<button type="button" class="bs3-doer bb-doer" data-emne="' + e.id + '" data-node="' + e.id + '" data-niveau="emne" data-menu="node:' + e.id + '">' + esc(e.navn) + '</button>'; };
   const direkte = kids.filter(function (k) { return k.niveau === "emne"; });
   if (direkte.length) h += '<div class="bb-doere" data-parent="' + d.id + '">' + direkte.map(tile).join("") + '</div>';
@@ -113018,7 +113027,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3542</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3543</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
