@@ -469,6 +469,15 @@ for H3 in "390 844" "1440 940"; do
   echo "${UDH3:-SELE HVAD3 FEJL $1: ingen maaling}"
   echo "$UDH3" | grep -q "SELE HVAD3 OK $1" || HERO_OK=0
 done
+# OPGAVERNE I MODUL 2 HAR ÉN RANGORDEN (Ida 8/12: »hiraki hvorfor feltet?? alt for forvirrende??« · klik »Ja, sådan«): 2.4–2.8 har én overskrift (Idas første linje), ingen formålslinje »At …«, indledningen frit på siden, hvert spørgsmål ét sted, ingen hjælpesætninger, Rød · Gul · Grøn · Usikker, etiketten »Opgave« og knappen »Færdig« på én linje. probe-m2tekst.js, 390 og 1440.
+KM2T=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2tekst.js")
+for M2T in "390 844" "1440 940"; do
+  set -- $M2T
+  RAAM2T=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/m2tekst-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2T" 2>&1)
+  UDM2T=$(echo "$RAAM2T" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2TEKST')
+  echo "${UDM2T:-SELE M2TEKST FEJL $1: ingen maaling}"
+  echo "$UDM2T" | grep -q "SELE M2TEKST OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).

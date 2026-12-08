@@ -5702,3 +5702,17 @@ Idas ord: »det skal være MEGET tydeligere at det er et eksempel … du må ikk
 - Kundens egen kalender (trin 3) er urørt: hvid flise med skygge og ingen rød ramme.
 - Vælter for dette eksempel: det lille grå »EKSEMPEL« over en hvid flise magen til kundens egen. Rød flade er her en mærkning, ikke en knap; den røde »Start opgaven« under er stadig sidens eneste handling.
 - **PORTEN STOPPER:** `tools/designlaas/probe-eksempel23.js` (390 og 1440): ramme og bånd er røde, ordet er hvidt, alle felter er der, ingen blok er skåret over, højst 620 px, og trin 3 har intet rødt. Andet = SELE EKSEMPEL23 FEJL = intet lægges ud.
+
+## LÅST · 8. december · Opgaverne i Modul 2 har ÉN rangorden: én overskrift, teksten frit på siden, hvert spørgsmål ét sted (Idas klik »Ja, sådan« på artifact FxYLgfYq971wwR4814vxPC)
+
+Idas ord: »Opgaveteksterne i Modul 2 skal rettes, så de står ordret som i …OPGAVETEKSTER-ENDELIG-3-december.md« · »Samme navn alle steder« · »Samme tekst alle steder, på dansk og på én linje« · og til første udgave, hvor teksten stod i en kasse oven på værktøjets egne tekster: »tager du pis på mig?! få en kommunikationschef til at gennemgå ALLE tekster - hiraki hvorfor feltet?? alt for forvirrende?? hvem starter sætningen med at undersøge på den måde!!??«
+
+- **Fire lag, altid i denne rækkefølge:** 1) etiketten »OPGAVE« og »Hvem kan se dit svar« · 2) ÉN overskrift = Idas egen første linje fra 3/12 uden punktum (`REDSKAB_OV.spm`) · 3) indledningen FRIT på siden i sort brødtekst (`RD_IND`, `.rd-ind`): ingen flade, kant eller skygge · 4) ét kort pr. skridt med Idas eget spørgsmål som etiket på feltet.
+- **En kasse betyder altid: her gør du noget.** Læsetekst står aldrig i en kasse.
+- **Væk:** formålslinjerne (»At undersøge …«), værktøjets egne overskrifter, hjælpesætningerne under spørgsmål, pladsholderen »Skriv dit svar her …«, og spørgsmål, der gentog Idas punkter med andre ord. Enkelte eksempler er blevet en kort pladsholder.
+- **Felter uden dækning i Idas tekst vises ikke** (2.5: før/efter, plan, opfølgning · 2.7: tidligere oplevelse, manglende oplysning · 2.8: vende opmærksomheden). Svar, kunder har skrevet i dem, ligger urørt og ses i »Dine svar«. 2.7 har fået feltet til »Hvilken forventning stiller du til dig selv, og er den fair med det overskud, du har?« (nøglen `fair`).
+- **Farverne står Rød · Gul · Grøn · Usikker** (Idas rækkefølge), også i tælleren. I 2.4 har hver farvelinje sin egen farveprik.
+- **Ændret i ordene fra 3/12 (Ida har set dem):** kolon → punktum i 2.4 · tankestregen i 2.5 → punktum · »Skriv aktiviteten, din overvejelse og den ændring, du vil afprøve.« og »Gem tanken til næste opgave.« vises ikke · »tanken fra 2.7« → »din tanke fra forrige opgave« · »Skeln også mellem …« → »Hvad er faktisk dit ansvar?« · tankestregen i 2.7 → komma (Idas egen ordre).
+- Etiketten er »OPGAVE« i alle Energibankens opgaver (vælter 25/11 for disse lektioner). Den røde knap, der afslutter en opgave, hedder »Færdig« alle steder (`OEV_FAERDIG`, vælter 2/12 »Done - Videre til næste lektion«).
+- Tom tilstand: »Dit kontoudtog er tomt endnu. Skriv først, hvad du brugte din tid på.« + »Gå til dit kontoudtog«, og intet andet.
+- **PORTEN STOPPER:** `tools/designlaas/probe-m2tekst.js` (390 og 1440), set falde på v3535 (55 fund) og bestå. Andet = SELE M2TEKST FEJL = intet lægges ud.
