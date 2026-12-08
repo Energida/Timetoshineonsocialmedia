@@ -380,6 +380,15 @@ for STUB in "390 844" "1440 940"; do
   echo "$UDSTU" | grep -q "SELE STUDIO OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-studio" "$MAAL/sb-stub.js"
+# HEALTH COACH AABNER ET DASHBOARD MED MAPPEN »KLIENTER« (Ida 8/12). probe-hcdash.js, Backstage 390 og 1440.
+KHCD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hcdash.js")
+for HCDM in "390 844" "1440 940"; do
+  HCDB=${HCDM% *}; HCDH=${HCDM#* }
+  RAAHCD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hcdash-$HCDB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$HCDB&hoej=$HCDH&kode=$KHCD" 2>&1)
+  UDHCD=$(echo "$RAAHCD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HCDASH')
+  echo "${UDHCD:-SELE HCDASH FEJL $HCDB: ingen maaling}"
+  echo "$UDHCD" | grep -q "SELE HCDASH OK $HCDB" || HERO_OK=0
+done
 # PRIVATPERSON (v3466, Ida 24/11, Mia skrev »Ingen« i virksomhedsfeltet: »burde vi have en - jeg er her som privatperson« → »Ja, alle fire dele«): probe-privat.js som kunde paa 390 og 1440 med den huskende base
 # (privat forvalgt fra koebet · valget midt i guiden goer navnet til personens og springer branche, afdelinger og ansatte over uden at naevneren skifter · fortryd · privat: true gemmes i kundens oplysninger).
 # Kundekortet (maerket »Privatperson« og »Om <fornavn>«) maales i probe-startet.js (Backstage).

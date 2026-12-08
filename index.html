@@ -74221,7 +74221,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3537";
+const APP_VERSION = "3538";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103225,6 +103225,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Health Coach-dashboardet: mappen »Klienter« og plus »Ny mappe« (8/12)", b: "Idas klik 8/12: »Ja, læg det ud« på billedet af det byggede. Forsiden af Health Coach-dashboardet er mapper: »Klienter« er fast, og plusset opretter en ny mappe. Mapperne gemmes i Idas egen række, samme vej som hendes øvrige lister; ingen ændring i databasen. Kun Backstage. Ny prøve i porten: probe-hcdash.js." },
   { n: "Opgaverne i Modul 2 har én rangorden (8/12)", b: "Idas ord 8/12: »hiraki hvorfor feltet?? alt for forvirrende??«. Opgaverne i 2.3–2.8 har én overskrift (Idas første linje), indledningen står frit på siden, formålslinjerne »At …« er væk, hvert spørgsmål står ét sted, ingen hjælpesætninger, Rød · Gul · Grøn · Usikker, etiketten »Opgave« og knappen »Færdig«. Idas klik »Ja, sådan« og kundeportens »Ja, læg det ud«." },
   { n: "Energidas idébank: intet plus oven i fliserne, og »+ Ny mappe« er tilbage (8/12)", b: "Idas ord 8/12: »det røde plus i højre hjørne på denne måde«. »+ Ny mappe« i listen under »Gem i« blev taget for et tilføj-valg, gemt væk og lagt bag et rødt plus, der skubbede en søjle smal. Energidas idébank har nu intet plus; idéfeltet står i sin flise, »+ Ny mappe« står i listen, og de fire søjler er lige brede. Kun Backstage. Prøven probe-contentstudio.js er gjort strengere." },
   { n: "Opgaven i 2.3: eksemplet i rød ramme · ét lyseblåt felt i en tom dag (8/12)", b: "Idas ord 8/12: »det skal være MEGET tydeligere at det er et eksempel … du må ikke fjerne nogle felter fra det nuværende«; klik »Ja, sådan« og ja i kundeporten. Eksemplet i »Lav dit kontoudtog over det synlige forbrug« står i rød ramme med rødt bånd; kundens egen kalender er urørt. Dertil Idas klik »1 · Lys blå«: en tom dag har ét lyseblåt felt »Hvad lavede du her?« uden mikrofon. Ingen svar ændres. To nye prøver i porten: probe-eksempel23.js og probe-hvad3.js." },
@@ -104379,7 +104380,7 @@ function hcNoterHtml(t) {
     }).join("");
   }).join("");
 }
-let HC = { vis: "forside", klient: null, noegle: "", data: null, del: 0, trin: 0, liste: [], soeg: "", gemT: null, gemmer: null, hentet: false };
+let HC = { vis: "forside", klient: null, noegle: "", data: null, del: 0, trin: 0, liste: [], soeg: "", gemT: null, gemmer: null, hentet: false, mapper: [], mappe: null };
 try { MR_NAVNE.healthcoach = "Health Coach"; BS_SIDER.healthcoach = "Health Coach"; } catch (e) {}
 (function () {
   try {
@@ -104400,6 +104401,9 @@ function hcSti() {
   const led = [{ navn: "Hjem", klik: "visDashSide('overblik')" }];
   if (HC.vis === "forside") { led.push({ navn: "Health Coach" }); return led; }
   led.push({ navn: "Health Coach", klik: "hcVis('forside')" });
+  if (HC.vis === "mappe") { led.push({ navn: (HC.mappe && HC.mappe.navn) || "Mappe" }); return led; }
+  if (HC.vis === "klienter") { led.push({ navn: "Klienter" }); return led; }
+  led.push({ navn: "Klienter", klik: "hcVis('klienter')" });   /* Ida 8/12: Klienter er en mappe paa Health Coachs dashboard */
   if (HC.vis === "vaelg") { led.push({ navn: "Ny test" }); return led; }
   const kn = (HC.klient && HC.klient.navn) || "Klient";
   if (HC.vis === "klient") { led.push({ navn: kn }); return led; }
@@ -104408,13 +104412,15 @@ function hcSti() {
 }
 function hcDatoTekst(iso) { try { const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return d.toLocaleDateString("da-DK", { weekday: "short", day: "numeric", month: "long" }); } catch (e) { return ""; } }
 function hcIdag() { try { return (typeof idagIso === "function") ? idagIso() : datoDK(); } catch (e) { return datoDK(); } }   /* v3453: dansk dato, ikke verdenstid (sikkerhedstjekkets løfte 42) */
-function hcAabn() { HC.vis = "forside"; mrGaaTil("healthcoach"); try { dsbDoereTegn("healthcoach"); } catch (e) {} hcTegn(); hcListeHent(); if (!HC.teksterHentet) hcTeksterHent(); }
-async function hcVis(vis) { await hcGemNu(); HC.vis = vis; if (vis === "forside") hcListeHent(); hcTegn(); try { window.scrollTo(0, 0); const dm = document.getElementById("dashMain"); if (dm) dm.scrollTop = 0; } catch (e) {} }
+function hcAabn() { HC.vis = "forside"; mrGaaTil("healthcoach"); try { dsbDoereTegn("healthcoach"); } catch (e) {} hcTegn(); hcListeHent(); hcMapperHent(); if (!HC.teksterHentet) hcTeksterHent(); }
+async function hcVis(vis) { await hcGemNu(); HC.vis = vis; if (vis === "klienter") hcListeHent(); hcTegn(); try { window.scrollTo(0, 0); const dm = document.getElementById("dashMain"); if (dm) dm.scrollTop = 0; } catch (e) {} }
 function hcRamme() {
   /* heroen, datolinjen og stien foelger visningen — baandet laeser dem herfra */
   const t = document.getElementById("hcTitel"), d = document.getElementById("hcDato"); if (!t) return;
   let navn = "Health Coach", dato = "";
   if (HC.vis === "vaelg") navn = "Ny test";
+  if (HC.vis === "klienter") navn = "Klienter";
+  if (HC.vis === "mappe" && HC.mappe) navn = HC.mappe.navn;
   if (HC.vis === "klient" && HC.klient) { navn = HC.klient.navn; dato = HC.noegle ? hcDatoTekst(HC.noegle.split(":")[2]) : ""; }
   if (HC.vis === "del" && HC.klient) { navn = HC_DELE[HC.del].navn; dato = HC.klient.navn + " · " + hcDatoTekst(HC.noegle.split(":")[2]); }
   t.innerHTML = navn.length > 16 ? '<span class="hc-lang">' + esc(navn) + '</span>' : esc(navn); if (d) d.textContent = dato;
@@ -104425,12 +104431,28 @@ function hcRamme() {
 async function hcListeHent() {
   try {
     if (!CUSTOMERS || !CUSTOMERS.length) { try { CUSTOMERS = await fetchCustomers(); } catch (e) {} }
-    const uid = await woBrugerId(); if (!sb || !uid) { HC.hentet = true; if (HC.vis === "forside" || HC.vis === "vaelg") hcTegn(); return; }
+    const uid = await woBrugerId(); if (!sb || !uid) { HC.hentet = true; if (HC.vis === "klienter" || HC.vis === "vaelg") hcTegn(); return; }
     const r = await sb.from("workout_data").select("skema,opdateret").eq("bruger", uid).like("skema", "hc:%").order("opdateret", { ascending: false });
     HC.liste = (r && !r.error && r.data) ? r.data : []; HC.hentet = true;
   } catch (e) { HC.hentet = true; }
-  if (HC.vis === "forside" || HC.vis === "vaelg") hcTegn();
+  if (HC.vis === "klienter" || HC.vis === "vaelg") hcTegn();
 }
+/* HEALTH COACHS DASHBOARD (Ida 8/12: »i Health coach skal jeg have en mappe der hedder Klienter - i stedet for at Ole ligger der - så at når jeg
+   klikker på health coach kommer jeg ind på et dashboard og ikke kun klienter - så jeg kan oprette andre underrum på health coach!«).
+   Forsiden er mapper: »Klienter« er fast, resten opretter Ida med plusset. Hendes egne mapper ligger i hendes egen række (skema_svar ENERGIDA/Ida/hc_mapper). */
+async function hcMapperHent() {
+  try { const v = await vaneRow("hc_mapper"); if (Array.isArray(v)) HC.mapper = v.filter(function (m) { return m && m.id && m.navn; }); } catch (e) {}
+  if (HC.vis === "forside") hcTegn();
+}
+function hcMappeNy() { inspNavnArk("Ny mappe", "Navn på mappen", "", "hcMappeNyGem()"); }
+async function hcMappeNyGem() {
+  const navn = inspNavnFelt(); if (!navn) return; bsFlytLuk();
+  const foer = (HC.mapper || []).slice();
+  HC.mapper = foer.concat([{ id: "m" + Date.now().toString(36), navn: navn }]); hcTegn();
+  let ok = false; try { ok = await vaneGemRow("hc_mapper", HC.mapper.slice()); } catch (e) { ok = false; }
+  if (ok === false) { HC.mapper = foer; hcTegn(); husBesked("Kunne ikke gemme mappen. Prøv igen."); }
+}
+function hcMappeAabn(id) { const m = (HC.mapper || []).find(function (x) { return String(x.id) === String(id); }); if (!m) return; HC.mappe = m; hcVis("mappe"); }
 function hcKlientNavn(id) { try { const c = (CUSTOMERS || []).find(function (x) { return String(x.id) === String(id); }); return c ? (c.kunde || c.kontaktperson || "Uden navn") : ""; } catch (e) { return ""; } }
 function hcOversk(t, kl) { return '<div class="hc-oversk' + (kl ? ' ' + kl : '') + '">' + esc(t) + '</div>'; }
 function hcDoer(n, fn) { return '<div class="bs3-doer hc-doer" role="button" tabindex="0" onclick="' + String(fn).replace(/"/g, "&quot;") + '" onkeydown="if(event.key===\'Enter\'){this.click()}">' + esc(n) + '</div>'; }
@@ -104441,12 +104463,19 @@ function hcTegn() {
   if (HC.vis === "vaelg") return hcVaelgTegn(el);
   if (HC.vis === "klient" && HC.klient) { hcKlientTegn(el); try { const fr = el.querySelector(".hc-faner"), on = fr && fr.querySelector(".hc-chip.on"); if (on) fr.scrollLeft = Math.max(0, on.offsetLeft - 16); } catch (e) {} return; }   /* den valgte fane skal vaere i billedet paa telefonen */
   if (HC.vis === "del" && HC.klient && HC.data) return hcDelTegn(el);
-  HC.vis = "forside";
-  /* forsiden: klienterne med en test (nyeste foerst, een flise pr. klient) + den roede knap */
+  if (HC.vis === "mappe" && HC.mappe) { el.innerHTML = '<div class="hc"></div>'; return; }
+  if (HC.vis !== "klienter") {
+    HC.vis = "forside";
+    el.innerHTML = '<div class="hc"><div class="hc-doere">' + hcDoer("Klienter", "hcVis('klienter')")
+      + (HC.mapper || []).map(function (m) { return hcDoer(m.navn, "hcMappeAabn('" + esc(String(m.id)) + "')"); }).join("") + '</div>'
+      + '<div class="hc-knapper hc-en">' + hcKnap("Ny mappe", "hcMappeNy()", true) + '</div></div>';
+    return;
+  }
+  /* mappen Klienter: klienterne med en test (nyeste foerst, een flise pr. klient) + den roede knap */
   const set = {}; const kl = [];
   (HC.liste || []).forEach(function (r) { const p = String(r.skema).split(":"); if (p.length < 3 || set[p[1]]) return; set[p[1]] = 1; kl.push({ id: p[1], navn: hcKlientNavn(p[1]) || "Klient" }); });
   el.innerHTML = '<div class="hc">'
-    + (kl.length ? hcOversk("Klienter") + '<div class="hc-doere">' + kl.map(function (k) { return hcDoer(k.navn, "hcKlientAabn('" + esc(String(k.id)) + "')"); }).join("") + '</div>' : (HC.hentet ? '' : '<div class="bs3-tom hc-flise hc-note">Henter …</div>'))
+    + (kl.length ? '<div class="hc-doere">' + kl.map(function (k) { return hcDoer(k.navn, "hcKlientAabn('" + esc(String(k.id)) + "')"); }).join("") + '</div>' : (HC.hentet ? '' : '<div class="bs3-tom hc-flise hc-note">Henter …</div>'))
     + '<div class="hc-knapper hc-en">' + hcKnap("Ny test", "hcVis('vaelg')", true) + '</div></div>';
 }
 function hcVaelgTegn(el) {
@@ -112804,7 +112833,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3537</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3538</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
