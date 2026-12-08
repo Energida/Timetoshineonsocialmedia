@@ -451,6 +451,24 @@ for IB2B in "390 844" "1440 940"; do
   echo "${UDIB2:-SELE INDBAKKE2 FEJL $1: ingen maaling}"
   echo "$UDIB2" | grep -q "SELE INDBAKKE2 OK $1" || HERO_OK=0
 done
+# EKSEMPLET I 2.3 (Ida 8/12: »det skal være MEGET tydeligere at det er et eksempel« · »måske rød flise« · klik »Ja, sådan«): rød ramme og rødt bånd »Eksempel«, hele dagen lavt, ingen felter fjernet, kundens egen kalender uden rødt. probe-eksempel23.js, 390 og 1440.
+KE23=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-eksempel23.js")
+for E23 in "390 844" "1440 940"; do
+  set -- $E23
+  RAAE23=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/eksempel23-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KE23" 2>&1)
+  UDE23=$(echo "$RAAE23" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EKSEMPEL23')
+  echo "${UDE23:-SELE EKSEMPEL23 FEJL $1: ingen maaling}"
+  echo "$UDE23" | grep -q "SELE EKSEMPEL23 OK $1" || HERO_OK=0
+done
+# FELTET I EN TOM DAG I 2.3 (Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«): ét lyseblåt felt »Hvad lavede du her?« øverst uden mikrofon, det skrevne gemmes 06.00–07.00. probe-hvad3.js, 390 og 1440.
+KH3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvad3.js")
+for H3 in "390 844" "1440 940"; do
+  set -- $H3
+  RAAH3=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hvad3-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KH3" 2>&1)
+  UDH3=$(echo "$RAAH3" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HVAD3')
+  echo "${UDH3:-SELE HVAD3 FEJL $1: ingen maaling}"
+  echo "$UDH3" | grep -q "SELE HVAD3 OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).

@@ -5686,3 +5686,19 @@ Idas ord: »byg indbakken nu … To Do skal kun være under get shit done og ikk
 - **Ikke med endnu:** Vedhæft (bygget, slukket bag `IB2_VEDHAEFT`, til sikkerhedskontrakten er gennemgået).
 - Vælter for Indbakken: 21/9 kl. 12.50 og 12.10 (Indbakkens gamle opbygning med to-do og plus).
 - **PORTEN STOPPER:** `tools/designlaas/probe-indbakke2.js` (390 og 1440). Mangler en ramme, står en to-do der, kan en flise ikke slettes, eller mangler beskedfeltet = SELE INDBAKKE2 FEJL = intet lægges ud.
+
+## LÅST · 8. december · Kalenderen i 2.3 bliver, som den er; feltet i en tom dag er ét lyseblåt felt uden mikrofon (Idas klik »1 · Lys blå«)
+Idas ord: »Vi låser før udgaven men fjern mikrofonen« og, efter at have set feltet tre steder i dagen: »nej kun 1 sted og kan du give den baggrundsfarve=? send lige 3 bud«. Valgt blandt tre farvebud: lys blå. Samme dag afviste hun fem nye koncepter og en udgave med fliser: »det skal stadig være kalender layoutet … du skal sgu da ikke overkomplicere tingene«.
+- **Kalenderen i opgaven »Lav dit kontoudtog over det synlige forbrug« er LÅST, som den er:** hvid flise med husets skygge, datoerne i toppen, timerne 06–22, blokke med tid og tekst. Ingen nye koncepter, ingen fliser i flisen, ingen forklaringslinje.
+- **En tom dag har ÉT felt »Hvad lavede du her?«:** øverst (kl. 06), én time højt, lys blå #F4F7FA med kant #C9DBE7, pladsholderen i #686868, UDEN mikrofon og uden hvid kasse indeni. Det, hun skriver, gemmes som 06.00–07.00. Når dagen har en aktivitet, er feltet væk. Feltet står IKKE flere steder i dagen (afvist 8/12).
+- VÆLTER KUN HER »mikrofonen altid i skrivefelter« (20/11): det tomme felt har ingen mikrofon. Feltet, der åbner, når hun trykker et sted i dagen eller retter en aktivitet, har stadig mikrofonen.
+- **Regel for bud (samme dag):** hvert bud har tydelige rammer, afsnit og hvide fliser med skygge (22/11 HÅRD), og det eksisterende layout beholdes. En skygge fjernes aldrig for at få et billede gennem et værktøj.
+- Spærre: `tools/designlaas/probe-hvad3.js` (390 og 1440), set falde uden ændringen og bestå med den.
+
+## Eksemplet i en opgave står i rød ramme med rødt bånd (Ida 8/12, lektion 2.3 · klik »Ja, sådan« på artifact Lvc8Zxq2zVPYDMV8X4VjSU og kundeportens »Ja, læg det ud«)
+Idas ord: »det skal være MEGET tydeligere at det er et eksempel … du må ikke fjerne nogle felter fra det nuværende« · »kunden skal kunne se flere ting så de forstår at alt skal med … måske rød flise eller et eller andet så kunden kan tydeligt se at det er et eksempel!!!« Tre testkunder havde ikke set det lille grå »EKSEMPEL«, og to troede, kalenderen var udfyldt for dem.
+- Eksemplet i »Lav dit kontoudtog over det synlige forbrug« (trin 2) står i en flise med **rød ramme 1,5 px #FC2404, hjørne 20, ingen skygge**, og øverst et **rødt bånd #FC2404 med ordet »EKSEMPEL« i hvide spatierede versaler** (Poppins 500, 14/20). Højst 760 px bred.
+- Ingen felter er fjernet: »Hvem kan se dit svar · Kun dig«, de tre datoer og alle blokke med tid og tekst står der. Hele dagen kl. 06–22 ses i lav udgave (24 px pr. time, én linje pr. blok, grå blokke #F8F8F8 med kant #DEDEDE), så kunden ser, at alt skal med, uden at eksemplet fylder som hendes egen kalender.
+- Kundens egen kalender (trin 3) er urørt: hvid flise med skygge og ingen rød ramme.
+- Vælter for dette eksempel: det lille grå »EKSEMPEL« over en hvid flise magen til kundens egen. Rød flade er her en mærkning, ikke en knap; den røde »Start opgaven« under er stadig sidens eneste handling.
+- **PORTEN STOPPER:** `tools/designlaas/probe-eksempel23.js` (390 og 1440): ramme og bånd er røde, ordet er hvidt, alle felter er der, ingen blok er skåret over, højst 620 px, og trin 3 har intet rødt. Andet = SELE EKSEMPEL23 FEJL = intet lægges ud.

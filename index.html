@@ -38826,7 +38826,8 @@ const KT_UGD = ["SØN", "MAN", "TIR", "ONS", "TOR", "FRE", "LØR"], KT_MDR = ["J
 const KT_BESK = ["Kig tilbage på de seneste dage.", "Skriv ned, hvad du brugte din tid på. Tag gerne kalenderen frem, men husk også alt det, der ikke stod i den. Få både arbejde, praktiske gøremål, sociale aktiviteter og fritid med.", "Du skal skabe overblik. Du skal endnu ikke vurdere eller ændre noget."];   /* ordret, 2.3 i OPGAVETEKSTER-ENDELIG-3-december.md */
 let KT_I_POP = false, KT_SMAL = false;   /* POPUPPEN ER 520 (låst 20/11): med flere end tre dage blev den fjerde dag klippet på 1440 (Ida 3/12) — så viser popuppen telefonens visning, én dag ad gangen med datoerne som faner */
 function ktTlf() { if (KT_SMAL) return true; try { return window.matchMedia("(max-width:899px)").matches; } catch (e) { return false; } }
-function ktH() { return ktTlf() ? 44 : 48; }
+let KT_EKS_H = 0;   /* sat mens eksemplet tegnes lavt (KT_EKS2): hele dagen på lidt plads */
+function ktH() { if (KT_EKS_H) return KT_EKS_H; return ktTlf() ? 44 : 48; }
 function ktKl(m) { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
 function ktTidTekst(fra, til) { return ktKl(fra) + "–" + ktKl(til); }
 /* de valgte datoer + datoer, rækkerne står på — sorteret som en kalender (ældst til venstre) */
@@ -38883,6 +38884,7 @@ function ktKalHtml(d, laes) {
     const egne = rk.filter(function (p) { return p.d === x; });
     let ind = ktLayout(egne).map(function (y) { return ktFliseHtml(y, H, laes); }).join("");
     if (!laes && KT_NY && KT_NY.d === x) ind += '<div class="kok-fl kok-ret kok-ny" style="top:' + ((KT_NY.fra - KT_FRA * 60) / 60 * H + 1) + 'px;min-height:92px;left:4px;width:calc(100% - 8px);z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet"' + (KT_NY.tom ? ' placeholder="Hvad lavede du her?"' : '') + ' onkeydown="ktTast(event)"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktFelt") : '') + '</div><div class="kok-ret-rk"><span class="kok-tid">' + ktTidTekst(KT_NY.fra, KT_NY.fra + 60) + '</span></div></div>';
+    else if (KT_HVAD3 && !laes && !egne.length && !(KT_NY && KT_NY.d === x && !KT_NY.tom)) ind += KT_HVAD3_KL.map(function (kl) { const fid = 'ktTom_' + x + '_' + kl; return '<div class="kok-fl kok-ret kok-ny kok-klar kok-klar3" style="top:' + ((kl - KT_FRA) * H + 1) + 'px;min-height:' + (H - 3) + 'px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="' + fid + '" class="kok-felt" rows="1" maxlength="160" aria-label="Aktivitet" placeholder="Hvad lavede du her?" onfocus="ktTomFokus(\'' + x + '\',' + kl + ')" onkeydown="ktTast(event)"></textarea></div></div>'; }).join("");   /* Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå« */
     else if (!laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="Hvad lavede du her?" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktTom_" + x) : '') + '</div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
     return '<div class="kok-dag" data-d="' + x + '"' + (laes ? '' : ' onclick="ktKlikDag(event,this)"') + '>' + ind + '</div>';
   }).join("");
@@ -38927,7 +38929,8 @@ function ktFjernDag(x) {
   KT_VAELG = "";
   rdRet(function (d) { d.dage = ktDage(d).filter(function (y) { return y !== x; }); d.p = (d.p || []).filter(function (p) { return p.d !== x; }); }, true);
 }
-function ktTomFokus(x) { KT_NY = { d: x, fra: KT_FRA * 60, tom: true, felt: "ktTom_" + x }; }
+let KT_HVAD3 = true; const KT_HVAD3_KL = [6];   /* feltet i en tom dag: ét sted øverst, én time højt, uden mikrofon, lys blå (Ida 8/12: »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«) */
+function ktTomFokus(x, kl) { if (kl) { KT_NY = { d: x, fra: kl * 60, tom: true, felt: "ktTom_" + x + "_" + kl }; return; } KT_NY = { d: x, fra: KT_FRA * 60, tom: true, felt: "ktTom_" + x }; }
 function ktKlikDag(e, el) {
   if (KT_TRAEK || e.target.closest(".kok-fl")) return;
   if (KT_VAELG) { KT_VAELG = ""; rdTegn(); return; }
@@ -39011,12 +39014,16 @@ function ktOp(e) {
 function ktTrin(l) { const id = String(l.id); if (KT_TRIN[id]) return KT_TRIN[id]; let d = {}; try { d = rdSvar("synlig"); } catch (e) {} return (ktRk(d).length || ktDage(d).length) ? 3 : 1; }
 function ktTil(id, n) { try { ovelseGem(); } catch (e) {} KT_TRIN[String(id)] = n; KT_RET = ""; KT_NY = null; KT_VAELG = ""; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
 function ktGemAendringer() { ktGemAaben(true); try { ovelseGem(); } catch (e) {} try { ovelseServerAuto(); } catch (e) {} rdTegn(); try { husKvit("Dine ændringer er gemt"); } catch (e) {} }
+let KT_EKS2 = true;   /* eksemplet i rød ramme — TÆNDT efter Idas klik 8/12 »Ja, sådan« og kundeportens »Ja, læg det ud« (false = det gamle eksempel) */
 function ktOpgaveFlise(l, o, item, navn, hvem) {
   KT_I_POP = false;
   const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
   const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Tilbage</button>';
   const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
   if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div>' + KT_BESK.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(""), kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
+  /* EKSEMPLET SOM TYDELIGT UDSNIT (Ida 8/12: »det må slet ikke fylde så meget … du må ikke fjerne nogle felter … MEGET tydeligere at det er et eksempel … bare vise et UDSNIT«; tre eksperter) — bag KT_EKS2 (tændt 8/12).
+     Alle felter står som før (Eksempel, Hvem kan se dit svar, de tre datoer, blokke med tid og tekst). Kun udseendet: rød ramme og rødt bånd med ordet (Idas klik »Tydeligere eksempel« og »måske rød flise«), og hele dagen tegnet lavt med én linje pr. blok, så alt fra morgen til aften ses på lidt plads. */
+  if (trin === 2 && KT_EKS2) return { ind: '<div class="lsi-e lsi-e-rk kok-eks-rk">' + hvem + '</div><div class="kok-flise kok-flise-eks"><div class="kok-eks-baand">Eksempel</div><div class="kok-eks-ind">' + (function () { KT_EKS_H = 24; try { return ktKalHtml(ktEksempel(), true); } finally { KT_EKS_H = 0; } })() + '</div></div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads kok-plads-eks" };
   if (trin === 2) return { ind: '<div class="lsi-e lsi-e-rk"><span>Eksempel</span>' + hvem + '</div><div class="kok-flise">' + ktKalHtml(ktEksempel(), true) + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads" };
   const naeste = lekOevHarNaeste(l.id) ? 'Done - Videre til næste lektion' : 'Done';
   return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="kok-flise"><div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div></div>',
@@ -74236,7 +74243,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3534";
+const APP_VERSION = "3535";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103240,6 +103247,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Opgaven i 2.3: eksemplet i rød ramme · ét lyseblåt felt i en tom dag (8/12)", b: "Idas ord 8/12: »det skal være MEGET tydeligere at det er et eksempel … du må ikke fjerne nogle felter fra det nuværende«; klik »Ja, sådan« og ja i kundeporten. Eksemplet i »Lav dit kontoudtog over det synlige forbrug« står i rød ramme med rødt bånd; kundens egen kalender er urørt. Dertil Idas klik »1 · Lys blå«: en tom dag har ét lyseblåt felt »Hvad lavede du her?« uden mikrofon. Ingen svar ændres. To nye prøver i porten: probe-eksempel23.js og probe-hvad3.js." },
   { n: "Den nye Indbakke (8/12)", b: "Idas ord 8/12: »byg indbakken nu … To Do skal kun være under get shit done og ikke i indbakken! og husk jeg skal kunne handle på alle ting i indbakken mm - inkl skrive beskeder til kunder« · »jeg skal kunne slette dem også og lave ALT den navigation jeg har brug for«; klik »Ja, sådan« på billedet. Indbakken er tændt: ingen to-dos, hver flise har rullemenuen »Vælg« med handlingen, vejen videre og sletning, og der kan skrives beskeder til kunder. Vedhæft er slukket. Kun Backstage. Ny prøve i porten: probe-indbakke2.js." },
   { n: "Sikkerhedstjekket: fire rettelser efter morgenens rapport (8/12)", b: "Fire rettelser i ét nummer (Idas lås 8/12 »Ja, gør det sådan«). Idas klik 8/12 »Ja, ret løfterne«: tre løfter målte forkert, appen var rigtig — plusset i CRM (fjernet 11/11; løftet kræver nu, at plusset ikke ses, og at »Ny« åbner »Nyt lead«), CRM-arket på telefonen lukkes nu af testen, og »I dag« over den røde flise regnes på hvidt. Dertil løfte 42: Health Coach-datoen falder altid tilbage til dansk dato. Kun Backstage og testprogrammet; kunderne ser ingen ændring." },
   { n: "To-do-popuppen er smal og enkel (8/12)", b: "Idas ord 8/12 på det byggede: »den er ALT for stor og bred. Fjern microfpnen her … deadline skal væge vælg dato«; klik »Ja, læg den ud« på billedet. Popuppen er højst 400 bred, uden mikrofon, uden chips og klokkeslæt; datoen vælges med husets dag-pille »Vælg dato«. Et klokkeslæt, der allerede er gemt, røres ikke. Kun Backstage. Ny prøve i porten: probe-todopopup.js." },
@@ -112747,6 +112755,19 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 .kok-eks .kok-dag, .kok-tomkol { cursor:default; }
 .kok-fl { position:absolute; box-sizing:border-box; background:#fff; border:1px solid #DEDEDE; border-radius:10px; box-shadow:0 1px 3px rgba(26,26,26,.06); padding:5px 8px; overflow:hidden; display:flex; flex-direction:column; gap:1px; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
 .kok-fl.kok-laes { cursor:default; touch-action:auto; }
+/* eksemplet (bag KT_EKS2; Ida 8/12: »kunden skal kunne se flere ting så de forstår at alt skal med … måske rød flise«): hele dagen i lav udgave, rød ramme og rødt bånd med ordet */
+html body .kok-flise.kok-flise-eks { background:#fff; border:1.5px solid #FC2404; border-radius:20px; box-shadow:none; max-width:760px; padding:0; overflow:hidden; margin-bottom:28px; }
+html body #lekOevPlads.kok-plads-eks > .lsi-e-rk { max-width:760px; }
+.kok-eks-baand { background:#FC2404; padding:12px 16px; text-align:center; font:500 14px/20px Poppins,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#fff; }
+.kok-eks-ind { padding:14px 16px 12px 8px; } @media (max-width:899px) { .kok-eks-ind { padding:12px 10px 10px 4px; } }
+.kok-flise-eks .kok-fl { background:#F8F8F8; border:1px solid #DEDEDE; border-radius:7px; box-shadow:none; flex-direction:row; align-items:center; gap:6px; padding:0 8px; }
+.kok-flise-eks .kok-fl .kok-t { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:16px; }
+.kok-flise-eks .kok-fl .kok-tid { font-size:10px; }
+.kok-flise-eks .kok-kl { font-size:10px; }
+.kok-flise-eks .kok-hov .kok-dh.uge-top { flex-direction:row; gap:6px; align-items:baseline; padding-bottom:8px; }
+.kok-flise-eks .kok-hov .kok-dh .uge-dato { font-size:15px; font-weight:400; }
+html body .kok-flise-eks .kok-faner .kok-dh.on .uge-dato { background:transparent; color:#1A1A1A; width:auto; height:auto; margin:0; display:inline; font-size:15px; }
+.kok-flise-eks .kok-faner .kok-dh .uge-dato { height:auto; margin:0; display:inline; }
 .kok-fl.kok-traek { cursor:grabbing; box-shadow:0 6px 18px rgba(26,26,26,.14); z-index:6; opacity:.96; }
 .kok-tid { font-size:10.5px; color:#686868; line-height:1.3; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .kok-t { font-size:12.5px; color:#1A1A1A; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; word-break:break-word; }
@@ -112756,6 +112777,12 @@ html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok
 .kok-gr-o { top:-1px; } .kok-gr-u { bottom:-1px; }
 .kok-fl.kok-ret { cursor:default; padding:6px; gap:6px; overflow:visible; height:auto !important; touch-action:auto; user-select:auto; -webkit-user-select:auto; box-shadow:0 6px 18px rgba(26,26,26,.12); }
 .kok-fl.kok-klar { box-shadow:none; z-index:2; }
+.kok-fl.kok-klar3 { padding:3px; gap:0; }
+.kok-fl.kok-klar3 .kok-felt { min-height:0; height:30px; padding:5px 10px; overflow:hidden; }
+.kok-fl.kok-klar3 .kok-ramme { min-height:0; }
+html body .kok-fl.kok-klar3 .kok-ramme { background:transparent; border:0; box-shadow:none; }
+.kok-fl.kok-klar3 .kok-felt::placeholder { color:#686868; }
+.kok-fl.kok-klar3 { background:#F4F7FA; border-color:#C9DBE7; }
 .kok-ramme { margin:0 !important; }
 .kok-felt { width:100%; box-sizing:border-box; border:0; resize:none; font:400 13px/1.4 Poppins,sans-serif; color:#1A1A1A; background:transparent; padding:8px 40px 8px 10px; min-height:56px; outline:none; }
 .kok-felt::placeholder { color:#B9B4AC; }
@@ -112791,7 +112818,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3534</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3535</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
