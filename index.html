@@ -16753,7 +16753,7 @@ window.somkundeLoaderSluk = function () {
          (designreglen 30/7: "Indbakken ligger UNDER Hjem"). -->
     <button class="dsb-item" data-arkiv="8/9" style="display:none;" data-side="indbakke" onclick="visDashSide('indbakke')" title="Indbakken" aria-label="Indbakken"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h5l1.5 2.5h5L16 13h5"/><path d="M5.2 5.5h13.6L21 13v4.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V13z"/></svg><span class="dsb-tekst">Indbakken</span></button>
     <button class="dsb-item" data-arkiv="8/9" style="display:none;" data-side="contentstudio" onclick="minContentStudio()" title="Content Studio" aria-label="Content Studio"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 1 3.5 10.9c-.5.4-.8 1-.8 1.6H9.3c0-.6-.3-1.2-.8-1.6A6 6 0 0 1 12 3z"/></svg><span class="dsb-tekst">Content Studio</span></button>
-    <button class="dsb-item" data-side="crm" onclick="visDashSide('crm')" title="CRM" aria-label="CRM"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M17.5 14.8c2 .8 3.5 2.6 3.5 5.2"/></svg><span class="dsb-tekst">CRM</span></button>
+    <button class="dsb-item" data-side="crm" onclick="window.__CRM_HUSK=null;visDashSide('crm')" title="CRM" aria-label="CRM"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6"/><path d="M17.5 14.8c2 .8 3.5 2.6 3.5 5.2"/></svg><span class="dsb-tekst">CRM</span></button>
     <button class="dsb-item" data-side="energida" onclick="visDashSide('energida')" title="Energida" aria-label="Energida"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg><span class="dsb-tekst">Energida</span></button>
     <button class="dsb-item" data-side="soeg" onclick="soegVis()" title="Søg" aria-label="Søg"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><span class="dsb-tekst">Søg</span></button>
     <!-- "Kundernes studios" er UDE af sidebaren (Idas kø-punkt 15, bygget 20/8): hun går
@@ -71859,6 +71859,9 @@ async function soegTegn() {
   }
   const f = document.getElementById("bsSoegFelt"); if (f) { f.value = BS_SOEG_Q; }
   try { navstiBackstage("soeg"); } catch (e) {}
+  /* MENUENS SØGNING FINDER DE SAMME KUNDER SOM CRM (Ida 8/12, billede: »Ingenting matcher „Ida live test“ endnu« · »jeg vil gerne kunne finde kunder på søgefunktionen i menuen også«):
+     kontakterne hentes, før der søges — før stod de kun i hukommelsen, hvis CRM havde været åbnet først — og soegKoer bruger CRM-listens egne rækker og egen søgeregel. */
+  try { if ((typeof CUSTOMERS === "undefined" || !CUSTOMERS || !CUSTOMERS.length) && typeof fetchCustomers === "function") { CUSTOMERS = await fetchCustomers(); soegKoer(); } } catch (e) {}
   try { await mrRumHent(); } catch (e) {}
   try { if (!(window.__ALLE_OPSLAG || []).length) await venterHent(); } catch (e) {}
   try { await mrKoeHent(); } catch (e) {}
@@ -71886,7 +71889,8 @@ function soegKoer() {
   const q = (BS_SOEG_Q || "").trim().toLowerCase();
   if (q !== window.__BS_SOEG_SIDST) { BS_SOEG_ALLE = {}; window.__BS_SOEG_SIDST = q; }
   if (q.length < 2) { host.innerHTML = ""; return; }
-  const har = function (s) { return String(s || "").toLowerCase().indexOf(q) > -1; };
+  const soegJaevn = function (t) { return String(t).replace(/[-–—_]+/g, " ").replace(/\s+/g, " ").trim(); }, qJaevn = soegJaevn(q);
+  const har = function (s) { const t = String(s || "").toLowerCase(); return t.indexOf(q) > -1 || (!!qJaevn && soegJaevn(t).indexOf(qJaevn) > -1); };   /* bindestreg og mellemrum tæller ens (Ida 8/12: »Ida live test« fandt ikke »Ida live-test«) */
   const rk = function (navn, sub, klik) { return '<div class="bs-kf bs-rum" onclick="' + klik + '"><span class="bs-kf-tekst"><span class="bs-kf-n">' + esc(navn) + '</span>' + (sub ? '<span class="bs-kf-s">' + esc(sub) + '</span>' : '') + '</span></div>'; };
   const sek = function (titel, rows) { return rows.length ? '<div class="bs-sek">' + titel + '</div>' + rows.join("") : ""; };
   /* Mange fund: seks vises, resten bag den grå knap »Vis alle« */
@@ -71925,7 +71929,17 @@ function soegKoer() {
     }).filter(Boolean); } catch (e) {}
   /* SØG FINDER OGSÅ LEADS, KONTAKTPERSONER OG MAILS (19/11, gennemgangen: »lise« fandt intet, selv om CRM'et har »Frisør Lise«) */
   let kontakter = []; try { kontakter = plKontakter().filter(function (c) { return har(c.kunde) || har(c.kontaktperson) || har(c.email); }).slice(0, 6).map(function (c) { return rk(c.kunde || "Uden navn", [c.status, c.kontaktperson].filter(Boolean).join(" · "), "openModal('" + kEsc(c.id) + "')"); }); } catch (e) {}
-  const alt = sek("Kunder", kunder) + sek("Kontakter og leads", kontakter) + sek("Rum", rum) + sekAlle("Noter", noter) + sekAlle("Idéer", ideer) + sekAlle("To-dos", todos)
+  /* ÉN KILDE: alt, CRM-listens søgning finder, finder menuens søgning også (samme rækker, samme regel: navn, kode, kontaktperson, mail, by, produkt, tags, status, kommentar) */
+  try {
+    const crmRk = crmRaekker(q).filter(function (r) { return crmSoegTil(r, q); });
+    const kodeRk = crmRk.filter(function (r) { return r.erKode; }), konRk = crmRk.filter(function (r) { return !r.erKode; });
+    const harKode = {}; kodeRk.forEach(function (r) { harKode[r.kode] = 1; });
+    const egne = Object.keys(VIRKSOMHEDSKODER).filter(function (k) { return !harKode[k] && (erRigtigKunde(k) || erEgenKode(k)) && (har(k) || har((VIRKSOMHEDSKODER[k] || {}).virksomhed) || har(KUNDE_MAILS[k]) || har((KUNDE_INFO[k] || {}).kontakt)); });
+    kunder = kodeRk.map(function (r) { return rk(r.kunde || r.kode, [r.produkt.join(", ") || "Kunde", r.kontakt ? personNavn(r.kontakt) : "", r.mail].filter(Boolean).join(" · "), "kundeSideVis('" + kEsc(r.kode) + "')"); })
+      .concat(egne.map(function (k) { return rk((VIRKSOMHEDSKODER[k] || {}).virksomhed || k, bsKundeProdukt(k) || "Kunde", "kundeSideVis('" + kEsc(k) + "')"); }));
+    kontakter = konRk.map(function (r) { return rk(navnHvisSmaat(r.kunde) || "Uden navn", [r.st, r.kontakt ? personNavn(r.kontakt) : "", r.mail].filter(Boolean).join(" · "), "openModal('" + kEsc(r.id) + "')"); });
+  } catch (e) {}
+  const alt = sekAlle("Kunder", kunder) + sekAlle("Kontakter og leads", kontakter) + sek("Rum", rum) + sekAlle("Noter", noter) + sekAlle("Idéer", ideer) + sekAlle("To-dos", todos)
     + sekAlle("Lektioner", lektioner) + sekAlle("App-ønskelisten", app) + sek("Opslag og briefs", opslag) + sek("Byggekøen", koe);
   host.innerHTML = alt || '<div class="bs-kf bs-tom">Ingenting matcher „' + esc((BS_SOEG_Q || "").trim()) + '“ endnu.</div>';
 }
@@ -74226,7 +74240,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3543";
+const APP_VERSION = "3544";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -83348,7 +83362,12 @@ function visDashSide(side) {
   if (side === "energida") setTimeout(() => { try { energidaTegn(BS_ENERGIDA_VISNING); } catch(e) {} }, 0);
   if (side === "soeg") setTimeout(() => { try { soegTegn(); } catch(e) {} }, 0);
   setTimeout(() => { try { const dm = document.getElementById("dashMain"); if (dm) mobTilbageTegn(dm); } catch(e) {} }, 60);
-  if (side === "crm") setTimeout(() => { try { BS_KUNDE_CHIP = "alle"; BS_KUNDE_KAT = ""; BS_KUNDE_SOEG = ""; kunderneTegn(); } catch(e) {} try { crmFaneSaet(CRM_FANE); } catch(e) {} try { crmDataHent(); } catch(e) {} try { crmBrugereHent(); } catch(e) {} try { renderForloebKunder(); } catch(e) {} }, 0);
+  /* TILBAGE FRA EN KUNDE VISER SAMME SØGNING (Ida 8/12: »når jeg klikker på en kunde i crm jeg har søgt på, og klikker tilbage - at jeg så kommer tilbage til præcis samme side - altså så jeg stadig kan se de kunder der kom frem på søgningen«):
+     crmAabnRaekke husker søgning, visning og rul, lige før kundens side åbner. Kommer Ida tilbage derfra, står listen, som hun forlod den. Menuens »CRM« og alle andre veje starter stadig forfra. */
+  if (side !== "crm" && side !== "kundeside" && side !== "kunde") window.__CRM_HUSK = null;   /* MÅLT 8/12: kundens side åbner som »kundeside« → »kunde« → »kundeside«; »kunde« ryddede hukommelsen */
+  const crmHusk = side === "crm" ? window.__CRM_HUSK : null;
+  if (side === "crm" && crmHusk) { clearTimeout(window.__CRM_HUSK_T); window.__CRM_HUSK_T = setTimeout(function () { window.__CRM_HUSK = null; }, 1200); }   /* MÅLT 8/12: Tilbage åbner CRM to gange lige efter hinanden; blev hukommelsen brugt op af det første kald, ryddede det andet søgningen igen */
+  if (side === "crm") setTimeout(() => { try { if (crmHusk) { BS_KUNDE_CHIP = crmHusk.chip; BS_KUNDE_KAT = crmHusk.kat; BS_KUNDE_SOEG = crmHusk.soeg; CRM_SOEG_AABEN = crmHusk.aaben; } else { BS_KUNDE_CHIP = "alle"; BS_KUNDE_KAT = ""; BS_KUNDE_SOEG = ""; } kunderneTegn(); if (crmHusk) setTimeout(function () { try { const dm = document.getElementById("dashMain"); if (dm) dm.scrollTop = crmHusk.rulDm; window.scrollTo(0, crmHusk.rulV); } catch (e) {} }, 80); } catch(e) {} try { crmFaneSaet(CRM_FANE); } catch(e) {} try { crmDataHent(); } catch(e) {} try { crmBrugereHent(); } catch(e) {} try { renderForloebKunder(); } catch(e) {} }, 0);
   if (side === "typeeks") setTimeout(() => { try { teHent(); } catch(e) {} }, 0);
   /* AT GAA TIL MASKINRUMMET BETYDER: UD PAA FORSIDEN (Idas fund 5/9: "det er en doed
      ende. nu kan jeg faktisk slet ikke komme ud paa forsiden af maskinrummet? kan ikke
@@ -100417,7 +100436,8 @@ const CRM_PR_FARVE = { "succesfuld detaildrift": "lilla", "you got this": "lilla
 const CRM_PR_LISTE = ["YOU GOT THIS", "Reset din energi", "Time to Shine", "Klient", "GRATIS", "UGC/Influencer", "Content HUB", "Content Planner", "Virksomhedsforløb", "Foredrag"];   /* valgene i produkt-dropdownen (trin 1: faste; trin 2 gør dem redigerbare) */
 const CRM_FANER_SYNLIGE = 6;   /* computeren viser de seks første; resten ligger under »Flere …« (som i buddet) */
 const CRM_KOL = [
-  { k: "st", n: "Status", ik: "st" }, { k: "kunde", n: "Kunde", ik: "aa", fast: true }, { k: "kontakt", n: "Kontaktperson", ik: "usr" }, { k: "postnr", n: "Postnummer", ik: "hash" }, { k: "by", n: "By", ik: "loc" },
+  { k: "st", n: "Status", ik: "st" }, { k: "kunde", n: "Kunde", ik: "aa", fast: true }, { k: "kontakt", n: "Kontaktperson", ik: "usr" }, { k: "mail", n: "E-mail", ik: "aa", efter: "kontakt" },   /* E-MAIL PÅ CRM-FORSIDEN (Ida 8/12: »jeg vil gerne kunne se kundernes e-mail på forsiden også«): kun læsning, samme mail som kundekortet */
+  { k: "postnr", n: "Postnummer", ik: "hash" }, { k: "by", n: "By", ik: "loc" },
   { k: "produkt", n: "Produkt", ik: "lst" },
   /* CRM-ØNSKERNE 3/12 · 5 (Ida: »mit CRM-overblik fortæller mig lidt mere omkring kundernes aktivitet«): de samme tal og ord som tabellen »Alle kunder i You got this« på Hjem (DT.kunder · dtCelle), plus om kunden har givet feedback. Kun læsning. */
   { k: "naaet", n: "Nået til", ik: "lst", efter: "produkt" }, { k: "faerdige", n: "Færdige af åbne", ik: "lst", efter: "produkt" }, { k: "aktiv", n: "Sidst aktiv", ik: "cal", efter: "produkt" }, { k: "feedback", n: "Feedback", ik: "msg", efter: "produkt" },
@@ -100488,7 +100508,7 @@ async function crmKolSlet(k) {
   try { kunderneTegn(true); } catch (e) {}
 }
 const CRM_KOL_STD = ["st", "kunde", "kontakt", "postnr", "by", "produkt", "tags", "naeste", "kom"];
-const CRM_KOL_BREDDE = { st: "140px", kunde: "minmax(130px,1.2fr)", kontakt: "minmax(140px,1fr)", postnr: "120px", by: "minmax(90px,.8fr)", produkt: "minmax(150px,1.2fr)", tags: "minmax(110px,1fr)", naeste: "130px", kom: "minmax(110px,1fr)", sidst: "130px", oprettet: "120px", naaet: "100px", faerdige: "170px", aktiv: "150px", feedback: "170px" };
+const CRM_KOL_BREDDE = { st: "140px", kunde: "minmax(130px,1.2fr)", kontakt: "minmax(140px,1fr)", mail: "minmax(200px,1.3fr)", postnr: "120px", by: "minmax(90px,.8fr)", produkt: "minmax(150px,1.2fr)", tags: "minmax(110px,1fr)", naeste: "130px", kom: "minmax(110px,1fr)", sidst: "130px", oprettet: "120px", naaet: "100px", faerdige: "170px", aktiv: "150px", feedback: "170px" };
 const CRM_IK = {
   st: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="7.5" stroke-dasharray="2 3.2"/></svg>',
   aa: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-12 5 12M6 14h6M16 12.5c1-.8 4-1 4 1.5v4M20 15.5c-2 0-4 .3-4 1.7s2 1.6 4 .3"/></svg>',
@@ -100584,7 +100604,11 @@ function crmFaneTil(r, fane) {
 }
 function crmSoegTil(r, q) {
   if (!q) return true;
-  return [r.kunde, r.kode || "", r.kontakt, r.mail, r.kom, r.by, r.postnr, r.produkt.join(" "), r.produktRaa || "", (r.tags || []).join(" "), r.st, r.kodeTekst || ""].join(" ").toLowerCase().indexOf(q) > -1;
+  /* BINDESTREG OG MELLEMRUM TÆLLER ENS (Ida 8/12: søgte »Ida live test«, kunden hedder »Ida live-test«, og intet blev fundet) */
+  const alt = [r.kunde, r.kode || "", r.kontakt, r.mail, r.kom, r.by, r.postnr, r.produkt.join(" "), r.produktRaa || "", (r.tags || []).join(" "), r.st, r.kodeTekst || ""].join(" ").toLowerCase();
+  if (alt.indexOf(q) > -1) return true;
+  const jaevn = function (t) { return String(t).replace(/[-–—_]+/g, " ").replace(/\s+/g, " ").trim(); }; const qj = jaevn(q);
+  return !!qj && jaevn(alt).indexOf(qj) > -1;
 }
 function crmSorteret(rk, pins) {
   const v = crmVis(); const ud = rk.slice();
@@ -100608,7 +100632,8 @@ const CRM_OPS = [["er", "Er"], ["ikke", "Er ikke"]];
 let CRM_VISNINGER = null, CRM_VISNINGER_LOFTE = null, CRM_VIS_VIRT = null, CRM_REGEL_UI = null;
 function crmVisSlug(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9æøå]+/g, "-").replace(/^-+|-+$/g, "") || "x"; }
 const CRM_KOL_AKT = ["naaet", "faerdige", "aktiv", "feedback"];
-function crmVisAkt(x) { if (!x || x.akt) return x; const kl = Array.isArray(x.kolonner) ? x.kolonner : (x.kolonner = []); let i = kl.indexOf("produkt"); i = i > -1 ? i + 1 : kl.length; CRM_KOL_AKT.forEach(function (k) { if (kl.indexOf(k) < 0) { kl.splice(i, 0, k); i++; } }); x.akt = 1; return x; }   /* aktivitetskolonnerne kommer med én gang; skjuler Ida dem, bliver de væk */
+function crmVisMail(x) { if (!x || x.ml) return x; const kl = Array.isArray(x.kolonner) ? x.kolonner : (x.kolonner = []); if (kl.indexOf("mail") < 0) { const i = kl.indexOf("kontakt"); kl.splice(i > -1 ? i + 1 : kl.length, 0, "mail"); } x.ml = 1; return x; }   /* e-mailen kommer med én gang i hver visning (Ida 8/12); skjuler Ida den, bliver den væk */
+function crmVisAkt(x) { if (!x) return x; crmVisMail(x); if (x.akt) return x; const kl = Array.isArray(x.kolonner) ? x.kolonner : (x.kolonner = []); let i = kl.indexOf("produkt"); i = i > -1 ? i + 1 : kl.length; CRM_KOL_AKT.forEach(function (k) { if (kl.indexOf(k) < 0) { kl.splice(i, 0, k); i++; } }); x.akt = 1; return x; }   /* aktivitetskolonnerne kommer med én gang; skjuler Ida dem, bliver de væk */
 function crmVisMk(id, navn, regler) { const leg = CRM_VISNING || { kolonner: CRM_KOL_STD, sort: { k: "", ned: false } }; return crmVisMk0(id, navn, regler, leg); }
 function crmVisMk0(id, navn, regler, leg) { return crmVisAkt({ id: id, navn: navn, regler: regler, sort: JSON.parse(JSON.stringify(leg.sort || { k: "", ned: false })), kolonner: (leg.kolonner || CRM_KOL_STD).slice() }); }
 function crmVisningerStd() {
@@ -100969,7 +100994,7 @@ function crmVisningHtml() {
 }
 function crmVisningAabn(an) { crmPopAabn(an, crmVisningHtml(), "crm2-pop-smal crm2-pop-panel hoejre"); CRM_PANEL = { side: "visning", felt: "", n: "" }; }
 /* ---------- klik i tabellen ---------- */
-function crmAabnRaekke(key) { const r = CRM_RK[key]; if (!r) return; crmPopLuk(); if (r.erKode) kundeSideVis(r.kode); else openModal(r.id); }
+function crmAabnRaekke(key) { const r = CRM_RK[key]; if (!r) return; crmPopLuk(); if (r.erKode) { try { const dm = document.getElementById("dashMain"); window.__CRM_HUSK_NY = { soeg: BS_KUNDE_SOEG, chip: BS_KUNDE_CHIP, kat: BS_KUNDE_KAT, aaben: CRM_SOEG_AABEN, rulDm: dm ? dm.scrollTop : 0, rulV: window.scrollY || 0 }; } catch (e) {} kundeSideVis(r.kode); try { if (window.__CRM_HUSK_NY) window.__CRM_HUSK = window.__CRM_HUSK_NY; window.__CRM_HUSK_NY = null; } catch (e) {} } else openModal(r.id); }
 function crmKlik(e) {
   if (e.target.closest && e.target.closest("[data-valg-alle]")) { e.stopPropagation(); crmValgAlle(); return; }
   const pb = e.target.closest && e.target.closest("[data-pin]"); const rad = e.target.closest && e.target.closest(".crm2-ra"); if (!rad) return;
@@ -103364,6 +103389,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "CRM: søgefeltet som én pille, e-mail i listen, Tilbage husker søgningen, menuens søgning finder alle (8/12)", b: "Søgefeltet i CRM er én pille uden hvid kasse indeni, »E-mail« står som kolonne på computeren, Tilbage fra en kunde husker søgningen, og søgningen i menuen finder de samme kunder og kontakter som CRM på navn og mail. Idas klik 8/12: »Ja, læg det ud«." },
   { n: "Tre fejl i Backstage: fliserne hopper ikke, ingen forklaringslinjer i Biblioteket, »Kunde« står som status (8/12)", b: "Backstage vises først, når siden er læst færdig, så fliserne i Content Studio ikke flytter sig ved åbning. Biblioteket har ikke længere sætningerne »Plusset tilføjer en dropdown.« og »Plusset tilføjer et emne.«. Hver status, CRM viser, står under »Redigér egenskaber«. Idas ord 8/12." },
   { n: "Sikkerhedsløfte 1 læser fejlen ved feltet (8/12)", b: "Løftet om leads uden navn og gamle kunder uden butik læste fejlen det forkerte sted og faldt, selv om appen gjorde det rigtige. Det læser nu ved feltet og kræver også, at intet blev gemt. Ingen ændring i appen." },
   { n: "Kundens side: de små ark virker også for den næste kunde (8/12)", b: "Fejl fundet af sikkerhedsløfte 29: »Funktioner«, »Lektionsadgang« og de andre små ark åbnede intet for kunde nummer to, før siden blev hentet igen. Kundekortets skjulte del reddes nu hjem, før den næste kunde tegnes. Løfte 29 er skrevet om til kundens nye side (Idas ordre 8/12: »skriv sikkerhedsløfte 29 om nu«)." },
@@ -108441,6 +108467,9 @@ html body .mails .mails-input:disabled { color:var(--gray2) !important; -webkit-
 .crm2-soeg { display:flex; align-items:center; gap:6px; height:36px; width:220px; padding:0 14px 0 10px; border-radius:999px; background:var(--crm-sand); color:#686868; }
 .crm2-soeg input { flex:1; min-width:0; border:0; outline:0; background:transparent; font-family:Poppins,sans-serif; font-size:13px; font-weight:300; color:#1A1A1A; padding:0; height:34px; }
 .crm2-soeg-i { display:flex; }
+/* SØGEFELTET ER ÉN PILLE, OGSÅ PÅ COMPUTEREN (Ida 8/12, billede: »hvorfor ødelægges designe ii søgefeltet på den måde med baggrunden når jeg skriver noget?«): Backstages fælles regel gør alle tekstfelter hvide med !important, og rettelsen stod kun i telefonens blok — så feltet lå som en hvid kasse oven på den grå pille. */
+html body.dash-mode .crm2-soeg input, html body.dash-mode #dashMain .crm2-soeg input { background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; min-height:0 !important; height:34px !important; }   /* MÅLT 8/12: feltet var højere end pillen (36) og stak ud foroven og forneden */
+@media (max-width:899px) { html body.dash-mode .crm2-soeg input, html body.dash-mode #dashMain .crm2-soeg input { height:42px !important; } }
 /* tabellen — meget lyse streger (#F8F8F8), grå overskrifter (#686868), ingen linje mellem faner og overskrifter */
 .crm2-tw { position:relative; margin-top:0; }
 .crm2-rul { overflow-x:auto; -webkit-overflow-scrolling:touch; }
@@ -113027,7 +113056,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3543</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3544</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

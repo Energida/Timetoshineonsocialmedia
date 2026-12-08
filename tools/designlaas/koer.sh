@@ -363,6 +363,27 @@ for STB in "390 844" "1440 940"; do
   echo "$UDST2" | grep -q "SELE STARTET OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-startet" "$MAAL/sb-stub.js"
+# CRM's SOEGEFELT ER EEN PILLE, OG E-MAILEN STAAR I LISTEN (spaerre for fejlen 8/12, Idas billede: hvid kasse oven paa den graa pille, naar hun skriver). probe-crmsoeg.js, Backstage 390 og 1440.
+KCSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmsoeg.js")
+for CSGM in "390 844" "1440 940"; do
+  CSGB=${CSGM% *}; CSGH=${CSGM#* }
+  RAACSG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/crmsoeg-$CSGB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$CSGB&hoej=$CSGH&kode=$KCSG" 2>&1)
+  UDCSG=$(echo "$RAACSG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMSOEG')
+  echo "${UDCSG:-SELE CRMSOEG FEJL $CSGB: ingen maaling}"
+  echo "$UDCSG" | grep -q "SELE CRMSOEG OK $CSGB" || HERO_OK=0
+done
+# TILBAGE FRA EN KUNDE VISER SAMME SOEGNING I CRM (Ida 8/12). probe-crmtilbage.js, Backstage 1440.
+KCTB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmtilbage.js")
+RAACTB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/crmtilbage.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KCTB" 2>&1)
+UDCTB=$(echo "$RAACTB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMTILBAGE')
+echo "${UDCTB:-SELE CRMTILBAGE FEJL: ingen maaling}"
+echo "$UDCTB" | grep -q "SELE CRMTILBAGE OK" || HERO_OK=0
+# MENUENS SOEGNING FINDER DE SAMME KUNDER SOM CRM (spaerre for fejlen 8/12, Idas billede: »Ingenting matcher „Ida live test“ endnu«). probe-menusoeg.js, Backstage 1440.
+KMSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-menusoeg.js")
+RAAMSG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/menusoeg.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KMSG" 2>&1)
+UDMSG=$(echo "$RAAMSG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MENUSOEG')
+echo "${UDMSG:-SELE MENUSOEG FEJL: ingen maaling}"
+echo "$UDMSG" | grep -q "SELE MENUSOEG OK" || HERO_OK=0
 # EN AFTALE PAA HJEM AABNER AFTALEN (v3463, Ida 24/11: »naar jeg klikker paa personalebriefen for at skrive noter kommer jeg ikke til aftalen men ind paa mit crm?«): Backstage › Hjem,
 # probe-aftale.js paa 390 og 1440: en kommende aftale (ogsaa uden tid) aabner aftalens ark med Referat, »I dag« goer det samme, et contentmoede aabner kundens side med markoeren i »Noter til naeste moede«, og Luk foerer tilbage til Hjem.
 KAF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aftale.js")
