@@ -5674,3 +5674,15 @@ En skillestreg (1 px hårfin linje, kant eller `<hr>`) må KUN stå mellem to st
 - **Aldrig** en streg uden noget på begge sider (først eller sidst i en flise, eller ved siden af tom luft).
 - Gældende undtagelser, fordi de står mellem tekst: rækkerne i dropdown-listen (16/9) og stregen under arkets titel, når der står chips under (5/10).
 - **PORTEN STOPPER:** `tools/designlaas/probe-streg.js` finder hver synlig vandret streg på 390 og 1440 (kunde, briefen og Backstage) og ser, hvad der står lige over og lige under den. Et felt, en flise eller tom luft på en af siderne = SELE STREG FEJL = intet lægges ud.
+
+
+## Indbakken i Backstage: fire rammer, alt kan der handles på, to-do står under Get shit done (Ida 8/12 · klik »Ja, sådan« på artifact VwQiBbb2rYCqC2PDuyQzh3)
+Idas ord: »byg indbakken nu … To Do skal kun være under get shit done og ikke i indbakken! og husk jeg skal kunne handle på alle ting i indbakken mm - inkl skrive beskeder til kunder evt! hvor jeg også gerne vil kunne vedhæfte noget« · »og HUSK jeg skal kunne slette dem også og lave ALT den navigation jeg har brug for!«
+- **Fire rammer** (lys neutralgrå #F8F8F8, kant #DEDEDE, hjørne 20): Opgaver fra kunder · Beskeder til kunder · Jeg skal bare have skrevet det ned · Mangler et produkt. Computer: to lige brede spalter (Opgaver + Mangler til venstre, Beskeder + noter til højre). Telefon: under hinanden i den rækkefølge.
+- **Ingen to-do i Indbakken.** To-dos står kun under Get shit done; »Se alle« på Hjems to-do fører dertil.
+- **Hver flise har husets rullemenu »Vælg«** med handlingen først, så vejen videre (»Åbn opslaget«, »Gå til kunden«) og til sidst sletning (»Fjern fra Indbakken« med Fortryd for opgaver; husets papirkurv for beskeder, noter og ting uden produkt; beskeder og idéer spørger først).
+- **Beskeden skrives i Indbakken:** flisen øverst under Beskeder med husets rullemenu »Vælg kunde« og husets sendefelt »Skriv en besked«. Intet plus på siden.
+- »Sendt til godkendelse« er stadig rød flise (18/10). Etiketten står inde i flisen.
+- **Ikke med endnu:** Vedhæft (bygget, slukket bag `IB2_VEDHAEFT`, til sikkerhedskontrakten er gennemgået).
+- Vælter for Indbakken: 21/9 kl. 12.50 og 12.10 (Indbakkens gamle opbygning med to-do og plus).
+- **PORTEN STOPPER:** `tools/designlaas/probe-indbakke2.js` (390 og 1440). Mangler en ramme, står en to-do der, kan en flise ikke slettes, eller mangler beskedfeltet = SELE INDBAKKE2 FEJL = intet lægges ud.

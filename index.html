@@ -74236,7 +74236,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3533";
+const APP_VERSION = "3534";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -99588,7 +99588,7 @@ async function dashForsideTegn() {
   /* TO-DO BOR I INDBAKKEN (Ida 21/9 kl. 12.50: »flyttet to-do ind her i højre side af indbakken! og så når der er en dato på eller deadline, så skal de komme frem på dashboardet«):
      Hjem viser kun to-dos MED dato (dagens under I dag, resten her); alle to-dos + Tilfoej staar i Indbakken. */
   const todos = todosAlle.filter(function (x) { return x.dato && x.dato !== idag; }).sort(function (a, b) { const da = String(a.dato || ""), db = String(b.dato || ""); return da < db ? -1 : da > db ? 1 : 0; });   /* EFTER DATO, DE OVERSKREDNE FOERST (Ida 10/10: »to-dos kommer ikke i rækkefølge efter dato?«) */
-  const todoHtml = bf3TodoListe(todos, "Ingen to-dos med dato. Alle to-dos står i Indbakken.", false);
+  const todoHtml = bf3TodoListe(todos, (IB2_TAENDT ? "Ingen to-dos med dato. Alle to-dos står under Get shit done." : "Ingen to-dos med dato. Alle to-dos står i Indbakken."), false);
   const todoHtmlGAMMEL = (todos.length ? todos.map(function (x) {
       const linje = [x.dato ? "Dato " + dkDatoKort(String(x.dato)) + (x.tid ? " kl. " + String(x.tid).slice(0, 5) : "") : "", x.sfaere === "privat" ? "Privat" : ""].filter(Boolean).join(" · ");
       return '<div class="bs3-fl bs3-klik" data-todo="' + esc(String(x.id)) + '" data-slet="bsTodoKlar(\'' + esc(String(x.id)) + '\')" onclick="bsTodoRet(\'' + esc(String(x.id)) + '\')"><div class="bs3-rk"><button type="button" class="mq-tap bs3-cirk" aria-label="Klaret" title="Klaret" onclick="event.stopPropagation();bsTodoKlar(\'' + esc(String(x.id)) + '\')"></button><div class="bs3-t"><div class="bs3-n">' + esc(x.t || "") + '</div>' + (linje ? '<div class="bs3-s">' + esc(linje) + '</div>' : '') + '</div></div></div>';
@@ -99752,7 +99752,7 @@ function hjtRulHtml() {
 }
 function hjtRulSkift(e, b) { try { if (e) e.stopPropagation(); } catch (x) {} const l = b && b.nextElementSibling; if (!l) return; const aaben = !l.classList.contains("on"); l.classList.toggle("on", aaben); b.setAttribute("aria-expanded", aaben ? "true" : "false"); if (aaben && !window.__hjtRulLyt) { window.__hjtRulLyt = true; document.addEventListener("click", function () { const q = document.querySelector("#hjtDdw .hf-rul.on"); if (q) { q.classList.remove("on"); const bb = document.querySelector("#hjtDdw .hf-dd"); if (bb) bb.setAttribute("aria-expanded", "false"); } }); } }
 function hjtRulVaelg(k) { HJT_FILTER = k; const w = document.getElementById("hjtDdw"); if (w) w.outerHTML = hjtRulHtml(); hjTodoTegn(false); }
-function hjTodoVerHtml(n) { return '<span>To-do' + (n ? ' · ' + n : '') + '</span>' + (n > 5 ? '<button type="button" class="hjt-se mq-tap" onclick="visDashSide(\'indbakke\')">Se alle</button>' : ''); }
+function hjTodoVerHtml(n) { return '<span>To-do' + (n ? ' · ' + n : '') + '</span>' + (n > 5 ? '<button type="button" class="hjt-se mq-tap" onclick="visDashSide(\'' + (IB2_TAENDT ? 'gsd' : 'indbakke') + '\')">Se alle</button>' : ''); }
 function hjTodoHtml() {
   const d = hjTodoListe();
   let mik = ""; try { mik = taleMikHtml("hjTodoNy"); } catch (e) {}
@@ -99804,6 +99804,7 @@ function bf3TodoListe(todos, tomT, medFelt) {
 let BF3_IB = "alle";
 function bf3IbChip(k) { BF3_IB = k; indbakkeTegn(); }
 async function indbakkeTegn() {
+  if (IB2_TAENDT) return ib2Tegn();
   const el = document.getElementById("bsIndbakke"); if (!el) return;
   try { await rodebutikHent(); } catch (e) {}
   let venter = []; try { venter = await venterHent(); } catch (e) { venter = []; }
@@ -99843,6 +99844,198 @@ async function indbakkeTegn() {
     + (tlf ? venstre + '<div class="bs3-afsnit">' + hoejre + '</div>' : '<div class="bs3-to"><div>' + venstre + '</div><div>' + hoejre + '</div></div>')
     + '</div>';
   try { bf3BaandKnapVis("indbakke"); } catch (e) {}
+  bf3Swipe(el);
+  try { navstiBackstage("indbakke"); } catch (e) {}
+  try { bsIndbakkeBadge(); } catch (e) {}
+  try { bsBaandPlanlaeg(); } catch (e) {}
+}
+/* ===== INDBAKKEN, RENOVERET (Ida 8/12: »min egen indbakke skal have en total renovering … og den virker - og giver mening … inkl tydelige baggrundsopdelinger« ·
+   »To Do skal kun være under get shit done og ikke i indbakken! og husk jeg skal kunne handle på alle ting i indbakken mm - inkl skrive beskeder til kunder evt! hvor jeg også gerne vil kunne vedhæfte noget«).
+   SLUKKET bag IB2_TAENDT, til Ida har klikket ja til det byggede. Vælter låsen 21/9 kl. 12.50 (to-do i Indbakkens højre side) og 21/9 kl. 12.10 (valgene i det lille ark):
+   hvert afsnit står i husets grå afsnitsramme, valgene står i husets rullemenu (.hf-dd/.hf-rul) på selve flisen, og beskeden skrives i Indbakken. Intet popup-ark.
+   IB2_VEDHAEFT er sin egen kontakt: filen lægges i brief-filer under kundens mappe — tændes først, når sikkerhedschefen har målt, at kun kunden selv og Ida kan læse den. ===== */
+let IB2_TAENDT = true;   /* den nye Indbakke — TÆNDT efter Idas klik 8/12 »Ja, sådan« (false = den gamle) */
+const IB2_VEDHAEFT = false;   /* vedhæftning: slukket, til sikkerhedskontrakten er gennemgået */
+let IB2_FIL = null, IB2_SENDER = false;
+function ib2Ramme(titel, n, indhold) { return '<div class="ib2-ramme">' + bf3Ver(titel + (n ? " · " + n : "")) + indhold + '</div>'; }
+function ib2Menu(valg) {
+  const vinkel = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  return '<div class="hf-ddw ib2-ddw"><button type="button" class="hf-dd" aria-haspopup="listbox" aria-expanded="false" onclick="ib2MenuSkift(event, this)"><span>Vælg</span>' + vinkel + '</button><div class="hf-rul" role="listbox">'
+    + valg.map(function (v) { return '<button type="button" role="option" class="hf-rul-v" onclick="event.stopPropagation();ib2MenuLuk();' + String(v[1]).replace(/"/g, "&quot;") + '">' + esc(v[0]) + '</button>'; }).join("") + '</div></div>';
+}
+function ib2MenuLuk() { document.querySelectorAll(".ib2-ddw .hf-rul.on").forEach(function (q) { q.classList.remove("on"); const b = q.previousElementSibling; if (b) b.setAttribute("aria-expanded", "false"); }); }
+function ib2MenuSkift(e, b) {
+  try { if (e) e.stopPropagation(); } catch (x) {}
+  const l = b && b.nextElementSibling; if (!l) return; const aaben = !l.classList.contains("on");
+  ib2MenuLuk(); l.classList.toggle("on", aaben); b.setAttribute("aria-expanded", aaben ? "true" : "false");
+  if (!window.__ib2MenuLyt) { window.__ib2MenuLyt = true; document.addEventListener("click", ib2MenuLuk); }
+}
+/* flisen: ét valg = hele flisen er trykket · flere valg = rullemenuen på flisen */
+function ib2Fl(et, n, s, valg, attr) {
+  valg = valg || [];
+  if (valg.length === 1) return bf3Etfl(et, n, s, [], ' data-klik="1" role="button" tabindex="0" onclick="' + String(valg[0][1]).replace(/"/g, "&quot;") + '"' + (attr || ''));
+  const h = bf3Etfl(et, n, s, [], attr || ' data-ib2="1"');
+  return valg.length ? h.replace(/<\/div>$/, ib2Menu(valg) + '</div>') : h;
+}
+function ib2Noegle(v) { return v.noegle || ("ib2:" + v.slags + ":" + String(v.kode || "") + ":" + String(v.id || "")); }
+/* HVER OPGAVE: handlingen først, så vejen videre (opslaget, kunden) og til sidst »Fjern fra Indbakken« (Ida 8/12: »jeg skal kunne slette dem også og lave ALT den navigation jeg har brug for«) */
+function ib2VentValg(v, i) {
+  const kode = esc(String(v.kode || "")).replace(/'/g, ""), id = esc(String(v.id || "")).replace(/'/g, "");
+  const aabn = "godkKoeAabn('" + kode + "','" + id + "')";
+  let ud = [];
+  if (v.slags === "godkend") ud = [["Godkend", "ib2Vent(" + i + ",1)"], ["Åbn opslaget", "ib2Vent(" + i + ",0)"]];
+  else if (v.slags === "godkendt") ud = [["OK", "ib2Vent(" + i + ",1)"], ["Åbn opslaget", aabn]];
+  else { if (v.ja) ud.push([v.ja, "ib2Vent(" + i + ",1)"]); if (v.nej) ud.push([v.nej, "ib2Vent(" + i + ",0)"]); }
+  if (v.id && v.slags !== "oenske" && !ud.some(function (x) { return /^Åbn/.test(x[0]); })) ud.push(["Åbn opslaget", aabn]);
+  if (v.kode) ud.push(["Gå til kunden", "openKundeKort('" + kode + "')"]);
+  ud.push(["Fjern fra Indbakken", "ib2Fjern(" + i + ")"]);
+  return ud;
+}
+function ib2Fjern(i) {
+  const v = (window.__BF3_IB_VENTER || [])[i]; if (!v) return; const n = ib2Noegle(v);
+  bsVenterSetMark(n); try { indbakkeTegn(); } catch (e) {}
+  husKvit("Fjernet fra Indbakken", function () { ib2MarkFjern(n); try { indbakkeTegn(); } catch (e) {} try { dashForsideTegn(); } catch (e) {} });
+}
+/* en besked slettes i samme række, den blev gemt i (kode · config · beskeder) — den forsvinder også hos kunden */
+async function ib2BeskedSletNu(kode, id) {
+  if (!sb || !kode || !id) return;
+  let ok = false;
+  try {
+    const r = await sb.from("skema_svar").select("svar").eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
+    if (!r.error && r.data && r.data.svar && Array.isArray(r.data.svar.liste)) {
+      const liste = r.data.svar.liste.filter(function (b) { return !(b && String(b.id) === String(id)); });
+      if (liste.length === r.data.svar.liste.length) ok = true;
+      else { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").select(); ok = !!(u.data && u.data.length); }
+    }
+  } catch (e) { ok = false; }
+  if (!ok) { try { husBesked("Beskeden kunne ikke slettes. Prøv igen."); } catch (e) {} return; }
+  BF3_BESKEDER = null; husKvit("Slettet"); try { await indbakkeTegn(); } catch (e) {}
+}
+function ib2BeskedSlet(kode, id) {
+  try { arkSpoerg({ titel: "Slet beskeden?", jaTekst: "Ja, slet", nejTekst: "Nej", ja: function () { ib2BeskedSletNu(kode, id); } }); } catch (e) { ib2BeskedSletNu(kode, id); }
+}
+function ib2UdenProdSlet(type, id) {
+  if (type === "ideer") { try { arkSpoerg({ titel: "Slet idéen?", jaTekst: "Ja, slet", nejTekst: "Nej", ja: function () { try { manusIdeSlet(id); } catch (e) {} try { indbakkeTegn(); } catch (e) {} } }); } catch (e) {} }
+  else { try { bf3SlSlet(type, id); } catch (e) {} setTimeout(function () { try { indbakkeTegn(); } catch (e) {} }, 1500); }
+}
+function ib2MarkFjern(n) { try { const m = bsVenterSetLaes(); delete m[n]; localStorage.setItem("bs_venter_set", JSON.stringify(m)); } catch (e) {} }
+/* handlingen rammer altid den række, flisen viser: rækken slås op i den friske liste, aldrig på nummeret alene */
+async function ib2Vent(i, ja) {
+  const v = (window.__BF3_IB_VENTER || [])[i]; if (!v) return;
+  const samme = function (x) { return x && String(x.id) === String(v.id) && String(x.kode || "") === String(v.kode || "") && x.slags === v.slags; };
+  const L = window.__VENTER || []; let j = L.indexOf(v); if (j < 0) j = L.findIndex(samme);
+  if (j < 0) { try { indbakkeTegn(); } catch (e) {} return; }
+  const maerk = !!v.noegle && ((ja && v.slags === "godkendt") || (!ja && (v.slags === "retur" || v.slags === "oenske")));
+  const gemmer = !!ja && (v.slags === "godkend" || v.slags === "postet" || v.slags === "todo");
+  await (ja ? venterJa(j) : venterNej(j));
+  if (maerk) { husKvit("Fjernet fra Indbakken", function () { ib2MarkFjern(v.noegle); try { indbakkeTegn(); } catch (e) {} try { dashForsideTegn(); } catch (e) {} }); return; }
+  if (gemmer && !(window.__VENTER || []).some(samme)) husKvit(v.slags === "godkend" ? "Godkendt" : "Gemt");
+}
+function ib2NoteSlet(id) {
+  const ix = (RODEBUTIK || []).findIndex(function (x) { return String(x.id) === String(id); }); if (ix < 0) return;
+  const r = RODEBUTIK[ix];
+  bsRodeSlet(id);
+  husKvit("Slettet", function () { try { RODEBUTIK.splice(Math.min(ix, RODEBUTIK.length), 0, r); rodebutikGem(); indbakkeTegn(); } catch (e) {} });
+}
+/* BESKEDEN SKRIVES I INDBAKKEN: modtageren vælges i husets rullemenu (en kunde eller en gruppe), teksten i husets sendefelt */
+function ib2SkrivHtml() {
+  const valg = BF3_BESKED_TIL.filter(function (c) { return c[0] !== "en"; }).map(function (c) { return { k: "til:" + c[0], n: c[1] }; }).concat(bf3BeskedKunder());
+  return '<div class="bs3-fl ib2-skriv" id="ib2Skriv">' + bf3DropHtml("ib2Kunde", "Vælg kunde", valg, BF3_DROP_VALG.ib2Kunde || "")
+    + sendFeltHtml({ id: "ib2Tekst", ph: "Skriv en besked", fn: "ib2Send()", textarea: true, aria: "Send" })
+    + (IB2_VEDHAEFT ? '<div id="ib2FilRk">' + ib2FilHtml() + '</div>' : '') + '</div>';
+}
+function ib2FilHtml() {
+  if (IB2_FIL) return '<div class="ib2-fil"><span>' + esc(IB2_FIL.name || "Fil") + '</span><button type="button" class="bs3-lil mq-tap" onclick="ib2FilFjern()">Fjern</button></div>';
+  return '<div class="ib2-fil"><label class="bs3-lil mq-tap" for="ib2FilInp">Vedhæft</label><input type="file" id="ib2FilInp" hidden onchange="ib2FilVaelg(this)"></div>';
+}
+function ib2FilTegn() { const r = document.getElementById("ib2FilRk"); if (r) r.innerHTML = ib2FilHtml(); }
+function ib2FilVaelg(inp) {
+  const f = inp && inp.files && inp.files[0]; if (!f) return;
+  if (f.size > 25 * 1024 * 1024) { try { husBesked("Filen er for stor (" + upMB(f.size) + "). Maks 25 MB."); } catch (e) {} inp.value = ""; return; }
+  IB2_FIL = f; ib2FilTegn();
+}
+function ib2FilFjern() { IB2_FIL = null; ib2FilTegn(); }
+async function ib2FilOp(kode, f) {
+  if (!sb || !f) return null;
+  let vid = null; try { vid = await bsVirksomhedId(kode); } catch (e) {} if (!vid) return null;
+  const ext = (String(f.name).match(/\.[A-Za-z0-9]{2,5}$/) || [""])[0].toLowerCase();
+  const sti = vid + "/beskeder/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ext;
+  let up = null; try { up = await sb.storage.from(CV_LAGER).upload(sti, f, { contentType: f.type || undefined, upsert: false }); } catch (x) { up = { error: x }; }
+  if (up && up.error) return null;
+  return { sti: sti, navn: f.name, type: f.type, bytes: f.size };
+}
+async function ib2FilHent(sti, navn) {
+  let u = null; try { const r = await sb.storage.from(CV_LAGER).createSignedUrl(sti, 120, { download: navn || true }); u = r && r.data && r.data.signedUrl; } catch (x) {}
+  if (!u) { try { husBesked("Filen kan ikke hentes lige nu."); } catch (x) {} return; }
+  const a = document.createElement("a"); a.href = u; a.download = navn || "fil"; document.body.appendChild(a); a.click(); a.remove();
+}
+function ib2Svar(kode) {
+  BF3_DROP_VALG.ib2Kunde = kode;
+  const f0 = document.getElementById("ib2Tekst"), t = f0 ? f0.value : "";
+  const w = document.getElementById("ib2Skriv"); if (w) w.outerHTML = ib2SkrivHtml();
+  const f = document.getElementById("ib2Tekst"); if (f) { f.value = t; try { f.focus(); f.scrollIntoView({ block: "center" }); } catch (e) {} }
+}
+function ib2Fokus() { const f = document.getElementById("ib2Tekst"); if (f) { try { f.focus(); f.scrollIntoView({ block: "center" }); } catch (e) {} } }
+async function ib2Send() {
+  if (IB2_SENDER) return;
+  const f = document.getElementById("ib2Tekst"); const t = String((f && f.value) || "").trim();
+  const til = BF3_DROP_VALG.ib2Kunde || "";
+  if (!t && !IB2_FIL) return;
+  if (!til) { try { husBesked("Vælg en kunde."); } catch (e) {} return; }
+  const koder = /^til:/.test(til) ? bf3BeskedKoder(til.slice(4)) : [til];
+  if (!koder.length) { try { husBesked("Ingen kunder i den gruppe."); } catch (e) {} return; }
+  IB2_SENDER = true;
+  const sendt = []; let filFejl = false;
+  try {
+    for (const k of koder) {
+      let fil = null;
+      if (IB2_VEDHAEFT && IB2_FIL) { fil = await ib2FilOp(k, IB2_FIL); if (!fil) { filFejl = true; continue; } }
+      try { if (await bf3BeskedGem(k, t, fil)) sendt.push(k); } catch (e) {}
+    }
+  } finally { IB2_SENDER = false; }
+  if (!sendt.length) { try { husBesked(filFejl ? "Filen kunne ikke lægges op. Prøv igen." : "Beskeden kunne ikke sendes. Prøv igen."); } catch (e) {} return; }
+  IB2_FIL = null; BF3_BESKEDER = null; if (f) f.value = "";
+  husKvit(sendt.length === 1 ? "Sendt til " + venterKundeNavn(sendt[0]) : "Sendt til " + sendt.length + " kunder");
+  try { await indbakkeTegn(); } catch (e) {}
+}
+async function ib2Tegn() {
+  const el = document.getElementById("bsIndbakke"); if (!el) return;
+  try { await rodebutikHent(); } catch (e) {}
+  let venter = []; try { venter = await venterHent(); } catch (e) { venter = []; }
+  let beskeder = []; try { beskeder = await bf3BeskederHent(); } catch (e) { beskeder = []; }
+  const noter = (RODEBUTIK || []).slice();
+  try { await bf3ProdSikr(); } catch (e) {}
+  try { await miSikrHentet(); } catch (e) {}
+  for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } }
+  let udenProd = []; try { udenProd = bf3UdenProdListe(); } catch (e) { udenProd = []; }
+  const skrevet = (function () { const f = document.getElementById("ib2Tekst"); return f ? f.value : ""; })();
+  { const sat = bsVenterSetLaes(); venter = venter.filter(function (v) { return v && v.slags !== "todo" && !sat[ib2Noegle(v)]; }); }   /* to-dos står kun under Get shit done (Ida 8/12) */
+  window.__BF3_IB_VENTER = venter;
+  const kunderHtml = venter.length ? venter.map(function (v, i) {
+      const h = ib2Fl((v.kunde || "Kunde") + (v.dato ? " · " + dkDatoKort(String(v.dato)) : "") + (v.tid ? " · kl. " + String(v.tid).slice(0, 5) : ""), esc(v.titel || ""), esc(v.sub || ""), ib2VentValg(v, i));
+      return v.slags === "godkend" ? h.replace('<div class="bs3-fl"', '<div class="bs3-fl bs3-roed"') : h;   /* SENDT TIL GODKENDELSE = RØD FLISE (Ida 18/10) */
+    }).join('') : bf3Tom("Ingen opgaver fra kunderne.");
+  const beskederHtml = ib2SkrivHtml() + beskeder.slice(0, 10).map(function (b) {
+      const fil = (b.fil && b.fil.sti) ? '<button type="button" class="bs3-lil mq-tap" onclick="event.stopPropagation();ib2FilHent(\'' + esc(String(b.fil.sti)).replace(/'/g, "") + '\',\'' + esc(String(b.fil.navn || "")).replace(/'/g, "") + '\')">' + esc(String(b.fil.navn || "Fil")) + '</button>' : '';
+      return ib2Fl((b.fra === "kunde" ? "Fra " : "Til ") + venterKundeNavn(b.kode) + (b.dato ? " · " + dkDatoKort(String(b.dato)) : ""), esc(String(b.t || "")), fil, (function () { const kk = esc(String(b.kode)).replace(/'/g, ""), bid = esc(String(b.id || "")).replace(/'/g, ""); const vl = b.fra === "kunde" ? [["Svar", "ib2Svar('" + kk + "')"]] : []; vl.push(["Gå til kunden", "openKundeKort('" + kk + "')"]); if (bid) vl.push(["Slet", "ib2BeskedSlet('" + kk + "','" + bid + "')"]); return vl; })());
+    }).join('');
+  const noterHtml = noter.length ? noter.map(function (r) {
+      const dato = r.dato ? (/^\d{4}-\d{2}-\d{2}/.test(String(r.dato)) ? dkDatoKort(String(r.dato).slice(0, 10)) : String(r.dato)) : "";
+      const id = esc(String(r.id)).replace(/'/g, "");
+      return ib2Fl((dato || "Jeg skal bare have skrevet det ned") + (r.tid ? " · kl. " + String(r.tid).slice(0, 5) : ""), esc(String(r.t || r.tekst || "")), "", [["Flyt", "bf3FlytAabn('" + id + "')"], ["Slet", "ib2NoteSlet('" + id + "')"]], ' data-ib2="1" data-slet="ib2NoteSlet(\'' + id + '\')"');
+    }).join('') : bf3Tom("Ingenting at placere.");
+  const udenProdHtml = udenProd.map(function (u) {
+      return ib2Fl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), esc(String(u.r.t || "")), "", [["Vælg produkt", "bf3UdenProdArk('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"], ["Slet", "ib2UdenProdSlet('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"]]);
+    }).join('');
+  const rKunder = ib2Ramme("Opgaver fra kunder", venter.length, kunderHtml);
+  const rBeskeder = ib2Ramme("Beskeder til kunder", beskeder.length, beskederHtml);
+  const rNoter = ib2Ramme("Jeg skal bare have skrevet det ned", noter.length, noterHtml);
+  const rProd = udenProd.length ? ib2Ramme("Mangler et produkt", udenProd.length, udenProdHtml) : '';
+  el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2">'
+    + (bf3Tlf() ? rKunder + rBeskeder + rNoter + rProd : '<div class="bs3-to"><div>' + rKunder + rProd + '</div><div>' + rBeskeder + rNoter + '</div></div>')
+    + '</div>';
+  if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
+  try { bf3BaandKnapVis(""); } catch (e) {}   /* intet plus: beskeden skrives i feltet på siden, og to-do står under Get shit done */
   bf3Swipe(el);
   try { navstiBackstage("indbakke"); } catch (e) {}
   try { bsIndbakkeBadge(); } catch (e) {}
@@ -99901,10 +100094,12 @@ function ksySvarArk(kode, navn) {
   arkAabn({ titel: "Svar " + (navn || venterKundeNavn(kode)), ph: "Hvad vil du sige?", send: "Send", tekst: "", chips: [],
     gem: async function (t) { const r = await bf3BeskedGem(kode, t); if (!r) throw new Error("!Beskeden kunne ikke sendes. Prøv igen."); try { pushSend(kode, "Besked fra Ida", t); } catch (e) {} return r; } });
 }
-async function bf3BeskedGem(kode, tekst) {
-  const t = String(tekst || "").trim(); if (!t || !sb || !kode) return false;
+async function bf3BeskedGem(kode, tekst, fil) {
+  const harFil = !!(fil && fil.sti);
+  const t = String(tekst || "").trim(); if ((!t && !harFil) || !sb || !kode) return false;
   const mig = (typeof godkMig === "function") ? (godkMig() || "Ida") : "Ida";
   const ny = { id: "b" + Date.now(), t: t, af: mig, dato: datoDK() };
+  if (harFil) ny.fil = fil;
   let liste = [];
   try {
     const r = await sb.from("skema_svar").select("svar").eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
@@ -103045,6 +103240,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Den nye Indbakke (8/12)", b: "Idas ord 8/12: »byg indbakken nu … To Do skal kun være under get shit done og ikke i indbakken! og husk jeg skal kunne handle på alle ting i indbakken mm - inkl skrive beskeder til kunder« · »jeg skal kunne slette dem også og lave ALT den navigation jeg har brug for«; klik »Ja, sådan« på billedet. Indbakken er tændt: ingen to-dos, hver flise har rullemenuen »Vælg« med handlingen, vejen videre og sletning, og der kan skrives beskeder til kunder. Vedhæft er slukket. Kun Backstage. Ny prøve i porten: probe-indbakke2.js." },
   { n: "Sikkerhedstjekket: fire rettelser efter morgenens rapport (8/12)", b: "Fire rettelser i ét nummer (Idas lås 8/12 »Ja, gør det sådan«). Idas klik 8/12 »Ja, ret løfterne«: tre løfter målte forkert, appen var rigtig — plusset i CRM (fjernet 11/11; løftet kræver nu, at plusset ikke ses, og at »Ny« åbner »Nyt lead«), CRM-arket på telefonen lukkes nu af testen, og »I dag« over den røde flise regnes på hvidt. Dertil løfte 42: Health Coach-datoen falder altid tilbage til dansk dato. Kun Backstage og testprogrammet; kunderne ser ingen ændring." },
   { n: "To-do-popuppen er smal og enkel (8/12)", b: "Idas ord 8/12 på det byggede: »den er ALT for stor og bred. Fjern microfpnen her … deadline skal væge vælg dato«; klik »Ja, læg den ud« på billedet. Popuppen er højst 400 bred, uden mikrofon, uden chips og klokkeslæt; datoen vælges med husets dag-pille »Vælg dato«. Et klokkeslæt, der allerede er gemt, røres ikke. Kun Backstage. Ny prøve i porten: probe-todopopup.js." },
   { n: "Alt åbent: ingen hængelås på opgaven · prøven »startet« virker hele døgnet (8/12)", b: "To rettelser i ét nummer (Idas lås 8/12 »Ja, gør det sådan«). 1) Idas ord 8/12: »jeg har markeret denne kunde som alt åbent - og jeg kan gå til opgaven! Alligevel står der hængelås på opgaven?!« Opgavens flise i lektionslisten spørger nu det samme som trykket, så en kunde med alt åbent ikke ser hængelås. Kunder uden alt åbent ser ingen ændring (målt). Ny prøve i porten: altaabent-laas.py. 2) Idas klik 8/12 »Ja, ret prøven«: prøven »startet« regner i dansk tid, om hændelsen var i dag eller i går. Samtidig er Idas fire nye regler fra 8/12 skrevet ind i CLAUDE.md." },
@@ -105035,7 +105231,7 @@ function bf3PlusAuto() {
     if (egetPlus) return;
     /* KUN DEN SIDE, MAN STÅR PÅ (Ida 10/10: plusset i CRM viste ti »Tilføj rum« fra andre sider): et felt, der tidligere er gemt bag plusset, tæller kun, hvis dets side er fremme */
     const iAktivSide = function (e) { const sd = e.closest('[id^="dside-"]'); return !sd || vis(sd); };
-    const felter = Array.prototype.filter.call(main.querySelectorAll(".sendfelt"), function (f) { const i = f.querySelector("input,textarea"); return i && i.id && (vis(f) || (f.classList.contains("plus-ejer") && iAktivSide(f))) && !/^(Find|Søg)/i.test(i.placeholder || "") && !f.closest(".ark,#bsFlytMenu,.bs-baand,.hjt-fl"); });   /* to-do-flisen på Hjem har sit eget felt (Ida 22/11) */
+    const felter = Array.prototype.filter.call(main.querySelectorAll(".sendfelt"), function (f) { const i = f.querySelector("input,textarea"); return i && i.id && (vis(f) || (f.classList.contains("plus-ejer") && iAktivSide(f))) && !/^(Find|Søg)/i.test(i.placeholder || "") && !f.closest(".ark,#bsFlytMenu,.bs-baand,.hjt-fl,.ib2-skriv"); });   /* to-do-flisen på Hjem har sit eget felt (Ida 22/11) */
     const knapper = Array.prototype.filter.call(main.querySelectorAll("button"), function (b) { return (vis(b) || (b.classList.contains("plus-ejer") && iAktivSide(b))) && /^(\+ )?(Tilføj|Ny|Nyt) /.test(String(b.textContent || "").trim()) && !b.closest(".ark,#bsFlytMenu,.bs-baand,.dash-sidebar,.sendfelt,#bf3RumKnap,.mails-ret,.bs3-modkort,.bs3-lekkort"); });   /* MAILBYGGEREN (Idas klik 15/11): »Tilføj afsnit« står synligt under afsnittene, ikke bag plusset — vælter 5/10 kun for Mails */
     const valg0 = felter.map(function (f) { const i = f.querySelector("input,textarea"); const ph = String(i.placeholder || "Tilføj").replace(/\s*…$/, ""); return [ph.replace(/^(Vælg et studio, og )?/i, "").replace(/^./, function (c) { return c.toUpperCase(); }), function () { bf3PlusSendfelt(i.id, ph.replace(/^(Vælg et studio, og )/i, "").replace(/^./, function (c) { return c.toUpperCase(); })); }]; })
       .concat(knapper.map(function (b) { return [String(b.textContent || "").trim().replace(/^\+ /, ""), function () { b.click(); }]; }));
@@ -105071,7 +105267,7 @@ function bf3BaandKnapVis(side, iRummet) {
     /* INDE I ET RUM ER PLUSSET ROEDT og aabner rummets Tilfoej-ark (note · idé · rum · link · tjekliste · program) — Ida 21/9 kl. 16.50 */
     k.classList.toggle("roed", !!iRummet);
     if (side !== "auto") { k.dataset.egen = String(side); k.dataset.egenRum = iRummet ? "1" : ""; }
-    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
+    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
     if (String(side).indexOf("prod_") === 0) { const pk = side.slice(5); b2.title = pk === "ideer" ? "Tilføj idé" : pk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll"; b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { if (pk === "ideer") manusIdeFang(); else bf3SlNyArk(pk, BF3_PROD_VALGT); } catch (e) {} }; }   /* produktets faner (11/10) */
     if (String(side).indexOf("sl_") === 0) { const sk = side.slice(3); b2.title = sk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll";   /* ordet »Tilføj« lader telefonens bundmenu-plus finde knappen (bsCoverKnapperStil) — plusset staar aldrig i coveret */ b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { bf3SlNyArk(sk); } catch (e) {} }; }   /* Kildehenvisninger + B-rolls (27/9) */
   } catch (e) {}
@@ -105102,7 +105298,7 @@ function bf3NytRumArk(side) {
   window.visDashSide = function (side) {
     const r = gV.apply(this, arguments);
     try { const t = document.getElementById("klipHeadTgl"); if (t && t.classList.contains("i-baandet")) t.style.display = (side === "klip") ? "" : "none"; } catch (e) {}
-    try { bf3BaandKnapVis(side === "overblik" ? "hjem" : side === "energida" ? "energida" : side === "crm" ? "" : side === "indbakke" ? "indbakke" : null); } catch (e) {}
+    try { bf3BaandKnapVis(side === "overblik" ? "hjem" : side === "energida" ? "energida" : side === "crm" ? "" : side === "indbakke" ? (IB2_TAENDT ? "" : "indbakke") : null); } catch (e) {}
     try { if (side !== "kundeside") bf3KundeNaalVis(null); } catch (e) {}
     return r;
   };
@@ -112476,6 +112672,19 @@ html body .hf-rul.on { display:flex; }
 html body .hf-rul-v { min-height:44px; padding:0 14px; border:0; border-radius:10px; background:none; font:400 14px/20px Poppins,sans-serif; color:#1A1A1A; text-align:left; cursor:pointer; }
 html body .hf-rul-v:hover, html body .hf-rul-v:focus-visible { background:#F8F8F8; outline:none; }
 html body .hf-rul-v.on { background:#F4F7FA; }
+/* INDBAKKEN, RENOVERET (Ida 8/12): afsnitsrammen #F8F8F8 · kant #DEDEDE · hjørne 20 · polstring 20/16 — fliserne hvide, kant #DEDEDE, hjørne 14, ingen skygge, 12 imellem */
+html body .ib2 .ib2-ramme { background:#F8F8F8 !important; border:1px solid #DEDEDE !important; border-radius:20px !important; padding:20px 16px !important; margin:0 0 24px !important; box-sizing:border-box !important; min-width:0 !important; }
+html body .ib2 .ib2-ramme .bs3-fl { box-shadow:none !important; border-radius:14px !important; margin:0 0 12px !important; }
+html body .ib2 .ib2-ramme .bs3-fl:not(.bs3-roed) { border:1px solid #DEDEDE !important; }
+html body .ib2 .ib2-ramme > .bs3-fl:last-child { margin-bottom:0 !important; }
+html body .ib2 .bs3-to > div > .ib2-ramme:last-child { margin-bottom:0 !important; }
+html body.dash-mode:not(#i1):not(#i2) .ib2 .ib2-ramme .bs3-fl:has(> .bs3-et:first-child) { margin-top:0 !important; }
+html body.dash-mode:not(#i1):not(#i2) .ib2 .ib2-ramme .bs3-fl:not(.bs3-roed) > .bs3-et:first-child { position:static !important; display:block !important; border:0 !important; padding:0 !important; margin:0 0 4px !important; font:400 12px/16px Poppins,sans-serif !important; letter-spacing:0 !important; text-transform:none !important; color:#686868 !important; white-space:normal !important; }
+html body.dash-mode:not(#i1):not(#i2) .ib2 .ib2-ramme .bs3-fl.bs3-roed > .bs3-et:first-child { position:static !important; display:block !important; padding:0 0 8px !important; margin:0 0 10px !important; border-bottom:1px solid rgba(255,255,255,.35) !important; white-space:normal !important; }
+html body .ib2 .ib2-ddw { margin-top:12px !important; }
+html body .ib2 .ib2-skriv > .bs3-drop-w { margin:0 0 12px !important; }
+html body .ib2 .ib2-fil { display:flex; align-items:center; gap:12px; margin-top:12px; font:400 13px/20px Poppins,sans-serif; color:#686868; }
+html body .ib2 .ib2-fil > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 html body .hf-pchips { display:flex; gap:8px; flex-wrap:nowrap; margin-top:16px; overflow-x:auto; }
 html body .hf-pchip { height:32px; border-radius:999px; border:1px solid #DEDEDE; background:#fff; color:#6F6B66; font:400 13px/20px Poppins,sans-serif; padding:0 16px; white-space:nowrap; cursor:pointer; flex:0 0 auto; }
 html body .hf-pchip.on { background:#FC2404; border-color:#FC2404; color:#fff; }
@@ -112582,7 +112791,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3533</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3534</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
