@@ -29,6 +29,8 @@ UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
 # probe-farver ser kun kundeappen i hvile; denne læser hele stilarket — også valgt, fokus og Backstage — og stopper porten ved hver sort kant, flade eller omrids.
 UDSK=$(python3 "$ROD/tools/designlaas/sort-kant-kilde.py" "$ROD/index.html"); echo "$UDSK"; echo "$UDSK" | grep -q "SELE SORT-KANT OK" || { echo "SELE LAAS FEJL: sort kant i stilarket"; exit 1; }
+# INDBAKKE-JA (8/12): »Ja«/»Nej« i Indbakkens ark rammer det opslag, arket viser, også når listen er hentet igen
+UDIJ=$(node "$ROD/tools/designlaas/indbakke-ja.js" "$ROD/index.html"); echo "$UDIJ"
 VER=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | head -1 | grep -o '[0-9]*')
 [ -z "$VER" ] && { echo "SELE LAAS FEJL: kunne ikke laese APP_VERSION"; exit 1; }
 C="${CHROME:-}"
@@ -582,5 +584,5 @@ UDNB=$(CHROME="$C" python3 "$ROD/tools/nedbrud/nedbrud.py" "$ROD" ${NEDBRUD_UD:+
 echo "$UDNB"
 echo "$UDNB" | grep -q "^NEDBRUD OK" || HERO_OK=0
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && { echo "## Nedbrudsporten"; echo "$UDNB" | grep -a "^NEDBRUD OK\|^NEDBRUD FEJL\|^NEDBRUD FUND" | head -20 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
-[ "$STREG_OK" = "1" ] && [ "$PLUS_OK" = "1" ] && [ "$DAEK_OK" = "1" ] && [ "$HERO_OK" = "1" ] && [ "$MAAL_OK" = "1" ] && [ "$REGLER_OK" = "1" ] && echo "$UDG" | grep -q "SELE GENSTART OK" && echo "$UD0" | grep -q "SELE POPUP-KILDE OK" && echo "$UD" | grep -q "SELE LAAS OK" && echo "$UD2" | grep -q "SELE SIDER OK" && echo "$UD4" | grep -q "SELE SIDER OK" && echo "$UD5" | grep -q "SELE BUD OK" && echo "$UD6" | grep -q "SELE BUD OK" && [ "$UX_OK" = "1" ] && [ "$BS_OK" = "1" ] && echo "$UD3" | grep -q "SELE BRIEF OK" && exit 0
+[ "$STREG_OK" = "1" ] && [ "$PLUS_OK" = "1" ] && [ "$DAEK_OK" = "1" ] && [ "$HERO_OK" = "1" ] && [ "$MAAL_OK" = "1" ] && [ "$REGLER_OK" = "1" ] && echo "$UDG" | grep -q "SELE GENSTART OK" && echo "$UD0" | grep -q "SELE POPUP-KILDE OK" && echo "$UDIJ" | grep -q "SELE INDBAKKEJA OK" && echo "$UD" | grep -q "SELE LAAS OK" && echo "$UD2" | grep -q "SELE SIDER OK" && echo "$UD4" | grep -q "SELE SIDER OK" && echo "$UD5" | grep -q "SELE BUD OK" && echo "$UD6" | grep -q "SELE BUD OK" && [ "$UX_OK" = "1" ] && [ "$BS_OK" = "1" ] && echo "$UD3" | grep -q "SELE BRIEF OK" && exit 0
 echo "SELE LAAS FEJL: maalingen sagde ikke OK"; exit 1
