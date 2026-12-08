@@ -333,6 +333,15 @@ for HRB in "390 844" "1440 940"; do
   echo "${UDHR:-SELE HJEMRAMMER FEJL $1: ingen maaling}"
   echo "$UDHR" | grep -q "SELE HJEMRAMMER OK $1" || HERO_OK=0
 done
+# KUNDENS INDSTILLINGER (spaerre for fejlen 8/12, Idas billeder: »Ingen logins« paa en brugt kode, popup i stedet for rullemenu, for stor side). probe-kundeindst.js, Backstage 390 og 1440.
+KKIN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kundeindst.js")
+for KINM in "390 844" "1440 940"; do
+  KINB=${KINM% *}; KINH=${KINM#* }
+  RAAKIN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/kundeindst-$KINB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$KINB&hoej=$KINH&kode=$KKIN" 2>&1)
+  UDKIN=$(echo "$RAAKIN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KUNDEINDST')
+  echo "${UDKIN:-SELE KUNDEINDST FEJL $KINB: ingen maaling}"
+  echo "$UDKIN" | grep -q "SELE KUNDEINDST OK $KINB" || HERO_OK=0
+done
 # STARTET, IKKE BARE 0 (v3462, Ida 24/11 med Avantis kort: »han er igang med modul 0 men jeg ikke kan se han har set nogle lektioner«): en kode med aabnede, men ikke faerdige lektioner
 # (lektion_visdage uden lektion_set_) staar som »0 af 5 faerdige · 1 startet« med »Sidst: Startede paa lektion 0.1 · i dag kl. …«. probe-startet.js, Backstage paa 390 og 1440.
 KST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-startet.js")

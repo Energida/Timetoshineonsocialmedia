@@ -74221,7 +74221,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3539";
+const APP_VERSION = "3540";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -100289,6 +100289,18 @@ function valgFliseArk(titel, rk) {
   m.style.display = "flex"; m.onclick = function (e) { if (e.target === m) bsFlytLuk(); };
 }
 function bf3ValgArk(titel, rk, opt) {
+  /* VALG PÅ KUNDENS INDSTILLINGER ER EN RULLEMENU VED RÆKKEN, IKKE EN POPUP (Ida 8/12, billede af »Alt åbent«: »igen pop up når jeg klikker frem for hurtig drop down funktion«):
+     trykkes et valg fra en række på kundens side, åbner husets rullemenu (samme som de tre prikker) ved rækkens værdi. Alt andet — og menuer med »Slet« — bruger stadig arket. */
+  try {
+    const ev = window.event, rkEl = ev && ev.target && ev.target.closest ? ev.target.closest(".ks2-rk[role=button]") : null;
+    const harSlet = rk.some(function (x) { return String(x[0]).indexOf("<svg") > -1 || /slet/i.test(String(x[3] || "")); });
+    if (rkEl && !harSlet && typeof bsPrikMenu === "function") {
+      const ren = function (h) { const t = document.createElement("textarea"); t.innerHTML = String(h); return t.value; };
+      const nu = ren((rkEl.querySelector(".ks2-v") || {}).textContent || "").replace(/›/g, "").trim();
+      bsPrikMenu(rkEl.querySelector(".ks2-v") || rkEl, rk.map(function (x) { const n = ren(x[0]); return { navn: n, valgt: n === nu, fn: function () { (new Function(String(x[1])))(); } }; }));
+      return;
+    }
+  } catch (e) {}
   opt = opt || {};   /* opt.ingenRoed: en menu af ligestillede valg har ingen roed knap (Ida 10/10: »ser mærkeligt ud, at det er den øverste, der er markeret«) */
   /* VALGMENUEN I HUSETS FORM (Ida 24/9: »hvorfor ser jeg ingen rød knap i en pop up jeg åbner?«): titlen som alle popups (roed Poppins + streg),
      den foerste handling er den roede knap, de oevrige graa, Annullér, og skraldespanden altid sidst under Annullér */
@@ -100302,6 +100314,41 @@ function bf3ValgArk(titel, rk, opt) {
     + slet.map(function (x) { return knap(x, "ark-knap ark-knap-graa ark-slet bs-valg-knap"); }).join("")
     + '</div>';
   m.style.display = "flex";
+}
+/* DE TRE PRIKKER = EN LILLE RULLEMENU VED KNAPPEN (Ida 8/12: »når jeg klikker på 3 prikker - så skal der heller ikke komme en helt pop up frem - så skal det bare være
+   en slags dropdown menu der lige kommer frem så man hurtigt kan vælge«). Husets egen rullemenu fra mappernes tre prikker i Idébanken (.ibn-menu + .ibn-mrk): hvid, 260 bred,
+   under knappen og højrestillet efter den; folder op, hvis der ikke er plads under. Et tryk udenfor, Esc eller et tryk på prikkerne igen lukker. Bruges på kundens side (rækkernes valg og de tre prikker øverst). */
+function bsPrikMenuLuk() {
+  const el = document.getElementById("bsPrikMenu"); if (el) el.remove();
+  try { clearInterval(window.__BS_PRIK_T); window.__BS_PRIK_T = null; } catch (e) {}
+  try { document.removeEventListener("pointerdown", bsPrikMenuUde, true); document.removeEventListener("keydown", bsPrikMenuTast, true); window.removeEventListener("resize", bsPrikMenuLuk); window.removeEventListener("scroll", bsPrikMenuRul, true); } catch (e) {}
+  try { if (window.__BS_PRIK_KNAP) window.__BS_PRIK_KNAP.setAttribute("aria-expanded", "false"); } catch (e) {}
+  window.__BS_PRIK_KNAP = null;
+}
+function bsPrikMenuUde(e) { const el = document.getElementById("bsPrikMenu"); if (!el) return; const k = window.__BS_PRIK_KNAP; if (el.contains(e.target) || (k && k.contains(e.target))) return; bsPrikMenuLuk(); }
+function bsPrikMenuRul(e) { const el = document.getElementById("bsPrikMenu"); if (el && e.target && e.target.nodeType === 1 && el.contains(e.target)) return;
+  /* EN RULLEHÆNDELSE UDEN AT SIDEN HAR FLYTTET SIG LUKKER IKKE MENUEN (fejl 8/12, fundet af porten på 390: menuen åbnede og lukkede i samme øjeblik, fordi en forsinket rullehændelse
+     fra lige før trykket først kom bagefter — på telefonen sker det, når man trykker, mens siden lige er standset). Menuen lukker først, når siden faktisk er rullet. */
+  try { const p0 = window.__BS_PRIK_POS; if (p0 && (e.target === document || e.target === window || e.target === document.documentElement || e.target === document.body) && Math.abs(window.scrollY - p0[1]) < 2 && Math.abs(window.scrollX - p0[0]) < 2) return; } catch (x) {}
+  bsPrikMenuLuk(); }
+function bsPrikMenuTast(e) { if (e.key !== "Escape") return; const k = window.__BS_PRIK_KNAP; bsPrikMenuLuk(); try { if (k) k.focus(); } catch (x) {} }
+function bsPrikMenu(knap, rk) {   /* rk: [{ navn, ik, fn, slet }] */
+  if (document.getElementById("bsPrikMenu") && window.__BS_PRIK_KNAP === knap) { bsPrikMenuLuk(); return; }
+  bsPrikMenuLuk();
+  const el = document.createElement("div"); el.id = "bsPrikMenu"; el.className = "ibn-menu"; el.setAttribute("role", "menu");
+  el.innerHTML = rk.map(function (x, i) { return '<button type="button" role="menuitem" class="ibn-mrk' + (x.slet ? ' slet' : '') + '" data-i="' + i + '">' + (x.ik || '') + '<span>' + esc(x.navn) + '</span></button>'; }).join("");
+  el.onclick = function (e) { const b = e.target.closest ? e.target.closest("button[data-i]") : null; if (!b) return; const x = rk[+b.getAttribute("data-i")]; bsPrikMenuLuk(); try { x.fn(); } catch (err) {} };
+  document.body.appendChild(el);
+  try { const r = knap.getBoundingClientRect(); const b = el.offsetWidth || 260, h = el.offsetHeight || 200;
+    const x = Math.min(window.innerWidth - b - 16, Math.max(16, r.right - b)); let y = r.bottom + 8; if (y + h > window.innerHeight - 16) y = Math.max(16, r.top - h - 8);
+    el.style.left = Math.round(x) + "px"; el.style.top = Math.round(y) + "px"; } catch (e) {}
+  window.__BS_PRIK_KNAP = knap; window.__BS_PRIK_POS = [window.scrollX, window.scrollY]; try { knap.setAttribute("aria-haspopup", "menu"); knap.setAttribute("aria-expanded", "true"); } catch (e) {}
+  document.addEventListener("pointerdown", bsPrikMenuUde, true); document.addEventListener("keydown", bsPrikMenuTast, true); window.addEventListener("resize", bsPrikMenuLuk); window.addEventListener("scroll", bsPrikMenuRul, true);
+  /* MENUEN LUKKER, NÅR SIDEN ER RULLET — OGSÅ HVIS RULLEHÆNDELSEN UDEBLIVER (fejl 8/12, målt med logning på 1440: siden rullede 547 → 487, og ingen rullehændelse nåede frem i 3,5 sekunder, så menuen blev
+     hængende løs fra sin række). Mens menuen er åben, ser den selv efter, om siden har flyttet sig fra det sted, den åbnede. Rullehændelsen lukker stadig straks, når den kommer. */
+  try { clearInterval(window.__BS_PRIK_T); window.__BS_PRIK_T = setInterval(function () { const p0 = window.__BS_PRIK_POS; if (!document.getElementById("bsPrikMenu")) { clearInterval(window.__BS_PRIK_T); window.__BS_PRIK_T = null; return; }
+    if (p0 && (Math.abs(window.scrollY - p0[1]) >= 2 || Math.abs(window.scrollX - p0[0]) >= 2)) bsPrikMenuLuk(); }, 120); } catch (e) {}
+  try { const f = el.querySelector("button"); if (f && window.matchMedia("(hover:hover)").matches) f.focus({ preventScroll: true }); } catch (e) {}
 }
 function bf3IbArk(i) {
   const v = (window.__BF3_IB_VENTER || [])[i]; if (!v) return;
@@ -101391,8 +101438,8 @@ async function kundeSideTegn() {
         + '<div id="ksYgt" class="ksy" data-kode="' + esc(k) + '">' + bf3Tom("Henter kunden …") + '</div>'
         + '<div id="bf3KkHost" class="bs3-afsnit" hidden></div><div class="ksy-ud">' + tilbage + '</div></div>';   /* Tilbage i sin egen boks: ellers lignede »Næste modul« + knapperne en guide, og coverets Tilbage forsvandt */
       try { bf3KundeNaalVis(k, pin); } catch (e) {}
+      try { await bf3KundekortInd(k); } catch (e) {}   /* kundekortets data hentes FØR forsiden tegnes: indstillingerne står på forsiden fra første billede (Ida 8/12) */
       try { await ksYgtTegn(k, { venterHtml: venter.length ? venterHtml : "", ops: ops }); } catch (e) { const y = document.getElementById("ksYgt"); if (y) y.innerHTML = bf3Tom("Kunne ikke hentes. Prøv igen."); }
-      try { await bf3KundekortInd(k); } catch (e) {}
       if (underVis && BS_KUNDE === k) { try { await ksYgtVis(underVis); } catch (e) {} }
       try { bf3BaandKnapVis(false); } catch (e) {}   /* INTET PLUS PÅ KUNDENS SIDE (Ida 15/11: »plusset i højre hjørne skal fjernes og hele indholdet flyttes op«) — genvejene står i flisen Genveje */
       try { bsBaandPlanlaeg(); } catch (e) {}
@@ -101407,8 +101454,8 @@ async function kundeSideTegn() {
         + '<div id="ksYgt" class="ksy" data-kode="' + esc(k) + '">' + bf3Tom("Henter kunden …") + '</div>'
         + '<div id="bf3KkHost" class="bs3-afsnit" hidden></div><div class="ksy-ud">' + tilbage + '</div></div>';
       try { bf3KundeNaalVis(k, pin); } catch (e) {}
+      try { await bf3KundekortInd(k); } catch (e) {}   /* kundekortets data hentes FØR forsiden tegnes: indstillingerne står på forsiden fra første billede (Ida 8/12) */
       try { await ksYgtTegn(k, { venterHtml: venter.length ? venterHtml : "", ops: ops, forloeb: true, moede: moede, moedeHtml: moedeHtml, noterHtml: noterHtml }); } catch (e) { const y = document.getElementById("ksYgt"); if (y) y.innerHTML = bf3Tom("Kunne ikke hentes. Prøv igen."); }
-      try { await bf3KundekortInd(k); } catch (e) {}
       if (underVis && BS_KUNDE === k) { try { await ksYgtVis(underVis); } catch (e) {} }
       try { bf3BaandKnapVis(false); } catch (e) {}   /* INTET PLUS PÅ KUNDENS SIDE (Ida 15/11) — Ny aftale og Nyt forløb står i Genveje, contentmødet i den lyseblå flise, besked i knapperne */
       try { bsBaandPlanlaeg(); } catch (e) {}
@@ -101668,6 +101715,9 @@ async function ksYgtTegn(k, o) {
   /* RING OP OG SKRIV EN MAIL ER UDE, og Send besked + Se kundens version står under Aktivitet (Ida 16/11: »fjern ring op og skriv en mail« · »flyt send en besked og se kundens version ned under knappen med aktivitet«) */
   const knapper = '';
   const aktKnapper = (FL ? '' : knapH("Se lektionerne", "", "ksYgtVis('ygt-lektioner')")) + (sendIVenter ? '' : knapH("Send besked", "", "bf3BeskedArk('" + kEsc + "')")) + knapH("Se kundens version", "", "aabnKundensSide('" + kEsc + "')");
+  /* INDSTILLINGERNE PÅ FORSIDEN (Ida 8/12): delene hentes, før siden tegnes — intet kommer til bagefter, så siden står stille */
+  let IND = null; try { IND = await ksIndstHtml(k, true); } catch (e) { IND = null; }
+  if (!el.isConnected || el.getAttribute("data-kode") !== k) return;
   /* oplysningerne */
   /* FØDSELSDAGEN UNDER KONTAKT (Ida 15/11): kontaktpersonens egen (samme mail, ellers den eneste/ejeren) — og den står så ikke igen under Personerne */
   const kPers = (D.personer || []).find(function (x) { return mail && String(x.email || "").toLowerCase() === String(mail).toLowerCase(); }) || ((D.personer || []).length === 1 ? D.personer[0] : (D.personer || []).find(function (x) { return x.ejer === true; })) || null;
@@ -101676,15 +101726,16 @@ async function ksYgtTegn(k, o) {
   const kEd = function (felt) { return "ksKontaktRet('" + kEsc + "','" + felt + "')"; };
   const tilf = '<span class="ks2-tilfoej">Tilføj</span>';   /* et tomt felt kan tilføjes fra siden (CRM-revision 16/11) */
   const kRk2 = rk2("Navn", kNavn ? esc(personNavn(kNavn)) : tilf, kEd("kontakt")) + rk2("Mail", mail ? esc(mail) : tilf, kEd("mail")) + rk2("Telefon", tlfNr ? esc(tlfNr) : tilf, kEd("tlf")) + (FL ? rk2("Adresse", iAdr ? esc(iAdr) : tilf, kEd("adresse")) : '');
-  const kontakt2 = blok("Kontakt", (kRk2 || kFoed) ? (kRk2 + (kFoed ? rk2("Fødselsdag", esc(kFoed)) : '')) : '<div class="ks2-tom" role="button" tabindex="0" style="cursor:pointer" onclick="' + kEd("kontakt") + '">Ingen kontaktoplysninger endnu</div>');
-  const bRk = (P.butik_navn ? rk2("Navn", esc(P.butik_navn)) : '') + (adr ? rk2("Adresse", esc(adr)) : '') + (P.cvr ? rk2("CVR", esc(P.cvr)) : '') + (P.branche ? rk2(/,/.test(P.branche) || P.branche === "Andet" ? "Fag" : "Sælger", esc(P.branche === "Andet" && P.branche_andet ? P.branche_andet : P.branche)) : '') + (P.forretningstype ? rk2("Kunderne køber", esc(koebOrd[P.forretningstype] || P.forretningstype)) : '')
+  const kontakt2 = blok("Kontakt", (kRk2 || kFoed) ? (kRk2 + (kFoed ? rk2("Fødselsdag", esc(kFoed)) : '') + (IND ? IND.nyhedRk : '')) : '<div class="ks2-tom" role="button" tabindex="0" style="cursor:pointer" onclick="' + kEd("kontakt") + '">Ingen kontaktoplysninger endnu</div>');
+  const bRk = ((P.butik_navn && !(IND && String(P.butik_navn).trim().toLowerCase() === String(d.virksomhed || "").trim().toLowerCase())) ? rk2("Navn", esc(P.butik_navn)) : '') + (adr ? rk2("Adresse", esc(adr)) : '') + (P.cvr ? rk2("CVR", esc(P.cvr)) : '') + (P.branche ? rk2(/,/.test(P.branche) || P.branche === "Andet" ? "Fag" : "Sælger", esc(P.branche === "Andet" && P.branche_andet ? P.branche_andet : P.branche)) : '') + (P.forretningstype ? rk2("Kunderne køber", esc(koebOrd[P.forretningstype] || P.forretningstype)) : '')
     /* ALT, KUNDEN SVARER I PROFILEN (Ida 2/12: »så jeg kan se antal medarbejdere osv - alt det de svare«): ansatte og afdelinger står altid (»Ikke svaret« hos ældre kunder), resten når det findes */
-    + (d.privat || P.privat ? '' : rk2("Ansatte", String(P.medarbejdere == null ? "" : P.medarbejdere).trim() ? esc(String(P.medarbejdere)) : "Ikke svaret") + rk2("Afdelinger", String(P.afdelinger == null ? "" : P.afdelinger).trim() ? esc(String(P.afdelinger)) : "Ikke svaret"))
+    + (d.privat || P.privat ? '' : (String(P.medarbejdere == null ? "" : P.medarbejdere).trim() ? rk2("Ansatte", esc(String(P.medarbejdere))) : ((IND && IND.bpAns) ? IND.bpAns.replace(">Antal ansatte<", ">Ansatte<") : rk2("Ansatte", "Ikke svaret"))) + rk2("Afdelinger", String(P.afdelinger == null ? "" : P.afdelinger).trim() ? esc(String(P.afdelinger)) : "Ikke svaret"))
     + (String(P.udfyldt_af || "").trim() ? rk2("Udfyldt af", esc(String(P.udfyldt_af))) : '');
   /* BUTIKKEN HEDDER FORRETNINGEN, OG KONTAKTENS ROLLE STÅR DÉR (Ida 16/11: »hvorfor er det den står der som personerne og ikke rolle? hvis det er rolle skal den under butikken - og butikken skal hedde forretningen«) */
   const kRolle = kPers ? (kPers.ejer === true ? "Ejer" : String(kPers.rolle || "").trim()) : "";
   const fRk = bRk + (kRolle ? rk2("Rolle", esc(storStart(kRolle))) : '');
-  const butik2 = (FL && !D.profil && !kRolle) ? '' : blok(d.privat ? "Om " + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") : "Om virksomheden", fRk || tom2(d.privat ? "Ikke udfyldt endnu" : "Kunden har ikke udfyldt profilen endnu"))   /* »Forretningen« hedder »Om virksomheden« (Ida 2/12) */;   /* forløbskunden uden egne profilsvar: ingen flise (som den gamle butik-linje) — adressen står i Kontakt (CRM-revision 16/11) */
+  const butik2Gl = (FL && !D.profil && !kRolle) ? '' : blok(d.privat ? "Om " + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") : "Om virksomheden", fRk || tom2(d.privat ? "Ikke udfyldt endnu" : "Kunden har ikke udfyldt profilen endnu"))   /* »Forretningen« hedder »Om virksomheden« (Ida 2/12) */;   /* forløbskunden uden egne profilsvar: ingen flise (som den gamle butik-linje) — adressen står i Kontakt (CRM-revision 16/11) */
+  const butik2 = IND ? blok(d.privat ? "Om " + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") : "Om virksomheden", IND.virkNavn + IND.virkRest + IND.bpUdenAns + fRk) : butik2Gl;   /* Virksomheden fra Indstillinger og kundens egne svar er én flise (Ida 8/12) */
   /* PERSONERNE STÅR LIGE UNDER KONTAKT og kun dem, der ikke ER kontakten (Ida 16/11: »vil gerne have at personerne bliver flyttet op under kontakt«) */
   const andrePers = (D.personer || []).filter(function (x) { return x !== kPers; });
   const personer2 = andrePers.length ? blok("Personerne", andrePers.map(function (x) { return rk2(esc(personNavn(x.navn) || x.email || "Ukendt"), esc([x.ejer === true ? "Ejer" : (x.rolle || ""), (x !== kPers && fDato(x.foedselsdag)) ? "Fødselsdag " + fDato(x.foedselsdag) : ""].filter(Boolean).join(" · ") || "")); }).join("")) : '';
@@ -101720,15 +101771,75 @@ async function ksYgtTegn(k, o) {
     ? blok("Team · " + LG.length + (LG.length === 1 ? " login" : " logins"), LG.length ? LG.map(function (u) { const n = personNavn(String(u.navn || "").trim() || String(u.email || "").split("@")[0]); return rk2(esc(n) + (u.navn && u.email ? '<span class="ks2-mail">' + esc(u.email) + '</span>' : ''), (function () { let app = ""; try { const fn = String(u.navn || "").trim().split(/\s+/)[0].toLowerCase(); (D.team || []).forEach(function (p) { const pn = String(p.n || "").trim().toLowerCase(); if (fn && p.sidst && (pn === fn || pn.split(/\s+/)[0] === fn || pn === String(u.navn || "").trim().toLowerCase()) && p.sidst > app) app = p.sidst; }); } catch (e) {} const lg = u.sidst ? String(u.sidst).slice(0, 10) : ""; return app && app >= lg ? "I appen " + esc(ksySidenOrd(app)) : (u.sidst ? "Logget ind " + esc(ksySidenOrd(u.sidst)) : "Inviteret"); })()); }).join("") : tom2("Ingen logins på koden endnu"))
     : blok("Team" + (D.team.length ? " · " + D.team.length : ""), D.team.length ? D.team.map(function (p) { return rk2(esc(personNavn(p.n)), p.sidst ? esc(storStart(ksySidenOrd(p.sidst))) : "Ikke i appen endnu"); }).join("") : tom2("Ingen har logget ind endnu"));
   const prNavn = (function () { try { return bsKundeProdukt(k); } catch (e) { return ""; } })() || d.forloeb || "YOU GOT THIS";   /* samme produktnavn som CRM-listen (CRM-revision 16/11: »Succesfuld Detail 2026« her, »I GOT YOU« i listen) */
-  const koeb2 = blok("Køb", rk2("Produkt", esc(prNavn)) + (d.privat ? rk2("Kunde", "Privatperson") : '') + (koebt ? rk2("Købt", esc(ksyDato(koebt))) : '') + ((D.koeb && D.koeb.kr != null) ? rk2("Beløb", esc(D.koeb.kr.toLocaleString("da-DK")) + " kr.") : '') + (((!FL || D.koeb) && rabat !== "Ingen") ? rk2("Rabatkode", esc(rabat)) : '')   /* uden rabatkode: ingen række (Ida 15/11 »uden rabatkode skal bare være tom«) */ + (komFra ? rk2("Kom fra", esc(komFra)) : ''));   /* rabatkoden kun på et køb — en forløbskunde uden køb har ingen at vise */
+  const koeb2 = blok("Køb", ((IND && IND.virkType) ? IND.virkType : rk2("Produkt", esc(prNavn))) + (d.privat ? rk2("Kunde", "Privatperson") : '') + (koebt ? rk2("Købt", esc(ksyDato(koebt))) : '') + ((D.koeb && D.koeb.kr != null) ? rk2("Beløb", esc(D.koeb.kr.toLocaleString("da-DK")) + " kr.") : '') + (((!FL || D.koeb) && rabat !== "Ingen") ? rk2("Rabatkode", esc(rabat)) : '')   /* uden rabatkode: ingen række (Ida 15/11 »uden rabatkode skal bare være tom«) */ + (komFra ? rk2("Kom fra", esc(komFra)) : ''));   /* rabatkoden kun på et køb — en forløbskunde uden køb har ingen at vise */
   /* DET GAMLE KUNDEKORT KAN IKKE NÅS FRA SIDEN (CRM-revision 16/11, Idas fund: »gammelt kort bag ny side«): Kundeoplysninger er væk (kontakten rettes på siden), Aftaler og Indstillinger er egne undersider i sidens form */
   /* v3445 · MAILS: emnet i fuld bredde; under det dato · »Sendt« eller »Fejl« (og modtageren, når kunden har flere adresser) */
   const mlNavn = function (x) { const e = String(x.emne || "").trim(); if (e) return e; const i = String(x.mail_id || ""); return /^login:/.test(i) ? "Adgangsmailen" : /^har-adgang:/.test(i) ? "Du har allerede adgang" : i === "velkomst" ? "Velkomstmailen" : "Mail"; };
   const mlFlere = D.mails ? Object.keys(D.mails.reduce(function (a, x) { a[String(x.email || "").toLowerCase()] = 1; return a; }, {})).length > 1 : false;
   const mails2 = blok("Mails", D.mails === null ? tom2("Mails kunne ikke hentes") : (D.mails.length ? D.mails.map(function (x) { const fejl = String(x.status || "") !== "sendt";
     return '<div class="ks2-rk ks2-ml"><span class="ks2-l ks2-ml-n">' + esc(mlNavn(x)) + '<span class="ks2-mail' + (fejl ? ' ks2-ml-fejl' : '') + '">' + esc(ksyDato(x.created_at)) + ' · ' + (fejl ? "Fejl" : "Sendt") + (mlFlere ? ' · ' + esc(String(x.email || "")) : '') + '</span></span></div>'; }).join("") : tom2("Ingen mails endnu")));
-  const genveje2 = blok("Genveje", (FL ? [["Ny aftale", "kkNyArk('aft')"]].concat((VIRKSOMHEDSKODER[k] || {}).type === "forloeb" ? [["Nyt forløb", "kkNyArk('fs')"]] : []) : []).concat(FL ? [["Kalenderen", "kundeStudioAabn('" + kEsc + "')"], ["Aftaler", "ksYgtVis('ks-aftaler')"]] : []).concat([["Indstillinger", "ksYgtVis('ks-indstillinger')"]]).map(function (x) { return rk2(x[0], "", x[1]); }).join(""));   /* genvejene fra plusset (Ida 15/11) · YOU GOT THIS-kunden har hverken Kalenderen eller Kundeoplysninger (Ida 16/11: »jeg fatter ikke du har sat kalenderen ind på en you got this kunde og kundeoplysninger skulle jo gerne allerede stå på siden«) */
+  const gvRk = (FL ? [["Ny aftale", "kkNyArk('aft')"]].concat((VIRKSOMHEDSKODER[k] || {}).type === "forloeb" ? [["Nyt forløb", "kkNyArk('fs')"]] : []) : []).concat(FL ? [["Kalenderen", "kundeStudioAabn('" + kEsc + "')"], ["Aftaler", "ksYgtVis('ks-aftaler')"]] : []).concat(IND ? [] : [["Indstillinger", "ksYgtVis('ks-indstillinger')"]]).map(function (x) { return rk2(x[0], "", x[1]); }).join("");   /* genvejene fra plusset (Ida 15/11) · YOU GOT THIS-kunden har hverken Kalenderen eller Kundeoplysninger (Ida 16/11: »jeg fatter ikke du har sat kalenderen ind på en you got this kunde og kundeoplysninger skulle jo gerne allerede stå på siden«) */
+  const genveje2 = gvRk ? blok("Genveje", gvRk) : '';   /* »Indstillinger« er ikke en genvej mere — de står på siden (Ida 8/12) */
   const seK2 = tlf ? '<button type="button" class="ks2-kn ks2-bred" onclick="aabnKundensSide(\'' + kEsc + '\')">Se kundens version</button>' : '';
+  if (IND) {
+    /* ===== KUNDENS SIDE SOM OVERBLIK (Ida 8/12: »tænke moderne dashboard … visuelt give mig den bedst mulige forståelse af kunden … ingen dubletter … baggrundsinddeling af fliser … den øverste lyseblå flise, den bruger jeg overhovedet ikke …
+       Slet-knappen nede i højre hjørne virker også helt åndssvag« — tre eksperters samlede bud). Øverst: hvert tal i sin egen flise. Under: husets afsnitsrammer (grå flade, navnet i rammen, hvide fliser uden skygge).
+       Hver oplysning står ét sted: »Sidst i appen« og »Lektioner færdige« kun i overblikket, kundetypen kun i Køb, Slet kun bag de tre prikker. */
+    const indre = function (h) { const a = '<div class="ks2-fl">'; const i = String(h || "").indexOf(a); if (i < 0) return ""; const r = String(h).slice(i + a.length); return r.replace(/<\/div><\/div>\s*$/, ""); };
+    const ramme = function (navn, fliser, kl) { const f = fliser.filter(Boolean); return f.length ? '<div class="ks2-ramme' + (kl ? ' ' + kl : '') + '"><div class="ks2-rn">' + navn + '</div>' + f.map(function (x) { return '<div class="ks2-fl">' + x + '</div>'; }).join("") + '</div>' : ''; };
+    const tal = function (et, v, under, kl, klik) { return '<div class="ks2-fl ks2-tal' + (kl ? ' ' + kl : '') + '"' + (klik ? ' role="button" tabindex="0" onclick="' + klik + '"' : '') + '><div class="ks2-te">' + et + '</div><div class="ks2-tv">' + v + '</div>' + (under || '') + '</div>'; };
+    const dageS = D.sidst ? ksyDageSiden(D.sidst) : null;
+    const sidstTal = tal("Sidst i appen", dageS == null ? "Aldrig" : dageS <= 0 ? "I dag" : dageS === 1 ? "I går" : dageS + " dage", "", (dageS == null || dageS >= 14) ? "ks2-roed" : "");
+    const handl = '<div class="ks2-hdl">' + knapH("Send besked", "", "bf3BeskedArk('" + kEsc + "')") + (tlf ? '' : knapH("Se kundens version", "", "aabnKundensSide('" + kEsc + "')"))   /* telefonen: »Se kundens version« ligger bag de tre prikker, så knapperne står på én række */
+      + '<button type="button" class="ks2-kn ks2-prik" aria-label="Mere" onclick="ksMereMenu(this,\'' + kEsc + '\')">⋯</button></div>';
+    const kundenR = ramme("Kunden", [kRk2 + (kFoed ? rk2("Fødselsdag", esc(kFoed)) : '') + IND.nyhedRk, indre(personer2), (d.privat ? '<div class="ks2-fn">Om ' + esc(String(d.virksomhed || "").trim().split(/\s+/)[0] || "kunden") + '</div>' : '') + IND.virkNavn + IND.virkRest + IND.bpUdenAns + fRk]);   /* privatpersonen: »Om <fornavn>« (Ida 24/11) */
+    const adgangR = ramme("Adgang", [IND.adg + IND.testRk, IND.loginsForside]);
+    const koebR = ramme("Køb", [indre(koeb2)]);
+    const mailsR = ramme("Mails", [indre(mails2)]);
+    let top, midt, hoejre;
+    if (FL) {
+      const m0 = o.moede;
+      const moedeTal = tal("Næste contentmøde", m0 ? esc(storStart(String(dagTxtKs(m0.dato, m0.tid)))) : "Ikke sat", '<div class="ks2-tk">' + (m0 ? knapH("Flyt mødet", "", "ksMoedeArk('" + kEsc + "','" + esc(String(m0.id)) + "')") : knapH("Sæt contentmødet", "", "ksMoedeArk('" + kEsc + "')", "r")) + '</div>', "ks2-tal-bred");
+      top = '<div class="ks2-talrk ks2-tal3">' + moedeTal + tal("Næste opslag", esc(opsKort)) + sidstTal + '</div>';
+      const noter = (typeof MOEDE_NOTER !== "undefined" && MOEDE_NOTER[k]) ? String(MOEDE_NOTER[k]) : "";
+      midt = ramme("Forløbet", [nu ? rk2("Lige nu", esc(nu)) : '',
+          '<div class="ks2-fn">Noter til næste møde</div><textarea id="ksNoter" class="ks2-ta" rows="3" placeholder="Skriv det, du vil tage op …" oninput="ksNoterVent(\'' + kEsc + '\')" onblur="ksNoterGem(\'' + kEsc + '\')">' + esc(noter) + '</textarea><div class="ks-noter-kvit" id="ksNoterKvit" aria-live="polite"></div>',
+          opsRk, gvRk])
+        + (svar2 ? ramme("Svar og feedback", [indre(svar2)]) : '');
+      hoejre = ramme("Aktivitet", [indre(hist2Fl)]) + koebR + mailsR + (IND.ind ? ramme("Opsætning", [IND.ind]) : '');
+    } else {
+      const fb = (D.feedback || []).filter(function (f) { return f.stjerner; });
+      const snit = fb.length ? fb.reduce(function (n, f) { return n + f.stjerner; }, 0) / fb.length : 0;
+      const nKom = (D.feedback || []).filter(function (f) { return f.kommentar; }).length;
+      const gladOrd = fb.length >= 3 ? (snit >= 4.5 ? "Glad" : snit >= 3.5 ? "Tilfreds" : "Utilfreds") : (fb.length ? fb.length + " bedømt" : "Ingen stjerner");
+      const stj = '<span class="ksy-stj ks2-tstj">' + [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(fb.length ? n <= Math.round(snit) : false); }).join("") + '</span>';
+      const pct = ialt ? Math.min(100, Math.round(D.set / ialt * 100)) : 0;
+      top = '<div class="ks2-talrk ks2-tal5">'
+        + tal("Stjerner i snit", fb.length ? snit.toFixed(1).replace(".", ",") : "–", stj + '<div class="ks2-tu">' + gladOrd + '</div>', (fb.length >= 3 && snit < 3.5) ? "ks2-roed" : "")
+        + tal("Feedback", String(nKom), "", "", nKom ? "ksRulTil('ks2Stj')" : "")
+        + tal("Lektioner færdige", D.set + ' af ' + ialt, '<div class="ks2-bar"><i style="width:' + pct + '%"></i></div>' + (function () { const n = ksStartet(D, D.publ || []).length; return n ? '<div class="ks2-tu">' + n + ' startet</div>' : ''; })())
+        + sidstTal
+        + tal("Opgaver udført", String((D.opgaver || []).length))
+        + '</div>';
+      const stjRk = (D.feedback || []).slice().sort(function (a, b) { return (b.kommentar ? 1 : 0) - (a.kommentar ? 1 : 0) || (a.stjerner || 9) - (b.stjerner || 9) || String(a.id).localeCompare(String(b.id), "da", { numeric: true }); }).map(function (f) {
+        return rk2('<span class="ks2-ln">Lektion ' + esc(lekVisNr(f.id)) + (D.titler && D.titler[f.id] ? " · " + esc(D.titler[f.id]) : "") + '</span>' + (f.kommentar ? '<span class="ks2-kom">“' + esc(f.kommentar) + '”</span>' : ''), f.stjerner ? '<span class="ksy-stj">' + [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") + '</span>' : ''); }).join("");
+      const lekRk2 = rk2("Næste modul", esc(naeste || "Alle moduler er åbne")) + rk2("Startdato", (start ? esc(ksyDato(start)) : "Ikke sat") + flyt.replace("ksy-mini", "ks2-mini"))
+        + (D.skema.length ? rk2("Spørgeskema", "Sendt " + esc(kortDato(ksyDag(D.skema[0].created_at))), "ksYgtVis('ygt-skema')") : '');
+      const modBar = (function () { const mods = {}; (D.publ || []).forEach(function (id) { const m = (String(id).match(/^(\d+)-/) || [])[1]; if (m != null) (mods[m] = mods[m] || []).push(id); });
+        return Object.keys(mods).sort(function (a, b) { return a - b; }).map(function (m) { const ids = mods[m], n = ids.filter(function (id) { return D.sete && D.sete[id]; }).length; const ns = ksStartet(D, ids).length;
+          return '<div class="ks2-mod">' + rk2("Modul " + esc(modulVisNr(m)), n + " af " + ids.length + (ns ? " · " + ns + " startet" : "")) + '<div class="ks2-bar"><i style="width:' + (ids.length ? Math.round(n / ids.length * 100) : 0) + '%"></i></div></div>'; }).join("")
+          + (function () { const sl = ksSidstLek(D); return sl ? rk2("Sidste lektion", esc(storStart(sl.ord) + " · " + ksSidstNaar(sl.t))) : ""; })(); })();
+      midt = ramme("Lektionerne", [modBar, lekRk2]).replace(/<\/div>$/, '<div class="ks2-knr">' + knapH("Se lektionerne", "", "ksYgtVis('ygt-lektioner')") + '</div></div>');
+      midt += koebR;   /* køb står i midten hos YOU GOT THIS-kunden (Ida 16/11) */
+      hoejre = (stjRk ? ramme("Stjerner og feedback", [stjRk]).replace('class="ks2-ramme"', 'class="ks2-ramme" id="ks2Stj"') : '') + mailsR;
+    }
+    el.innerHTML = '<div class="ks2 ks2-ny' + (tlf ? ' ks2-tlf' : '') + '">' + handl + top
+      + (tlf ? midt.replace(koebR, "") + hoejre.replace(koebR, "").replace(mailsR, "") + kundenR + adgangR + koebR + mailsR
+             : '<div class="ks2-grid"><div class="ks2-kol">' + kundenR + adgangR + '</div><div class="ks2-kol">' + midt + '</div><div class="ks2-kol">' + hoejre + '</div></div>')
+      + '</div>';
+    try { bsBaandPlanlaeg(); } catch (e) {}
+    return;
+  }
   el.innerHTML = '<div class="ks2' + (tlf ? ' ks2-tlf' : '') + '">'
     + (knapper ? '<div class="ks2-top">' + knapper + '</div>' : '') + venter2   /* linjen »YOU GOT THIS · YOU GOT THIS · start …« er væk (Ida 15/11: »dette skal fjernes«) — produkt og start står i Køb og Forløbet */
     + (tlf
@@ -101782,7 +101893,7 @@ async function ksYgtVis(v) {
   const tilbage = '<button type="button" class="bsam-mobknap bsam-mobknap-sek bs-knap bs-tilbage" data-tilbage-kilde="1" onclick="kundeSideVis(\'' + esc(k).replace(/'/g, "\\'") + '\')">Tilbage</button>';   /* hele vejen ind igen, så coverets Tilbage også står på kundens side */
   /* KUNDEKORTET BAG SIDEN SLETTES IKKE (CRM-revision 16/11): innerHTML smed det ud, så Ny aftale/Nyt forløb og felterne bag Indstillinger ikke fandtes, når man kom tilbage. Det flyttes med ind i en skjult boks */
   const kortNode = document.getElementById("kundeSide");
-  el.innerHTML = '<div class="bs-hero bs-hero-streg">' + esc(navn) + '</div><div class="bs3 ksy ksy-side">' + (side ? '<div class="ks2 ks2-under">' + side + '</div>' : ksyGruppe(esc(titel), html || ksyFelt("Intet endnu", ""))) + '<div id="bf3KkHost" class="bs3-afsnit" hidden></div><div class="ksy-ud">' + tilbage + '</div></div>';   /* heroen er kundens navn hele vejen; emnet står som sektionslinje */
+  el.innerHTML = '<div class="bs-hero bs-hero-streg">' + esc(navn) + '</div><div class="bs3 ksy ksy-side">' + (side ? '<div class="ks2 ks2-under' + (v === "ks-indstillinger" ? ' ks2-indst' : '') + '">' + side + '</div>' : ksyGruppe(esc(titel), html || ksyFelt("Intet endnu", ""))) + '<div id="bf3KkHost" class="bs3-afsnit" hidden></div><div class="ksy-ud">' + tilbage + '</div></div>';   /* heroen er kundens navn hele vejen; emnet står som sektionslinje */
   try { const h = document.getElementById(side.indexOf("ksKortVis") > -1 ? "ksKortVis" : "bf3KkHost"); if (kortNode && h) h.appendChild(kortNode); } catch (e) {}
   if (v === "ks-kort-plan" || v === "ks-kort-indhold") { try { kkTabVis(v === "ks-kort-plan" ? "plan" : "content"); } catch (e) {} }
   try { window.scrollTo(0, 0); } catch (e) {}
@@ -101797,7 +101908,7 @@ function ksBlok(et, ind) { return '<div class="ks2-blok"><div class="ks2-e">' + 
 function ksRk(l, v, kl) { return '<div class="ks2-rk"' + (kl ? ' role="button" tabindex="0" onclick="' + kl + '"' : '') + '><span class="ks2-l">' + l + '</span><span class="ks2-v">' + v + (kl ? ' ›' : '') + '</span></div>'; }
 function ksErYgt(k) { const d = VIRKSOMHEDSKODER[k] || {}; return (/^YOU GOT THIS/i.test(String(d.forloeb || "")) && d.type === "kursus") || /^Gratis kursusadgang/i.test(String(d.forloeb || "")); }
 let KS_LOGINS = [];
-async function ksIndstHtml(k) {
+async function ksIndstHtml(k, somDele) {
   const d = VIRKSOMHEDSKODER[k] || {}; const ygt = ksErYgt(k); const kE = esc(k).replace(/'/g, "\\'");
   const kortHer = typeof KUNDEKORT !== "undefined" && KUNDEKORT && KUNDEKORT.kode === k;
   if (kortHer) { try { await kkPersonerHent(k); } catch (e) {} if (!ygt) { try { await kkHentSelvopret(); } catch (e) {} try { await kkHentFtype(); } catch (e) {} try { await butiksprofilHent(k); } catch (e) {} } }
@@ -101808,12 +101919,15 @@ async function ksIndstHtml(k) {
   KS_LOGINS = (DL && DL.length) ? DL.map(function (u) { const em = String(u.email || "").trim(), nv = String(u.navn || "").trim();
     const m = kortL.find(function (p) { return (em && p.mail && p.mail.toLowerCase() === em.toLowerCase()) || (nv && p.n === nv); });
     return { n: m ? m.n : (nv || em), vis: nv || (m ? m.n : em.split("@")[0]), mail: em || (m ? m.mail : "") }; }) : kortL;
+  /* »INGEN LOGINS« MÅ IKKE STÅ ALENE, NÅR KODEN ER BRUGT (Ida 8/12 om testkunden »Ida live-test«: »jeg har været inde MANGE gange!!! så hvorfor siger den der ikke har været nogle logins??!«):
+     blokken viser de logins, der er knyttet til koden (kunde_team) — ikke besøg. Er koden brugt i appen, står »Sidst i appen« i blokken (samme kilde som kundens forside), og sætningen om ingen logins står der ikke. */
+  let ksSidstRk = ""; try { const Dk = (KSY_DATA && KSY_DATA.k === k) ? KSY_DATA.D : null; const so = Dk && Dk.sidst ? ksySidenOrd(Dk.sidst) : ""; if (so) ksSidstRk = ksRk("Sidst i appen", esc(so.charAt(0).toUpperCase() + so.slice(1))); } catch (e) {}
   const lg = KS_LOGINS.map(function (p, i) {
     return '<div class="ks2-rk" role="button" tabindex="0" onclick="ksLoginArk(' + i + ')"><span class="ks2-l"><span class="ks2-ln">' + esc(personNavn(p.vis || p.n)) + '</span>'
       + (p.mail ? '<span class="ks2-mail">' + esc(p.mail) + '</span>' : '') + '<span class="ks2-mail ks2-msg" id="kkpiMsg_s' + i + '" aria-live="polite"></span>'
       + '<input type="hidden" id="kkpi_s' + i + '_email" value="' + esc(p.mail).replace(/"/g, "&quot;") + '"></span><span class="ks2-v">›</span></div>';
   }).join("");
-  let adg = "";
+  let adg = "", adgKort = null, opsaet = "";
   if (!ygt) {
     const sel = document.getElementById("ki_selvopret"); const sv = sel ? sel.value : "";
     adg += ksRk("Selvoprettelse med koden", sv === "lukket" ? "Lukket" : sv === "aaben" ? "Åben" : "Ikke hentet", "ksSelvopretArk()");
@@ -101823,25 +101937,33 @@ async function ksIndstHtml(k) {
   if (ygt) adg += ksRk("Alt åbent", d.alt_aabent === true ? "Ja" : "Nej", "ksAltAabentArk('" + kE + "')");   /* testprofilen (Idas klik 17/11) */
   /* ALT FRA DET GAMLE KORT KAN NÅS HER (Ida 11/11: Ida skal kunne ændre alt; CRM-revision 16/11 runde 2) — én flise pr. tema, tryk → det lille ark, kortets egne gem-funktioner */
   const I = (KSY_DATA && KSY_DATA.k === k && KSY_DATA.D.info) || {};
-  let virk = ksRk("Virksomhedens navn", esc(d.virksomhed || k), kortHer ? "ksTekstArk('Virksomhedens navn','Virksomhedens navn','ki_navn','kkNavnGem')" : "")
-    + (kortHer ? ksRk("Kundetype", esc(ksSelTekst("ki_type") || kundetypeNavn(d.type_vist || d.type)), "ksValgArk('Kundetype','ki_type','kkTypeGem')") : '')
-    + ((kortHer && !ygt) ? ksRk("Forretningstype", esc(ksSelTekst("ki_forretning") || "Ikke valgt"), "ksValgArk('Forretningstype','ki_forretning','kkForretningGem')") : '')
+  const virkNavn = ksRk("Virksomhedens navn", esc(d.virksomhed || k), kortHer ? "ksTekstArk('Virksomhedens navn','Virksomhedens navn','ki_navn','kkNavnGem')" : "");
+  const typeTekst = kortHer ? (ksSelTekst("ki_type") || kundetypeNavn(d.type_vist || d.type)) : "";
+  const virkType = (kortHer ? ksRk("Kundetype", esc(ksSelTekst("ki_type") || kundetypeNavn(d.type_vist || d.type)), "ksValgArk('Kundetype','ki_type','kkTypeGem')") : '');
+  const virkRest = ((kortHer && !ygt) ? ksRk("Forretningstype", esc(ksSelTekst("ki_forretning") || "Ikke valgt"), "ksValgArk('Forretningstype','ki_forretning','kkForretningGem')") : '')
     + ksRk("Instagram", I.insta ? esc(I.insta) : '<span class="ks2-tilfoej">Tilføj</span>', "ksInfoArk('" + kE + "','insta','Instagram','@brugernavn')")
     + (d.type === "klipper" ? ksRk("Fælles Drive-mappe", I.drive ? esc(I.drive) : '<span class="ks2-tilfoej">Tilføj</span>', "ksInfoArk('" + kE + "','drive','Fælles Drive-mappe','https://…')") : '')
-    + ksRk("Nyhedsbrevet", I.nyhedsbrev && I.nyhedsbrev !== "false" ? "Tilmeldt" : "Ikke tilmeldt", "ksNyhedsArk('" + kE + "')")
-    + (kortHer ? ksRk("Det er en tester", d.test ? "Ja" : "Nej", "ksJaNejArk('Det er en tester','ki_test','kkTestGem','Ja — står ikke i kundelisten og tæller ikke med','Nej — en rigtig kunde')") : '');
-  let bp = "";
+    ;
+  const nyhedRk = ksRk("Nyhedsbrevet", I.nyhedsbrev && I.nyhedsbrev !== "false" ? "Tilmeldt" : "Ikke tilmeldt", "ksNyhedsArk('" + kE + "')");
+  const testRk = (kortHer ? ksRk("Det er en tester", d.test ? "Ja" : "Nej", "ksJaNejArk('Det er en tester','ki_test','kkTestGem','Ja — står ikke i kundelisten og tæller ikke med','Nej — en rigtig kunde')") : '');
+  const virk = virkNavn + virkType + virkRest + nyhedRk + testRk;
+  let bp = "", bpAns = "", bpFoer = "";
   if (kortHer && !ygt && d.type !== "klipper" && document.getElementById("bpSaelger")) {
     const bv = function (id) { const e = document.getElementById(id); return e && e.value ? esc(e.value) : '<span class="ks2-tilfoej">Tilføj</span>'; };
     bp = ksRk("Hvad sælger butikken?", bv("bpSaelger"), "ksTekstArk('Hvad sælger butikken?','Fx dame- og herretøj','bpSaelger','gemButiksprofil')")
       + ksRk("Hvor ligger butikken?", bv("bpBy"), "ksTekstArk('Hvor ligger butikken?','Fx Ringkøbing, gågaden','bpBy','gemButiksprofil')")
-      + ksRk("Antal ansatte", bv("bpAnsatte"), "ksTekstArk('Antal ansatte','Fx 4','bpAnsatte','gemButiksprofil')")
-      + ksRk("Webshop", BP_WEBSHOP === true ? "Ja" : BP_WEBSHOP === false ? "Nej" : '<span class="ks2-tilfoej">Tilføj</span>', "bf3ValgArk('Webshop',[['Ja','bpWebshop(true);setTimeout(ksIndstGen,600)'],['Nej','bpWebshop(false);setTimeout(ksIndstGen,600)']],{ingenRoed:true})");
+
+;
+    bpAns = ksRk("Antal ansatte", bv("bpAnsatte"), "ksTekstArk('Antal ansatte','Fx 4','bpAnsatte','gemButiksprofil')");
+    bpFoer = bp;
+    bp = bp + bpAns + ksRk("Webshop", BP_WEBSHOP === true ? "Ja" : BP_WEBSHOP === false ? "Nej" : '<span class="ks2-tilfoej">Tilføj</span>', "bf3ValgArk('Webshop',[['Ja','bpWebshop(true);setTimeout(ksIndstGen,600)'],['Nej','bpWebshop(false);setTimeout(ksIndstGen,600)']],{ingenRoed:true})");
   }
   if (kortHer && !ygt) {
-    adg += ksRk("Taler appen du eller I?", esc(ksSelTekst("ki_tale") || "Ikke valgt"), "ksValgArk('Taler appen du eller I?','ki_tale','kkTaleGem')")
+    adgKort = adg;
+    opsaet = ksRk("Taler appen du eller I?", esc(ksSelTekst("ki_tale") || "Ikke valgt"), "ksValgArk('Taler appen du eller I?','ki_tale','kkTaleGem')")
       + ksRk("Funktioner", Array.isArray(d.funktioner) ? d.funktioner.length + " af " + ((typeof KUNDE_FUNKTIONER !== "undefined" && KUNDE_FUNKTIONER.length) || d.funktioner.length) : "Alle", "ksFunkArk()")
-      + ksRk("Slags forretning i Drejebogen", esc(ksSelTekst("ki_ftype") || "Ikke valgt"), "ksValgArk('Slags forretning i Drejebogen','ki_ftype','kkFtypeGem')");
+;
+    adg += opsaet + ksRk("Slags forretning i Drejebogen", esc(ksSelTekst("ki_ftype") || "Ikke valgt"), "ksValgArk('Slags forretning i Drejebogen','ki_ftype','kkFtypeGem')");
   }
   let ind = "";
   if (kortHer && !ygt) {
@@ -101851,7 +101973,11 @@ async function ksIndstHtml(k) {
     if (document.getElementById("kkTab-content")) ind += ksRk("Drejebogen og kundens indhold", "", "ksYgtVis('ks-kort-indhold')");
   }
   const slet = true ? '<div class="ks2-blok"><div class="ks2-e">Slet kunden</div><div><button type="button" class="ks2-kn ks2-slet" data-slet-ord="1" aria-label="Slet kunden" onclick="kkSletKunde(\'' + kE + '\')">' + BS_SKRALD_SVG + '<span class="slet-ord">Slet</span></button></div></div>' : '';
-  return ksBlok("Logins" + (KS_LOGINS.length ? " · " + KS_LOGINS.length : ""), (lg || '<div class="ks2-tom">Ingen logins på koden endnu</div>') + (kortHer ? ksRk("Opret login med adgangskode", "", "ksOpretLoginArk()") : ''))
+  const loginsInd = (lg || (ksSidstRk ? '' : '<div class="ks2-tom">Ingen logins på koden endnu</div>')) + ksSidstRk + (kortHer ? ksRk("Opret login med adgangskode", "", "ksOpretLoginArk()") : '');
+  /* INDSTILLINGERNE STÅR PÅ KUNDENS FORSIDE (Ida 8/12 til billedet af Indstillinger: »men hvorfor er det at det skal ligge under indstillinger og ikke på forsiden på kundens profil sammen med alt det andet???
+     og tjek for alle dubletter«): forsiden henter delene her og lægger dem i sine egne fliser, så intet står to gange. */
+  if (somDele) return { loginsForside: lg + (kortHer ? ksRk("Opret login med adgangskode", "", "ksOpretLoginArk()") : ''), loginsInd: loginsInd, antalLogins: KS_LOGINS.length, virkNavn: virkNavn, virkType: virkType, typeTekst: typeTekst, virkRest: virkRest, nyhedRk: nyhedRk, testRk: testRk, bp: bp, bpAns: bpAns, bpUdenAns: bpFoer + (bp ? bp.slice((bpFoer + bpAns).length) : ""), adg: adgKort === null ? adg : adgKort, ind: opsaet + ind, slet: slet };
+  return ksBlok("Logins" + (KS_LOGINS.length ? " · " + KS_LOGINS.length : ""), loginsInd)
     + ksBlok("Virksomheden", virk) + (bp ? ksBlok("Forretningsprofilen", bp) : '') + (adg ? ksBlok("Adgang", adg) : '') + (ind ? ksBlok("Forløbet og indholdet", ind) : '') + slet;
 }
 function ksLoginArk(i) {
@@ -101859,13 +101985,15 @@ function ksLoginArk(i) {
   if (!p.mail) {   /* uden login-mail kan intet sendes — mailen skrives først (samme gem som kortets felt: kkPersonInfoGem) */
     arkAabn({ titel: "Login-mail", ph: "navn@firma.dk", enLinje: true, udenVedh: true, udenMik: true, send: "Gem", chips: [], gem: async function (t) {
       const m = String(t || "").trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) throw new Error("!Skriv en mailadresse.");
-      await kkPersonInfoGem(p.n, "email", m); p.mail = m; try { ksYgtVis("ks-indstillinger"); } catch (e) {} return "Gemt."; } });
+      await kkPersonInfoGem(p.n, "email", m); p.mail = m; ksIndstGen(); return "Gemt."; } });
     return;
   }
   bf3ValgArk(personNavn(p.vis || p.n), [["Send velkomstmail", "ksLoginSend(" + i + ",'v')"], ["Send nulstillingslink", "ksLoginSend(" + i + ",'n')"], ["Kaldenavn, sprog, køn og fødselsdag", "ksPersonArk(" + i + ")"]], { ingenRoed: true });
 }
 /* ---- felterne fra det gamle kort, i det lille ark: værdien skrives i kortets eget (skjulte) felt, og kortets egen gem-funktion kaldes ---- */
-function ksIndstGen() { try { if (window.KS_VIS === "ks-indstillinger") ksYgtVis("ks-indstillinger"); } catch (e) {} }
+function ksMereMenu(knap, k) { try { bsPrikMenu(knap, (knap.closest && knap.closest(".ks2-tlf") ? [{ navn: "Se kundens version", ik: (typeof IBN_SV !== "undefined" && IBN_SV.vinkel) || "", fn: function () { aabnKundensSide(k); } }] : []).concat([{ navn: "Slet kunden", ik: (typeof IBN_SV !== "undefined" && IBN_SV.slet) || "", slet: true, fn: function () { kkSletKunde(k); } }])); } catch (e) {} }
+function ksRulTil(id) { try { const e = document.getElementById(id); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+function ksIndstGen() { try { if (window.KS_VIS === "ks-indstillinger") ksYgtVis("ks-indstillinger"); else if (window.KS_VIS === "forside") { const y = window.scrollY; const p = kundeSideTegn(); const tilbage = function () { try { window.scrollTo(0, y); } catch (e) {} }; if (p && p.then) p.then(tilbage); setTimeout(tilbage, 400); setTimeout(tilbage, 1200); } } catch (e) {} }
 function ksSelTekst(id) { const s = document.getElementById(id); if (!s || !s.options || s.selectedIndex < 0) return ""; const o = s.options[s.selectedIndex]; return (o && o.value) ? String(o.text || "").trim() : ""; }
 function ksValgArk(titel, id, fn) {
   const s = document.getElementById(id); if (!s) return;
@@ -101965,7 +102093,7 @@ async function ksSelvopretSaet(v) {
   if (!sel) { try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (e) {} return; }
   sel.value = v; await kkSelvopretGem();
   try { husKvit("Gemt."); } catch (e) {}
-  try { ksYgtVis("ks-indstillinger"); } catch (e) {}   /* tegnes om med det, basen nu siger (kkHentSelvopret) */
+  ksIndstGen();   /* tegnes om med det, basen nu siger (kkHentSelvopret) */
 }
 /* LEKTIONSADGANG I DET LILLE ARK: kortets egen lektionsvælger (#kkLekValg) flyttes ind i arket og hjem igen — samme gem (kkLekGem) som kortet (samme greb som kkNyArk) */
 function ksLekArk() {
@@ -101983,7 +102111,7 @@ function ksLekArk() {
     await kkLekGem();
     const msg = document.getElementById("kkLekMsg"); const fejl = msg && /red/.test(String(msg.style.color || ""));
     if (fejl) { const f = document.getElementById("ksLekFejl"); if (f) f.textContent = msg.textContent; return; }
-    luk(); try { husKvit("Gemt."); } catch (e) {} try { ksYgtVis("ks-indstillinger"); } catch (e) {}
+    luk(); try { husKvit("Gemt."); } catch (e) {} ksIndstGen();
   };
   m.style.display = "flex";
 }
@@ -103225,6 +103353,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Kundens side som overblik (8/12)", b: "Idas ord 8/12: »tænke moderne dashboard … visuelt give mig den bedst mulige forståelse af kunden … sørge for, at der ikke er nogen af dubletter«; klik »Ja, sådan« på det byggede. Hvert tal står i sin egen flise øverst, afsnittene er husets rammer, alt fra Indstillinger står på forsiden med rullemenu ved rækken, »Slet kunden« ligger bag de tre prikker, og hver oplysning står ét sted. Samtidig rettet: rullemenuen lukkede af sig selv på telefonen, selv om siden stod stille. Kun Backstage. Ny prøve i porten: probe-kundeindst.js." },
   { n: "Hjem i Backstage: hvert afsnit står i en ramme (8/12)", b: "Idas ord 7/12: »lav tydelige baggrundsfliser på mit admin dashboard så tingene der hænger sammen er rammet ind!«. Hvert afsnit på Hjem står i husets afsnitsramme med navnet øverst og hvide fliser indeni. Feltet »Tilføj to-do« på Hjem har ingen mikrofon (Idas klik 8/12: »ja men fjern microfonen på tilføj to-do på dashboardet«)." },
   { n: "Health Coach-dashboardet: mappen »Klienter« og plus »Ny mappe« (8/12)", b: "Idas klik 8/12: »Ja, læg det ud« på billedet af det byggede. Forsiden af Health Coach-dashboardet er mapper: »Klienter« er fast, og plusset opretter en ny mappe. Mapperne gemmes i Idas egen række, samme vej som hendes øvrige lister; ingen ændring i databasen. Kun Backstage. Ny prøve i porten: probe-hcdash.js." },
   { n: "Opgaverne i Modul 2 har én rangorden (8/12)", b: "Idas ord 8/12: »hiraki hvorfor feltet?? alt for forvirrende??«. Opgaverne i 2.3–2.8 har én overskrift (Idas første linje), indledningen står frit på siden, formålslinjerne »At …« er væk, hvert spørgsmål står ét sted, ingen hjælpesætninger, Rød · Gul · Grøn · Usikker, etiketten »Opgave« og knappen »Færdig«. Idas klik »Ja, sådan« og kundeportens »Ja, læg det ud«." },
@@ -108082,6 +108211,43 @@ html body .ks2-kn.r { background:#FC2404; border-color:#FC2404; color:#fff; }
 .ks2-l { color:#686868; min-width:0; }
 .ks2-v { color:#1A1A1A; text-align:right; overflow-wrap:anywhere; flex:0 0 auto; max-width:62%; display:inline-flex; align-items:center; gap:8px; justify-content:flex-end; }
 .ks2-tom { padding:16px 0; font-size:15px; color:#686868; }
+/* KUNDENS INDSTILLINGER ER TÆTTE OG I TO KOLONNER PÅ COMPUTEREN (Ida 8/12, billede: »intet overblik og alt for stort«): samme fliser, etiketter og streger som før — kun mindre luft og skrift, og emnerne side om side */
+/* KUNDENS SIDE SOM OVERBLIK (Ida 8/12): talfliser øverst, husets afsnitsrammer under (#F8F8F8 · kant #DEDEDE · hjørne 20 · hvide fliser med kant, hjørne 14, uden skygge, 12 imellem) */
+.ks2-ny { gap:24px; }
+.ks2-hdl { display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap; }
+.ks2-hdl .ks2-prik { min-width:44px; padding-left:0; padding-right:0; font-size:20px; line-height:1; }
+.ks2-talrk { display:grid; gap:24px; }
+.ks2-tal5 { grid-template-columns:repeat(5, minmax(0,1fr)); }
+.ks2-tal3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+.ks2-ny .ks2-tal { padding:18px 20px 20px; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.ks2-ny .ks2-tal[role="button"] { cursor:pointer; }
+.ks2-te { font-family:Poppins,sans-serif; font-size:11px; line-height:16px; letter-spacing:1.5px; text-transform:uppercase; color:#686868; }
+.ks2-tv { font-family:Poppins,sans-serif; font-weight:400; font-size:26px; line-height:34px; color:#1A1A1A; overflow-wrap:anywhere; }
+.ks2-tal.ks2-roed .ks2-tv, .ks2-tal.ks2-roed .ks2-tu { color:#FC2404; }
+.ks2-tu { font-size:13px; line-height:18px; color:#686868; }
+.ks2-tstj { display:inline-flex; gap:2px; }
+.ks2-tk { margin-top:6px; }
+.ks2-ny .ks2-tal .ks2-bar { margin-top:8px; }
+.ks2-ramme { background:#F8F8F8; border:1px solid #DEDEDE; border-radius:20px; padding:20px 16px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.ks2-rn { font-family:Poppins,sans-serif; font-size:12px; line-height:18px; letter-spacing:1.5px; text-transform:uppercase; color:#686868; padding:0 4px; }
+.ks2-ramme > .ks2-fl { box-shadow:0 0 0 1px #DEDEDE; border-radius:14px; padding:4px 18px; }
+.ks2-ramme > .ks2-fl > .ks2-rk:first-child { border-top:0; }
+.ks2-ramme .ks2-knr { padding:0 0 2px; }
+.ks2-ny .ks2-kol { gap:24px; }
+.ks2-mod { padding-bottom:14px; border-top:1px solid #F4F7FA; } .ks2-mod:first-child { border-top:0; } .ks2-mod > .ks2-rk { border-top:0; padding-bottom:0; } .ks2-mod > .ks2-bar { margin-top:8px; }
+.ks2-fn { font-size:14px; line-height:20px; color:#686868; padding:12px 0 8px; }
+.ks2-ramme .ks2-ta { margin-bottom:12px; }
+.ks2-kom { display:block; font-size:14px; line-height:20px; color:#1A1A1A; margin-top:4px; }
+/* fem tal fylder altid hele rækker: 5 · 2+3 · 1+2+2 — ingen flise står alene med et hul ved siden af */
+@media (max-width:1180px) { .ks2-tal5 { grid-template-columns:repeat(6, minmax(0,1fr)); } .ks2-tal5 > .ks2-tal { grid-column:span 2; } .ks2-tal5 > .ks2-tal:nth-child(-n+2) { grid-column:span 3; } }
+@media (max-width:899px) { .ks2-tal5, .ks2-tal3 { grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; } .ks2-tal5 > .ks2-tal, .ks2-tal5 > .ks2-tal:nth-child(-n+2) { grid-column:auto; } .ks2-tal5 > .ks2-tal:first-child, .ks2-tal-bred { grid-column:1 / -1; } .ks2-hdl { flex-wrap:nowrap; } .ks2-hdl .ks2-kn { flex:1 1 auto; } .ks2-hdl .ks2-prik { flex:0 0 44px; } }
+.ks2-under.ks2-indst .ks2-fl { padding:2px 18px; }
+.ks2-under.ks2-indst .ks2-rk { padding:9px 0; font-size:14px; line-height:20px; min-height:44px; box-sizing:border-box; }
+.ks2-under.ks2-indst .ks2-tom { padding:11px 0; font-size:14px; line-height:20px; }
+.ks2-under.ks2-indst .ks2-l .ks2-mail { font-size:12px; line-height:17px; }
+@media (min-width:900px) { .ks2-under.ks2-indst { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:24px; align-items:start; } .ks2-under.ks2-indst .ks2-rk { min-height:38px; } }
+/* venstre kolonne står tæt (Logins over Adgang), den høje blok til højre spænder over begge — intet tomt hul under den korte blok (8/12) */
+@media (min-width:900px) { .ks2-under.ks2-indst > .ks2-blok:nth-child(1) { grid-column:1; grid-row:1; } .ks2-under.ks2-indst > .ks2-blok:nth-child(2) { grid-column:2; grid-row:1 / span 2; } .ks2-under.ks2-indst > .ks2-blok:nth-child(3) { grid-column:1; grid-row:2; } .ks2-under.ks2-indst > .ks2-blok:nth-child(4) { grid-column:2; grid-row:3; } }
 .ks2-l .ks2-mail { display:block; font-size:13px; line-height:19px; color:#686868; overflow-wrap:anywhere; }
 /* UNDERSIDERNE INDSTILLINGER OG AFTALER (CRM-revision 16/11) */
 .ks2-l .ks2-ln { display:block; color:#1A1A1A; }
@@ -110972,7 +111138,8 @@ html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-ark button.ibn-faerdig { display:flex !important; align-items:center !important; justify-content:center !important; width:100% !important; max-width:none !important; height:56px !important; min-height:56px !important; margin:0 !important; padding:0 16px !important; border-radius:999px !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; color:#1A1A1A !important; font-family:Poppins,system-ui,sans-serif !important; font-size:16px !important; font-weight:400 !important; line-height:1 !important; letter-spacing:0 !important; text-transform:none !important; cursor:pointer !important; box-shadow:none !important; }
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-ark .ibn-menu-t { font-size:16px !important; font-weight:400 !important; line-height:36px !important; color:#1A1A1A !important; text-align:center !important; margin:0 44px 8px !important; padding:0 !important; border:0 !important; letter-spacing:0 !important; text-transform:none !important; }
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) .ibn-ark .ibn-menu-rk { display:flex !important; flex-direction:column !important; margin:0 !important; padding:0 !important; }
-html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #ibnMenu.ibn-menu { position:fixed !important; z-index:1200 !important; width:260px !important; max-height:calc(100vh - 32px) !important; overflow-y:auto !important; margin:0 !important; padding:6px !important; background:#FFFFFF !important; border:0 !important; border-radius:12px !important; box-shadow:0 0 4px rgba(26,26,26,.10), 0 0 36px rgba(26,26,26,.20) !important; font-family:Poppins,system-ui,sans-serif !important; scrollbar-width:none !important; }
+html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #ibnMenu.ibn-menu, html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #bsPrikMenu.ibn-menu { position:fixed !important; z-index:1200 !important; width:260px !important; max-height:calc(100vh - 32px) !important; overflow-y:auto !important; margin:0 !important; padding:6px !important; background:#FFFFFF !important; border:0 !important; border-radius:12px !important; box-shadow:0 0 4px rgba(26,26,26,.10), 0 0 36px rgba(26,26,26,.20) !important; font-family:Poppins,system-ui,sans-serif !important; scrollbar-width:none !important; }
+@media (max-width:899px) { html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #bsPrikMenu.ibn-menu button.ibn-mrk { min-height:44px !important; font-size:15px !important; } }   /* telefonen: trykflade 44, som menuens rækker i arket */
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) button.ibn-mrk { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:10px !important; width:100% !important; max-width:none !important; min-height:36px !important; height:auto !important; margin:0 !important; padding:6px 10px 6px calc(10px + var(--ibn-ind, 0) * 16px) !important; border:0 !important; background:none !important; border-radius:8px !important; font-family:Poppins,system-ui,sans-serif !important; font-size:14px !important; font-weight:400 !important; line-height:1.35 !important; letter-spacing:0 !important; text-transform:none !important; color:#1A1A1A !important; cursor:pointer !important; text-align:left !important; box-shadow:none !important; }
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) button.ibn-mrk:hover { background:#F8F8F8 !important; }
 html body:not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) button.ibn-mrk span { flex:1 1 auto !important; min-width:0 !important; color:inherit !important; text-align:left !important; }
@@ -112846,7 +113013,7 @@ html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3539</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3540</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
