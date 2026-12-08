@@ -284,6 +284,8 @@
         /* 5 · Energidas idébank */
         klik([].filter.call(document.querySelectorAll("#csStudioHost .cs-fl"), function (e) { return e.textContent.trim() === "Energidas idébank"; })[0]); await V(2000);
         ok("5 siden hedder Energidas idébank og viser Ny idé, fire indholdssøjler og Senest", titel() === "Energidas idébank" && !!Q("#csIbHost .ibn-ny") && document.querySelectorAll("#csIbHost .ibn-sj").length === 4 && /Senest/.test(CR().textContent), titel());
+        var set5 = [].map.call(document.querySelectorAll("#csIbHost .ibn-sek"), function (e) { return e.textContent.trim(); });
+        ok("5 ingen overskrift »Ny idé« over idéfeltet (Ida 8/12)", !set5.some(function (x) { return /^ny idé$/i.test(x); }), set5.join("|"));
         var kt = [].map.call(CR().querySelectorAll(".ibn-ide"), function (e) { return e.querySelector(".ibn-et").textContent.trim() + "§" + e.querySelector(".ibn-stat").textContent.trim(); });
         ok("5 kortene viser kode+navn og Kladde/Udgivet", kt.length === egDb().length && kt.some(function (x) { return /^1A Produkt§Udgivet$/.test(x); }) && kt.some(function (x) { return /§Kladde$/.test(x); }) && !kt.some(function (x) { return /^1A§|^1A\s*$/.test(x); }), kt.join(" ¦ "));
         /* 6 · skriv en idé */
@@ -294,6 +296,13 @@
         await tag("gave"); skriv(Q(".ibn-tagind"), "jul "); await V(150);
         ok("6 to tags", document.querySelectorAll((PC ? "#csIbHost" : "#bsFlytMenu") + " .ibn-tag").length === 2, "");
         klik(Q(".ibn-gemi")); await V(300);
+        /* SPÆRRE (Ida 8/12: »det røde plus i højre hjørne på denne måde«): det automatiske plus (bf3PlusAuto, 180 ms efter hver ændring) tog »+ Ny mappe« for et tilføj-valg, gemte rækken væk
+           og satte et plus i hjørnet, der skubbede »1B« smal. Prøven klikkede før med kode inden for 300 ms og så det aldrig. Nu ventes der, og der måles på det, øjet ser. */
+        if (PC) { await V(600);
+          var pk = document.getElementById("bf3RumKnap"), nmr = tekst(".ibn-rk", "+ Ny mappe"), sjw = [].map.call(document.querySelectorAll("#csIbHost .ibn-sj"), function (e) { return Math.round(e.getBoundingClientRect().width); });
+          ok("6 intet plus i hjørnet, mens Gem i er åben", !pk || !pk.getClientRects().length, pk ? "display=" + pk.style.display + " auto=" + (pk.dataset.auto || "") : "-");
+          ok("6 »+ Ny mappe« kan ses i listen under Gem i", !!nmr && nmr.getClientRects().length > 0 && getComputedStyle(nmr).display !== "none", nmr ? getComputedStyle(nmr).display : "mangler");
+          ok("6 de fire indholdssøjler er lige brede, og ingen flise er skubbet til side", sjw.length === 4 && Math.max.apply(null, sjw) - Math.min.apply(null, sjw) <= 1 && !document.querySelector("#csIbHost [data-knap-ret]"), sjw.join("/")); }
         var sj = [].map.call(document.querySelectorAll(".ibn-gr:first-child .ibn-rk"), function (e) { return e.textContent.trim(); });
         ok("6 Gem i: indholdssøjlerne (1A Produkt · 1B Målgruppens situation · 2A Menneskene bag · 2B Bag om forretningen · Story)", sj.join("|") === "1A Produkt|1B Målgruppens situation|2A Menneskene bag|2B Bag om forretningen|Story", sj.join("|"));
         var mpl = [].map.call(document.querySelectorAll(".ibn-gr:nth-child(2) .ibn-rk"), function (e) { return e.textContent.trim(); });
