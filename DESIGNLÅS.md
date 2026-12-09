@@ -1,5 +1,7 @@
 ## LÅST · 9. december · Noternes værktøjslinje står altid fremme (Ida 9/12: »jeg vil gerne have at værktøjslinjen altid står fremme! på noter«)
 I lektionen står værktøjslinjen over »Mine noter til denne lektion« altid, også før man klikker i feltet. Før kom den først frem, mens man skrev (`#lekNotePanel.skriver`). Holdes af `probe-notelinje.js` i `koer.sh`.
+## LÅST · 9. december · Opgavens nummer står i menuens opgaveflise (Ida 9/12: »opgavenumrerne skal også fremgå i opgaverne i menuen«)
+I lektionslisten står der over opgavens navn »Opgave« + lektionens nummer, fx »Opgave 2.3«, som øverst i selve opgaven. Holdes af `probe-opgnr.js` i `koer.sh`.
 
 ## LÅST · 9. december · Den lektion, man står på, er en hvid flise med rød ramme (Ida 9/12: »hvordan det kunne se ud, når man står på en lektion, og den var markeret med en rød ramme. Det havde jeg bedt om 3 forslag på« · hendes valg på forslagene: »flisen skal være hvid« · på det byggede: »Der skal ikke være skygge på den røde kant! Fjern den og læg ud!«)
 I lektionslisten er flisen for den lektion, man står på (`.lks-lek.nu`), hvid med en 2 px rød ramme (#FC2404) og ingen skygge. De andre fliser er uændrede. VÆLTER den hårde lås 19/11 »DEN FLISE, MAN STÅR PÅ, FÅR ALDRIG EN RØD RAMME« for lektionslisten. Holdes af `probe-lekramme.js` i `koer.sh`.
