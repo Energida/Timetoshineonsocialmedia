@@ -28,16 +28,22 @@
         var hs = pl.querySelectorAll(".lsi-spm"); n++;
         if (hs.length !== 1 || ren(hs[0].textContent) !== S.h) fejl.push(NR + ": overskriften er »" + (hs.length ? ren(hs[0].textContent) : "(ingen)") + "« (skal være »" + S.h + "«, og kun én)");
         [].forEach.call(pl.querySelectorAll("p"), function (e) { if (/^At /.test(ren(e.textContent))) fejl.push(NR + ": en formålslinje begynder med »At …«: »" + ren(e.textContent).slice(0, 70) + "«"); });
-        var ind = pl.querySelectorAll(".rd-ind"), har = []; n++;
-        [].forEach.call(ind, function (b) { var c = getComputedStyle(b); if (c.boxShadow !== "none" || c.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor)) fejl.push(NR + ": indledningen står i en kasse (flade, kant eller skygge)"); [].forEach.call(b.children, function (e) { har.push(ren(e.textContent)); }); });
+        /* v3552+ (Ida 9/12: »der skal kun komme et tekstfelt pr side«): 2.5, 2.7 og 2.8 er delt i sider — prøven bladrer med »Videre« og samler indledning og spørgsmål fra alle sider; højst ét tekstfelt pr. side */
+        var har = [], spmA = [], feltMax = 0; n++;
+        for (var si = 0; si < 9; si++) { pl = document.getElementById("lekOevPlads");
+          [].forEach.call(pl.querySelectorAll(".rd-ind"), function (b) { var c = getComputedStyle(b); if (c.boxShadow !== "none" || c.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor)) fejl.push(NR + ": indledningen står i en kasse (flade, kant eller skygge)"); [].forEach.call(b.children, function (e) { har.push(ren(e.textContent)); }); });
+          [].filter.call(pl.querySelectorAll(".rd-spm, .rd-et"), function (e) { return !e.classList.contains("rd-fdag-n"); }).forEach(function (e) { spmA.push(ren(e.textContent)); });
+          feltMax = Math.max(feltMax, pl.querySelectorAll("textarea.rd-felt").length);
+          var vb = [].filter.call(document.querySelectorAll(".lk-oev-kn .lk-pil.roed"), function (b) { return !b.hasAttribute("data-ov") && /Videre/.test(b.textContent); })[0]; if (!vb) break; vb.click(); await V(350); }
+        if (T === "aendre" || T === "vedantager" || T === "kontrol") { n++; if (feltMax > 1) fejl.push(NR + ": en side har " + feltMax + " tekstfelter (højst ét pr. side)"); }
         if (har.join(" ¦ ") !== S.ind.join(" ¦ ")) { var i = 0; while (i < S.ind.length && har[i] === S.ind[i]) i++; fejl.push(NR + ": indledningen er ikke den godkendte; afsnit " + (i + 1) + " er »" + String(har[i] || "(mangler)").slice(0, 90) + "«"); }
         n++; if (pl.querySelector(".rd-refl")) fejl.push(NR + ": opgaveteksten står i en hvid kasse (.rd-refl)");
         if (pl.querySelector(".rd-hj")) fejl.push(NR + ": der står en hjælpesætning under et spørgsmål: »" + ren(pl.querySelector(".rd-hj").textContent).slice(0, 60) + "«");
         [].forEach.call(pl.querySelectorAll("textarea"), function (e) { if (/Skriv dit svar her/.test(e.getAttribute("placeholder") || "")) fejl.push(NR + ": et felt har pladsholderen »Skriv dit svar her …«"); });
-        var spm = [].filter.call(pl.querySelectorAll(".rd-spm, .rd-et"), function (e) { return !e.classList.contains("rd-fdag-n"); }).map(function (e) { return ren(e.textContent); }); n++;
+        var spm = spmA; n++;
         if (spm.join(" ¦ ") !== S.spm.join(" ¦ ")) fejl.push(NR + ": spørgsmålene er »" + spm.join(" ¦ ").slice(0, 160) + "« (skal være »" + S.spm.join(" ¦ ").slice(0, 120) + "«)");
         var vk = pl.querySelector(".rd-vaelg"); if (vk) { n++; var o = [].map.call(vk.querySelectorAll("button"), function (e) { return ren(e.textContent); }).join(" · "); if (o !== "Rød · Gul · Grøn · Usikker") fejl.push(NR + ": farveknapperne står »" + o + "«"); } else if (T === "farve" || T === "usynlig") fejl.push(NR + ": farveknapperne mangler");
-        var et = pl.querySelector(".lsi-e span"); n++; if (!et || ren(et.textContent) !== "Opgave") fejl.push(NR + ": etiketten er »" + (et ? ren(et.textContent) : "(ingen)") + "« (skal være »Opgave«)");
+        var et = pl.querySelector(".lsi-e span"); n++; if (!et || !/^Opgave \d+\.\d+( · \d af \d)?$/.test(ren(et.textContent))) fejl.push(NR + ": etiketten er »" + (et ? ren(et.textContent) : "(ingen)") + "« (skal være »Opgave« + opgavens nummer, Ida 9/12)");
         var k = document.querySelector('[data-ov="done"]'); n++;
         if (!k || k.getBoundingClientRect().width < 1) fejl.push(NR + ": den røde knap er der ikke"); else {
           if (ren(k.textContent) !== "Færdig") fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »Færdig«)");

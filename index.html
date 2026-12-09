@@ -38802,6 +38802,10 @@ function rdRet(fn, tegn) {
   try { ovelseServerAuto(); } catch (e) {}
   if (tegn) rdTegn();
 }
+/* kundetesten 9/12: felterne vokser med teksten (lang tekst blev klippet midt i en linje) */
+function rdVoks(e) { try { if (!e || !e.classList || !e.classList.contains("rd-felt")) return; e.style.height = "auto"; if (e.scrollHeight > e.clientHeight + 1) e.style.height = (e.scrollHeight + 2) + "px"; } catch (er) {} }
+function rdVoksAlle() { try { document.querySelectorAll("#ovelseKonto textarea.rd-felt").forEach(rdVoks); } catch (e) {} }
+try { document.addEventListener("input", function (e) { rdVoks(e.target); }); } catch (e) {}
 function rdFelt(key, v) {
   if (String(key).indexOf("b_") === 0) { const id = key.slice(2); return rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { b: String(v || "").slice(0, 600) }); }); }   /* bemærkningen i 2.4 hører til farvens række */
   rdRet(function (d) { d[key] = String(v || "").slice(0, 2000); });
@@ -38812,6 +38816,7 @@ function rdTegn() {
   const gem = {}; el.querySelectorAll(".rd-input").forEach(function (e) { if (e.id) gem[e.id] = e.value; });
   el.innerHTML = redskabHtml(l.ovelse[o.i], ovSvarFor(o, l, o.i), o.i);
   Object.keys(gem).forEach(function (k) { const e = document.getElementById(k); if (e && gem[k]) e.value = gem[k]; });
+  try { rdVoksAlle(); } catch (e) {}
   try { const f = document.getElementById("ovelseFejl"); if (f) f.remove(); } catch (e) {}
 }
 function kontoTegn() { rdTegn(); }
@@ -38890,8 +38895,8 @@ function ktKalHtml(d, laes) {
   const tlf = ktTlf(), H = ktH(), dage = ktDage(d), rk = ktRk(d), timer = KT_TIL - KT_FRA;
   const aktiv = dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : dage[dage.length - 1];
   const vis = tlf ? (dage.length ? [aktiv] : []) : dage;
-  const kol = tlf ? '48px minmax(0,1fr)' : '56px ' + (vis.length ? 'repeat(' + vis.length + ',minmax(120px,1fr))' : '') + (laes ? '' : ' 56px');
-  const plus = laes ? '' : '<button type="button" class="kok-plus" aria-label="Tilføj en dato" onclick="ktVaelgAabn(\'ny\',event)">' + KT_PLUS + '</button>';
+  const kol = tlf ? '48px minmax(0,1fr)' : '56px ' + (vis.length ? 'repeat(' + vis.length + ',minmax(120px,1fr))' : '') + (laes ? '' : ' 124px');
+  const plus = laes ? '' : '<button type="button" class="kok-tilfoej' + (dage.length ? '' : ' roed') + '" onclick="ktDatoArk(\'ny\',event)">Tilføj dag</button>';   /* Ida 9/12: »Denne knap er forkert - det skal være en knap der hedder tilføj dag« · »plusset bliver lavet om til en rød knap … først når dagen er valgt via kalender, så kommer dagen op« */
   let hov;
   const faner = tlf && (dage.length > 1 || !laes);   /* telefonen: én dag ad gangen — datoerne står som faner i kalenderens top (aldrig to rækker med datoer) */
   hov = '';
@@ -38908,14 +38913,11 @@ function ktKalHtml(d, laes) {
   }).join("");
   const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
   let vaelg = '';
-  if (!laes && KT_VAELG) {
-    const ny = KT_VAELG === "ny", lst = []; for (let k = 0; k < 14; k++) lst.push(rdPlus(rdIdag(), -k));
-    vaelg = '<div class="kok-vaelg" onclick="event.stopPropagation()"><div class="kok-vaelg-t">' + (ny ? 'Vælg en dato' : 'Skift dato') + '</div><div class="kok-vaelg-g">' + lst.reverse().map(function (x) {
-      const brugt = dage.indexOf(x) > -1 && x !== KT_VAELG;
-      return '<button type="button" class="kok-vd' + (x === KT_VAELG ? ' on' : '') + '"' + (brugt ? ' disabled' : '') + ' onclick="ktVaelgDato(\'' + x + '\')">' + ktTop(x) + '</button>';
-    }).join("") + '</div>' + (ny ? '' : '<button type="button" class="kok-fjern" onclick="ktFjernDag(\'' + KT_VAELG + '\')">Fjern dagen</button>') + '</div>';
-  }
-  return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + krop + '</div>' + vaelg + '</div>';
+  /* Ida 9/12: »lav dette kalender design til det design vi bruger alle steder« — dagen vælges i husets dato-ark (datoArkVis). Trykker man på en dag, man har, står »Skift dato« og »Fjern dagen« i en lille boks. */
+  if (!laes && KT_VAELG && KT_VAELG !== "ny") vaelg = '<div class="kok-vaelg kok-vaelg2" onclick="event.stopPropagation()"><button type="button" class="kok-fjern" onclick="ktDatoArk(\'' + KT_VAELG + '\',event)">Skift dato</button><button type="button" class="kok-fjern" onclick="ktFjernDag(\'' + KT_VAELG + '\')">Fjern dagen</button></div>';
+  const arkFelt = laes ? '' : '<input type="hidden" id="ktDatoInp" data-kun-fortid="1" data-optaget="' + dage.join(",") + '" onchange="ktDatoArkValgt(this)">';
+  if (!laes && !dage.length) return '<div class="kok-kal kok-ingen" data-n="0"><div class="kok-start">' + plus + '</div>' + arkFelt + '</div>';
+  return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + krop + '</div>' + vaelg + arkFelt + '</div>';
 }
 /* eksemplet (Ida 3/12 punkt 12: »et eksempel … hvor du fylder endnu mere ind af det synlige forbrug«) */
 function ktEksempel() {
@@ -38931,8 +38933,10 @@ function synligHtml(it, v) { return ktKalHtml(rdJson(v), false); }
 /* ---- handlinger ---- */
 function ktDagTlf(x, laes) { KT_DAG_TLF = x; KT_RET = ""; KT_NY = null; if (laes) { try { lekOevTegn(); } catch (e) {} } else rdTegn(); }
 function ktVaelgAabn(x, e) { try { if (e) e.stopPropagation(); } catch (er) {} ktGemAaben(true); KT_VAELG = KT_VAELG === x ? "" : x; rdTegn(); }
+function ktDatoArk(hvad, e) { try { if (e) e.stopPropagation(); } catch (er) {} try { ktGemAaben(true); } catch (er) {} const f = document.getElementById("ktDatoInp"); if (!f) return; KT_VAELG = hvad; f.value = hvad === "ny" ? "" : hvad; f.setAttribute("data-skift", hvad); datoArkVis(f); }
+function ktDatoArkValgt(f) { const v = String(f.value || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { KT_VAELG = ""; return; } KT_VAELG = f.getAttribute("data-skift") || "ny"; ktVaelgDato(v); }
 function ktVaelgDato(x) {
-  const gl = KT_VAELG; KT_VAELG = ""; KT_DAG_TLF = x;
+  const gl = KT_VAELG || "ny"; KT_VAELG = ""; KT_DAG_TLF = x;
   rdRet(function (d) {
     const dage = ktDage(d);
     if (gl === "ny") { if (dage.indexOf(x) < 0) dage.push(x); }
@@ -39038,7 +39042,7 @@ function ktOpgaveFlise(l, o, item, navn, hvem) {
   const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
   const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Tilbage</button>';
   const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
-  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div>' + KT_BESK.slice(1).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(""), kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
+  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div><div class="kt-ind">' + KT_BESK.slice(1).map(function (x) { return '<p>' + x.split(/(?<=\.)\s+/).map(function (y) { return '<span>' + esc(y) + '</span>'; }).join(" ") + '</p>'; }).join("") + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
   /* EKSEMPLET SOM TYDELIGT UDSNIT (Ida 8/12: »det må slet ikke fylde så meget … du må ikke fjerne nogle felter … MEGET tydeligere at det er et eksempel … bare vise et UDSNIT«; tre eksperter) — bag KT_EKS2 (tændt 8/12).
      Alle felter står som før (Eksempel, Hvem kan se dit svar, de tre datoer, blokke med tid og tekst). Kun udseendet: rød ramme og rødt bånd med ordet (Idas klik »Tydeligere eksempel« og »måske rød flise«), og hele dagen tegnet lavt med én linje pr. blok, så alt fra morgen til aften ses på lidt plads. */
   if (trin === 2 && KT_EKS2) return { ind: '<div class="lsi-e lsi-e-rk kok-eks-rk">' + hvem + '</div><div class="kok-flise kok-flise-eks"><div class="kok-eks-baand">Eksempel</div><div class="kok-eks-ind">' + (function () { KT_EKS_H = 24; try { return ktKalHtml(ktEksempel(), true); } finally { KT_EKS_H = 0; } })() + '</div></div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads kok-plads-eks" };
@@ -39093,19 +39097,19 @@ function aendreHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), syn = k.p.filter(function (p) { return p.s === "tid"; });
   if (!syn.length) return '<div class="rd">' + rdTomKonto(RD_TOM) + '</div>';
   /* kontoudtoget med farveknapper står ikke her længere: Idas tekst siger »Behold farven på den oprindelige aktivitet« (8/12). Felterne foerefter, plan og opfølgningen vises ikke; svar i dem ligger urørt og ses i »Dine svar«. */
-  const roede = syn.filter(function (p) { return p.f === "r"; }), gule = syn.filter(function (p) { return p.f === "y"; }), kandidater = roede.length ? roede : gule;
+  const roede = syn.filter(function (p) { return p.f === "r"; }), kandidater = roede;   /* kundetesten 9/12: overskriften siger »Vælg én rød aktivitet« — gule vises ikke som valg */
   const valg = '<div class="rd-fl">'
     + (kandidater.length ? '<div class="rd-chips">' + kandidater.map(function (p) { return '<button type="button" class="rd-chip' + (d.valgt === p.id ? ' on' : '') + '" aria-pressed="' + (d.valgt === p.id) + '" onclick="aendreVaelg(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '')
     + '<button type="button" class="rd-chip' + (d.ingen ? ' on' : '') + '" aria-pressed="' + !!d.ingen + '" onclick="aendreIngen()">Jeg har ingen røde aktiviteter</button>'
     + rdFeltHtml("akt", d.akt, "Skriv aktiviteten", false, 2) + '</div>';
-  return '<div class="rd">' + rdInd(RD_IND.aendre) + valg
-    + rdSpmHtml("Hvad gjorde den krævende?", "hvad", d, "", "Tidspres, støj, ingen pauser")
-    + rdSpmHtml("Er der én lille ændring, du kan prøve næste gang, som måske gør den mindre drænende?", "aendring", d, "", "Næste gang vil jeg prøve at …")
+  return '<div class="rd">' + rdSiderUd("aendre", [rdInd(RD_IND.aendre) + valg,
+    rdSpmHtml("Hvad gjorde den krævende?", "hvad", d, "", "Tidspres, støj, ingen pauser"),
+    rdSpmHtml("Er der én lille ændring, du kan prøve næste gang, som måske gør den mindre drænende?", "aendring", d, "", "Næste gang vil jeg prøve at …")])
     + '</div>';
 }
 function aendreJuster(id, f) { RD_AABEN = ""; rdRet(function (d) { d.just = d.just || {}; d.just[id] = f; }, true); }
 function aendreVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); rdRet(function (d) { d.valgt = id; d.ingen = false; if (p) d.akt = p.t; }, true); }
-function aendreIngen() { rdRet(function (d) { d.ingen = !d.ingen; if (d.ingen) d.valgt = ""; }, true); }
+function aendreIngen() { const p = kontoHent().p; rdRet(function (d) { d.ingen = !d.ingen; if (d.ingen) { const v = p.find(function (x) { return x.id === d.valgt; }); if (v && String(d.akt || "").trim() === v.t) d.akt = ""; d.valgt = ""; } }, true); }   /* kundetesten 9/12: den valgte aktivitet blev stående i feltet */
 function aendreOpf(f) { rdRet(function (d) { d.opf_f = d.opf_f === f ? "" : f; }, true); }
 /* ---- 2.7 · hvad ved du, og hvad antager du? (refleksion) ---- */
 function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg, inde i kortet (uden bjælke: kortets etiket siger det) */
@@ -39115,11 +39119,11 @@ function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg
 }
 function vedantagerHtml(it, v) {
   const d = rdJson(v);   /* felterne minder og uklart vises ikke længere (står ikke i Idas tekst); svar i dem ligger urørt og ses i »Dine svar« */
-  return '<div class="rd">' + rdInd(RD_IND.vedantager)
-    + '<div class="rd-fl"><div class="rd-spm">Vælg én tanke fra dit usynlige forbrug, og skriv den, som den lyder i dit hoved.</div>' + rdTankeValg(d, "rdTankeVaelg") + rdFeltHtml("tanke", d.tanke || "", "Skriv tanken", false, 2) + '</div>'
-    + rdSpmHtml("Hvad ved du faktisk?", "ved", d, "", "Det, du har set, hørt eller fået oplyst")
-    + rdSpmHtml("Hvad antager du?", "antager", d, "", "Det, du tror eller forestiller dig")
-    + rdSpmHtml("Hvilken forventning stiller du til dig selv, og er den fair med det overskud, du har?", "fair", d)
+  return '<div class="rd">' + rdSiderUd("vedantager", [rdInd(RD_IND.vedantager)
+    + '<div class="rd-fl"><div class="rd-spm">Vælg én tanke fra dit usynlige forbrug, og skriv den, som den lyder i dit hoved.</div>' + rdTankeValg(d, "rdTankeVaelg") + rdFeltHtml("tanke", d.tanke || "", "Skriv tanken", false, 2) + '</div>',
+    rdSpmHtml("Hvad ved du faktisk?", "ved", d, "", "Det, du har set, hørt eller fået oplyst"),
+    rdSpmHtml("Hvad antager du?", "antager", d, "", "Det, du tror eller forestiller dig"),
+    rdSpmHtml("Hvilken forventning stiller du til dig selv, og er den fair med det overskud, du har?", "fair", d)])
     + '</div>';
 }
 function rdTankeVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); if (!p) return; rdRet(function (d) { d.tanke = p.t; }, true); }
@@ -39129,27 +39133,33 @@ function rdMini(ring) {
 }
 const RD_CIRKLER = '<div class="rd-cirkler"><svg viewBox="0 0 330 330" role="img" aria-label="Tre cirkler: det, du kan kontrollere, det, du kan påvirke, og det, der ligger uden for din kontrol">'
   + '<circle cx="165" cy="165" r="161" fill="#F8F8F8" stroke="#DEDEDE"/><circle cx="165" cy="165" r="112" fill="#F4F7FA" stroke="#C9DBE7"/><circle cx="165" cy="165" r="62" fill="#FFFFFF" stroke="#C9DBE7" stroke-width="1.5"/>'
-  + '<text x="165" y="28" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">Uden for din kontrol</text>'
-  + '<text x="165" y="76" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">Det, du kan påvirke</text>'
+  + '<text x="165" y="33" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">Uden for din kontrol</text>'
+  + '<text x="165" y="82" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">Det, du kan påvirke</text>'
   + '<text x="165" y="161" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">Det, du kan</text>'
   + '<text x="165" y="176" text-anchor="middle" font-family="Poppins,sans-serif" font-size="11" fill="#686868">kontrollere</text></svg></div>';
 function kontrolHtml(it, v) {
   const d = rdJson(v), fra = String(rdSvar("vedantager").tanke || "").trim(), tanke = String(d.tanke || "").trim() || fra;
   const cs = function (ring, q, key, ph) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
-  return '<div class="rd">' + rdInd(RD_IND.kontrol)
-    + '<div class="rd-fl"><div class="rd-spm">Se på situationen bag din tanke fra forrige opgave</div>' + (tanke ? '' : rdTankeValg({ tanke: tanke }, "rdTankeVaelg")) + rdFeltHtml("tanke", tanke, "Skriv tanken", false, 2) + '</div>'
-    + RD_CIRKLER
-    + cs(1, "Hvad kan du selv kontrollere?", "kontrol", "Dine handlinger, dit ja og dit nej")
-    + cs(2, "Hvad kan du delvist påvirke?", "paavirk", "En samtale, men ikke den andens reaktion")
-    + cs(3, "Hvad ligger uden for din kontrol?", "uden", "")
-    + rdSpmHtml("Hvad er faktisk dit ansvar?", "ansvar", d)
-    + rdSpmHtml("Vælg ét konkret næste skridt, hvis der er noget, du kan handle på.", "handling", d)
-    + rdInd(RD_IND.kontrolSlut)
+  const pg = rdPager(), ck = pg ? RD_CIRKLER : '';   /* i siderne står cirklen ved hvert af de tre cirkelspørgsmål; samlet står den én gang som før */
+  return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(RD_IND.kontrol)
+    + '<div class="rd-fl"><div class="rd-spm">Se på situationen bag din tanke fra forrige opgave</div>' + (tanke ? '' : rdTankeValg({ tanke: tanke }, "rdTankeVaelg")) + rdFeltHtml("tanke", tanke, "Skriv tanken", false, 2) + '</div>',
+    RD_CIRKLER + cs(1, "Hvad kan du selv kontrollere?", "kontrol", "Dine handlinger, dit ja og dit nej"),
+    ck + cs(2, "Hvad kan du delvist påvirke?", "paavirk", "En samtale, men ikke den andens reaktion"),
+    ck + cs(3, "Hvad ligger uden for din kontrol?", "uden", ""),
+    rdSpmHtml("Hvad er faktisk dit ansvar?", "ansvar", d),
+    rdSpmHtml("Vælg ét konkret næste skridt, hvis der er noget, du kan handle på.", "handling", d)
+    + rdInd(RD_IND.kontrolSlut)])
     + '</div>';
 }
 /* ---- én indgang for alle redskaber ---- */
+/* ÉT TEKSTFELT PR. SIDE (Ida 9/12 på 2.8: »der skal kun komme et tekstfelt pr side kunden skal forholde sig til«): i lektionens flise deles 2.5, 2.7 og 2.8 i sider med ét felt hver; »Videre« og »Forrige« bladrer, »Færdig« står på den sidste. Alle andre steder (Dine svar, Studio) står felterne samlet som før. */
+let RD_SIDE = {}, RD_SIDE_N = {};
+function rdPager() { try { return !!(LEK_OEV && LEK_OEV.trin === "spm" && OVELSE); } catch (e) { return false; } }
+function rdSiderUd(type, sider) { if (!rdPager()) return sider.join(""); RD_SIDE_N[type] = sider.length; const i = Math.max(0, Math.min(sider.length - 1, RD_SIDE[type] || 0)); RD_SIDE[type] = i; return sider[i]; }
+function rdSideGaa(type, d) { try { ovelseGem(); } catch (e) {} RD_SIDE[type] = (RD_SIDE[type] || 0) + d; try { lekOevTegn(); } catch (e) {} try { const p = document.getElementById("lekOevPlads"); if (p && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: "start" }); } catch (e) {} }
 function redskabHtml(it, v, k) {
   if (!it || typeof it !== "object") return "";
+  RD_SIDE_N[it.type] = 1;
   if (it.type === "synlig") return synligHtml(it, v);
   if (it.type === "farve") return farveHtml(it, v);
   if (it.type === "usynlig") return usynligHtml(it, v);
@@ -39202,7 +39212,7 @@ function ebTegn() {
   w.innerHTML = '<div class="vks-side">' + html + '</div>';
   try { if (typeof markbaandTegn === "function") markbaandTegn(33); } catch (e) {}
 }
-function ebRet(lek) { try { visLektion(lek); } catch (e) {} setTimeout(function () { try { startOvelse(lek); } catch (e) {} }, 600); }
+function ebRet(lek) { try { lekOevFortsaet(lek); } catch (e) {} }   /* kundetesten 9/12: »Gå til dit kontoudtog« åbnede den gamle helside (»1 af 1«, »Gem mine svar«); nu samme vej som alle andre steder — opgaven i lektionens flise */
 
 /* ---------- SPØRGSMÅLSBOBLEN (Ida 19/11: »fucking genialt - skal vi lægge den i værktøjskassen« · »Kun Acorns« · »byg den ind i værktøjskassen nu») ----------
    Kunden skriver afsender og spørgsmål, ser boblen og henter den som PNG uden baggrund til at lægge oven på en reel eller et karrusel-slide.
@@ -43028,13 +43038,14 @@ function datoArkTegn() {
   const foerste = new Date(S.y, S.m, 1); const start = (foerste.getDay() + 6) % 7; const dage = new Date(S.y, S.m + 1, 0).getDate();
   const iDag = new Date(); const idagIso = iDag.getFullYear() + "-" + String(iDag.getMonth() + 1).padStart(2, "0") + "-" + String(iDag.getDate()).padStart(2, "0");
   const kunFremtid = ["pmDato", "ftfDato", "bf_optagedag"].indexOf(String(inp.id || "")) > -1 || (inp.dataset && inp.dataset.kunFremtid === "1");   /* møde, nyt opslag og optagedag kan ikke ligge i fortiden */
+  const kunFortid = !!(inp.dataset && inp.dataset.kunFortid === "1"), optaget = String((inp.dataset && inp.dataset.optaget) || "").split(",");   /* Modul 2's kontoudtog (Ida 9/12): kun dage, der har været, og ikke en dag, der allerede står der */
   let celler = ""; for (let i = 0; i < start; i++) celler += '<span></span>';
-  for (let d = 1; d <= dage; d++) { const iso = S.y + "-" + String(S.m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); const forbi = kunFremtid && iso < idagIso && iso !== val; celler += '<button type="button" class="dato-dag' + (iso === val ? ' on' : '') + (iso === idagIso ? ' idag' : '') + (forbi ? ' forbi' : '') + '"' + (forbi ? ' disabled aria-disabled="true"' : '') + ' onclick="datoArkVaelg(\'' + iso + '\')">' + d + '</button>'; }
+  for (let d = 1; d <= dage; d++) { const iso = S.y + "-" + String(S.m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); const forbi = (kunFremtid && iso < idagIso && iso !== val) || (kunFortid && (iso > idagIso || (optaget.indexOf(iso) > -1 && iso !== val))); celler += '<button type="button" class="dato-dag' + (iso === val ? ' on' : '') + (iso === idagIso ? ' idag' : '') + (forbi ? ' forbi' : '') + '"' + (forbi ? ' disabled aria-disabled="true"' : '') + ' onclick="datoArkVaelg(\'' + iso + '\')">' + d + '</button>'; }
   const datoTitel = inp.id === "bf_optagedag" ? "Hvornår optager du?" : (inp.id === "bf_dato" ? "Hvornår skal det postes?" : (inp.id === "moSidenDato" ? "Hvornår var sidste møde?" : "Vælg dato"));   /* overskrift (Hans-testen fund 10, 20/9) */
   /* ingen overskrift, naar den bare siger »Vælg dato« (Ida 22/9) — kalenderen siger det selv; de specifikke spoergsmaal bliver */
   m.innerHTML = '<div class="bs-flyt-ark brief-soejle-ark dato-ark">' + (datoTitel === "Vælg dato" ? '' : '<div class="ark-t dato-titel" style="text-align:center;margin:0 0 12px;">' + datoTitel + '</div>') + '<div class="dato-hoved"><button type="button" class="dato-pil" aria-label="Forrige måned" onclick="datoArkSkift(-1)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ark-t">' + /* STORT BEGYNDELSESBOGSTAV (Ida/revision 6/10; HAARD 6/10): »oktober 2026« → »Oktober 2026« */ htbStor(DATO_MDR[S.m]) + ' ' + S.y + '</span><button type="button" class="dato-pil" aria-label="Næste måned" onclick="datoArkSkift(1)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>'
     + '<div class="dato-uge">' + ["M", "T", "O", "T", "F", "L", "S"].map(x => '<span>' + x + '</span>').join("") + '</div><div class="dato-grid">' + celler + '</div>'
-    + ((val && !kunFremtid) ? '<button type="button" class="ark-knap" onclick="datoArkVaelg(\'\')">Fjern datoen</button>' : '') + '<button type="button" class="ark-luk" onclick="datoArkLuk()">Annullér</button></div>';
+    + ((val && !kunFremtid && !kunFortid) ? '<button type="button" class="ark-knap" onclick="datoArkVaelg(\'\')">Fjern datoen</button>' : '') + '<button type="button" class="ark-luk" onclick="datoArkLuk()">Annullér</button></div>';
   m.style.display = "flex"; m.onclick = function (e) { if (e.target === m) datoArkLuk(); };
   try { m.style.zIndex = (inp.closest && inp.closest(".modal-back, .modal, #kundeSide")) ? "10070" : ""; } catch (e) {}   /* over Backstages gamle modaler, saa kalenderen aldrig ligger bagved */
 }
@@ -50533,7 +50544,7 @@ function lekOevTegn() {
   const id = LEK_OEV.id, l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === mgBasisId(id); });
   if (!l || !l.ovelse || !l.ovelse.length) { LEK_OEV = null; return; }
   const tlfListe = document.getElementById("lksTlf");
-  const ord = oevOrd(l.id), n = l.ovelse.length, navn = lekOevNavn(l), sider = ovSider(l);
+  const ord = oevOrd(l.id), n = l.ovelse.length, navn = lekOevNavn(l) + (function () { try { const nr = String(lekVisNr(l.id) || "").trim(); return nr ? " " + nr : ""; } catch (e) { return ""; } })(), sider = ovSider(l);   /* Ida 9/12: »jeg kan da ikke se opgavenummeret heroppe?« */
   let ind = "";
   /* KNAPPERNE STÅR UNDER FLISEN, IKKE I DEN (Ida 20/11: »flyt knapperne ud af flisen her!«) — samme knaprække som under videoen: hvid til venstre, rød til højre */
   let kn = ""; const par = function (hvid, roed) { kn = String(hvid).replace('class="lsi-knap lsi-hvid"', 'class="lk-pil"') + String(roed).replace('class="lsi-knap"', 'class="lk-pil roed"'); return ''; };
@@ -50557,7 +50568,7 @@ function lekOevTegn() {
       return erK ? '<div id="ovelseKonto">' + redskabHtml(it, ovSvarFor(o, l, k) || "", k) + '</div>' : erD ? '<div id="ovelseDage">' + ovelseDageHtml(ovSvarFor(o, l, k) || "") + '</div>'
         : '<div class="lk-felt-ramme ova-felt-ramme"><textarea id="' + fid + '" data-ovi="' + k + '" class="lk-ov-felt ova-felt' + (flere ? ' ova-flere' : '') + '" placeholder="' + esc(ph) + '" oninput="this.dataset.roert=1;ovelseKladdeInput(this)">' + esc(ovSvarFor(o, l, k) || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>';
     };
-    ind = '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + (sider.length === 1 ? '' : ' ' + (sideNr + 1) + ' af ' + sider.length) + '</span>' + lekHvemSerMaerke(l.id) + '</div>'   /* ÉN SIDE = INGEN »1 AF 1« (Ida 20/11) */
+    ind = '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + (sider.length === 1 ? '' : ' · ' + (sideNr + 1) + ' af ' + sider.length) + '</span>' + lekHvemSerMaerke(l.id) + '</div>'   /* ÉN SIDE = INGEN »1 AF 1« (Ida 20/11) */
       + (flere
         ? '<div class="lsi-t lsi-spm">' + esc(ovSideNavn(l, sd[0])) + '</div><div id="lekOvFlise">' + sd.map(function (k) { const b2 = ovBesk(l.ovelse[k]); return '<div class="lsi-q2">' + esc(ovSpm(l.ovelse[k])) + '</div>' + (b2 ? '<p class="lsi-b2">' + esc(b2) + '</p>' : '') + felt(k); }).join("") + '</div>'
         : '<div class="lsi-t lsi-spm">' + esc(spm) + '</div>' + (besk ? '<p>' + esc(besk) + '</p>' : '')
@@ -50575,9 +50586,14 @@ function lekOevTegn() {
       + par('<button type="button" class="lsi-knap lsi-hvid" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>', '<button type="button" class="lsi-knap" onclick="lekOevStart()">Start ' + esc(oevOrd(l.id, true)) + '</button>');
   }
   let ktKlasse = "";
-  try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
+  try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } else if (ovErRedskab(it2)) { ktKlasse = " rd-plads"; const tS = it2.type, nS = RD_SIDE_N[tS] || 1, iS = RD_SIDE[tS] || 0;
+      if (nS > 1) { ind = ind.replace('<span>' + esc(navn) + '</span>', '<span>' + esc(navn) + ' · ' + (iS + 1) + ' af ' + nS + '</span>');
+        kn = (iS > 0 ? '<button type="button" class="lk-pil lsi-forrige" onclick="rdSideGaa(\'' + tS + '\',-1)">Forrige</button>' : '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Tilbage</button>')
+          + '<button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>'
+          + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + OEV_FAERDIG + '</button>'); } } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
   main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk-oev-kn">' + kn + '</div>' : '');
   try { ovDoneTjek(); ovDoneVagt(); } catch (e) {}
+  try { rdVoksAlle(); } catch (e) {}
   if (tlfListe) main.appendChild(tlfListe);
   try { const ta = document.getElementById("ovelseSvar"); let tlf = false; try { tlf = window.matchMedia("(max-width:899px)").matches; } catch (e) {} if (ta && !tlf) ta.focus(); } catch (e) {}
 }
@@ -50589,7 +50605,7 @@ function lekOevSenere() { const id = LEK_OEV ? LEK_OEV.id : LEK_AABEN; try { if 
   LEK_OEV = null; if (naeste) { try { renderKursusHjem(); } catch (e) {} try { lekNaesteGaa(); try { husKvit("Dit svar er gemt"); } catch (e) {} return; } catch (e) {} }
   try { lukLektion(); } catch (e) {} try { husKvit("Dit svar er gemt"); } catch (e) {} }
 /* DONE ER FØRST RØD, NÅR DER ER SKREVET (Ida 2/12: »gør først "done" knappen rød, når der er skrevet min. 1 bogstav«): grå og uden virkning før; felter, flere felter og mikrofonen (vagten ser feltets værdi, også uden tastetryk). Redskaberne i Modul 2 og øvelser uden felter er altid klar. */
-function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; const kk = pl.querySelector(".kok-kal[data-n]:not(.kok-eks)"); if (kk) return +kk.dataset.n > 0; if (pl.querySelector("#ovelseKonto, #ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
+function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; const kk = pl.querySelector(".kok-kal[data-n]:not(.kok-eks)"); if (kk) return +kk.dataset.n > 0; if (pl.querySelector("#ovelseKonto")) { try { const l0 = KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }); return !svarTom(ovSvarFor(OVELSE, l0, OVELSE.i)); } catch (e0) { return true; } }   /* kundetesten 9/12: »Færdig« stod rød i et tomt redskab, men trykket gjorde intet */ if (pl.querySelector("#ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
 function ovDoneTjek() { const k = document.querySelector(".lk-oev-kn [data-ov=done]"); if (!k) return; const klar = ovDoneKlar(); k.classList.toggle("ov-tom", !klar); k.setAttribute("aria-disabled", klar ? "false" : "true"); }
 function ovDoneVagt() { if (window.__OV_DONE_VAGT) return; window.__OV_DONE_VAGT = setInterval(function () { if (!document.querySelector(".lk-oev-kn [data-ov=done]")) { clearInterval(window.__OV_DONE_VAGT); window.__OV_DONE_VAGT = 0; return; } ovDoneTjek(); }, 400); }   /* kunderejsen punkt 8 (Idas »Ja, byg begge« 22/11): kladden og udsat-mærket gemmes som før; kunden lander på oversigten, og næste lektion åbnes ikke af sig selv */
 function lekOevFortsaet(id) { visLektion(id); LEK_OEV = { id: id, trin: "spm" }; startOvelse(id); }
@@ -51929,6 +51945,7 @@ function ovelseHarSvar(id) {
   try { const l = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(id)); if (!l || !l.ovelse) return false; const kl = ovelseKladdeHent()[id] || {}; const sv = Object.assign({}, KURSUS_SVAR[id] || {}, kl); return l.ovelse.some(function (q, i) { return !svarTom(ovSvarFor({ svar: sv }, l, i)); }); } catch (e) { return false; }
 }
 function startOvelse(id) {
+  try { RD_SIDE = {}; } catch (e) {}   /* en opgave åbner altid på sin første side */
   /* Spoergsmaalene hentes paa BASIS-id'et, svarene paa det virtuelle. Saa deler alle
      maalgrupper de samme elleve spoergsmaal og de samme stabile noegler. */
   const l = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(id)); if (!l || !l.ovelse) return;
@@ -74240,7 +74257,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3552";
+const APP_VERSION = "3553";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103441,6 +103458,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Modul 2: ni rettelser fra kundetesten og Idas seks kommentarer (9/12)", b: "Idas klik 9/12 »Ja, læg det ud« (kundeporten, to gange: pakken og valgene to og to på telefonen). Bl.a. rød knap »Tilføj dag« og husets dato-ark i 2.3, ét tekstfelt pr. side i 2.5, 2.7 og 2.8, »Opgave 2.8 · 1 af 6« i etiketten, cirklens tekster midt i ringene og farvevalgene to og to på telefonen." },
   { n: "Tøm hovedet i Backstage: valget »Energidas idébank« (9/12)", b: "Idas klik 9/12 »Ja, læg det ud«. En tanke i Tøm hovedet kan nu lægges direkte i Energidas idébank som kladde; kunderne ser den først, når Ida selv udgiver den. Kun Backstage." },
   { n: "Porten: tidsmåling af hver prøve hos GitHub (9/12)", b: "Idas klik 9/12 »Ja, begge dele«. Hver kørsel hos GitHub skriver nu, hvilke prøver der tog tiden. Ingen prøve er lempet eller fjernet, og appen er uændret. Tidsgrænsen kan kun Ida selv sætte i GitHub." },
   { n: "»Sidst aktiv« tæller dagen med, også når appen har stået åben (9/12)", b: "Ida 8/12: en kunde stod som »Inde nu« på Hjem, mens kundekortet sagde »Sidst aktiv for 3 dage siden«. Appen noterede kun dagen ved indlæsning. Nu noteres dagen én gang pr. dag, også når appen har stået åben. Kunden ser ingen ændring." },
@@ -113119,9 +113137,40 @@ html body .kok-fl.kok-klar3 .kok-ramme { background:transparent; border:0; box-s
 /* v3514 · to-do i højre spalte på Backstages Hjem med rullemenuen I dag / Alle (Ida 3/12) */
 html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
 html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
+
+/* KUNDETESTEN AF MODUL 2 (9/12): rettelser af målte fejl */
+html body #lekVis #lekOevPlads.rd-plads.lk-flise.lk-skema.lk-skema-intro, html body #lekOevPlads.rd-plads.lk-flise.lk-skema.lk-skema-intro { aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }   /* ingen kasse at rulle i (som kalenderen, Ida 3/12): på computer lå opgaven i et rullevindue på 453 px */
+html body .rd .rd-post.aaben .rd-post-t { white-space:normal; overflow-wrap:anywhere; max-width:100%; }
+html body .rd .rd-post.aaben:not([style]) .rd-vk.rd-vu { border-color:#DEDEDE; }
+html body .rd-felt { overflow:hidden; }
+@media (max-width:899px) {
+  html body .rd .rd-vk { font-size:12.5px; padding:0 2px; }   /* »Usikker« fyldte sin knap helt ud (57 px knap, 49 px tekst) */
+  html body .rd .rd-fpost .rd-vk { font-size:12px; padding:0 1px; }
+  html body .rd .rd-vaelg.rd-vaelg4, html body .rd .rd-fpost .rd-vaelg.rd-vaelg4 { grid-template-columns:repeat(2,minmax(0,1fr)); }   /* 9/12: fire valg på én række gav »Usikker« for lidt luft (3 px, 2 px med GitHubs skrift) — to og to, som i den åbne tanke */
+  html body .rd-ret { flex-wrap:wrap; justify-content:flex-end; } html body .rd-ret .rd-vaelg { flex:1 1 100%; }   /* åben tanke: knapperne 2×2 og skraldespanden for sig nedenunder */
+  html body .rd-tal { flex-wrap:nowrap; gap:8px; font-size:12px; white-space:nowrap; } html body .rd-tal i { margin-right:4px; }   /* tællerne på én linje */
+}
+
+/* MODUL 2 · »TILFØJ DAG« OG HUSETS DATO-ARK (Ida 9/12) */
+.kok-tilfoej { flex:none; align-self:center; height:44px; padding:0 20px; border-radius:999px; border:1px solid #DEDEDE; background:#fff; color:#1A1A1A; font:400 13px Poppins,sans-serif; white-space:nowrap; cursor:pointer; margin-left:8px; }
+.kok-tilfoej.roed { background:#FC2404; border-color:#FC2404; color:#fff; height:48px; padding:0 28px; margin:0; box-shadow:0 4px 14px rgba(26,26,26,.10); }
+.kok-start { display:flex; justify-content:flex-start; padding:4px 0 8px; }
+.kok-vaelg.kok-vaelg2 { width:auto; display:flex; gap:8px; padding:12px; } .kok-vaelg2 .kok-fjern { margin-top:0; }
+
+/* 2.3 PÅ TELEFONEN (Ida 9/12: »om teksten kan laves mere mobilvenlig uden at ændre i teksten? om den ikke kan være lidt mindre og … lidt mere læsevenligt delt op«): samme ord, én sætning pr. linjeblok, lidt mindre skrift */
+@media (max-width:899px) {
+  html body #lekOevPlads .kt-ind p { margin:0; font:400 14px/21px Poppins,sans-serif; }
+  html body #lekOevPlads .kt-ind p > span { display:block; margin:0 0 10px; }
+}
+
+/* OPGAVENS NUMMER I ETIKETTEN (Ida 9/12): på telefonen står »Opgave 2.8 · 1 af 6« på én linje for sig, og »Hvem kan se dit svar« + mærket under den i højre side */
+@media (max-width:899px) {
+  html body #lekOevPlads > .lsi-e-rk { flex-wrap:wrap; row-gap:10px; }
+  html body #lekOevPlads > .lsi-e-rk > span:first-child { flex:1 1 100%; white-space:nowrap; }
+}
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3552</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3553</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
