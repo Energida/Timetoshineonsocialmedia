@@ -632,6 +632,15 @@ for PV in "390 844" "1440 940"; do
   echo "${UDPV:-SELE PULSVIDEO FEJL $1: ingen maaling}"
   echo "$UDPV" | grep -q "SELE PULSVIDEO OK $1" || HERO_OK=0
 done
+# STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
+KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
+for SS in "390 844" "1440 940"; do
+  set -- $SS
+  RAASS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/studiosync-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSS" 2>&1)
+  UDSS=$(echo "$RAASS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOSYNC')
+  echo "${UDSS:-SELE STUDIOSYNC FEJL $1: ingen maaling}"
+  echo "$UDSS" | grep -q "SELE STUDIOSYNC OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).

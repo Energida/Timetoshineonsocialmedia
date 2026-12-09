@@ -38727,6 +38727,19 @@ const RD_IND = {
   kontrol: ["En situation kan indeholde dele i alle tre cirkler."],
   kontrolSlut: ["Ligger det uden for din kontrol, så øv dig i at lade tanken passere. Den må gerne dukke op igen."]
 };
+/* STUDIO OG KUNDEN VISER DET SAMME (Ida 9/12: »jeg skal kunne redigere i spørgsmålene præcis som de kommer ud til kunden!! Jeg skal kunne redigerer i alt!!!«):
+   overskriften (retSpm) og indledningen (retInd, ét afsnit pr. linje) rettes i Studio og gemmes på opgaven. Uden rettelse står kodens tekst. */
+const RD_FARVE_ORD = { r: "Rød", y: "Gul", g: "Grøn" };
+function rdOvMedRet(t, gl) { const o = Object.assign({}, REDSKAB_OV[t]); try { const x = (Array.isArray(gl) ? gl : []).find(function (y) { return y && typeof y === "object" && y.type === t; }) || {};
+  if (String(x.retSpm || "").trim()) { o.spm = String(x.retSpm).trim(); o.retSpm = o.spm; } if (String(x.retInd || "").trim()) o.retInd = String(x.retInd); } catch (e) {} return o; }
+function rdIndStd(type) { return type === "synlig" ? KT_BESK.slice(1) : (RD_IND[type] || []); }
+function rdIndTekst(type) { return rdIndStd(type).map(function (x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? m[2] : x; }).join("\n"); }   /* sådan står indledningen i Studios felt */
+function rdIndFor(type) {
+  try { const l = rdLek(type), it = l && (l.ovelse || []).find(function (x) { return x && x.type === type; });
+    if (it && String(it.retInd || "").trim()) return String(it.retInd).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { const m = /^(Rød|Gul|Grøn):/.exec(x); return m ? "@" + { "Rød": "r", "Gul": "y", "Grøn": "g" }[m[1]] + " " + x : x; });
+  } catch (e) {}
+  return rdIndStd(type);
+}
 const RD_TOM = "Dit kontoudtog er tomt endnu. Skriv først, hvad du brugte din tid på.";
 function rdInd(linjer) { return '<div class="rd-ind">' + linjer.map(function (x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? '<p class="rd-ind-f"><i style="background:' + KONTO_F[m[1]].farve + '"></i>' + esc(m[2]) + '</p>' : '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
 const OEV_FAERDIG = "Færdig";   /* den røde knap, der afslutter en opgave: samme ord alle steder, på dansk og på én linje (Ida 8/12; VÆLTER 2/12 »Done - Videre til næste lektion«) */
@@ -39048,7 +39061,7 @@ function ktOpgaveFlise(l, o, item, navn, hvem) {
   const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
   const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Tilbage</button>';
   const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
-  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div><div class="kt-ind">' + KT_BESK.slice(1).map(function (x) { return '<p>' + x.split(/(?<=\.)\s+/).map(function (y) { return '<span>' + esc(y) + '</span>'; }).join(" ") + '</p>'; }).join("") + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
+  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div><div class="kt-ind">' + rdIndFor("synlig").map(function (x) { return '<p>' + x.split(/(?<=\.)\s+/).map(function (y) { return '<span>' + esc(y) + '</span>'; }).join(" ") + '</p>'; }).join("") + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
   /* EKSEMPLET SOM TYDELIGT UDSNIT (Ida 8/12: »det må slet ikke fylde så meget … du må ikke fjerne nogle felter … MEGET tydeligere at det er et eksempel … bare vise et UDSNIT«; tre eksperter) — bag KT_EKS2 (tændt 8/12).
      Alle felter står som før (Eksempel, Hvem kan se dit svar, de tre datoer, blokke med tid og tekst). Kun udseendet: rød ramme og rødt bånd med ordet (Idas klik »Tydeligere eksempel« og »måske rød flise«), og hele dagen tegnet lavt med én linje pr. blok, så alt fra morgen til aften ses på lidt plads. */
   if (trin === 2 && KT_EKS2) return { ind: '<div class="lsi-e lsi-e-rk kok-eks-rk">' + hvem + '</div><div class="kok-flise kok-flise-eks"><div class="kok-eks-baand">Eksempel</div><div class="kok-eks-ind">' + (function () { KT_EKS_H = 24; try { return ktKalHtml(ktEksempel(), true); } finally { KT_EKS_H = 0; } })() + '</div></div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads kok-plads-eks" };
@@ -39068,7 +39081,7 @@ function farveHtml(it, v) {
     return '<div class="rd-post rd-fpost' + (f && f !== "u" ? ' farvet' : '') + (f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(f) + '><div class="rd-fpost-t">' + tekst + '</div>' + rdVaelg("farveSaet", f, p.id)
       + (RD_AABEN === p.id ? '<div class="rd-bem">' + rdFeltHtml("b_" + p.id, (fv[p.id] && fv[p.id].b) || "", "Eventuel bemærkning", false, 2) + '</div>' : '') + '</div>';
   }).join("") + '</div></div>'; };
-  return '<div class="rd">' + rdInd(RD_IND.farve)
+  return '<div class="rd">' + rdInd(rdIndFor("farve"))
     + '<section class="rd-ramme">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + '<div class="rd-fl">' + dage.map(dagHtml).join("") + '</div></section>'
     + '</div>';
 }
@@ -39082,7 +39095,7 @@ function usynligHtml(it, v) {
     if (RD_AABEN === x.id) return '<div class="rd-post aaben"' + rdPostStil(x.f) + '><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button><div class="rd-ret">' + rdVaelg("usynligFarve", x.f, x.id) + '<button type="button" class="rd-slet" aria-label="Slet tanken" onclick="usynligSlet(\'' + x.id + '\')">' + RD_SLET + '</button></div></div>';
     return '<button type="button" class="rd-post' + (x.f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(x.f) + ' onclick="rdAaben(\'' + x.id + '\')">' + tekst + '</button>';
   }).join("");
-  return '<div class="rd">' + rdInd(RD_IND.usynlig)
+  return '<div class="rd">' + rdInd(rdIndFor("usynlig"))
     + '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
     + '<div class="rd-et">Hvad fyldte?</div>' + rdNyFelt("rdNyHvad", "Skriv tanken") + '<div class="rd-et">Hvornår fyldte det?</div>' + rdNyFelt("rdNySam", "Hvis du husker det")
     + '<div class="rd-et">Vælg en farve for at tilføje tanken</div>' + rdVaelg("usynligTilfoej", "")
@@ -39109,7 +39122,7 @@ function aendreHtml(it, v) {
     + (kandidater.length ? '<div class="rd-chips">' + kandidater.map(function (p) { return '<button type="button" class="rd-chip' + (d.valgt === p.id ? ' on' : '') + '" aria-pressed="' + (d.valgt === p.id) + '" onclick="aendreVaelg(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '')
     + '<button type="button" class="rd-chip' + (d.ingen ? ' on' : '') + '" aria-pressed="' + !!d.ingen + '" onclick="aendreIngen()">Jeg har ingen røde aktiviteter</button>'
     + rdFeltHtml("akt", d.akt, "Skriv aktiviteten", false, 2) + '</div>';
-  return '<div class="rd">' + rdSiderUd("aendre", [rdInd(RD_IND.aendre) + valg,
+  return '<div class="rd">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg,
     rdSpmHtml("Hvad gjorde den krævende?", "hvad", d, "", "Tidspres, støj, ingen pauser"),
     rdSpmHtml("Er der én lille ændring, du kan prøve næste gang, som måske gør den mindre drænende?", "aendring", d, "", "Næste gang vil jeg prøve at …")])
     + '</div>';
@@ -39126,7 +39139,7 @@ function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg
 }
 function vedantagerHtml(it, v) {
   const d = rdJson(v);   /* felterne minder og uklart vises ikke længere (står ikke i Idas tekst); svar i dem ligger urørt og ses i »Dine svar« */
-  return '<div class="rd">' + rdSiderUd("vedantager", [rdInd(RD_IND.vedantager)
+  return '<div class="rd">' + rdSiderUd("vedantager", [rdInd(rdIndFor("vedantager"))
     + '<div class="rd-fl"><div class="rd-spm">Vælg én tanke fra dit usynlige forbrug, og skriv den, som den lyder i dit hoved.</div>' + rdTankeValg(d, "rdTankeVaelg") + rdFeltHtml("tanke", d.tanke || "", "Skriv tanken", false, 2) + '</div>',
     rdSpmHtml("Hvad ved du faktisk?", "ved", d, "", "Det, du har set, hørt eller fået oplyst"),
     rdSpmHtml("Hvad antager du?", "antager", d, "", "Det, du tror eller forestiller dig"),
@@ -39148,7 +39161,7 @@ function kontrolHtml(it, v) {
   const d = rdJson(v), fra = String(rdSvar("vedantager").tanke || "").trim(), tanke = String(d.tanke || "").trim() || fra;
   const cs = function (ring, q, key, ph) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
   const pg = rdPager(), ck = pg ? RD_CIRKLER : '';   /* i siderne står cirklen ved hvert af de tre cirkelspørgsmål; samlet står den én gang som før */
-  return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(RD_IND.kontrol)
+  return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(rdIndFor("kontrol"))
     + '<div class="rd-fl"><div class="rd-spm">Se på situationen bag din tanke fra forrige opgave</div>' + (tanke ? '' : rdTankeValg({ tanke: tanke }, "rdTankeVaelg")) + rdFeltHtml("tanke", tanke, "Skriv tanken", false, 2) + '</div>',
     RD_CIRKLER + cs(1, "Hvad kan du selv kontrollere?", "kontrol", "Dine handlinger, dit ja og dit nej"),
     ck + cs(2, "Hvad kan du delvist påvirke?", "paavirk", "En samtale, men ikke den andens reaktion"),
@@ -49220,7 +49233,7 @@ function oevelserFlet() {
       else delete l.ovelse;             /* tom liste = Ida har fjernet alle spoergsmaal, og det skal respekteres */
     });
     /* MODUL 2 · ENERGIBANKEN (Ida 25/11): redskaberne følger det nye manus og vinder over de gamle spørgsmål i Studio for 3-1 … 3-6 */
-    (m.lektioner || []).forEach(function (l) { const t = rdTypeFor(l); if (t === null) return; if (t) l.ovelse = [Object.assign({}, REDSKAB_OV[t])]; else delete l.ovelse; });   /* Ida 1/12: redskaberne følger hendes endelige opgavetekster; 2.1 og 2.2 har ingen skriftlig opgave */
+    (m.lektioner || []).forEach(function (l) { const t = rdTypeFor(l); if (t === null) return; if (t) l.ovelse = [rdOvMedRet(t, l.ovelse)]; else delete l.ovelse; });   /* 9/12: det, Ida har rettet i Studio (retSpm · retInd), vinder over kodens tekst — Ida: »Energida studio er ikke synkroniseret med det kunden ser!!« */   /* Ida 1/12: redskaberne følger hendes endelige opgavetekster; 2.1 og 2.2 har ingen skriftlig opgave */
   });
   KURSUS_LEKTIONER = KURSUS_MODULER.flatMap(function (m) { return m.lektioner; });
 }
@@ -50986,7 +50999,7 @@ function lekMbOvelseRender() {
     + '<div class="ova-fl" id="lekOvFlise">'
     + '<div class="ova-spm">' + esc(spm) + '</div>'
     + (besk ? '<div class="ova-besk">' + esc(besk) + '</div>' : '')
-    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + KT_BESK.slice(1).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen forsvandt i v3501, da opgaven blev en kalender (Ida 3/12) — ordret KT_BESK */
+    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + rdIndFor("synlig").map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen forsvandt i v3501, da opgaven blev en kalender (Ida 3/12) — ordret KT_BESK */
     + (erEjerOevelse(l.id) ? '<div class="ova-besk">Ejerens øvelse: ét fælles svar for forretningen.</div>' : '')
     + '<div class="ova-hvem">' + esc(oevHvemSerTekst(l.id)) + '</div>'   /* under spørgsmålet, over feltet (Ida 16/11) */
     + (erKonto ? '<div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div>' : erDage
@@ -52004,7 +52017,7 @@ function renderOvelse() { try { setTimeout(lksOpgNuSync, 0); } catch (e) {}
        popup-overskrifter, men et spoergsmaal over to-tre linjer skal LAESES. Almindelig skrift. */
     + '<h2 style="font-size:19px;line-height:1.35;margin-top:2px;text-transform:none;">' + esc(spm) + '</h2>'
     + (besk ? '<div style="font-size:12.5px;color:var(--gray3);line-height:1.6;margin:5px 0 2px;">' + esc(besk) + '</div>' : '')
-    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + KT_BESK.slice(1).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen mellem formålslinjen og kalenderen (Ida 3/12) */
+    + (typeof item === "object" && item && item.type === "synlig" ? '<div class="ova-anv">' + rdIndFor("synlig").map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>' : '')   /* 2.3: anvisningen mellem formålslinjen og kalenderen (Ida 3/12) */
     + '<div class="msub">Spørgsmål ' + (o.i + 1) + ' af ' + l.ovelse.length + '</div>'
     + (erEjerOevelse(l.id) ? '<div class="msub" style="margin-top:-4px;color:var(--red);">Ejerens øvelse — ét fælles svar for forretningen' + (erEjer() ? '' : '. Kig med her, og lad ejeren skrive svaret') + '.</div>' : '')
     + '<div style="display:flex;gap:4px;margin-bottom:14px;">' + l.ovelse.map((_, n) => '<div style="flex:1;height:4px;border-radius:12px;background:' + (n < o.i ? 'var(--red)' : 'var(--border)') + ';"></div>').join("") + '</div>'
@@ -56173,7 +56186,7 @@ function kbuOpgTegn() {
     const plusS = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
     const rt = function (navn, klasse, i, felt, txt, ph) { return '<div class="kw-r"><span class="kw-nu">Du retter ' + navn + '</span><div class="kbu-ret kw-e ' + klasse + '" contenteditable="true" spellcheck="true" role="textbox" aria-label="' + esc(ph) + '" data-ph="' + esc(ph) + '"'
       + ' onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}"'
-      + ' onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}' + (felt === "besk" ? '' : 'if(event.key===\'Enter\'){event.preventDefault();this.blur()}') + '" onblur="' + (i === "meta" ? 'kbuOevMeta(this,\'' + felt + '\')' : i === "side" ? 'kbuWySideNavn(this,\'' + felt + '\')' : 'kbuSpmDirekte(this,' + i + ',\'' + felt + '\')') + '">' + esc(txt) + '</div></div>'; };
+      + ' onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}' + (felt === "besk" || felt === "retInd" ? '' : 'if(event.key===\'Enter\'){event.preventDefault();this.blur()}') + '" onblur="' + (i === "meta" ? 'kbuOevMeta(this,\'' + felt + '\')' : i === "side" ? 'kbuWySideNavn(this,\'' + felt + '\')' : 'kbuSpmDirekte(this,' + i + ',\'' + felt + '\')') + '">' + esc(txt) + '</div></div>'; };
     const v = function (x, k) { return x && typeof x === "object" ? String(x[k] || "") : ""; };
     const spmTxt = function (x) { return x ? String((typeof x === "object" ? x.spm : x) || "") : ""; };
     const svar = function (k) { return '<div class="kw-svar">' + rt("eksemplet i skrivefeltet", "kw-eks", k, "eks", v(liste[k], "eks"), "Skriv dit svar her …") + '</div>'; };
@@ -56184,6 +56197,15 @@ function kbuOpgTegn() {
         + '<div class="kw-besk kw-fast">Dine svar er gemt.</div>' + rt("beskeden, når opgaven er gennemført", "kw-besk", "meta", "efter", meta.efter, "Skriv en besked til kunden. Fx: Dit Shinebarometer ligger nu i Værktøjskassen.");
     } else {
       const flere = sd.length > 1, sideNavn = flere ? v(liste[sd[0]], "side") : "";
+      const rdIt = (!flere && typeof ovErRedskab === "function" && ovErRedskab(liste[sd[0]])) ? liste[sd[0]] : null;   /* 9/12: Modul 2's opgaver vises i Studio, præcis som kunden ser dem, og overskrift + indledning rettes her */
+      if (rdIt) {
+        const std = REDSKAB_OV[rdIt.type] || {}; let vis = ""; try { vis = redskabHtml(Object.assign({}, rdIt), "", sd[0]); } catch (e) { vis = ""; }
+        krop = '<div class="kw-hd">' + rt("opgavens navn", "kw-navn", "meta", "navn", meta.navn, kbuOpgOrd())
+          + '<button type="button" class="kw-ser" onclick="kbuOpgIdaSaet(' + (kbuOpgIda() ? 'false' : 'true') + ')">' + (typeof FTL_LAAS !== "undefined" && !kbuOpgIda() ? FTL_LAAS : '') + '<span>' + (kbuOpgIda() ? "Ida kan se svaret" : "Kun dig") + '</span></button></div>'
+          + rt("overskriften", "kw-spm", sd[0], "retSpm", String(rdIt.retSpm || rdIt.spm || std.spm || ""), String(std.spm || "Overskriften"))
+          + rt("indledningen (ét afsnit pr. linje)", "kw-besk kw-rdind", sd[0], "retInd", String(rdIt.retInd || rdIndTekst(rdIt.type)), "Indledningen")
+          + (vis ? '<div class="kw-rd" aria-hidden="true" inert>' + vis + '</div>' : '');
+      } else
       krop = '<div class="kw-hd">' + rt("opgavens navn", "kw-navn", "meta", "navn", meta.navn, kbuOpgOrd())
         + '<button type="button" class="kw-ser" onclick="kbuOpgIdaSaet(' + (kbuOpgIda() ? 'false' : 'true') + ')">' + (typeof FTL_LAAS !== "undefined" && !kbuOpgIda() ? FTL_LAAS : '') + '<span>' + (kbuOpgIda() ? "Ida kan se svaret" : "Kun dig") + '</span></button></div>'
         + (flere
@@ -74370,7 +74392,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3562";
+const APP_VERSION = "3563";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103574,6 +103596,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Studio › Opgave viser Modul 2's opgaver som kunden ser dem; overskrift og indledning rettes i Studio (9/12)", b: "Idas klik 9/12 (coverbillede-tråden): »Ja, læg det ud«. Første skridt mod én kilde: afslutninger og feltspørgsmål følger i næste udgave (Idas ordre 9/12 ca. 17.00)." },
   { n: "Oprydning: den ubrugte farveforklaring (»Rød – krævede meget energi.«) er taget ud (9/12)", b: "Idas klik 9/12: »Slet den«. Teksten blev ikke vist nogen steder; kunden ser ingen ændring." },
   { n: "Opgave 2.6: Idas afslutning under redskabet (9/12)", b: "Idas ord 9/12: afslutningen skal være »Nu har du både de synlige og usynlige poster med. Vælg én tanke eller bekymring fra dit kontoudtog, som stadig fylder. I næste lektion undersøger du, hvad du ved om situationen, og hvad du antager.« Kundeporten: »Ja, læg det ud«." },
   { n: "Backstage › »Aktive kunder lige nu«: en kunde, der ser en lektionsvideo, tæller som aktiv (9/12)", b: "Rettelse efter Idas ord 9/12: »jeg ved hanne er aktiv nu!! hvorfor ser jeg ikke at hun er aktiv« · »det er jo en aktivitet«. Videoens afspilningssignaler tæller nu som aktivitet, ikke kun »play«. Kunden ser ingen ændring." },
@@ -113379,9 +113402,14 @@ html body .kn .kn-ford .hf-ddw { margin-top:12px; }
 html body .kn .kn-ford .hf-pchips { margin-top:12px; }
 html body.kal-ny-tlf:not(.dash-mode) .kn-md { margin:0 0 20px; }
 }
+
+/* STUDIO VISER MODUL 2'S OPGAVER SOM KUNDEN (Ida 9/12): indledningen står afsnit for afsnit, redskabet vises nedenunder uden at kunne trykkes (indledningen står kun ét sted) */
+html body .kw .kw-rdind { white-space:pre-line; }
+html body .kw .kw-rd { pointer-events:none; margin-top:16px; }
+html body .kw .kw-rd .rd-ind { display:none; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3562</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3563</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

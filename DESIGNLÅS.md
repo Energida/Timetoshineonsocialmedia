@@ -1,5 +1,9 @@
+## LÅST · 9. december · Studio viser og retter Modul 2's opgaver, præcis som kunden ser dem (Ida 9/12: »jeg skal kunne redigere i spørgsmålene præcis som de kommer ud til kunden!! Jeg skal kunne redigerer i alt!!!« · »Energida studio er ikke synkroniseret med det kunden ser!!«)
+I Studio › Opgave står Modul 2's opgaver (2.3–2.8) som hos kunden: etiketten, overskriften, indledningen og redskabet nedenunder. Overskriften og indledningen (ét afsnit pr. linje; »Rød:«, »Gul:« og »Grøn:« får farveprikken) rettes ved at klikke på dem, gemmes på opgaven (`retSpm`, `retInd`) og vinder over kodens tekst ved indlæsningen. Uden rettelse står kodens tekst. Felterne »Tekst under spørgsmålet« og »Skriv dit svar her …« vises ikke ved disse opgaver, fordi kunden ikke ser dem. Teksterne inde i redskaberne (kortenes etiketter) rettes endnu ikke i Studio. Holdes af `probe-studiosync.js` i `koer.sh`.
+
 ## LÅST · 9. december · Noternes værktøjslinje står altid fremme (Ida 9/12: »jeg vil gerne have at værktøjslinjen altid står fremme! på noter«)
 I lektionen står værktøjslinjen over »Mine noter til denne lektion« altid, også før man klikker i feltet. Før kom den først frem, mens man skrev (`#lekNotePanel.skriver`). Holdes af `probe-notelinje.js` i `koer.sh`.
+
 ## LÅST · 9. december · Opgavens nummer står i menuens opgaveflise (Ida 9/12: »opgavenumrerne skal også fremgå i opgaverne i menuen«)
 I lektionslisten står der over opgavens navn »Opgave« + lektionens nummer, fx »Opgave 2.3«, som øverst i selve opgaven. Holdes af `probe-opgnr.js` i `koer.sh`.
 
