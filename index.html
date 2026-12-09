@@ -27257,12 +27257,17 @@ function mbDagLinje(kort) {
   let uge = ""; try { uge = energidaUgeNr(nu); } catch (e) {}
   return ugedage[nu.getDay()] + " " + nu.getDate() + ". " + mdr[nu.getMonth()] + (uge ? (kort ? " · Uge " : " · uge ") + uge : "");
 }
+/* CONTENT KALENDEREN UDEN COVERBILLEDE (Ida 19/11: »alle sider på b2b pånær forsiden skal have slettet marken som coveret så vi kan udnytte hele siden visuelt til overblik mm« · klik 9/12 »Ja, byg uden cover«).
+   SLUKKET, til Ida har klikket ja til billederne af det byggede. ?kaludencover=1 tænder den i testkopien. */
+let KAL_UDEN_COVER_TIL = false;
+function kalUdenCover() { try { return KAL_UDEN_COVER_TIL || /[?&]kaludencover=1/.test(location.search); } catch (e) { return KAL_UDEN_COVER_TIL; } }
 function markbaandTegn(n) {
   try {
     if (document.body.classList.contains("dash-mode") || document.body.classList.contains("dash-nav")) return;
     let bred = false; try { bred = window.matchMedia("(min-width:900px)").matches; } catch (e) {}
     const sk = document.querySelector(".screen.active"); if (!sk) return;
     document.body.classList.add("mb");
+    try { document.body.classList.toggle("kal-uden-mark", n === 8 && (kalUdenCover() || (kalNyTlf() && !bred))); } catch (e) {}   /* KALENDEREN UDEN COVERBILLEDE (Idas lås 19/11 + klik 9/12) — slukket bag KAL_UDEN_COVER_TIL */
     document.body.classList.toggle("mb-brief-tlf", !bred);   /* telefonens brief = computerens i een spalte (17/9) */
     let b = null;
     for (let i = 0; i < sk.children.length; i++) { if (sk.children[i].classList && sk.children[i].classList.contains("mb-baand")) { b = sk.children[i]; break; } }
@@ -27346,7 +27351,8 @@ function markbaandTegn(n) {
       if (b.hasAttribute("data-hero-hoejde")) { b.style.removeProperty("height"); b.removeAttribute("data-hero-hoejde"); }
       const nvH = b.querySelector(".mb-navn");
       const ibnForside = n === 2 && document.body.classList.contains("ibn-uden-mark") && !document.body.classList.contains("ibn-tlf-under");   /* Idébankens og Inspirations forside på telefonen (25/11): ingen Tilbage over navnet, så navnet står øverst */
-      if (!ibnForside && window.matchMedia("(max-width:899px)").matches && nvH && nvH.offsetHeight > 0 && b.getClientRects().length) {
+      const kalNyForside = n === 8 && kalNyTlf() && document.body.classList.contains("kal-uden-mark");   /* telefonens nye kalender: navnet står 20 px fra toppen uden Tilbage (Idas ord/klik 9/12) */
+      if (!ibnForside && !kalNyForside && window.matchMedia("(max-width:899px)").matches && nvH && nvH.offsetHeight > 0 && b.getClientRects().length) {
         const rel = nvH.getBoundingClientRect().top - b.getBoundingClientRect().top;
         const min = (typeof coverSikkerTop === "function" ? coverSikkerTop() : 0) + 14 + 44 + 8;
         if (rel < min) { b.style.setProperty("height", Math.ceil(b.offsetHeight + (min - rel)) + "px", "important"); b.setAttribute("data-hero-hoejde", "1"); }
@@ -47110,7 +47116,16 @@ function contentFacitTegn(){
     && !(typeof csErAaben === "function" && csErAaben());
   document.body.classList.toggle("content-facit", !!aktiv);
   el.style.display = aktiv ? "block" : "none";
+  try { document.body.classList.toggle("kal-ny-tlf", !!aktiv && kalNyTlf()); } catch (e) {}   /* telefonens nye kalender (Idas ord/klik 9/12) — slukket bag KAL_NY_TLF */
   if (!aktiv) return;
+  if (kalNyTlf()) {
+    /* NY FORM (Idas ord/klik 9/12): titlen står i markbåndets plads uden billede; resten er ugen, dagene, »Det skal gøres« og fordelingen */
+    el.innerHTML = (function () { const md = (IDEER || []).filter(ideManglerDato); if (!md.length) return ''; return '<div class="kn-md"><div class="hf-sek">Mangler dato</div>' + md.map(function (x) { return '<div class="idag-flise kal-md-fl" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')"><span class="idag-tekst"><span class="idag-titel">' + esc(storStart(titelVis(x.titel || "Uden titel"))) + '</span><span class="idag-sub">' + esc([x.type || "", x.status || ""].filter(Boolean).join(" · ")) + '</span></span><button type="button" class="ark-chip kal-md-chip" onclick="event.stopPropagation();kalManglerDatoVaelg(\'' + esc(String(x.id)) + '\')">Vælg dato</button></div>'; }).join("") + '</div>'; })()
+      + '<div id="kalUgeTlf">' + hjemUgeHtml(true, true) + '</div>';
+    try { hfTilpas(el); } catch (e) {}
+    try { kalNySwipeBind(); } catch (e) {}
+    return;
+  }
 
   const idag = energidaKalDato(new Date());
   let ugeNr = ""; try { ugeNr = energidaUgeNr(new Date()); } catch (e) {}
@@ -63067,6 +63082,14 @@ function huIdag() { HU_OFF = 0; HU_VALGT = null; HU_HELE = false; HF_FILTER = nu
    »Det skal gøres« har rullemenuen I dag · Denne uge · Alle (følger med, når ugen skiftes) og personchips. Opgaven til et opslag: reel »Du skal optage: titel«, alt andet »Du skal lave: titel« (story er ikke en opgave).
    Linjen under titlen: grå status og klokkeslæt + chips (type · person · indholdssøjle). Alt kan trykkes. Kun kundeappen — Backstage (dash-mode) og YOU GOT THIS' lektionsdashboard er urørt. */
 let HF_FILTER = null, HF_PERSON = null;
+/* KONTAKTER (Idas ord/klik 9/12, tegning »Samlet forslag v3«): begge SLUKKEDE, så ingen kunder ser noget. ?forsidefliser=1 / ?kalnytlf=1 tænder dem kun i testkopien. */
+let FORSIDE_FLISER_TIL = true;   /* forsiden (telefon og computer): hver ting som egen flise inde i afdelingsfladen (Idas ord/klik 9/12) */
+let KAL_NY_TLF = true;           /* telefonens Content kalender i ny form: uden cover, ugen med swipe, én flade pr. dag (Idas ord/klik 9/12) */
+function forsideFliser() { try { return FORSIDE_FLISER_TIL || /[?&]forsidefliser=1/.test(location.search); } catch (e) { return FORSIDE_FLISER_TIL; } }
+function kalNyTlf() { try { return KAL_NY_TLF || /[?&]kalnytlf=1/.test(location.search); } catch (e) { return KAL_NY_TLF; } }
+let HF_FL_FORCE = false;   /* sættes, mens telefonens kalender tegner sine dele (de bruger forsidens komponenter i flisform) */
+function hfFl() { return HF_FL_FORCE || forsideFliser(); }
+const HF_MDRL = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
 const HF_DAG3 = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"], HF_DAGLANG = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
 const HF_MDR3 = ["Jan", "Feb", "Mar", "Apr", "Maj", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dec"], HF_MDRK = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
 function hfAktiv() { try { return !document.body.classList.contains("dash-mode") && !huYgtFoer8(); } catch (e) { return false; } }
@@ -63076,7 +63099,7 @@ function hfDatoKasse(iso) { const d = new Date(iso + "T12:00:00"); return '<span
 function hfTid(t) { const v = String(t || "").slice(0, 5).replace(":", "."); return v; }
 /* én række: kasse (symbol, datokasse eller cirkel) · status over titlen (telefon) · titel · grå tid + chips · højre kolonne (computer) */
 function hfRk(r, tlf) {
-  const chips = (r.chips || []).filter(Boolean).map(function (c) { return '<em class="hf-ch">' + esc(c) + '</em>'; }).join("");
+  const chips = (r.chips || []).filter(Boolean).map(function (c) { return '<em class="hf-ch' + (r.sj && c === r.sj ? ' hf-ch-sj' : '') + '">' + esc(c) + '</em>'; }).join("");   /* hf-ch-sj: søjlen skjules kun på telefonen i flisformen (Idas ord/klik 9/12) */
   const hoe = (r.hoe || []).filter(Boolean);
   return '<div class="hf-rk" role="button" tabindex="0" onclick="' + r.klik + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();' + r.klik + '}">' + r.kasse
     + '<div class="hf-rt">' + (tlf && r.sto ? '<i class="hf-sto">' + esc(r.sto) + '</i>' : '') + '<b>' + esc(r.titel) + '</b>'
@@ -63088,7 +63111,7 @@ function hfDagRk(t, tlf) {
   const x = t.idee, a = t.aft; let r;
   if (x) {
     const story = String(x.type || "") === "Story", tid = hfTid(x.brief && x.brief.tid), st = story ? "" : (huVenterGodk(x) ? huForslagEt(x) : statusVisNavn(x.status));
-    r = { kasse: hfSym(story ? "story" : "opslag"), sto: st, titel: x.titel || "Uden titel", tid: tid, chips: story ? ["Story", huHvemTekst(x), huSoejleChip(x)] : hfIdeeChips(x), hoe: [tid, st], klik: t.klik };
+    r = { kasse: hfSym(story ? "story" : "opslag"), sto: st, titel: x.titel || "Uden titel", tid: tid, chips: story ? ["Story", huHvemTekst(x), huSoejleChip(x)] : hfIdeeChips(x), sj: story ? huSoejleChip(x) : hfIdeeChips(x)[2], hoe: [tid, st], klik: t.klik };
   } else if (a) {
     const tid = hfTid(t.tid);
     r = { kasse: hfSym("aftale"), sto: "", titel: t.t, tid: tid, chips: ["Aftale", t.chip], hoe: [tid], klik: t.klik };
@@ -63100,7 +63123,7 @@ function hfKopListe() {
   return (IDEER || []).filter(function (x) { return x && x.dato && x.dato >= fra && ["Postet", "Arkiveret", "Målt"].indexOf(String(x.status || "")) === -1 && String(x.type || "") !== "Story"; })
     .sort(function (a, b) { return a.dato < b.dato ? -1 : (a.dato > b.dato ? 1 : 0); }).slice(0, 3);
 }
-function hfKopRk(x, tlf) { const st = huVenterGodk(x) ? huForslagEt(x) : statusVisNavn(x.status); return hfRk({ kasse: hfDatoKasse(x.dato), sto: st, titel: x.titel || "Uden titel", chips: hfIdeeChips(x), hoe: [st], klik: "openBriefSide('" + esc(String(x.id)) + "')" }, tlf); }
+function hfKopRk(x, tlf) { const st = huVenterGodk(x) ? huForslagEt(x) : statusVisNavn(x.status); return hfRk({ kasse: hfDatoKasse(x.dato), sto: st, titel: x.titel || "Uden titel", chips: hfIdeeChips(x), sj: hfIdeeChips(x)[2], hoe: [st], klik: "openBriefSide('" + esc(String(x.id)) + "')" }, tlf); }
 /* DET SKAL GØRES: opslag, der mangler at blive lavet (Planlagt · Brief i gang), og kundens egne opgaver. »I dag« = det, der skal være lavet inden for de nærmeste tre dage (og alt overskredet). */
 function hfFilter() { return HF_FILTER || (HU_OFF === 0 ? "idag" : "uge"); }
 function hfPersoner() { try { const l = (typeof briefPersonerListe === "function" ? briefPersonerListe() : []) || []; return l.length >= 2 ? l.slice(0, 4) : []; } catch (e) { return []; } }
@@ -63112,21 +63135,22 @@ function hfOpgaver(tlf) {
   const idag = huIso(new Date()), tre = new Date(); tre.setDate(tre.getDate() + 3); const iTre = huIso(tre), fra = huIso(man), til = huIso(son);
   const iVindue = function (iso, ingenDato) { if (f === "alle") return true; if (!iso) return false; return f === "idag" ? iso <= (ingenDato ? idag : iTre) : (iso >= fra && iso <= til); };
   const rk = [];
+  const fl = hfFl(), dagT = function (iso) { if (!iso || f === "idag") return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return '<i class="hf-sttl">' + HF_DAG3[d.getDay()] + ". " + d.getDate() + ". " + HF_MDRL[d.getMonth()] + '</i>'; };
   (IDEER || []).forEach(function (x) {
     if (!x || !x.dato || String(x.type || "") === "Story" || ["Planlagt", "Brief i gang"].indexOf(String(x.status || "")) === -1) return;
     if (!iVindue(x.dato)) return;
     if (pv && pv !== "*") { const l = huHvemListe(x).map(function (n) { return n.toLowerCase(); }); if (l.length && l.indexOf("alle") < 0 && l.indexOf(pv.toLowerCase()) < 0) return; }
-    rk.push({ d: x.dato, h: '<div class="hf-rk" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><span class="hf-cir"></span></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs"><em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em></span></div></div>' });
+    rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><span class="hf-cir"></span></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
   });
   if (!pv || pv === "*" || pv === hfMig(pl)) { (OPGAVER || []).forEach(function (o) {
     if (!o || o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
     const iso = o.deadline ? String(o.deadline).slice(0, 10) : ""; if (!iVindue(iso, true)) return;
-    rk.push({ d: iso || "9999", h: '<div class="hf-rk" role="button" tabindex="0" onclick="haengRetAabn(\'' + esc(String(o.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();haengRetAabn(\'' + esc(String(o.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som gjort" onclick="event.stopPropagation();hjemUgeDone(\'' + esc(String(o.id)) + '\', this)"></button></span><div class="hf-rt"><b>' + esc(o.titel || "") + '</b></div></div>' });
+    rk.push({ d: iso || "9999", h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="haengRetAabn(\'' + esc(String(o.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();haengRetAabn(\'' + esc(String(o.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som gjort" onclick="event.stopPropagation();hjemUgeDone(\'' + esc(String(o.id)) + '\', this)"></button></span><div class="hf-rt"><b>' + esc(o.titel || "") + '</b>' + (fl && dagT(iso) ? '<span class="hf-chs">' + dagT(iso) + '</span>' : '') + '</div></div>' });
   }); }
   rk.sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : 0); });
   return rk.map(function (r) { return r.h; }).join("");
 }
-function hfRulSkift(e) { try { if (e) e.stopPropagation(); } catch (x) {} const l = document.querySelector(".hf-rul"); if (!l) return; const aaben = !l.classList.contains("on"); l.classList.toggle("on", aaben); const b = document.querySelector(".hf-dd"); if (b) b.setAttribute("aria-expanded", aaben ? "true" : "false"); if (aaben && !window.__hfRulLyt) { window.__hfRulLyt = true; document.addEventListener("click", function () { const q = document.querySelector(".hf-rul.on"); if (q) { q.classList.remove("on"); const bb = document.querySelector(".hf-dd"); if (bb) bb.setAttribute("aria-expanded", "false"); } }); } }
+function hfRulSkift(e) { try { if (e) e.stopPropagation(); } catch (x) {} let w = null; try { w = e && e.currentTarget && e.currentTarget.closest ? e.currentTarget.closest(".hf-ddw") : null; } catch (x) {} const l = (w && w.querySelector(".hf-rul")) || document.querySelector(".hf-rul"); if (!l) return; const aaben = !l.classList.contains("on"); l.classList.toggle("on", aaben); const b = (w && w.querySelector(".hf-dd")) || document.querySelector(".hf-dd");   /* (Idas ord/klik 9/12) rullemenuen åbner den, der blev trykket på — forsiden og telefonens kalender har hver sin */ if (b) b.setAttribute("aria-expanded", aaben ? "true" : "false"); if (aaben && !window.__hfRulLyt) { window.__hfRulLyt = true; document.addEventListener("click", function () { const q = document.querySelector(".hf-rul.on"); if (q) { q.classList.remove("on"); const bb = document.querySelector(".hf-dd"); if (bb) bb.setAttribute("aria-expanded", "false"); } }); } }
 function hfRulVaelg(k) { HF_FILTER = k; hjemUgeTegn(); }
 function hfPersonVaelg(n) { HF_PERSON = n; hjemUgeTegn(); }
 function hfDsgHtml(tlf) {
@@ -63153,13 +63177,97 @@ function hfHtml(tlf) {
   const kl = hfKopListe();
   const kop = '<section class="hf-blok hf-kop"><div class="hf-top"><h2 class="hf-dh">Kommende opslag</h2></div>' + (kl.length ? '<div class="hf-liste">' + kl.map(function (x) { return hfKopRk(x, tlf); }).join("") + '</div>' : '<div class="hf-tom">Hvad skal ud i næste uge?</div><div class="hf-tomk"><button type="button" class="hu-graa" onclick="kalOpret(null)">Tilføj indhold</button></div>') + '</section>';
   const dsg = hfDsgHtml(tlf);
-  if (tlf) return '<div class="hf hf-tlf">' + strib + '<div class="hf-blokke">' + idag + dsg + kop + '</div></div>';
+  if (tlf) return '<div class="hf hf-tlf' + (hfFl() ? ' hf-fl' : '') + '">' + strib + '<div class="hf-blokke">' + idag + dsg + kop + '</div></div>';
   const drive = (function () { try { if (CURRENT_DEF && (CURRENT_DEF.type === "kursus" || CURRENT_DEF.type === "medarbejder")) return ""; return '<button type="button" class="hf-drv" aria-label="Drive" onclick="driveAabn()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></button>'; } catch (e) { return ""; } })();
-  return '<div class="hf hf-pc"><div class="hf-v">' + ugeRk + strib + idag + kop + '</div><div class="hf-h"><div class="hf-knapper">' + drive + '</div>' + dsg + '</div></div>';
+  return '<div class="hf hf-pc' + (hfFl() ? ' hf-fl' : '') + '"><div class="hf-v">' + ugeRk + strib + idag + kop + '</div><div class="hf-h"><div class="hf-knapper">' + drive + '</div>' + dsg + '</div></div>';
+}
+/* ===== TELEFONENS CONTENT KALENDER I NY FORM (Idas ord/klik 9/12, tegning »Samlet forslag v3« · kal-tlf) — SLUKKET bag KAL_NY_TLF (?kalnytlf=1).
+   Kun præsentation: samme data (IDEER, aftaler, OPGAVER) og samme vej til at åbne og oprette som forsiden. Ingen nye felter, ingen nye skrivninger.
+   Ugen er én hvid flade med datostriben; ugen skiftes med swipe (ingen pile, ingen Dag/Uge/Måned); derefter én flade pr. dag med hver ting som egen flise;
+   »Det skal gøres« er forsidens egen komponent; »Sådan fordeler indholdet sig« med appens egne ringe i hver sin flise. Computerens kalender er ikke rørt. */
+let KN_VALGT = null, KN_FORD = "soejler";
+function knPil() { return ''; }
+function kalNyFordelTal(grp) {
+  const alle = kalFordelPeriode((IDEER || []).filter(function (x) { return x.status === "Postet" || x.status === "Målt"; }));
+  let ud = [], ialt = 1;
+  if (grp === "soejler") {
+    const feed = soejleSort(strategyPillars || []).filter(function (n) { return !!soejleModel(n); });
+    const med = alle.filter(function (x) { return x.soejle; }); ialt = med.length;
+    ud = feed.map(function (n) { const a = med.filter(function (x) { const m1 = soejleModel(x.soejle), m2 = soejleModel(n); return (m1 && m2) ? m1.kode === m2.kode : x.soejle === n; }).length; return [soejleVis(n), a, "soejleSeOpslag('" + esc(n).replace(/'/g, "\\'") + "')"]; });
+  } else if (grp === "formater") {
+    const med = alle.filter(function (x) { return x.type && KAL_FORMATER.some(function (f) { return f.v === x.type; }); }); ialt = med.length;
+    ud = KAL_FORMATER.map(function (f) { return [f.navn, med.filter(function (x) { return x.type === f.v; }).length, ""]; });
+  } else {
+    try {
+      const k = (CURRENT_DEF && CURRENT_DEF.strategi && CURRENT_DEF.strategi.kunde) || null, navne = kundeMaalgruppeNavne(k);
+      const med = alle.filter(function (x) { return x.brief && x.brief.maalgruppe; }); ialt = med.length;
+      ud = navne.map(function (n) { return [n, med.filter(function (x) { const v = String(x.brief.maalgruppe); return v === n || v === "Begge" || v === "Alle" || v.split(/\s+og\s+/).indexOf(n) >= 0; }).length, ""]; });
+    } catch (e) { ud = []; }
+  }
+  return { ud: ud, ialt: ialt || 1 };
+}
+function kalNyHarMaalgrupper() { try { const k = (CURRENT_DEF && CURRENT_DEF.strategi && CURRENT_DEF.strategi.kunde) || null; return kundeMaalgruppeNavne(k).length > 1; } catch (e) { return false; } }
+function kalNyFordelHtml() {
+  const perioder = [[7, "Seneste 7 dage"], [14, "Seneste 14 dage"], [30, "Seneste måned"]];
+  const nuP = (perioder.find(function (p) { return p[0] === KAL_FORDEL_DAGE; }) || perioder[2])[1];
+  const vinkel = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const valg = perioder.map(function (p) { return '<button type="button" role="option" class="hf-rul-v' + (p[0] === KAL_FORDEL_DAGE ? ' on' : '') + '" aria-selected="' + (p[0] === KAL_FORDEL_DAGE ? 'true' : 'false') + '" onclick="kalNyPeriode(' + p[0] + ')">' + p[1] + '</button>'; }).join("");
+  const faner = [["soejler", "Indholdssøjler"], ["formater", "Formater"]].concat(kalNyHarMaalgrupper() ? [["maal", "Målgrupper"]] : []);
+  if (!faner.some(function (f) { return f[0] === KN_FORD; })) KN_FORD = "soejler";
+  const t = kalNyFordelTal(KN_FORD);
+  return '<section class="hf-blok kn-ford"><div class="hf-top"><h2 class="hf-dh">Sådan fordeler indholdet sig</h2></div>'
+    + '<div class="hf-ddw"><button type="button" class="hf-dd" aria-haspopup="listbox" aria-expanded="false" onclick="hfRulSkift(event)"><span>' + nuP + '</span>' + vinkel + '</button><div class="hf-rul" role="listbox">' + valg + '</div></div>'
+    + '<div class="hf-pchips">' + faner.map(function (f) { return '<button type="button" class="hf-pchip' + (KN_FORD === f[0] ? ' on' : '') + '" onclick="kalNyFord(\'' + f[0] + '\')">' + f[1] + '</button>'; }).join("") + '</div>'
+    + '<div class="kn-ringe">' + t.ud.map(function (r) { return '<div class="kn-ringfl"' + (r[2] ? ' role="button" tabindex="0" onclick="' + r[2] + '"' : '') + '>' + energidaRing(String(r[1]), "", r[1] / t.ialt, 72) + '<span class="kn-rnavn">' + esc(r[0]) + '</span></div>'; }).join("") + '</div></section>';
+}
+function kalNyOmtegn() { try { const el = document.getElementById("kalUgeTlf"); if (!el) return; const y = window.scrollY; el.innerHTML = kalNyTlfHtml(); try { hfTilpas(el); } catch (e) {} window.scrollTo(0, y); } catch (e) {} }
+function kalNyFord(k) { KN_FORD = k; kalNyOmtegn(); }
+function kalNyPeriode(d) { KAL_FORDEL_DAGE = d; kalNyOmtegn(); }
+function kalNyDag(iso) {
+  KN_VALGT = iso; kalNyOmtegn();
+  try { const e = document.getElementById("kd-" + iso); if (e) { let c = e.parentElement; while (c && c !== document.body && c.scrollHeight <= c.clientHeight + 2) c = c.parentElement; if (c && c !== document.body) c.scrollTo({ top: c.scrollTop + e.getBoundingClientRect().top - c.getBoundingClientRect().top - 12, behavior: "smooth" }); else e.scrollIntoView({ behavior: "smooth", block: "start" }); } } catch (x) {}   /* tryk på en dag i striben ruller til dagens flade (Idas ord/klik 9/12) */
+}
+function kalNyUge(d) { KN_VALGT = null; huUge(d); }
+function kalNyIdag() { KN_VALGT = null; huIdag(); }
+function kalNyTlfHtml() {
+  HF_FL_FORCE = true;
+  try {
+    const man = hfMandag(), idagIso = huIso(new Date()), dage = [];
+    for (let i = 0; i < 7; i++) { const d = new Date(man); d.setDate(d.getDate() + i); const iso = huIso(d); dage.push({ i: i, iso: iso, d: d, ting: huTing(iso).filter(function (t) { return t.ty === "story" || t.ty === "opslag" || t.ty === "aftale"; }), alle: huTing(iso) }); }
+    const slut = new Date(man); slut.setDate(slut.getDate() + 6);
+    const span = man.getDate() + "." + (man.getMonth() === slut.getMonth() ? "" : " " + HF_MDRK[man.getMonth()]) + "–" + slut.getDate() + ". " + HF_MDRK[slut.getMonth()];
+    const valgt = KN_VALGT || (HU_OFF === 0 ? idagIso : "");
+    const strib = '<div class="kn-strib">' + dage.map(function (x) { return '<button type="button" class="kn-sd' + (x.iso === valgt ? ' valgt' : '') + (x.iso === idagIso ? ' idag' : '') + '" aria-label="' + HF_DAGLANG[x.d.getDay()] + ' ' + x.d.getDate() + '. ' + HF_MDRL[x.d.getMonth()] + '" onclick="kalNyDag(\'' + x.iso + '\')"><span>' + HF_DAG3[x.d.getDay()] + '</span><b>' + x.d.getDate() + '</b><span>' + HF_MDR3[x.d.getMonth()] + '</span><u' + (x.alle.length ? '' : ' class="tom"') + '></u></button>'; }).join("") + '</div>';
+    const top = '<section class="hf-blok kn-uge"><div class="kn-ugetop"><span class="hf-sek">Uge ' + ugeNr(man) + ' · ' + span + '</span>' + (HU_OFF !== 0 ? '<button type="button" class="hf-pchip" onclick="kalNyIdag()">I dag</button>' : '') + '</div>' + strib + '</section>';
+    const plus = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    const fl = dage.map(function (x) {
+      const erIdag = x.iso === idagIso, tit = erIdag ? "I dag" : HF_DAGLANG[x.d.getDay()] + " " + x.d.getDate() + ". " + HF_MDRL[x.d.getMonth()];
+      return '<section class="hf-blok kn-dag ' + (erIdag ? 'kn-dyb' : 'kn-lav') + '" id="kd-' + x.iso + '"><div class="hf-top"><h2 class="hf-dh">' + esc(tit) + '</h2></div><div class="hf-liste">'
+        + (x.ting.length ? x.ting.map(function (t) { return hfDagRk(t, true); }).join("") : '<button type="button" class="kn-ny" onclick="kalOpret(\'' + x.iso + '\')">' + plus + 'Nyt opslag</button>') + '</div></section>';
+    }).join("");
+    return '<div class="hf hf-tlf hf-fl kn">' + top + fl + hfDsgHtml(true) + kalNyFordelHtml() + '</div>';
+  } finally { HF_FL_FORCE = false; }
+}
+/* SWIPE (Idas ord/klik 9/12): vandret træk skifter uge — finger, eller mus i en smal testkopi; lodret rul og chiplinjer/rullemenuer, der selv ruller sidelæns, røres ikke */
+function kalNySwipeBind() {
+  const el = document.getElementById("contentFacit"); if (!el || el.__knSwipe) return; el.__knSwipe = true;
+  let x0 = null, y0 = null, t0 = 0, ok = false;
+  const start = function (e, x, y) { x0 = x; y0 = y; t0 = Date.now(); ok = true; try { let n = e.target; while (n && n !== el) { if (n.matches && n.matches(".hf-chs, .hf-pchips, .hf-rul") && n.scrollWidth > n.clientWidth + 1) { ok = false; break; } if (n.matches && n.matches("select, input, textarea")) { ok = false; break; } n = n.parentElement; } } catch (x) {} };   /* rækker, der selv ruller sidelæns (chips), skifter ikke uge */
+  const slut = function (x, y) {
+    if (x0 === null) return; const dx = x - x0, dy = y - y0, godt = ok; x0 = null;
+    if (!godt || !document.body.classList.contains("kal-ny-tlf") || Math.abs(dx) < 56 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - t0 > 900) return;
+    window.__knSwipet = Date.now(); kalNyUge(dx < 0 ? 1 : -1);
+  };
+  el.addEventListener("touchstart", function (e) { if (e.touches.length === 1) start(e, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+  el.addEventListener("touchend", function (e) { if (e.changedTouches.length) slut(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
+  el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button === 0) start(e, e.clientX, e.clientY); });
+  el.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") slut(e.clientX, e.clientY); });
+  el.addEventListener("click", function (e) { if (window.__knSwipet && Date.now() - window.__knSwipet < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 /* står en titel på to linjer, forsvinder chipsene (status og klokkeslæt bliver) — Idas klik 2/12 */
-function hfTilpas(rod) { try { [].forEach.call((rod || document).querySelectorAll(".hf-rk"), function (r) { const b = r.querySelector(".hf-rt b"), to = !!(b && b.getBoundingClientRect().height > 21); [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { c.style.display = to ? "none" : ""; }); }); } catch (e) {} }   /* 6/12 (DESIGNLÅS 2/12 »linjen under titlen«): titel på to linjer = ingen chips; ellers står alle chips og klippes ved kanten (telefon: swipe) — ingen chip skjules, fordi den ikke kan stå hel */
+function hfTilpas(rod) { try { [].forEach.call((rod || document).querySelectorAll(".hf-rk:not(.hf-opg)"), function (r) { const b = r.querySelector(".hf-rt b"), to = !!(b && b.getBoundingClientRect().height > 21); [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { c.style.display = to ? "none" : ""; }); }); } catch (e) {} }   /* 6/12 (DESIGNLÅS 2/12 »linjen under titlen«): titel på to linjer = ingen chips; ellers står alle chips og klippes ved kanten (telefon: swipe) — ingen chip skjules, fordi den ikke kan stå hel */
 function hjemUgeHtml(tlf, kunKal) {
+  if (kunKal && kalNyTlf()) { try { return kalNyTlfHtml(); } catch (e) { try { console.log("kalNy", e); } catch (e2) {} } }   /* telefonens kalender i ny form (Idas ord/klik 9/12); fejler den, står den gamle */
   if (!kunKal && hfAktiv()) { try { return hfHtml(!!tlf); } catch (e) { try { console.log("hf", e); } catch (e2) {} } }   /* v3497: den nye b2b-forside; fejler den, står den gamle */
   /* TELEFONEN: INGEN DAG/UGE OG INGEN PILE — SWIPE PAA DATORAEKKEN (Idas ord 2/11): mobil = kaldt med tlf (telefonens egen beholder); computerens Hjem (somTlf) er uroert */
   const mobil = !!tlf;
@@ -63290,7 +63398,7 @@ function hjemUgeTegn() {
       const t = document.getElementById("hjemUgeTlf");
       if (t) t.innerHTML = hjemUgeHtml(true);
       try { if (document.querySelector("#screen3.active")) { hfTilpas(pc); hfTilpas(t); window.__hfTilpasVent = false; } else window.__hfTilpasVent = true; } catch (e) {}   /* forsiden måles kun, når den vises — skjult koster målingen en hel omregning af siden (nedbrud 3/12) */
-      const k8 = document.getElementById("kalUgeTlf"); if (k8) k8.innerHTML = hjemUgeHtml(true, true);
+      const k8 = document.getElementById("kalUgeTlf"); if (k8) { k8.innerHTML = hjemUgeHtml(true, true); try { if (kalNyTlf()) hfTilpas(k8); } catch (e) {} }
       try { huSwipeBind(t); huSwipeBind(k8); } catch (e) {}
       window.__huRetning = "";
     } catch (e) { try { console.log("hjemUge", e); } catch (e2) {} }
@@ -74260,7 +74368,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3556";
+const APP_VERSION = "3557";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103461,6 +103569,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Forsiden i fliser og telefonens nye Content kalender (9/12)", b: "Idas ord og klik 9/12 på det byggede: »Ja, det er godkendt«. Forsiden viser hver ting som egen flise inde i afdelingsfladen, og telefonens Content kalender er uden cover, med ugen som swipe og én flade pr. dag. Computerens kalender er uændret." },
   { n: "Opgaven i 2.3: Idas nye ord (9/12)", b: "Idas tekstrettelser 9/12, ordret, og hendes klik »Ja, læg det ud«: overskriften er »Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på«, og første afsnit begynder »Skriv dine aktiviteter ned for hver af de tre dage.«" },
   { n: "Lektionslisten: lektionen, man står på, i rød ramme uden skygge (9/12)", b: "Idas ord 9/12 på det byggede: »Der skal ikke være skygge på den røde kant! Fjern den og læg ud!«. Den lektion, man står på, er en hvid flise med 2 px rød ramme og ingen skygge." },
   { n: "Lektionen: »Markér som færdig« under videoen (9/12)", b: "Idas klik 9/12 »Ja, læg det ud«. Knappen står under videoen i højre side, halv højde, hvid til videoen er set til ende og så rød; ingen knapper over videoen, og telefonen viser kun én knap. Trykfladen er stadig 44 px (Idas klik »Ja, undtag knappen«)." },
@@ -113187,9 +113296,83 @@ html body #lekVis#lekVis#lekVis .lk4-hoved.lk9-hoved { display:block !important;
 
 /* DEN LEKTION, MAN STÅR PÅ: HVID FLISE MED RØD RAMME (Ida 9/12: »hvordan det kunne se ud, når man står på en lektion, og den var markeret med en rød ramme« · tre forslag · hendes valg: »flisen skal være hvid« = forslag 3). VÆLTER 19/11 »aldrig rød ramme om den flise, man står på«. Fyrre id-vagter, fordi lektionslistens ældre regler har op til 29. */
 html body:not(#rr1):not(#rr2):not(#rr3):not(#rr4):not(#rr5):not(#rr6):not(#rr7):not(#rr8):not(#rr9):not(#rr10):not(#rr11):not(#rr12):not(#rr13):not(#rr14):not(#rr15):not(#rr16):not(#rr17):not(#rr18):not(#rr19):not(#rr20):not(#rr21):not(#rr22):not(#rr23):not(#rr24):not(#rr25):not(#rr26):not(#rr27):not(#rr28):not(#rr29):not(#rr30):not(#rr31):not(#rr32):not(#rr33):not(#rr34):not(#rr35):not(#rr36):not(#rr37):not(#rr38):not(#rr39):not(#rr40) .lks-lek.nu { background:#FFFFFF !important; border:2px solid #FC2404 !important; box-shadow:none !important; }   /* Ida 9/12: »Der skal ikke være skygge på den røde kant!«
+/* CONTENT KALENDEREN UDEN COVERBILLEDE (Ida 19/11 + klik 9/12) — samme form som Idébanken uden cover (22/11): båndet er hvidt og kun så højt som navnet, navnet i tekstfarven. Slukket bag KAL_UDEN_COVER_TIL. */
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand { height:auto !important; min-height:0 !important; background:#FFFFFF !important; overflow:visible !important; }
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-foto, html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-hjerte, html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand::before, html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand::after { display:none !important; }
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-navn { position:relative !important; left:auto !important; right:auto !important; top:auto !important; bottom:auto !important; display:block !important; width:auto !important; max-width:none !important; margin:0 !important; color:#1A1A1A !important; text-shadow:none !important; }
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-sti, html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-sti * { color:#686868 !important; text-shadow:none !important; }
+@media (min-width:900px) {
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand { padding:76px 32px 12px 32px !important; }
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-sti { left:32px !important; }
+}
+@media (max-width:899px) {
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand { padding:calc(env(safe-area-inset-top, 0px) + 24px) 16px 4px 16px !important; }
+html body.kal-uden-mark:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-navn { font-size:36px !important; line-height:42px !important; }
+}
+
+/* ===== FORSIDEN I FLISER + TELEFONENS NYE CONTENT KALENDER (Idas ord/klik 9/12, tegning »Samlet forslag v3«) — begge SLUKKEDE bag FORSIDE_FLISER_TIL / KAL_NY_TLF.
+   Kun regler under .hf-fl (forsidens flisform) og .kn / body.kal-ny-tlf (telefonens kalender, kun under 900 px). Computerens kalender bruger ingen af dem. ===== */
+html body .hf.hf-fl .hf-liste { margin-top:12px; display:flex; flex-direction:column; gap:12px; }
+html body .hf.hf-fl .hf-rk, html body .hf.hf-fl .hf-liste > .hf-rk:first-child { border:1px solid #DEDEDE; border-radius:14px; background:#fff; padding:0 16px 0 8px; height:80px; gap:16px; margin:0; }
+html body .hf.hf-fl .hf-sym, html body .hf.hf-fl .hf-dato { width:64px; height:64px; flex:0 0 64px; margin:0; border-radius:16px; }
+html body .hf.hf-fl .hf-sym svg { width:28px; height:28px; }
+html body .hf.hf-fl .hf-dato { gap:0; justify-content:center; }
+html body .hf.hf-fl .hf-dato .hf-ugd { display:block; }
+html body .hf.hf-fl .hf-dato .hf-ugd, html body .hf.hf-fl .hf-dato i { line-height:16px; margin:0; padding:0; }
+html body .hf.hf-fl .hf-dato b { line-height:22px; margin:0; padding:0; }
+html body .hf.hf-fl .hf-rk.hf-opg, html body .hf.hf-fl .hf-liste > .hf-rk.hf-opg:first-child { height:auto; min-height:92px; padding:12px; gap:12px; }
+html body .hf.hf-fl .hf-cirp { width:24px; height:24px; flex:0 0 24px; margin:0; }
+html body .hf.hf-fl .hf-opg .hf-chs { margin-top:6px; }
+html body .hf.hf-fl .hf-blok { padding:28px; }
+html body .hf.hf-fl .hf-dh { margin-bottom:4px; }
+html body .hf.hf-fl .hf-tom { padding:12px 0 8px; }
+html body .hf.hf-fl .hf-tomk { padding:0; }
+@media (max-width:899px) {
+html body .hf.hf-tlf.hf-fl .hf-blok { padding:20px 12px 12px; }
+html body .hf.hf-tlf.hf-fl .hf-dh { padding-left:4px; margin-bottom:0; }
+html body .hf.hf-tlf.hf-fl .hf-rk, html body .hf.hf-tlf.hf-fl .hf-liste > .hf-rk:first-child { padding:0 8px; gap:12px; }
+html body .hf.hf-tlf.hf-fl .hf-rk.hf-opg, html body .hf.hf-tlf.hf-fl .hf-liste > .hf-rk.hf-opg:first-child { padding:12px; }
+html body .hf.hf-tlf.hf-fl .hf-chs { margin-top:6px; }
+html body .hf.hf-tlf.hf-fl .hf-ch-sj { display:none; }
+html body .hf.hf-tlf.hf-fl .hf-ddw { margin-top:12px; }
+html body .hf.hf-tlf.hf-fl .hf-pchips { margin-top:12px; }
+}
+/* telefonens kalender */
+@media (max-width:899px) {
+html body.kal-ny-tlf:not(.dash-mode) #contentFacit { margin:0 -4px !important; padding:0 0 32px !important; touch-action:pan-y; }
+html body.kal-ny-tlf:not(.dash-mode) #screen8, html body.kal-ny-tlf:not(.dash-mode) #screen8.screen.active { background:#FFFFFF !important; }   /* hvid #FFFFFF: #FAF9F5 er låst til KUN forsiden (DESIGNLÅS 2/12 + farvemanualen); tegningens #FAF9F5 på kalenderen er derfor tilpasset (Idas ord 9/12: »hold sig til designmanualen og tilpasse«) */
+html body.kal-ny-tlf:not(.dash-mode) .content, html body.kal-ny-tlf:not(.dash-mode) .phone > .content { background:#FFFFFF !important; }
+html:has(body.kal-ny-tlf:not(.dash-mode)) { background:#FFFFFF !important; }
+html body.kal-uden-mark.kal-ny-tlf:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand { background:#FFFFFF !important; padding:calc(env(safe-area-inset-top, 0px) + 20px) 16px 32px 16px !important; margin-bottom:0 !important; }
+html body.kal-uden-mark.kal-ny-tlf:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):not(#i7):not(#i8):not(#i9):not(#i10):not(#i11):not(#i12):not(#i13) #screen8 > .mb-baand .mb-navn { font-size:34px !important; line-height:40px !important; color:#1A1A1A !important; }
+html body.kal-ny-tlf:not(.dash-mode) .kn { display:flex; flex-direction:column; gap:20px; }
+html body.kal-ny-tlf:not(.dash-mode) .kn .hf-blok { margin:0; }
+html body.kal-ny-tlf:not(.dash-mode) .kn .kn-uge, html body.kal-ny-tlf:not(.dash-mode) .kn .kn-lav, html body.kal-ny-tlf:not(.dash-mode) .kn .kn-ford { box-shadow:0 1px 2px rgba(26,26,26,.04), 0 3px 8px rgba(26,26,26,.05); }
+html body.kal-ny-tlf:not(.dash-mode) .kn .kn-dyb { box-shadow:var(--hf-loeft); }
+html body .kn .kn-uge { padding:20px 12px 16px; }
+html body .kn .kn-ugetop { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:32px; padding-left:4px; margin-bottom:12px; }
+html body .kn .kn-strib { display:flex; gap:4px; }
+html body .kn .kn-sd { flex:1; min-width:0; height:84px; border:1px solid #DEDEDE; border-radius:14px; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font:400 13px/16px Poppins,sans-serif; color:#686868; padding:0; cursor:pointer; text-decoration:none; }
+html body .kn .kn-sd b { font-weight:400; font-size:18px; line-height:22px; color:#1A1A1A; }
+html body .kn .kn-sd.idag b { color:#FC2404; }
+html body .kn .kn-sd.valgt { background:#FC2404; border-color:#FC2404; }
+html body .kn .kn-sd.valgt span, html body .kn .kn-sd.valgt b { color:#fff; }
+html body .kn .kn-sd u { display:block; width:4px; height:4px; border-radius:50%; background:#FC2404; margin-top:3px; text-decoration:none; }
+html body .kn .kn-sd.valgt u { background:#fff; }
+html body .kn .kn-sd u.tom { visibility:hidden; }
+html body .kn .kn-dag { scroll-margin-top:12px; }
+html body .kn .kn-ny { width:100%; height:44px; border-radius:22px; border:1px solid #DEDEDE; background:#fff; color:#1A1A1A; font:400 14px/20px Poppins,sans-serif; display:flex; align-items:center; justify-content:center; gap:8px; padding:0; cursor:pointer; }
+html body .kn .kn-ny svg { color:#FC2404; }
+html body .kn .kn-ringe { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+html body .kn .kn-ringfl { background:#fff; border:1px solid #DEDEDE; border-radius:14px; min-height:150px; padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:8px; min-width:0; }
+html body .kn .kn-rnavn { font:400 12.5px/17px Poppins,sans-serif; color:#686868; text-align:center; }
+html body .kn .kn-ford .hf-ddw { margin-top:12px; }
+html body .kn .kn-ford .hf-pchips { margin-top:12px; }
+html body.kal-ny-tlf:not(.dash-mode) .kn-md { margin:0 0 20px; }
+}
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3556</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3557</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
