@@ -12,10 +12,11 @@ set -u
 # staar HVER afvigelse som en fejllinje oeverst paa koerslen og i dens resume. Lokalt koerer den som foer: én gang.
 if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -z "${KOER_INDRE:-}" ]; then
   export KOER_INDRE=1
-  L1=$(mktemp); bash "$0" "$@" 2>&1 | tee "$L1"; R=${PIPESTATUS[0]}
+  # TIDSMAALING (Idas klik 9/12 »Ja, begge dele«): tidsmaal.py staar i stedet for tee — samme log, samme udfald, plus en note om, hvilke proever der tog tiden.
+  L1=$(mktemp); bash "$0" "$@" 2>&1 | python3 "$(dirname "$0")/tidsmaal.py" "$L1" "foerste forsoeg"; R=${PIPESTATUS[0]}
   [ "$R" = 0 ] && exit 0
   echo "Foerste forsoeg fejlede - proever igen om 20 sekunder"; sleep 20
-  L2=$(mktemp); bash "$0" "$@" 2>&1 | tee "$L2"; R=${PIPESTATUS[0]}
+  L2=$(mktemp); bash "$0" "$@" 2>&1 | python3 "$(dirname "$0")/tidsmaal.py" "$L2" "andet forsoeg"; R=${PIPESTATUS[0]}
   if [ "$R" = 0 ]; then echo "::notice title=Groen i andet forsoeg::Foerste forsoeg fandt: $(grep -a FEJL "$L1" | head -3 | tr '\n' ' ')"; exit 0; fi
   grep -a "FEJL" "$L2" | grep -v "fund staar ovenfor\|maalingen sagde ikke OK\|i alt:" | head -20 | while IFS= read -r l; do echo "::error title=Her afviger siden fra designlåsen::$l"; done
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && { echo "## Her afviger siden fra designlåsen"; grep -a "FEJL" "$L2" | head -20 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
