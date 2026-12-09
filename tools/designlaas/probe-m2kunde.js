@@ -25,7 +25,7 @@
     tjek(!!done && done.classList.contains('ov-tom'), 'K2 »Færdig« står ikke grå i en tom opgave (2.4 uden kontoudtog)');
     if (pl && pl.querySelector('.rd-handle')) { pl.querySelector('.rd-handle').click(); await V(1300);
       var pl2 = document.getElementById('lekOevPlads'), gl = [].filter.call(document.querySelectorAll('button'), function (b) { return /Gem mine svar/.test(b.textContent) && b.getBoundingClientRect().height > 0; });
-      tjek(!!pl2 && pl2.getBoundingClientRect().height > 40 && /Kig tilbage på de seneste dage/.test(pl2.innerText), 'K1 »Gå til dit kontoudtog« åbner ikke opgaven i lektionens flise');
+      tjek(!!pl2 && pl2.getBoundingClientRect().height > 40 && /Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på/.test(pl2.innerText), 'K1 »Gå til dit kontoudtog« åbner ikke opgaven i lektionens flise');
       tjek(!gl.length, 'K1 »Gå til dit kontoudtog« åbner den gamle helside med »Gem mine svar«'); try { if (gl.length && typeof ovelseLuk === 'function') ovelseLuk(); } catch (e) {} }
     KT_TRIN[String(lek('synlig').id)] = 3; pl = await aabn('synlig'); var tb = pl && pl.querySelector('.kok-tilfoej');
     /* Ida 9/12: »det skal være en knap der hedder tilføj dag« · »rød knap … først når dagen er valgt via kalender, så kommer dagen op« · »lav dette kalender design til det design vi bruger alle steder« */
