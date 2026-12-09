@@ -13,7 +13,7 @@
     var m = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (l) { return String(l.id).split("-")[0] === EB_MODUL; }); });
     if (!m || (m.lektioner || []).length < 4) fejl.push("fandt ikke modulet med Energibankens opgaver"); else {
       var ll = m.lektioner, glTitler = ll.map(function (x) { return x.titel; }), glOev = LEK_OEV, glSet = JSON.stringify(KURSUS_SET), glSvar = JSON.stringify(KURSUS_SVAR || {});
-      n++; var so = REDSKAB_OV.synlig || {}; if (so.spm !== "Kig tilbage på de seneste dage") fejl.push("2.3: overskriften er »" + so.spm + "«"); if (ren(so.besk)) fejl.push("2.3: der står en formålslinje: »" + so.besk + "«");
+      n++; var so = REDSKAB_OV.synlig || {}; if (so.spm !== "Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på") fejl.push("2.3: overskriften er »" + so.spm + "«"); if (String(KT_BESK[1]).indexOf("Skriv dine aktiviteter ned for hver af de tre dage. Tag gerne kalenderen frem") !== 0 || /Skriv ned, hvad du brugte/.test(KT_BESK.join(" "))) fejl.push("2.3: anvisningen begynder ikke med Idas ord fra 9/12: »" + String(KT_BESK[1]).slice(0, 60) + "«");   /* Idas rettelser 9/12 */ if (ren(so.besk)) fejl.push("2.3: der står en formålslinje: »" + so.besk + "«");
       for (var T in SKAL) {
         var S = SKAL[T], NR = S.nr;
         ll[0].titel = TT.synlig; ll[1].titel = T === "usynlig" ? "Pause" : TT.usynlig; ll[2].titel = TT[T]; ll[3].titel = "Næste lektion"; oevelserFlet();
