@@ -325,6 +325,16 @@ RAAH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual
 UDH=$(echo "$RAAH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMTAELLER')
 echo "${UDH:-SELE HJEMTAELLER FEJL: ingen maaling}"
 echo "$UDH" | grep -q "SELE HJEMTAELLER OK" || HERO_OK=0
+# INGEN TEKST UD OVER SIN FLISE PAA BACKSTAGES HJEM (spaerre for fejlen rettet i 3527; Idas ordre 8/12 »hver fejl lukkes med en spaerre«): probe-hjemflisetekst.js maaler hver synlig teksts egne bokse
+# mod den naermeste flises kant paa 390, 1024, 1280 og 1440 og saar den lange undertekst fra 3527 i talfliserne.
+KHF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemflisetekst.js")
+for HFB in "390 844" "1024 800" "1280 800" "1440 940"; do
+  set -- $HFB
+  RAAHF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hjemflisetekst-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHF" 2>&1)
+  UDHF=$(echo "$RAAHF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMFLISETEKST')
+  echo "${UDHF:-SELE HJEMFLISETEKST FEJL $1: ingen maaling}"
+  echo "$UDHF" | grep -q "SELE HJEMFLISETEKST OK $1" || HERO_OK=0
+done
 # ET TRYK RAMMER KNAPPEN (v3447, Ida 23/11: briefens top reagerede ikke paa telefon — »Tilbage«s usynlige trykfelt daekkede Skriv/Optag/Post, status, prikkerne og blyanten).
 # probe-brieftop.js spoerger browseren, hvad der ligger i hver knaps midte (elementFromPoint), paa 390 og 1440 i en aaben brief.
 KBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brieftop.js")
