@@ -162,6 +162,16 @@ for BSK in "390 1200 $K9" "1440 1300 $K10"; do
   echo "$UDB" | sed "s/^/[$1] /"
   echo "$UDB" | grep -q "SELE BACKSTAGE OK" || BS_OK=0
 done
+# KUN HVID TEKST PAA ROED, OGSAA I BACKSTAGE + INGEN »GODKEND« I INDBAKKEN (Ida 9/12: »sku da ALDRIG sort på rød?!?!?« og »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken«): probe-roedtekst.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
+KRT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-roedtekst.js")
+for RTK in "390 1200" "1440 940"; do
+  set -- $RTK
+  RAAROED=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/roedtekst-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KRT" 2>&1)
+  UDROED=$(echo "$RAAROED" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE ROEDTEKST')
+  [ -z "$UDROED" ] && UDROED="SELE ROEDTEKST FEJL: ingen maaling fra browseren"
+  echo "$UDROED" | sed "s/^/[$1] /"
+  echo "$UDROED" | grep -q "SELE ROEDTEKST OK" || BS_OK=0
+done
 [ "$BS_OK" = "1" ] && echo "SELE BACKSTAGE OK: alle sider holder laasen paa 390 og 1440" || echo "SELE BACKSTAGE FEJL: fund staar ovenfor"
 # GENSTARTEN (28/9, Ida: »Det her må ikke ske« — »Appen kunne ikke starte« i Backstage): admin startes RIGTIGT med hver side gemt; taeppet skal lette uden fejlfladen.
 RAAG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=400000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/genstart.html" 2>&1)
@@ -239,6 +249,9 @@ echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0
 # APPEN BEDER KUN OM KOLONNER, TABELLEN HAR (spaerre for fejlen 8/12: Mails › Nyhedsbrev skrev »Tilmeldingerne kunne ikke hentes«, fordi appen bad om created_at, som tabellen ikke har). kolonner-kilde.py laeser index.html.
 UDKO=$(python3 "$ROD/tools/designlaas/kolonner-kilde.py" "$ROD/index.html"); echo "$UDKO"
 echo "$UDKO" | grep -q "KOLONNER OK" || HERO_OK=0
+# SWIPE OP MAA IKKE RULLE SIDEN BAGVED (spaerre for fejlen 9/12, Ida: »swiper op på 1. side … tøm hovedet … virker det ikke ved første klik«). swipe-kilde.py laeser index.html.
+UDSW=$(python3 "$ROD/tools/designlaas/swipe-kilde.py" "$ROD/index.html"); echo "$UDSW"
+echo "$UDSW" | grep -q "SWIPE OK" || HERO_OK=0
 for HK in "390 kunde" "1440 kunde" "390 admin" "1440 admin"; do
   set -- $HK
   VIS=""; [ "$2" = "kunde" ] && VIS="vis=kunde&"
@@ -640,6 +653,15 @@ for DK in "390 844" "1440 940"; do
   UDDK=$(echo "$RAADK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE DROPKANT')
   echo "${UDDK:-SELE DROPKANT FEJL $1: ingen maaling}"
   echo "$UDDK" | grep -q "SELE DROPKANT OK $1" || HERO_OK=0
+done
+# KUNDENAVNE MED STORT FORBOGSTAV I BACKSTAGE (Ida 9/12, »susanne Mikkelsen« i Aktive kunder lige nu).
+KNS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-navnstor.js")
+for NS in "390 844" "1440 940"; do
+  set -- $NS
+  RAANS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/navnstor-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KNS" 2>&1)
+  UDNS=$(echo "$RAANS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NAVNSTOR')
+  echo "${UDNS:-SELE NAVNSTOR FEJL $1: ingen maaling}"
+  echo "$UDNS" | grep -q "SELE NAVNSTOR OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
