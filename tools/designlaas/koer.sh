@@ -605,6 +605,15 @@ for LR in "390 844" "1440 940"; do
   echo "${UDLR:-SELE LEKRAMME FEJL $1: ingen maaling}"
   echo "$UDLR" | grep -q "SELE LEKRAMME OK $1" || HERO_OK=0
 done
+# NOTERNES VÆRKTØJSLINJE STÅR ALTID FREMME (Ida 9/12).
+KNL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-notelinje.js")
+for NL in "390 844" "1440 940"; do
+  set -- $NL
+  RAANL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/notelinje-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KNL" 2>&1)
+  UDNL=$(echo "$RAANL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NOTELINJE')
+  echo "${UDNL:-SELE NOTELINJE FEJL $1: ingen maaling}"
+  echo "$UDNL" | grep -q "SELE NOTELINJE OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).
