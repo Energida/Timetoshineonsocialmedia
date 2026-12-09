@@ -232,6 +232,9 @@ HERO_OK=1
 # INGEN FORKLARINGSLINJER OM PLUSSET (spaerre for fejlen 8/12, Idas billede af Bibliotekets underside: »Plusset tilføjer en dropdown.« stod som en flise). forklaringslinjer-kilde.py laeser index.html.
 UDFK=$(python3 "$ROD/tools/designlaas/forklaringslinjer-kilde.py" "$ROD/index.html"); echo "$UDFK"
 echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0
+# APPEN BEDER KUN OM KOLONNER, TABELLEN HAR (spaerre for fejlen 8/12: Mails › Nyhedsbrev skrev »Tilmeldingerne kunne ikke hentes«, fordi appen bad om created_at, som tabellen ikke har). kolonner-kilde.py laeser index.html.
+UDKO=$(python3 "$ROD/tools/designlaas/kolonner-kilde.py" "$ROD/index.html"); echo "$UDKO"
+echo "$UDKO" | grep -q "KOLONNER OK" || HERO_OK=0
 for HK in "390 kunde" "1440 kunde" "390 admin" "1440 admin"; do
   set -- $HK
   VIS=""; [ "$2" = "kunde" ] && VIS="vis=kunde&"
