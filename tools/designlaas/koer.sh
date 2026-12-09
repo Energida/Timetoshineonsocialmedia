@@ -382,6 +382,18 @@ for IHB in "390 844" "1440 940"; do
   echo "$UDIH" | grep -q "SELE INDEHVAD OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-indehvad" "$MAAL/sb-stub.js"
+# »ENERGIDAS IDEBANK« ER ET VALG I TOEM HOVEDET I BACKSTAGE (Ida 9/12, klik »ja, byg det«): probe-toemegbank.js gaar vejen som Ida med den huskende base paa 390 og 1440 —
+# valget staar een gang, arket gemmer, praecis een ny KLADDE (udgivet = false) i energida_idebank, kvitteringen vises, og intet skrives i cs_ideer.
+KTE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-toemegbank.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-toemegbank" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+for TEB in "390 844" "1440 940"; do
+  set -- $TEB
+  RAATE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/toemegbank-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KTE" 2>&1)
+  UDTE=$(echo "$RAATE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TOEMEGBANK')
+  echo "${UDTE:-SELE TOEMEGBANK FEJL $1: ingen maaling}"
+  echo "$UDTE" | grep -q "SELE TOEMEGBANK OK $1" || HERO_OK=0
+done
+cp "$MAAL/sb-stub.js.foer-toemegbank" "$MAAL/sb-stub.js"
 # STARTET, IKKE BARE 0 (v3462, Ida 24/11 med Avantis kort: »han er igang med modul 0 men jeg ikke kan se han har set nogle lektioner«): en kode med aabnede, men ikke faerdige lektioner
 # (lektion_visdage uden lektion_set_) staar som »0 af 5 faerdige · 1 startet« med »Sidst: Startede paa lektion 0.1 · i dag kl. …«. probe-startet.js, Backstage paa 390 og 1440.
 KST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-startet.js")

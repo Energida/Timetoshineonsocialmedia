@@ -1,3 +1,6 @@
+## LÅST · 9. december · »Energidas idébank« er et valg i Tøm hovedet i Backstage (Ida 9/12: »Kan jeg fra tøm hovedet på min admin-app på nuværende tidspunkt tilføje idéer til Content Studio, altså Energidas inspirationsbank? Er det muligt?« · hendes klik: »ja, byg det«)
+I Backstages Tøm hovedet (plusset på Hjem og swipe op) står valget »Energidas idébank« lige efter »Content Studio«, i samme liste og med samme flise som de andre valg. Idéen lander i Energidas idébank som KLADDE: første afsnit er titlen, resten beskrivelsen, og kunderne ser den først, når Ida selv udgiver den. Kvitteringen siger »Lagt i Energidas idébank som kladde.«. »Content Studio« lander stadig i »Idéer · Content Studio«. Prøven `probe-toemegbank.js` (TOEMEGBANK) står i porten på 390 og 1440.
+
 ## LÅST · 8. december · Kursusoptagelsen i Backstage hedder »Energida Studio« (Ida 8/12: »gider du lige omddøbe optagestudio til Energida Studio igen?«)
 Menupunktet, sidens overskrift, navstien, dørene og alle kvitteringer i Backstage siger »Energida Studio«. VÆLTER navnet »Optagestudie« fra 24/11 (Content Studio i Backstage). »Content Studio« hedder stadig Content Studio. Ét navn, ordret ens alle steder.
 
