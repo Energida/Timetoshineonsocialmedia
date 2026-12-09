@@ -31,6 +31,9 @@ UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 UDSK=$(python3 "$ROD/tools/designlaas/sort-kant-kilde.py" "$ROD/index.html"); echo "$UDSK"; echo "$UDSK" | grep -q "SELE SORT-KANT OK" || { echo "SELE LAAS FEJL: sort kant i stilarket"; exit 1; }
 # INDBAKKE-JA (8/12): »Ja«/»Nej« i Indbakkens ark rammer det opslag, arket viser, også når listen er hentet igen
 UDIJ=$(node "$ROD/tools/designlaas/indbakke-ja.js" "$ROD/index.html"); echo "$UDIJ"
+# APPBRUG-DAG (8/12, spærre for »Inde nu« uden »Sidst aktiv«): dagen noteres også, når appen har stået åben siden en tidligere dag
+UDAB=$(node "$ROD/tools/designlaas/appbrug-dag.js" "$ROD/index.html"); echo "$UDAB"
+echo "$UDAB" | grep -q "SELE APPBRUGDAG OK" || HERO_OK=0
 VER=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | head -1 | grep -o '[0-9]*')
 [ -z "$VER" ] && { echo "SELE LAAS FEJL: kunne ikke laese APP_VERSION"; exit 1; }
 C="${CHROME:-}"
