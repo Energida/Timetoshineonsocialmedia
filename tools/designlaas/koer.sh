@@ -596,6 +596,15 @@ for KV in "390 844" "1440 940"; do
   echo "${UDKV:-SELE KNAPVIDEO FEJL $1: ingen maaling}"
   echo "$UDKV" | grep -q "SELE KNAPVIDEO OK $1" || HERO_OK=0
 done
+# DEN LEKTION, MAN STÅR PÅ: HVID FLISE MED RØD RAMME (Ida 9/12: »flisen skal være hvid«, forslag 3).
+KLR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekramme.js")
+for LR in "390 844" "1440 940"; do
+  set -- $LR
+  RAALR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/lekramme-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KLR" 2>&1)
+  UDLR=$(echo "$RAALR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKRAMME')
+  echo "${UDLR:-SELE LEKRAMME FEJL $1: ingen maaling}"
+  echo "$UDLR" | grep -q "SELE LEKRAMME OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).
