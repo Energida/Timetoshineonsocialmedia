@@ -23,7 +23,7 @@ function tabel() { const q = { _f: {}, _op: "select", _svar: null,
   then(a, b) { return this._slut().then(a, b); } }; return q; }
 class FDate extends Date { constructor(...a) { if (a.length) super(...a); else super(nu); } static now() { return nu; } }
 const win = { addEventListener() {} };
-const ctx = { Date: FDate, JSON, Object, Array, String, Number, Math, Promise, console, window: win, document: { hidden: false }, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
+const ctx = { Date: FDate, JSON, Object, Array, String, Number, Math, Promise, console, window: win, document: { hidden: false, addEventListener() {} },   /* 3564: 3560 lytter efter timeupdate på document; prøvens kunstige document skal kunne tage imod lytteren (kravene er uændrede) */ localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} },
   sb: { from: tabel }, currentKode: "K", CURRENT_NAVN: "Prøve Person", SOM_KUNDE: false, DEPLOY: "b2b", fejlTilIda() {}, mailKlikSend() {},
   datoDK() { return new FDate().toISOString().slice(0, 10); }, setInterval(f) { tikkere.push(f); return 1; }, clearInterval() {}, setTimeout, };
 ctx.globalThis = ctx; vm.createContext(ctx);

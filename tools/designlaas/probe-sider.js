@@ -181,7 +181,9 @@ setTimeout(async function () {
            »Forrige« og »Markér som færdig«/»Videre« står side om side over videoen, 44 px høje, så notefeltet kan stå lige under videoen. KUN .lk4-top — alle andre knapper på telefonen er stadig lange. */
         + ",.lk4-top"
         /* KNAPPERNE UNDER VIDEOEN ER HALV HØJDE (Ida 9/12: »nærmest kun være halv højde«): 28 px med trykflade ±8 px via ::after — KUN .lk9-under */
-        + ",.lk9-under";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
+        + ",.lk9-under"
+        /* CONTENT-KALENDEREN PÅ TELEFONEN (v3557, Idas klik 9/12 kl. ca. 19: »Ja, undtag dem«): dagfliserne i ugestrimlen (.kn-sd) er fliser som .uge-dag/.hu-dag, og fanerne under »Sådan fordeler indholdet sig« er chips som .kal-fpill. KUN disse to; trykfladen på 44 px gælder stadig (fanerne har den via ::after). */
+        + ",.kn-sd,.kn-ford .hf-pchip";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
       var lange = [].filter.call(r.querySelectorAll("button, label.ark-knap, label.dbtn, a.dbtn"), function (b) {
         var q = b.getBoundingClientRect(); if (!(q.height > 0 && q.width > 0)) return false;
         if (b.closest(UNDT)) return false;
