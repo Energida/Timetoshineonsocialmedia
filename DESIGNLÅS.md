@@ -1,3 +1,10 @@
+## LÅST · 10. december · Opgavernes knapper som under lektionen · »Forrige« · »Videre til næste lektion« (Idas ord)
+Idas ord: »Alle knapper skal have samme design. Tilbage skal hedde forrige og alle knapper på lektionerene opgaverne som dette skal have samme højde og størrelse som dem under lektionerne!« og om 2.3: »her skal man kunne markere opgaven som done og knappen skal hedde videre til næste lektion!«. Klik: kundeporten »Ja, læg det ud« (billeder https://claude.ai/artifact/6cerLcgMyKaEBRUCPjD2u4).
+- Knaprækken under en opgave er den samme som under videoen (`lk9-under`): 28 px høj, 12,5 px skrift, hvid med grå kant; den røde knap rød.
+- »Forrige« med ← til venstre (aldrig »Tilbage«). »Jeg gør det senere« og de øvrige knapper samlet til højre, den røde yderst med →. På telefonen bryder rækken til to linjer, Forrige til venstre.
+- Den røde knap, der afslutter en opgave, hedder »Videre til næste lektion«, når der er en næste lektion, ellers »Færdig« (`oevAfslutOrd`). Den markerer opgaven udført som før. VÆLTER 8/12 »Færdig« alle steder.
+- Spærre: `probe-videre.js` (+ `probe-m2tekst.js`).
+
 ## LÅST · 9. december · KUN HVID TEKST PÅ RØD — OGSÅ I BACKSTAGE · »GODKEND« SENDES IKKE TIL INDBAKKEN (Ida 9/12: »sku da ALDRIG sort på rød?!?!? det bør stå i min designlåss???« · »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken mm!!!«)
 - Låsen 20/11 »KUN HVID TEKST PÅ RØD« gælder også hele Backstage: al tekst på en rød flise (etiket, titel, underlinje) er helt hvid #FFFFFF, aldrig grå, aldrig gennemsigtig. Den sidste regel i stilarket vinder over etiket-reglen (#686868). Hvide felter inde i en rød flise (rullemenuen) har stadig deres egen tekstfarve.
 - Rækker af slagsen »godkend« (status »Klar til godkendelse«) står ikke i Indbakken. Godkendelsen er fjernet (Idas »Ja, fjern det« 16/11).

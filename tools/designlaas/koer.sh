@@ -684,6 +684,15 @@ for TH in "390 844" "1440 940"; do
   echo "${UDTH:-SELE TODOHJEM FEJL $1: ingen maaling}"
   echo "$UDTH" | grep -q "SELE TODOHJEM OK $1" || HERO_OK=0
 done
+# OPGAVERNES KNAPPER SOM UNDER LEKTIONEN + »VIDERE TIL NÆSTE LEKTION« (Ida 10/12).
+KVI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-videre.js")
+for VI in "390 844" "1440 940"; do
+  set -- $VI
+  RAAVI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/videre-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KVI" 2>&1)
+  UDVI=$(echo "$RAAVI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VIDERE')
+  echo "${UDVI:-SELE VIDERE FEJL $1: ingen maaling}"
+  echo "$UDVI" | grep -q "SELE VIDERE OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

@@ -16,7 +16,7 @@
       n++; var so = REDSKAB_OV.synlig || {}; if (so.spm !== "Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på") fejl.push("2.3: overskriften er »" + so.spm + "«"); if (String(KT_BESK[1]).indexOf("Skriv dine aktiviteter ned for hver af de tre dage. Tag gerne kalenderen frem") !== 0 || /Skriv ned, hvad du brugte/.test(KT_BESK.join(" "))) /* gamle ord: må ikke stå */ fejl.push("2.3: anvisningen begynder ikke med Idas ord fra 9/12: »" + String(KT_BESK[1]).slice(0, 60) + "«");   /* Idas rettelser 9/12 */ if (ren(so.besk)) fejl.push("2.3: der står en formålslinje: »" + so.besk + "«");
       for (var T in SKAL) {
         var S = SKAL[T], NR = S.nr;
-        ll[0].titel = TT.synlig; ll[1].titel = T === "usynlig" ? "Pause" : TT.usynlig; ll[2].titel = TT[T]; ll[3].titel = "Næste lektion"; oevelserFlet();
+        ll[0].titel = TT.synlig; ll[1].titel = T === "usynlig" ? "Pause" : TT.usynlig; ll[2].titel = TT[T]; ll[3].titel = "Næste lektion"; var glV = ll.map(function (x) { return x.video; }); ll.forEach(function (x) { x.video = x.video || "x"; }); oevelserFlet();   /* alle lektioner har video, så der ER en næste lektion (Ida 10/12) */
         var l = fnd(T); if (!l) { fejl.push(NR + ": fandt ikke opgaven »" + T + "«"); continue; }
         var sat = function (lek, type, o) { var ix = lek.ovelse.findIndex(function (x) { return x && x.type === type; }); KURSUS_SVAR[lek.id] = KURSUS_SVAR[lek.id] || {}; KURSUS_SVAR[lek.id][ovNoegle(lek, ix)] = JSON.stringify(o); };
         var d1 = rdPlus(rdIdag(), -2), ls = fnd("synlig"), lu = fnd("usynlig");
@@ -46,15 +46,15 @@
         var et = pl.querySelector(".lsi-e span"); n++; if (!et || !/^Opgave \d+\.\d+( · \d af \d)?$/.test(ren(et.textContent))) fejl.push(NR + ": etiketten er »" + (et ? ren(et.textContent) : "(ingen)") + "« (skal være »Opgave« + opgavens nummer, Ida 9/12)");
         var k = document.querySelector('[data-ov="done"]'); n++;
         if (!k || k.getBoundingClientRect().width < 1) fejl.push(NR + ": den røde knap er der ikke"); else {
-          if (ren(k.textContent) !== "Færdig") fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »Færdig«)");
+          var skalK = lekOevHarNaeste(l.id) ? "Videre til næste lektion" : "Færdig"; if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 10/12)");
           var rg = document.createRange(); rg.selectNodeContents(k); var ys = {}; [].forEach.call(rg.getClientRects(), function (r) { if (r.width > 1) ys[Math.round(r.top / 6)] = 1; }); if (Object.keys(ys).length > 1) fejl.push(NR + ": knappens tekst står på " + Object.keys(ys).length + " linjer");
         }
         if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push(NR + ": vandret rul");
         try { OVELSE = null; } catch (e) {} try { var g = JSON.parse(glSvar); Object.keys(KURSUS_SVAR).forEach(function (q) { delete KURSUS_SVAR[q]; }); Object.keys(g).forEach(function (q) { KURSUS_SVAR[q] = g[q]; }); } catch (e) {}
       }
-      ll.forEach(function (x, i) { x.titel = glTitler[i]; }); try { oevelserFlet(); } catch (e) {} LEK_OEV = glOev; try { var gs = JSON.parse(glSet); Object.keys(KURSUS_SET).forEach(function (q) { if (!(q in gs)) delete KURSUS_SET[q]; }); } catch (e) {}
+      ll.forEach(function (x, i) { x.titel = glTitler[i]; if (typeof glV !== "undefined") x.video = glV[i]; }); try { oevelserFlet(); } catch (e) {} LEK_OEV = glOev; try { var gs = JSON.parse(glSet); Object.keys(KURSUS_SET).forEach(function (q) { if (!(q in gs)) delete KURSUS_SET[q]; }); } catch (e) {}
     }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE M2TEKST FEJL " + innerWidth + ": " + f); });
-  console.log(fejl.length ? "SELE M2TEKST FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE M2TEKST OK " + innerWidth + ": opgaverne i 2.4–2.8 har én overskrift, indledningen frit på siden, hvert spørgsmål ét sted og knappen »Færdig« (" + n + " tjek)");
+  console.log(fejl.length ? "SELE M2TEKST FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE M2TEKST OK " + innerWidth + ": opgaverne i 2.4–2.8 har én overskrift, indledningen frit på siden, hvert spørgsmål ét sted og knappen »Videre til næste lektion« (" + n + " tjek)");
 })();
