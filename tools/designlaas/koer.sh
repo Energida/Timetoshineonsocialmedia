@@ -787,6 +787,15 @@ for OL in "390 844" "1440 940"; do
   echo "${UDOL:-SELE OPGLISTE FEJL $1: ingen maaling}"
   echo "$UDOL" | grep -q "SELE OPGLISTE OK $1" || HERO_OK=0
 done
+# NOTIFIKATION, NÅR EN KUNDE UDFØRER EN OPGAVE (Ida 9/12; klik »Ja, sådan«).
+KON=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgnoti.js")
+for ON in "390 844" "1440 940"; do
+  set -- $ON
+  RAAON=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/opgnoti-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KON" 2>&1)
+  UDON=$(echo "$RAAON" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNOTI')
+  echo "${UDON:-SELE OPGNOTI FEJL $1: ingen maaling}"
+  echo "$UDON" | grep -q "SELE OPGNOTI OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

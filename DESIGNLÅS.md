@@ -37,6 +37,9 @@ Under »Mine noter til denne lektion« står knaprækken i denne rækkefølge: P
 ## LÅST · 9. december · ALLE KNAPPER OG FLISER HAR KANT (Ida 9/12: »og vil du være sød at få en ramme omkring forrige knappen?! ingen knapper eller fliser må ikke have kant omkring - vil du låse det i designlåsen tak!«)
 Hver knap og flise med lys flade (hvid, #F8F8F8, #F4F7FA) har en synlig kant: husets grå `1px solid #DEDEDE`. Det gælder også de små knapper under videoen (»Forrige«), så de står som »Se dine svar«. Undtaget er røde knapper, der er fyldt med husets rød, tekstlinks uden flade og formatknapperne inde i noternes værktøjslinje, der står i linjens egen ramme. Ingen ny knap eller flise bygges uden kant. Holdes af `probe-kant.js` i `koer.sh` på lektionssiden, i en lektion med opgave og i opgaven, 390 og 1440.
 
+## LÅST · 9. december · Backstage siger til, når en kunde har udført en opgave (Ida 9/12: »jeg vil også gerne have notifikationer når kunder har udført en opgave« · klik på det byggede: »Ja, sådan«)
+I samme felt som »Inde nu« og »er færdig med Lektion …« (`liveToastTekst`) står »navn har udført Opgave n.n · titel« med virksomheden under. Kilden er kundens lektion_gjort_… (gjort ≠ false) fra de sidste 20 minutter; første hentning efter åbning noterer kun, og samme opgave siges kun én gang. Holdes af `probe-opgnoti.js` i `koer.sh`.
+
 ## LÅST · 9. december · Opgaverne på kundens side i Backstage (Ida 9/12: »vis mig hvilke opgaver kunderne har udført« · klik på det byggede: »Ja, sådan«)
 På kundens side står rammen »Opgaver« over »Stjerner og feedback«: hver opgave i de åbne lektioner efter lektionsnummer, med »Udført · d/m«, »Gemt til senere« eller »Ikke udført« (grå). Tallet »Opgaver udført« fører derned. Samme kilde som tallet (D.oevSt). Holdes af `probe-opgliste.js` i `koer.sh`.
 

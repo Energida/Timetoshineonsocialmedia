@@ -48911,6 +48911,8 @@ function lekVisNr(id) {
 }
 /* STJERNER OG FEEDBACK EFTER LEKTIONSNUMMER (Ida 9/12: »sorter stjerner og feedback efter lektionsnummer«): sorteres efter det nummer, kunden ser (lekVisNr), ikke efter id'et — i Modul 2 ligger 3-7 og 3-8 på plads 4 og 6 */
 /* HVILKE OPGAVER KUNDEN HAR UDFØRT (Ida 9/12: »jeg vil gerne se hvad det er for nogle opgaver der er udført og hvilke der ikke er« · »vis mig hvilke opgaver kunderne har udført«): på kundens side i Backstage står rammen »Opgaver« med hver opgave i de åbne lektioner, efter lektionsnummer: Udført · dato, Gemt til senere eller Ikke udført. Samme kilde som tallet »Opgaver udført« (D.oevSt). Ida så det byggede og klikkede »Ja, sådan« (9/12). */
+const KS_OPG_NOTI = true;   /* notifikation ved udført opgave — TÆNDT (Idas klik på det byggede 9/12: »Ja, sådan«) */
+function ksOpgNotiTaendt() { return KS_OPG_NOTI || window.__KS_OPG_NOTI === true; }
 const KS_OPG_LISTE = true;   /* TÆNDT (Idas klik på det byggede 9/12: »Ja, sådan«) */
 function ksOpgTaendt() { return KS_OPG_LISTE || window.__KS_OPG_LISTE === true; }
 function ksOpgListe(D) {
@@ -74476,7 +74478,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3581";
+const APP_VERSION = "3582";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -99747,6 +99749,15 @@ async function indeNotifTjek(ud) {
       const id = String(x.skema).slice(12); let t = ""; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === id; }); t = "Lektion " + lekVisNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) { t = "Lektion " + id; }
       const h = indeHvem({ kode: kode, navn: String(x.navn || "") }); ud2.push([h.navn + " er færdig med " + t, h.virk]); });
   } catch (e) {}
+  /* NOTIFIKATION, NÅR EN KUNDE UDFØRER EN OPGAVE (Ida 9/12: »jeg vil også gerne have notifikationer når kunder har udført en opgave« · »Ja, byg den«): samme felt som »Inde nu«, kilden er kundens lektion_gjort_… (gjort ≠ false), kun læsning.
+     Ida så det byggede og klikkede »Ja, sådan« (9/12). */
+  if (ksOpgNotiTaendt()) try {
+    if (!N.opg) N.opg = {};
+    const q2 = await sb.from("skema_svar").select("kode,navn,skema,svar,created_at").like("skema", "lektion_gjort_%").gte("created_at", new Date(nu - 20 * 60000).toISOString()).limit(200);
+    (q2.data || []).forEach(function (x) { const kode = String(x.kode || ""); if (!kode || !erRigtigKunde(kode) || (x.svar && x.svar.gjort === false)) return; const key = kode.toUpperCase() + "·" + x.skema + "·" + String(x.navn || "").toLowerCase(); if (N.opg[key]) return; N.opg[key] = 1; if (forste) return;
+      const id = String(x.skema).slice(14); let t = ""; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === id; }); t = "Opgave " + lekVisNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) { t = "Opgave " + id; }
+      const h = indeHvem({ kode: kode, navn: String(x.navn || "") }); ud2.push([h.navn + " har udført " + t, h.virk]); });
+  } catch (e) {}
   ud2.slice(0, 3).forEach(function (x, i) { setTimeout(function () { try { liveToastTekst(x[0], x[1]); } catch (e) {} }, i * 6500); });
 }
 function liveToastTekst(top, sub) {
@@ -103796,6 +103807,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Backstage: besked, når en kunde har udført en opgave (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Kun Backstage." },
   { n: "Backstage › kundesiden: rammen »Opgaver« viser Udført med dato, Gemt til senere eller Ikke udført (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Kun Backstage." },
   { n: "Backstage › kundesiden: stjerner og feedback sorteres efter lektionsnummer (9/12)", b: "Rettelse efter Idas ord 9/12: »sorter stjerner og feedback efter lektionsnummer«. Kun Backstage." },
   { n: "Backstage › Hjem efter formålet: Beskeder til kunder og »Jeg skal bare have skrevet det ned« øverst (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Salgstallene står under de to rammer. Kun Backstage." },
@@ -113697,7 +113709,7 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { min-width:0; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3581</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3582</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
