@@ -172,6 +172,16 @@ for RTK in "390 1200" "1440 940"; do
   echo "$UDROED" | sed "s/^/[$1] /"
   echo "$UDROED" | grep -q "SELE ROEDTEKST OK" || BS_OK=0
 done
+# MODULSIDEN SOM IDAS VAERKTOEJ (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!« · klik »Ja, sådan«): probe-modulside.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
+KMS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modulside.js")
+for MSK in "390 1200" "1440 940"; do
+  set -- $MSK
+  RAAMS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/modulside-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMS" 2>&1)
+  UDMS=$(echo "$RAAMS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODULSIDE')
+  [ -z "$UDMS" ] && UDMS="SELE MODULSIDE FEJL: ingen maaling fra browseren"
+  echo "$UDMS" | sed "s/^/[$1] /"
+  echo "$UDMS" | grep -q "SELE MODULSIDE OK" || BS_OK=0
+done
 [ "$BS_OK" = "1" ] && echo "SELE BACKSTAGE OK: alle sider holder laasen paa 390 og 1440" || echo "SELE BACKSTAGE FEJL: fund staar ovenfor"
 # GENSTARTEN (28/9, Ida: »Det her må ikke ske« — »Appen kunne ikke starte« i Backstage): admin startes RIGTIGT med hver side gemt; taeppet skal lette uden fejlfladen.
 RAAG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=400000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/genstart.html" 2>&1)

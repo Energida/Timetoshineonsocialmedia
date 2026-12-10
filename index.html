@@ -74458,7 +74458,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3570";
+const APP_VERSION = "3571";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102632,7 +102632,40 @@ let BF3_LEK_AABEN = null;
    Ida: »når jeg klikker på et modul skal layoutet blive ligesom når jeg står på modulet på kundens version … hele midtersiden af siden skal jeg kunne se alt om lektionen med fanerne«.
    Computer (fra 1000 px): lektionerne står til venstre som fliser med kundens tre tegn (rødt flueben = udgivet · tom cirkel = ikke udgivet · hængelås = skjult for kunderne),
    og midten viser den valgte lektion med de syv faner. »Om modulet« øverst til venstre viser modulets egne felter i midten. Felter, id'er, gem og udgiv er urørt. Telefonen er urørt. */
-function bf3Ms2Til() { try { return !!(KLIP_ER_IDA && BF3_MODUL_AABEN && !bf3Tlf()); } catch (e) { return false; } }
+function bf3Ms2Til() { return false; }   /* MODULSIDEN ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!«): computeren følger telefonens vej — én kolonne, lektionen folder ud på stedet. Vælter 3402 (to kolonner som kundens). */
+/* ÉT STATUSORD PR. LEKTION (9/12): Udgivet, når kunderne ser lektionen som den er; ellers produktionstrinnet (Manus mangler · Klar til optagelse · Optaget · Færdig). Tæller ikke uudgivne lektioner som udgivet (fejlen 9/12 i »X af N udgivet«). */
+function bf3LekTrin(o) {
+  try { const lid = klipLekIdFor(o); if (lid && LEK_PUB && LEK_PUB[lid] && !lekErKladde(o) && !(LEK_SKJULT_KUNDE && LEK_SKJULT_KUNDE[lid])) return "Udgivet"; } catch (e) {}
+  const f = LEK_STATUS.find(function (x) { return x.k === lekStatusK(o); }); return f ? f.n : "Manus mangler";
+}
+const BF3_TRIN_ORD = ["Manus mangler", "Klar til optagelse", "Optaget", "Færdig", "Udgivet"];
+/* »START OPTAGELSE« FRA MODULSIDEN (9/12): teleprompteren åbner på lektionen; intet gemmes oven i en anden lektion, fordi ingen lektion står åben (KLIP_BRIEF_ID ryddes først, så kbGemNu ikke skriver). */
+/* STATUSRÆKKEN ØVERST PÅ MODULSIDEN (9/12): én chip pr. trin, der findes, med antal; et tryk filtrerer listen, et nyt tryk viser alle. Trin med 0 vises ikke. */
+function bf3ModStatusChips(alle) {
+  if (!KLIP_ER_IDA || !alle.length) return '';
+  const tael = {}; alle.forEach(function (o) { const t = bf3LekTrin(o); tael[t] = (tael[t] || 0) + 1; });
+  const ch = BF3_TRIN_ORD.filter(function (t) { return tael[t]; }).map(function (t) { return '<button type="button" class="mq-tap ark-chip' + (BF3_KLIP_FILTER === t ? ' on' : '') + '" onclick="bf3KlipFilter(\'' + t + '\')">' + esc(t) + ' · ' + tael[t] + '</button>'; }).join('');
+  return '<div class="ark-chips i-fladen bs3-chips msv-chips">' + ch + '</div>';
+}
+/* KORTET »DET NÆSTE« (9/12): ét kort, der selv vælger sidens ene røde knap — Start optagelse · Skriv manus · Udgiv alle. »Se som kunden« står her (ikke i ⋯). */
+function bf3ModNaesteHtml(alle) {
+  if (!KLIP_ER_IDA || !alle.length) return '';
+  const navne = function (l) { return l.slice(0, 4).map(function (o) { return studieTitelVis(o); }).join(" · ") + (l.length > 4 ? " · …" : ""); };
+  const klar = alle.filter(function (o) { return lekStatusK(o) === "Manus godkendt" && String(o.manus_tekst || "").trim(); });
+  const mangler = alle.filter(function (o) { return bf3LekTrin(o) === "Manus mangler"; });
+  let ikke = []; try { ikke = alle.filter(function (o) { const lid = klipLekIdFor(o); return !(lid && LEK_SKJULT_KUNDE[lid]) && lekErKladde(o); }); } catch (e) { ikke = []; }
+  const q = function (o) { return esc(String(o.id)).replace(/'/g, ""); };
+  let linje = "", under = "", roed = "";
+  if (klar.length) { linje = klar.length === 1 ? "1 lektion er klar til optagelse" : klar.length + " lektioner er klar til optagelse"; under = navne(klar); roed = '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3StartOptag(\'' + q(klar[0]) + '\')">Start optagelse</button>'; }
+  else if (mangler.length) { linje = mangler.length === 1 ? "1 lektion mangler manus" : mangler.length + " lektioner mangler manus"; under = navne(mangler); roed = '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3LekGaa(\'' + q(mangler[0]) + '\',\'skriv\')">Skriv manus</button>'; }
+  else if (ikke.length) { linje = ikke.length === 1 ? "1 lektion har ændringer, kunderne ikke ser." : ikke.length + " lektioner har ændringer, kunderne ikke ser."; under = navne(ikke); roed = ikke.length === 1 ? '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3LekUdgiv(\'' + q(ikke[0]) + '\')">Udgiv</button>' : '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3UdgivAlle()">Udgiv alle</button>'; }
+  else { const opt = alle.filter(function (o) { return bf3LekTrin(o) === "Optaget"; }).length; linje = opt ? (opt === 1 ? "1 lektion er optaget." : opt + " lektioner er optaget.") : "Alle lektioner er udgivet."; }
+  if (ikke.length) { try { window.__BF3_IKKE_UDG = ikke.map(function (o) { return o.id; }); } catch (e) {} }
+  const hvid = (roed && ikke.length >= 2 && roed.indexOf("bf3UdgivAlle") < 0 ? '<button type="button" class="kbu-knap mq-tap" onclick="bf3UdgivAlle()">Udgiv alle</button>' : '')
+    + '<button type="button" class="kbu-knap mq-tap" onclick="kbSeSomKunde(\'' + q(alle[0]) + '\')">Se som kunden</button>';
+  return '<div class="bs3-fl msv-naeste"><div class="msv-naeste-t"><div class="msv-n">' + esc(linje) + '</div>' + (under ? '<div class="msv-s">' + esc(under) + '</div>' : '') + '</div><div class="msv-knapper">' + roed + hvid + '</div></div>';
+}
+function bf3StartOptag(id) { try { if (briefErAaben()) closeModal(); } catch (e) {} if (BF3_LEK_AABEN) return; KLIP_BRIEF_ID = null; prompterAaben(id); }
 function bf3Ms2Lek(id) { window.__MS2_MOD = false; if (String(BF3_LEK_AABEN) === String(id)) return; bf3LekFold(id); try { window.scrollTo(0, 0); } catch (e) {} }
 function bf3Ms2Modul() { window.__MS2_MOD = true; if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; } renderKlipperum(); }
 function bf3Ms2Tegn(o) {
@@ -102963,8 +102996,7 @@ function bf3ModulMenu() {
     const k = String(KLIP_MODUL_CHIP), kq = esc(k).replace(/'/g, "\\'");
     const nr = (k.match(/(\d+)/) || [])[1] || "";
     const rk = [];
-    rk.push(["Se som kunden", "bf3ProdFane('kunde')"]);
-    rk.push(["Print modulet", "printModul('" + kq + "')"]);
+    rk.push(["Print modulet", "printModul('" + kq + "')"]);   /* »Se som kunden« står i kortet »det næste« (9/12) */
     rk.push(["Print modulet · øko", "printModulOeko('" + kq + "')"]);
     rk.push([BS_SKRALD_SVG, "modulSlet('" + kq + "')", "bs3-skrald-rk", "Slet modulet"]);
     bf3ValgArk(modulEtiket(k), rk, { ingenRoed: true });
@@ -103290,7 +103322,7 @@ function klipBud6Tegn(el) {
   const navnAf = function (k) { let t = ""; try { if (/^[A-ZÆØÅ0-9_-]+ · Modul\s*\d/.test(String(k))) return (MODUL_TITLER && MODUL_TITLER[k]) || modulVisKort(k);   /* et produkts eget modul: sit eget navn (11/10) */ const nr = (String(k).match(/(\d+)/) || [])[1]; if (nr === "1") { const inf1 = modulInfoFor("1"); return modulVisNavn("1", inf1 && inf1.titel); }   /* Modul 0 kan omdøbes i admin (Ida 3/11) */ const inf = nr != null ? modulInfoFor(nr) : null; t = (inf && inf.titel) || modulNavnVis(k) || ""; } catch (e) {} return t || k; };
   const nrAf = function (k) { return (String(k).match(/(\d+)/) || [])[1] || ""; };
   const st = function (o) { return klipStatusNorm(o.status); };
-  const filt = function (o) { if (!BF3_KLIP_FILTER) return true; const s = st(o); return BF3_KLIP_FILTER === "manus" ? s === "Manus ikke godkendt" : BF3_KLIP_FILTER === "optag" ? s === "Manus godkendt" : (s === "Råfiler klar" || s === "Rettelser" || s === "Klippet"); };
+  const filt = function (o) { if (!BF3_KLIP_FILTER) return true; if (BF3_TRIN_ORD.indexOf(BF3_KLIP_FILTER) > -1) return bf3LekTrin(o) === BF3_KLIP_FILTER; const s = st(o); return BF3_KLIP_FILTER === "manus" ? s === "Manus ikke godkendt" : BF3_KLIP_FILTER === "optag" ? s === "Manus godkendt" : (s === "Råfiler klar" || s === "Rettelser" || s === "Klippet"); };
   /* EN VEJ TILBAGE TIL FORSIDEN (23/9): modullisten er nu et rum bag en doer, og et rum skal kunne lukkes. */
   const tilbage = '<button type="button" class="dbtn mq-tap bs3-tilbage" onclick="klipVisningSaet(\'studie\')">Tilbage til Studiet</button>';
   const produkter = '<div class="bs3-hoejre"><button type="button" class="dbtn mq-tap" onclick="klipVisningSaet(\'ideer\')">Idéer til manus</button><button type="button" class="dbtn mq-tap" onclick="klipVisningSaet(\'data\')">Sådan går det</button></div>';
@@ -103459,14 +103491,30 @@ function klipBud6Tegn(el) {
     if (modSide) {
       const kan = KLIP_ER_IDA && nrK;
       const beskr = nrK ? String(((typeof modulInfoFor === "function" && modulInfoFor(nrK)) || {}).beskrivelse || "").trim() : "";
-      modTop = bf3Ver("Modulet") + (nrK ? bf3ModKortHtml(nrK, !!kan, navnAf(KLIP_MODUL_CHIP)) : '<div class="bs3-fl bs3-modkort bs3-modkort-en"><div class="bs3-mf-kol"><div class="bs3-mf"><div class="bs3-mf-l">Navn</div><div class="bs3-mf-f">' + esc(navnAf(KLIP_MODUL_CHIP)) + '</div></div></div></div>');
+      modTop = '<h2 class="msv-ovs">Om modulet</h2>' + (nrK ? bf3ModKortHtml(nrK, !!kan, navnAf(KLIP_MODUL_CHIP)) : '<div class="bs3-fl bs3-modkort bs3-modkort-en"><div class="bs3-mf-kol"><div class="bs3-mf"><div class="bs3-mf-l">Navn</div><div class="bs3-mf-f">' + esc(navnAf(KLIP_MODUL_CHIP)) + '</div></div></div></div>');
     }
     const pil = '<svg class="bs3-lekpil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-    const lekFl = liste.length ? liste.map(function (o) { const ov = bf3LekOev(o), oid = esc(String(o.id)), fold = KLIP_ER_IDA && nrK, aab = fold && String(BF3_LEK_AABEN) === String(o.id);
-      const rk = '<div class="bs3-rk"' + (aab ? ' role="button" tabindex="0" aria-expanded="true" onclick="bf3LekFold(\'' + oid + '\')"' : '') + '><div class="bs3-t"><div class="bs3-n">' + esc(studieTitelVis(o)) + (bf3LekVarighed(o) ? '<span class="bs3-lekmin"> · ' + esc(bf3LekVarighed(o)) + '</span>' : '') + '</div>' + (bf3KundenSer(o) ? '<div class="bs3-s bs3-kundeser">Kunden ser stadig: ' + esc(bf3KundenSer(o)) + '</div>' : ((function () { try { const lid0 = klipLekIdFor(o); return !(lid0 && LEK_SKJULT_KUNDE[lid0]) && lekErKladde(o); } catch (e) { return false; } })() ? '<div class="bs3-s bs3-kundeser">Har ændringer, kunderne ikke ser endnu</div>' : '')) + '</div>' + (bf3LekTal(o) ? '<span class="bs3-lektal">' + esc(bf3LekTal(o)) + '</span>' : '') + lekStatusOrd(o) + pil + '</div>';   /* LÆNGDEN EFTER NAVNET, SET OG STJERNER TIL HØJRE (Ida 20/11) */
-      if (aab) return bf3LekKortHtml(o, rk);   /* lektionen står foldet ud med alle sine felter (Idas klik 17/11) */
-      return '<div class="bs3-fl bs3-klik kv-flise" data-vid="' + oid + '" role="button" tabindex="0"' + (fold ? ' aria-expanded="false"' : '') + ' onclick="' + (fold ? 'bf3LekFold' : 'klipBriefAaben') + '(\'' + oid + '\')">' + rk + '</div>'
-      + (ov ? '<div class="bs3-fl bs3-klik bs3-oevfl" role="button" tabindex="0" onclick="' + (fold ? 'bf3LekFold' : 'klipBriefAaben') + '(\'' + oid + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + esc(ov.split(" · ")[0]) + '</div><div class="bs3-s">' + esc(ov.split(" · ")[1] || "") + '</div></div>' + pil + '</div></div>' : '');   /* opgaven under lektionen, som kunden ser den (Ida 15/11) */ }).join('') : fliser;
+    const vinkelNed = '<svg class="msv-pil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    /* LEKTIONENS HOVED, NÅR DEN STÅR FOLDET UD (samme hoved som computerens lektion før 9/12, så lektionen har faner, Gem og Udgiv som i 3413) */
+    const lekHd = function (o) {
+      const lid = (function () { try { return klipLekIdFor(o); } catch (e) { return ""; } })(), oidS = esc(String(o.id)).replace(/'/g, "");
+      return '<div class="ms2-hd" role="button" tabindex="0" aria-expanded="true" onclick="if(!event.target.closest(\'button\'))bf3LekFold(\'' + oidS + '\')"><div class="ms2-tt"><span class="ms2-ov">Lektion ' + esc(lid ? lekVisNr(lid) : "") + (bf3LekTal(o) ? ' · ' + esc(bf3LekTal(o)) : '') + '</span><span class="ms2-ti">' + esc(kbuNavn(o) || studieTitelVis(o)) + '</span>' + (bf3KundenSer(o) ? '<span class="bs3-s bs3-kundeser">Kunden ser stadig: ' + esc(bf3KundenSer(o)) + '</span>' : '') + '</div>'
+        + '<button type="button" class="bs3-mf-f valg ms2-status" id="kbuStatus" onclick="kbuStatusArk()"><span id="kbuStatusT">Henter …</span>' + vinkelNed + '</button>'
+        + '<button type="button" class="kbu-knap ms2-sek" onclick="kbSeSomKunde(\'' + oidS + '\')">Se som kunden</button></div><div class="kbu-kvit ms2-kvit" id="kbuKvit"></div>';
+    };
+    /* KUNDEMÆRKET: kun når det passer (Skjult · Ikke udgivet · Kunden ser stadig) — rækken har ingen rød knap (9/12) */
+    const kundeMaerke = function (o) {
+      try { const lid = klipLekIdFor(o); if (lid && LEK_SKJULT_KUNDE[lid]) return '<div class="msv-maerke">Skjult for kunderne</div>'; } catch (e) {}
+      if (bf3KundenSer(o)) return '<div class="msv-maerke">Kunden ser stadig: ' + esc(bf3KundenSer(o)) + '</div>';
+      try { const lid = klipLekIdFor(o); if (lid && LEK_PUB && LEK_PUB[lid] && lekErKladde(o)) return '<div class="msv-maerke">' + bf3ObsHtml() + 'Ikke udgivet</div>'; } catch (e) {}
+      return '';
+    };
+    const lekFl = liste.length ? liste.map(function (o) { const oid = esc(String(o.id)), oidS = oid.replace(/'/g, ""), fold = KLIP_ER_IDA && nrK, aab = fold && String(BF3_LEK_AABEN) === String(o.id);
+      if (aab) return bf3LekKortHtml(o, lekHd(o));   /* lektionen står foldet ud med alle sine felter (Idas klik 17/11) */
+      const linje = [bf3LekVarighed(o), bf3LekOev(o), bf3LekTal(o)].filter(Boolean).join(" · ");
+      const pille = KLIP_ER_IDA ? '<button type="button" class="bs3-mf-f valg msv-pille" onclick="event.stopPropagation();klipStatusArk(\'' + oidS + '\')"><span>' + esc(bf3LekTrin(o)) + '</span>' + vinkelNed + '</button>' : '<span class="msv-pille msv-pille-vis">' + esc(bf3LekTrin(o)) + '</span>';
+      return '<div class="bs3-fl bs3-klik kv-flise msv-lek" data-vid="' + oid + '" role="button" tabindex="0"' + (fold ? ' aria-expanded="false"' : '') + ' onclick="' + (fold ? 'bf3LekFold' : 'klipBriefAaben') + '(\'' + oidS + '\')"><div class="msv-rk"><div class="msv-t"><div class="msv-n">' + esc(studieTitelVis(o)) + '</div>' + (linje ? '<div class="msv-s">' + esc(linje) + '</div>' : '') + kundeMaerke(o) + '</div>' + pille + '</div></div>';
+    }).join('') : fliser;
     if (modSide) prodTop = "";   /* produktets chips hoerer til produktet, ikke modulet */
     const ms2 = !!(modSide && nrK && liste.length && bf3Ms2Til());
     if (ms2) {   /* første lektion står valgt, når modulet åbnes — »Om modulet« vælges med et tryk */
@@ -103487,7 +103535,7 @@ function klipBud6Tegn(el) {
     const krop = ms2
       ? '<div class="bs3-modside ms2"><div class="ms2-v">' + bf3Ms2VenstreHtml(liste, nrK) + bf3SkemaRkHtml(liste) + '</div><div class="ms2-m">' + ms2Midt() + send + modIdeHtml + '</div></div>'
       : modSide
-      ? '<div class="bs3-modside">' + modTop + '<div class="bs3-modsek">' + bf3Ver("Lektioner") + bf3UdgivAlleHtml(liste) + lekFl + bf3SkemaRkHtml(liste) + '</div>' + send + modIdeHtml + '</div>'
+      ? '<div class="bs3-modside msv">' + bf3ModStatusChips(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []) : []) + (BF3_LEK_AABEN ? '' : bf3ModNaesteHtml(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp) : [])) + '<div class="bs3-modsek"><h2 class="msv-ovs">Lektionerne' + (liste.length ? '<span class="msv-antal">' + liste.length + '</span>' : '') + '</h2>' + lekFl + bf3SkemaRkHtml(liste) + '</div>' + send + modIdeHtml + modTop + '</div>'
       : prodStatus + '<div class="bs3-modside">' + bf3Ver("Moduler") + (modulerVis.length ? modulerVis.map(modFold).join('') : bf3Tom("Ingen moduler i produktet endnu.")) + '</div>';
     try { bf3BaandKnapVis(BF3_MODUL_AABEN ? "moduler" : "modnyt"); } catch (e) {}
     /* MENS DER SKRIVES I ET FELT PÅ SIDEN, TEGNES DEN IKKE OM (17/11): en gentegning midt i en sætning ville smide teksten væk. Siden tegnes, når feltet forlades. */
@@ -103676,6 +103724,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Studio › modulsiden som Idas værktøj (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på billederne på 390 og 1440. Kun Studio; kunden ser ingen ændring." },
   { n: "Forsiden: cirklen i »Det skal gøres« markerer opslaget lavet og åbner ikke briefen (10/12)", b: "Idas ord 10/12: »når man klikker i cirklen her skal de fjernes men kommer stadig ind på briefen!!!«; hendes klik i kundeporten »Ja, læg det ud«." },
   { n: "Opgaverne: knapperne som under lektionen, »Forrige« og »Videre til næste lektion« (10/12)", b: "Idas ord 10/12: »Alle knapper skal have samme design. Tilbage skal hedde forrige …«; hendes klik i kundeporten »Ja, læg det ud«." },
   { n: "Idéer til manus: en slettet idé kommer ikke tilbage (10/12)", b: "Rettelse efter Idas ord 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??« — en gammel kopi i en anden browser lagde dem tilbage." },
@@ -113525,9 +113574,37 @@ html body .kw .kw-1til1 .lk-felt-ramme > .kw-1ph:focus { box-shadow:inset 0 0 0 
    (den generelle etiket-regel slog den røde flises hvide), og på første kort 85 % hvid. Denne regel står sidst og vinder: al tekst på en rød flise er helt hvid. Spærre: probe-roedtekst.js. */
 html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):not(#rt8):not(#rt9):not(#rt10):not(#rt11):not(#rt12) .bs3-fl.bs3-roed > :is(.bs3-et, .bs3-n, .bs3-s, .bs3-t) { color:#FFFFFF !important; opacity:1 !important; }   /* 10/12: uden »*«-efterleddet — det tvang hver stilberegning til at tjekke alle elementer (kalenderen blev 15–18 % tungere hos GitHub) */
 html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):not(#rt8):not(#rt9):not(#rt10):not(#rt11):not(#rt12):not(#rt13) .hj-ramme > .bs3-fl.bs3-roed > .bs3-et { color:#686868 !important; background:#F8F8F8 !important; }   /* 10/12: Hjems »I dag« står OVER den røde flise på rammens flade #F8F8F8 (absolut, siden 14/11). Hvid gjorde den usynlig (1,06:1, sikkerhedschefens løfte 36). Den beholder husets grå på rammens egen farve. */
+/* MODULSIDEN SOM IDAS VÆRKTØJ (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!«; ekspertens bud ~/Energida-byg-logs/modulside/DESIGN.md):
+   statusrækken · kortet »det næste« med sidens ene røde knap · »Lektionerne« som arbejdsliste med statuspille · »Om modulet« nederst. Én kolonne på computer og telefon. */
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-chips { margin:0 0 24px !important; flex-wrap:wrap; gap:12px !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs { display:flex; align-items:baseline; gap:12px; margin:32px 0 16px !important; padding:0 !important; border:0 !important; font:300 28px/36px Poppins,system-ui,sans-serif !important; letter-spacing:0 !important; text-transform:none !important; color:#1A1A1A !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs .msv-antal { font:300 28px/36px Poppins,system-ui,sans-serif !important; color:#686868 !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-naeste { display:flex !important; align-items:center; justify-content:space-between; gap:24px; background:#FFFFFF !important; border:0 !important; border-radius:20px !important; padding:20px 24px !important; box-shadow:var(--mb-skygge, 0 0 4px rgba(26,26,26,.10), 0 0 36px rgba(26,26,26,.20)) !important; margin:0 !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper { display:flex; gap:12px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper > button { height:44px !important; margin:0 !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-n { font:400 15px/20px Poppins,system-ui,sans-serif !important; color:#1A1A1A !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-s, html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-maerke { font:300 12.5px/18px Poppins,system-ui,sans-serif !important; color:#686868 !important; margin-top:2px; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-lek { background:#FFFFFF !important; border:0 !important; border-radius:20px !important; padding:14px 16px 14px 20px !important; min-height:64px; box-sizing:border-box; box-shadow:var(--mb-skygge, 0 0 4px rgba(26,26,26,.10), 0 0 36px rgba(26,26,26,.20)) !important; margin:0 0 12px !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-rk { display:flex; align-items:center; gap:12px; min-height:36px; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-t { flex:1 1 auto; min-width:0; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { flex:none; display:inline-flex !important; align-items:center; justify-content:space-between; gap:8px; height:44px !important; min-width:200px; padding:0 14px !important; border-radius:14px !important; border:1px solid #DEDAD4 !important; background:#FFFFFF !important; color:#1A1A1A !important; font:400 14px/20px Poppins,system-ui,sans-serif !important; box-sizing:border-box; cursor:pointer; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-lek .msv-pille { width:auto !important; flex:0 0 auto !important; max-width:240px; margin:0 !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-lek .msv-t { flex:1 1 0 !important; width:auto !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper > button { width:auto !important; flex:0 0 auto !important; padding:0 22px !important; }
+html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille .msv-pil { width:16px; height:16px; color:#686868; flex:none; }
+@media (max-width: 899px) {
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-chips { flex-wrap:nowrap; overflow-x:auto; margin-bottom:20px !important; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs, html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs .msv-antal { font-size:24px !important; line-height:32px !important; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs { margin:24px 0 12px !important; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-naeste { flex-direction:column; align-items:stretch; padding:20px 16px !important; gap:16px; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper { flex-direction:column; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper > button { width:100% !important; flex:1 1 auto !important; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-lek .msv-pille { max-width:none; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-rk { flex-direction:column-reverse; align-items:flex-start; gap:8px; }
+  html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { min-width:0; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3570</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3571</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

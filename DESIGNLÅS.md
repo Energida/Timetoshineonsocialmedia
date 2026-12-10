@@ -1,3 +1,12 @@
+## LÅST · 9. december · MODULSIDEN I ENERGIDA STUDIO ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside! Få en ekspert til at designe den bedre« · klik »Ja, sådan« på billederne https://claude.ai/artifact/9WJciinQ5wfZ64EFqnBaR1)
+- Én kolonne på computer og telefon. Kundekolonnen (»X af N udgivet«, »Om modulet«-flisen og lektionerne som kundens menu til venstre) er væk. VÆLTER 3402 (modulsiden i to kolonner som kundens).
+- Øverst: én chip pr. trin med antal (Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet; kun trin, der findes). Et tryk viser kun de lektioner, et nyt tryk viser alle.
+- Kortet »det næste«: hvid flise med skygge, én linje om hvad der skal gøres + lektionernes navne, og sidens ENE røde knap: »Start optagelse« (lektioner klar med manus) · ellers »Skriv manus« · ellers »Udgiv alle«/»Udgiv«. Hvid knap »Se som kunden« ved siden af (står ikke længere i ⋯).
+- »Lektionerne N« og »Om modulet« står stort: Poppins 300 28/36 (telefon 24/32), antallet i grå #686868.
+- Hver lektion er en hvid række med skygge: navn, grå linje (varighed · opgave · set af) og en hvid statuspille med vinkel (44 høj), der skifter trinnet. Ingen rød »Udgiv« i rækkerne. Et tryk folder lektionen ud på stedet. Rækkerne kan trækkes i ny rækkefølge også på computeren.
+- »Om modulet« (modulets felter) står nederst, uændret indhold.
+- Porten måler det: `probe-modulside.js` (390 og 1440) — også at »Start optagelse« åbner teleprompteren og intet skriver.
+
 ## LÅST · 10. december · Opgavernes knapper som under lektionen · »Forrige« · »Videre til næste lektion« (Idas ord)
 Idas ord: »Alle knapper skal have samme design. Tilbage skal hedde forrige og alle knapper på lektionerene opgaverne som dette skal have samme højde og størrelse som dem under lektionerne!« og om 2.3: »her skal man kunne markere opgaven som done og knappen skal hedde videre til næste lektion!«. Klik: kundeporten »Ja, læg det ud« (billeder https://claude.ai/artifact/6cerLcgMyKaEBRUCPjD2u4).
 - Knaprækken under en opgave er den samme som under videoen (`lk9-under`): 28 px høj, 12,5 px skrift, hvid med grå kant; den røde knap rød.
