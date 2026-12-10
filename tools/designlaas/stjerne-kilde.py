@@ -14,7 +14,16 @@ for m in re.finditer(r"([^{}]+)\{[^{}]*\}",css):
     for sel in m.group(1).split(","):
         sel=sel.strip()
         if re.search(r"[^>+~\s]\s+\*$",sel) or re.search(r"\)\s+\*$",sel): fund.append(sel)
+# :is()/:where() YDERST I EN VÆLGER (10/12: 3567 blev rød fjerde gang — rødtekst-reglen sluttede på »> :is(.bs3-et, …)«; så sorterer browseren den ikke efter klasse og prøver den på hvert element). Loft 8 (dem fra før 10/12).
+LOFT_IS=8
+isfund=[]
+for m in re.finditer(r"([^{}]+)\{[^{}]*\}",css):
+    for x in re.split(r",(?![^()]*\))",m.group(1)):
+        x=x.strip()
+        if re.search(r"(^|[\s>+~]):(is|where)\([^()]*\)$",x): isfund.append(x)
+if len(isfund)>LOFT_IS:
+    print("STJERNE FEJL: %d vælgere ender på :is()/:where() (loft %d). Skriv klasserne ud som hver sin vælger."%(len(isfund),LOFT_IS)); sys.exit(1)
 if len(fund)>LOFT:
     print("STJERNE FEJL: %d vælgere slutter på » *« (loft %d). Et »*« sidst gør hver stilberegning tungere på alle sider — skriv de elementer, reglen skal ramme, i stedet."%(len(fund),LOFT))
     sys.exit(1)
-print("STJERNE OK: %d vælgere slutter på » *« (loft %d, ingen nye)"%(len(fund),LOFT))
+print("STJERNE OK: %d vælgere slutter på » *« (loft %d) og %d på :is()/:where() (loft %d), ingen nye"%(len(fund),LOFT,len(isfund),LOFT_IS))
