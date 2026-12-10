@@ -24,7 +24,7 @@ def jwt_rolle(tok):
         p = tok.split(".")[1]; p += "=" * (-len(p) % 4); return json.loads(base64.urlsafe_b64decode(p)).get("role")
     except Exception: return None
 
-def koer():
+def koer(hent=hent, auth=auth, sql=sql):   # R6: hent/auth/sql kan sættes ind, så tjekket kan prøves uden net
     ud = []
     try: a = auth()
     except Exception as e: return [Resultat(35, "Live-opsætningen", IKKE_TESTET, f"kunne ikke læse Supabase: {e}"[:200])]
@@ -55,13 +55,14 @@ def koer():
         except Exception as e: fund.append(f"{side} kunne ikke hentes ({e})")
     ud.append(Resultat(35, "Service-nøglen findes ikke i det, appen udleverer", FEJLET if fund else BESTAAET, " · ".join(fund)))
     # Ingen Stripe-testlinks på hjemmesiden eller i appen
-    test = []
+    test, ikke_laest = [], []
     for side in ("https://energida.dk/", "https://energida.dk/succesfuld-detaildrift/", "https://b2b.energida.dk/", "https://admin.energida.dk/"):
         try:
             _, t = hent(side)
             if re.search(r"buy\.stripe\.com/test_|https://buy\.stripe\.com/[^\s\"'<]*[?&]prefilled[^\s\"'<]*test=ja|https://buy\.stripe\.com/[^\s\"'<]*[?&]test=ja|cs_test_", t): test.append(side)
-        except Exception: pass
-    ud.append(Resultat(35, "Ingen Stripe-testlinks live", FEJLET if test else BESTAAET, ", ".join(test)))
+        except Exception as e: ikke_laest.append(f"{side} ({type(e).__name__})")   # R6 (9/12): før »except: pass« — en side, der ikke kunne hentes, talte som ren
+    ud.append(Resultat(35, "Ingen Stripe-testlinks live", FEJLET if test else (IKKE_TESTET if ikke_laest else BESTAAET),
+                       ", ".join(test) if test else ("kunne ikke læses: " + ", ".join(ikke_laest) if ikke_laest else "")))
     try:
         rk = sql("select email from auth.users where email ilike '%test%' or email ilike '%zz%' or email ilike '%sele%' or email ilike 'kontakt+%'")
         nye = [r["email"] for r in rk if r["email"] not in KENDTE_TEST]

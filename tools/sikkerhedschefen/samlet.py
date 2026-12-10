@@ -1,7 +1,7 @@
 """SIKKERHEDSCHEFEN · SAMLET RAPPORT. Kører lag 1 + lag 2 (390 og 1440) og skriver ét ark med alle løfter (NAVNE):
 BESTÅET / FEJLET / IKKE TESTET. Et kritisk løfte, der ikke er BESTÅET, giver IKKE KLAR. Lag 3 (Selvtest-knappen) trykkes af Ida.
 Kør: python3 tools/sikkerhedschefen/samlet.py [--uden-design]"""
-import os, sys, json, datetime
+import os, sys, json, datetime, collections
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sikkerhedschefen.resultat import BESTAAET, FEJLET, IKKE_TESTET
 from sikkerhedschefen import lag1, lag2, tjek_plus, tjek_knapper, tjek_stille, tjek_tilbage, tjek_ord
@@ -83,14 +83,26 @@ def tjekliste(repo, uden_design=False):
     en("købsrejsen", (22,), lambda: [Resultat(22, "Hele købsrejsen (betaling → mail → login → første side)", IKKE_TESTET, "kræver Idas testkøb med rabatkode; kun dele af vejen (delelinket, ny adgangskode) er testet")])
     return L
 
-def lag3_resultat(sti=os.path.join(HER, "lag3-resultater.json")):
-    """LAG 3 = Idas kørsler på live, skrevet ind i lag3-resultater.json (Claude kan ikke selv logge ind som testkunderne)."""
+BEVIS_DAGE = 14   # R3 (Idas klik 9/12, spørgsmål 1): et bevis fra Selvtest-knappen må højst være 14 dage gammelt. At hæve tallet er at lempe en prøve og kræver Idas klik.
+
+def lag3_resultat(sti=os.path.join(HER, "lag3-resultater.json"), nu=None):
+    """LAG 3 = Idas kørsler på live, skrevet ind i lag3-resultater.json (Claude kan ikke selv logge ind som testkunderne).
+    R3: datoen skrives med årstal (2026-10-11T09:56). Er beviset ældre end BEVIS_DAGE, eller kan datoen ikke læses, er løftet IKKE TESTET."""
     from sikkerhedschefen.resultat import Resultat
+    nu = nu or datetime.datetime.now()
     try: l3 = json.load(open(sti, encoding="utf-8"))
     except Exception: l3 = {}
     r17 = l3.get("17")
-    return Resultat(17, "Kunde A ser ikke kunde B" + (f" (Ida {r17['tid']}, v{r17['version']})" if r17 else ""), {"BESTÅET": BESTAAET, "FEJLET": FEJLET}.get((r17 or {}).get("tilstand"), IKKE_TESTET),
-                    (r17 or {}).get("detalje", "køres som testkunden i b2b: ?selvtest=ab (A · B · A) — resultatet er Idas skærmbillede"))
+    navn = "Kunde A ser ikke kunde B"
+    if not r17: return Resultat(17, navn, IKKE_TESTET, "køres som testkunden i b2b: ?selvtest=ab (A · B · A) — resultatet er Idas skærmbillede")
+    try: tid = datetime.datetime.strptime(str(r17.get("tid")), "%Y-%m-%dT%H:%M")
+    except Exception:
+        return Resultat(17, navn + f" (Ida {r17.get('tid')}, v{r17.get('version')})", IKKE_TESTET, f"datoen »{r17.get('tid')}« kan ikke læses (skal være ÅÅÅÅ-MM-DDTTT:MM) — beviset tæller ikke")
+    vist = f"{tid.day}/{tid.month} kl. {tid:%H.%M}"; dage = (nu - tid).days
+    navn += f" (Ida {vist}, v{r17.get('version')})"
+    if dage > BEVIS_DAGE:
+        return Resultat(17, navn, IKKE_TESTET, f"sidst bevist {tid.day}/{tid.month} på v{r17.get('version')}, {dage} dage siden — grænsen er {BEVIS_DAGE} dage; tryk Selvtest igen (?selvtest=ab)")
+    return Resultat(17, navn, {"BESTÅET": BESTAAET, "FEJLET": FEJLET}.get(r17.get("tilstand"), IKKE_TESTET), r17.get("detalje", ""))
 
 def commit_af(repo):
     """Commit læst fra .git/HEAD (også i en arbejdskopi, hvor .git er en fil). '?' hvis den ikke kan læses."""
@@ -138,7 +150,20 @@ def skriv(sti, d):
     with open(tmp, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=1)
     os.replace(tmp, sti)
 
-def koer_alle(tjek, sti=RAPPORT, version="?", commit="?"):
+FORVENTET = os.path.join(HER, "forventet.json")
+
+def forventede_mangler(res, forventet):
+    """R7: hvert løfte skal have mindst det antal deltjek, forventet.json siger (aflæst fra en fuld kørsel). Mangler der nogen, er løftet IKKE TESTET — med kilderne, der leverede."""
+    from sikkerhedschefen.resultat import Resultat
+    ud = []
+    for n, mindst in sorted(((int(k), v) for k, v in ((forventet or {}).get("loefter") or {}).items())):
+        rr = [r for r in res if r.loefte == n]
+        if len(rr) >= mindst: continue
+        kilder = collections.Counter(r.kilde or "?" for r in rr)
+        ud.append(Resultat(n, "Alle forventede deltjek kom", IKKE_TESTET, f"{len(rr)} af {mindst} deltjek leveret — " + (", ".join(f"{k}: {v}" for k, v in kilder.items()) or "ingen kilde leverede"), "forventet.json"))
+    return ud
+
+def koer_alle(tjek, sti=RAPPORT, version="?", commit="?", forventet=None):
     """R1: rapporten skrives FØR første tjek (status I GANG, starttid, commit) og igen efter hvert tjek; til sidst FÆRDIG."""
     from sikkerhedschefen.resultat import Resultat
     start = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"); res = []
@@ -151,6 +176,7 @@ def koer_alle(tjek, sti=RAPPORT, version="?", commit="?"):
         for r in ud: r.kilde = r.kilde or kilde
         res += ud
         skriv(sti, rapport(res, "I GANG", start, version, commit))
+    res += forventede_mangler(res, forventet)
     d = rapport(res, "FÆRDIG", start, version, commit); skriv(sti, d); d["_res"] = res
     return d
 
@@ -168,7 +194,9 @@ def kort_rapport(d, res):
 def main():
     repo = lag1.REPO
     version = app_version(open(os.path.join(repo, "index.html"), encoding="utf-8").read()) or "?"
-    d = koer_alle(tjekliste(repo, "--uden-design" in sys.argv), version=version, commit=commit_af(repo))
+    try: fv = json.load(open(FORVENTET, encoding="utf-8"))
+    except Exception as e: fv = None; print(f"forventet.json kunne ikke læses: {e}")
+    d = koer_alle(tjekliste(repo, "--uden-design" in sys.argv), version=version, commit=commit_af(repo), forventet=fv)
     print(kort_rapport(d, d.pop("_res")))
     sys.exit(0 if d["klar"] else 1)
 

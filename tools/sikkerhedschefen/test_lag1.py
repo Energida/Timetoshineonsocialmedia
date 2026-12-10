@@ -161,5 +161,105 @@ class TestR4Anon(unittest.TestCase):
         r = tjek_anon(anon_mappe(), self.svar({"kunde_aftaler": lambda: (401, ""), "content_ideer": lambda: (404, "")}))
         self.assertEqual(r.tilstand, BESTAAET)
 
+# R5 (sikkerhedsplanen del 1): tjek_funktioner godtager kun 401/403 som »lukket«, og listen tager alle funktioner med
+def fn_mappe(ekstra=""):
+    d = tempfile.mkdtemp(); open(os.path.join(d, "index.html"), "w").write('SUPABASE_URL = "https://x.supabase.co"; fetch(SUPABASE_URL + "/functions/v1/kunde-admin"); ' + ekstra)
+    return d
+
+class TestR5Funktioner(unittest.TestCase):
+    def test_500_er_ikke_bevist(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        r = tjek_funktioner(fn_mappe(), lambda url: (500, "boom") if url.endswith("/kunde-admin") else (401, ""))
+        self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("kunde-admin", r.detalje); self.assertIn("500", r.detalje)
+    def test_401_fra_alle(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        self.assertEqual(tjek_funktioner(fn_mappe(), lambda url: (401, "")).tilstand, BESTAAET)
+    def test_200_er_fejlet(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        r = tjek_funktioner(fn_mappe(), lambda url: (200, "{}") if url.endswith("/kunde-admin") else (401, ""))
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("kunde-admin", r.detalje)
+    def test_404_og_405_er_ikke_bevist(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        for st in (404, 405, 429):
+            r = tjek_funktioner(fn_mappe(), lambda url, st=st: (st, "") if url.endswith("/kunde-admin") else (401, ""))
+            self.assertEqual(r.tilstand, IKKE_TESTET, st)
+    def test_invoke_kommer_paa_listen(self):
+        from sikkerhedschefen.tjek_funktioner import funktioner
+        f = funktioner(fn_mappe('sb.functions.invoke("mail-send", {body: {}}); await sb.functions.invoke( \'push-send\' );'))
+        self.assertIn("mail-send", f); self.assertIn("push-send", f); self.assertIn("kunde-admin", f)
+    def test_mapperne_kommer_paa_listen(self):
+        from sikkerhedschefen.tjek_funktioner import funktioner
+        d = fn_mappe(); os.makedirs(os.path.join(d, "supabase", "functions", "mail-afmeld")); open(os.path.join(d, "supabase", "functions", "mail-afmeld", "index.ts"), "w").write("")
+        os.makedirs(os.path.join(d, "supabase", "functions", "_shared"))
+        f = funktioner(d); self.assertIn("mail-afmeld", f); self.assertNotIn("_shared", f)
+
+# R3 (sikkerhedsplanen del 1, Idas svar: 14 dage): et gammelt bevis fra Selvtest-knappen er ikke dagens bevis
+class TestR3Alder(unittest.TestCase):
+    def fil(self, tid):
+        d = tempfile.mkdtemp(); sti = os.path.join(d, "lag3.json")
+        json.dump({"17": {"tilstand": "BESTÅET", "tid": tid, "version": "2741", "detalje": "A·B·A"}}, open(sti, "w")); return sti
+    def test_15_dage_gammelt(self):
+        from sikkerhedschefen.samlet import lag3_resultat
+        nu = datetime.datetime(2026, 12, 9, 7, 0); tid = (nu - datetime.timedelta(days=15)).strftime("%Y-%m-%dT%H:%M")
+        r = lag3_resultat(self.fil(tid), nu); self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("15 dage siden", r.detalje); self.assertIn("v2741", r.detalje)
+    def test_i_dag(self):
+        from sikkerhedschefen.samlet import lag3_resultat
+        nu = datetime.datetime(2026, 12, 9, 7, 0)
+        self.assertEqual(lag3_resultat(self.fil("2026-12-09T06:30"), nu).tilstand, BESTAAET)
+    def test_uden_aarstal(self):
+        from sikkerhedschefen.samlet import lag3_resultat
+        r = lag3_resultat(self.fil("11/10 kl. 09.56"), datetime.datetime(2026, 12, 9, 7, 0)); self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("kan ikke læses", r.detalje)
+    def test_rigtig_fil_har_aarstal(self):
+        l3 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lag3-resultater.json"), encoding="utf-8"))
+        datetime.datetime.strptime(l3["17"]["tid"], "%Y-%m-%dT%H:%M")
+
+# R6 (sikkerhedsplanen del 1): ingen stille undtagelser i live-tjekkene — det, der ikke kunne læses, står som IKKE TESTET med navnet
+class TestR6StilleUndtagelser(unittest.TestCase):
+    def test_stripe_netfejl(self):
+        from sikkerhedschefen import tjek_live
+        auth = lambda: {"uri_allow_list": "https://b2b.energida.dk,https://admin.energida.dk", "mailer_otp_exp": 86400, "smtp_host": "x", "rate_limit_email_sent": 30}
+        def hent(url, binaer=False):
+            if "://energida.dk" in url: raise OSError("net væk")
+            return 200, "intet"
+        ud = tjek_live.koer(hent=hent, auth=auth, sql=lambda q: [])
+        r = [x for x in ud if x.navn == "Ingen Stripe-testlinks live"][0]
+        self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("energida.dk", r.detalje)
+    def test_hemmeligheder_fil_der_ikke_kan_laeses_og_mellemrum(self):
+        import subprocess, base64 as b64
+        from sikkerhedschefen import tjek_hemmeligheder
+        d = tempfile.mkdtemp(); subprocess.run(["git", "init", "-q", d], check=True)
+        seg = lambda o: b64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+        open(os.path.join(d, "mappe med mellemrum.txt"), "w").write(seg({"alg": "HS256", "typ": "JWT"}) + "." + seg({"role": "service_role", "iss": "supabase"}) + ".abcdefghijklmnop")
+        open(os.path.join(d, "vaek.txt"), "w").write("x")
+        subprocess.run(["git", "add", "."], cwd=d, check=True); os.remove(os.path.join(d, "vaek.txt"))
+        self.assertIn("mappe med mellemrum.txt: rolle service_role", "; ".join(tjek_hemmeligheder.roller(d)))   # filnavne med mellemrum blev aldrig læst
+        ud = tjek_hemmeligheder.koer(d)
+        self.assertEqual(ud[1].tilstand, FEJLET)
+        ikke = [x for x in ud if x.tilstand == IKKE_TESTET]
+        self.assertTrue(any("vaek.txt" in x.detalje for x in ikke))
+        ikke_git = tjek_hemmeligheder.koer(tempfile.mkdtemp())   # ikke et git-arkiv: før gav det to stille BESTÅET
+        self.assertEqual([x.tilstand for x in ikke_git], [IKKE_TESTET, IKKE_TESTET])
+
+# R7 (sikkerhedsplanen del 1): et forventet deltjek, der mangler, kan ses — løftet er IKKE TESTET, ikke BESTÅET på resten
+class TestR7Forventet(unittest.TestCase):
+    def test_et_resultat_mangler(self):
+        fv = {"loefter": {"21": 2}}
+        d, fil = koersel([("headers a", (21,), lambda: [Resultat(21, "a", BESTAAET)]), ("headers b", (21,), lambda: [Resultat(21, "b", BESTAAET)])], forventet=fv)
+        self.assertEqual(fil["loefter"]["21"], BESTAAET)
+        d, fil = koersel([("headers a", (21,), lambda: [Resultat(21, "a", BESTAAET)]), ("headers b", (21,), lambda: [])], forventet=fv)
+        self.assertEqual(fil["loefter"]["21"], IKKE_TESTET)
+        r = [t for t in fil["tjek"] if t["loefte"] == 21 and t["tilstand"] == IKKE_TESTET][0]
+        self.assertIn("1 af 2 deltjek", r["detalje"]); self.assertIn("headers a: 1", r["detalje"])
+    def test_lag2_stopper_efter_skriv(self):
+        fv = {"loefter": {"1": 4, "19": 2, "23": 2}}
+        fuld = lambda b: [Resultat(1, f"ny idé ({b})", BESTAAET), Resultat(1, f"brief ({b})", BESTAAET), Resultat(19, f"XSS ({b})", BESTAAET), Resultat(23, f"to faner ({b})", BESTAAET)]
+        stop = [Resultat(1, "ny idé (1440)", BESTAAET), Resultat(1, "Fase skriv (1440)", BESTAAET)]   # fasen efter »skriv« kom aldrig
+        d, fil = koersel([("lag2 390", (1,), lambda: fuld(390)), ("lag2 1440", (1,), lambda: stop)], forventet=fv)
+        self.assertEqual(fil["loefter"]["19"], IKKE_TESTET); self.assertEqual(fil["loefter"]["23"], IKKE_TESTET)
+        r19 = [t for t in fil["tjek"] if t["loefte"] == 19 and t["tilstand"] == IKKE_TESTET][0]; self.assertIn("lag2 390: 1", r19["detalje"])
+    def test_rigtig_fil(self):
+        fv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "forventet.json"), encoding="utf-8"))
+        self.assertGreaterEqual(sum(fv["loefter"].values()), 700); self.assertEqual(fv["loefter"]["17"], 2)
+
 if __name__ == "__main__":
     unittest.main()
