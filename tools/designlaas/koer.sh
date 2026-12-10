@@ -778,6 +778,15 @@ for SJ in "390 844" "1440 940"; do
   echo "${UDSJ:-SELE STJSORT FEJL $1: ingen maaling}"
   echo "$UDSJ" | grep -q "SELE STJSORT OK $1" || HERO_OK=0
 done
+# OPGAVERNE PÅ KUNDENS SIDE (Ida 9/12: »vis mig hvilke opgaver kunderne har udført«; klik »Ja, sådan«).
+KOL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgliste.js")
+for OL in "390 844" "1440 940"; do
+  set -- $OL
+  RAAOL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/opgliste-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KOL" 2>&1)
+  UDOL=$(echo "$RAAOL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGLISTE')
+  echo "${UDOL:-SELE OPGLISTE FEJL $1: ingen maaling}"
+  echo "$UDOL" | grep -q "SELE OPGLISTE OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

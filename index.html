@@ -48910,6 +48910,16 @@ function lekVisNr(id) {
   return modulVisNr(m[1]) + "." + m[2];
 }
 /* STJERNER OG FEEDBACK EFTER LEKTIONSNUMMER (Ida 9/12: »sorter stjerner og feedback efter lektionsnummer«): sorteres efter det nummer, kunden ser (lekVisNr), ikke efter id'et — i Modul 2 ligger 3-7 og 3-8 på plads 4 og 6 */
+/* HVILKE OPGAVER KUNDEN HAR UDFØRT (Ida 9/12: »jeg vil gerne se hvad det er for nogle opgaver der er udført og hvilke der ikke er« · »vis mig hvilke opgaver kunderne har udført«): på kundens side i Backstage står rammen »Opgaver« med hver opgave i de åbne lektioner, efter lektionsnummer: Udført · dato, Gemt til senere eller Ikke udført. Samme kilde som tallet »Opgaver udført« (D.oevSt). Ida så det byggede og klikkede »Ja, sådan« (9/12). */
+const KS_OPG_LISTE = true;   /* TÆNDT (Idas klik på det byggede 9/12: »Ja, sådan«) */
+function ksOpgTaendt() { return KS_OPG_LISTE || window.__KS_OPG_LISTE === true; }
+function ksOpgListe(D) {
+  const st = (D && D.oevSt) || {}, publ = {}, ids = {};
+  ((D && D.publ) || []).forEach(function (id) { publ[String(id)] = 1; });
+  try { (KURSUS_MODULER || []).forEach(function (m) { (m.lektioner || []).forEach(function (l) { if (l && l.ovelse && (!Array.isArray(l.ovelse) || l.ovelse.length) && publ[String(l.id)]) ids[String(l.id)] = 1; }); }); } catch (e) {}
+  Object.keys(st).forEach(function (id) { ids[id] = 1; });
+  return Object.keys(ids).sort(lekNrSort).map(function (id) { return { id: id, s: (st[id] && st[id].s) || "", t: (st[id] && st[id].t) || "" }; });
+}
 function lekNrSort(a, b) { return String(lekVisNr(a)).localeCompare(String(lekVisNr(b)), "da", { numeric: true }) || String(a).localeCompare(String(b), "da", { numeric: true }); }
 function lekVisTitel(l) { return (l && l.titel) || ""; }   /* 31/10: 0.2 viser basens titel, ikke en hårdkodet */
 /* MODUL 0 KAN OMDØBES (Ida 3/11: »jeg ville ændre til introduktion til forløbet« — navnet var hårdkodet til »Introduktion«, så en rettelse i admin aldrig kunne ses): har Ida skrevet en egen titel, vises den; den gamle standard i basen (»Energi · Strategi · Resultat«) og en tom titel giver stadig »Introduktion« */
@@ -74466,7 +74476,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3580";
+const APP_VERSION = "3581";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -101942,7 +101952,7 @@ async function ksYgtHent(k) {
     login: rk.some(function (r) { return r.skema === "adgangskode_valgt" || r.skema === "login" || r.skema === "app_brug"; }),
     skema: skemaRk, set: Object.keys(sete).filter(function (id) { return !skjult[id]; }).length, ialt: publ.filter(kanAabne).length, sidst: sidst,
     team: Object.keys(pers).sort(function (a, b) { return a.localeCompare(b, "da"); }).map(function (n) { return pers[n]; }),
-    start: (st && !st.fejl && st.dato) || "", feedback: feedback, opgaver: opgaver, titler: titler, sete: sete, foersteLogin: foersteLogin,
+    start: (st && !st.fejl && st.dato) || "", feedback: feedback, opgaver: opgaver, oevSt: oev, titler: titler, sete: sete, foersteLogin: foersteLogin,
     vis: vis, visTid: visTid, oev: oev, publ: publ.filter(kanAabne), publUdlagt: publ.filter(function (id) { return !skjult[id]; }),
     logins: (lg && !lg.error && Array.isArray(lg.data)) ? lg.data : null
   };
@@ -102203,7 +102213,7 @@ async function ksYgtTegn(k, o) {
         + tal("Feedback", String(nKom), "", "", nKom ? "ksRulTil('ks2Stj')" : "")
         + tal("Lektioner færdige", D.set + ' af ' + ialt, '<div class="ks2-bar"><i style="width:' + pct + '%"></i></div>' + (function () { const n = ksStartet(D, D.publ || []).length; return n ? '<div class="ks2-tu">' + n + ' startet</div>' : ''; })())
         + sidstTal
-        + tal("Opgaver udført", String((D.opgaver || []).length))
+        + tal("Opgaver udført", String((D.opgaver || []).length), "", "", ksOpgTaendt() ? "ksRulTil('ks2Opg')" : "")
         + '</div>';
       const stjRk = (D.feedback || []).slice().sort(function (a, b) { return lekNrSort(a.id, b.id); }).map(function (f) {
         return rk2('<span class="ks2-ln">Lektion ' + esc(lekVisNr(f.id)) + (D.titler && D.titler[f.id] ? " · " + esc(D.titler[f.id]) : "") + '</span>' + (f.kommentar ? '<span class="ks2-kom">“' + esc(f.kommentar) + '”</span>' : ''), f.stjerner ? '<span class="ksy-stj">' + [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") + '</span>' : ''); }).join("");
@@ -102215,7 +102225,8 @@ async function ksYgtTegn(k, o) {
           + (function () { const sl = ksSidstLek(D); return sl ? rk2("Sidste lektion", esc(storStart(sl.ord) + " · " + ksSidstNaar(sl.t))) : ""; })(); })();
       midt = ramme("Lektionerne", [modBar, lekRk2]).replace(/<\/div>$/, '<div class="ks2-knr">' + knapH("Se lektionerne", "", "ksYgtVis('ygt-lektioner')") + '</div></div>');
       midt += koebR;   /* køb står i midten hos YOU GOT THIS-kunden (Ida 16/11) */
-      hoejre = (stjRk ? ramme("Stjerner og feedback", [stjRk]).replace('class="ks2-ramme"', 'class="ks2-ramme" id="ks2Stj"') : '') + mailsR;
+      const opgRk = ksOpgTaendt() ? ksOpgListe(D).map(function (o) { return rk2('<span class="ks2-ln">Opgave ' + esc(lekVisNr(o.id)) + (D.titler && D.titler[o.id] ? " · " + esc(D.titler[o.id]) : "") + '</span>', o.s === "udfoert" ? '<span class="ks2-opg-ok">Udført' + (o.t ? " · " + esc((function (d) { return d.getDate() + "/" + (d.getMonth() + 1); })(new Date(o.t))) : "") + '</span>' : o.s === "udsat" ? '<span class="ks2-opg-ok" style="font-weight:400">Gemt til senere</span>' : '<span class="ks2-opg-ikke">Ikke udført</span>'); }).join("") : "";
+      hoejre = (opgRk ? ramme("Opgaver", [opgRk]).replace('class="ks2-ramme"', 'class="ks2-ramme" id="ks2Opg"') : '') + (stjRk ? ramme("Stjerner og feedback", [stjRk]).replace('class="ks2-ramme"', 'class="ks2-ramme" id="ks2Stj"') : '') + mailsR;
     }
     el.innerHTML = '<div class="ks2 ks2-ny' + (tlf ? ' ks2-tlf' : '') + '">' + handl + top
       + (tlf ? midt.replace(koebR, "") + hoejre.replace(koebR, "").replace(mailsR, "") + kundenR + adgangR + koebR + mailsR
@@ -103785,6 +103796,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Backstage › kundesiden: rammen »Opgaver« viser Udført med dato, Gemt til senere eller Ikke udført (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Kun Backstage." },
   { n: "Backstage › kundesiden: stjerner og feedback sorteres efter lektionsnummer (9/12)", b: "Rettelse efter Idas ord 9/12: »sorter stjerner og feedback efter lektionsnummer«. Kun Backstage." },
   { n: "Backstage › Hjem efter formålet: Beskeder til kunder og »Jeg skal bare have skrevet det ned« øverst (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Salgstallene står under de to rammer. Kun Backstage." },
   { n: "Sikkerhedstjekket: kundeadskillelsen i basen, anonymt POST mod funktionerne og AI-funktionerne kræver kundens login (K1, K3, K4, K3 som A og B) (9/12)", b: "Kun testprogrammet (tools/sikkerhedschefen). Kunden ser ingen ændring." },
@@ -108687,6 +108699,7 @@ html body .kfs-drop .bdrop-kort { width:max-content !important; max-width:calc(1
 .ks2-rk[role=button] { cursor:pointer; }
 .ks2-l { color:#686868; min-width:0; }
 .ks2-v { color:#1A1A1A; text-align:right; overflow-wrap:anywhere; flex:0 0 auto; max-width:62%; display:inline-flex; align-items:center; gap:8px; justify-content:flex-end; }
+.ks2-opg-ok { font-weight:500; white-space:nowrap; } .ks2-opg-ikke { color:#686868; white-space:nowrap; } #ks2Opg .ks2-v { max-width:none; } #ks2Opg .ks2-v > span:not([class]) { white-space:nowrap; }   /* OPGAVERNE PÅ KUNDENS SIDE (Ida 9/12) */
 .ks2-tom { padding:16px 0; font-size:15px; color:#686868; }
 /* KUNDENS INDSTILLINGER ER TÆTTE OG I TO KOLONNER PÅ COMPUTEREN (Ida 8/12, billede: »intet overblik og alt for stort«): samme fliser, etiketter og streger som før — kun mindre luft og skrift, og emnerne side om side */
 /* KUNDENS SIDE SOM OVERBLIK (Ida 8/12): talfliser øverst, husets afsnitsrammer under (#F8F8F8 · kant #DEDEDE · hjørne 20 · hvide fliser med kant, hjørne 14, uden skygge, 12 imellem) */
@@ -113684,7 +113697,7 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { min-width:0; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3580</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3581</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
