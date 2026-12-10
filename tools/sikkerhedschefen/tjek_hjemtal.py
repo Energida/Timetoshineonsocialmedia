@@ -14,7 +14,7 @@ def SAA():
 
 def koer(repo=REPO):
     c = chromium()
-    if not c: return [Resultat(38, "Tallene på Hjem", IKKE_TESTET, "Chromium findes ikke")]
+    if not c: return [Resultat(38, "Forsiden passer med det planlagte", IKKE_TESTET, "Chromium findes ikke")]
     sele = tempfile.mkdtemp(prefix="sc-ht-")
     subprocess.run(["python3", os.path.join(repo, "tools/designlaas/byg-sele.py"), sele], capture_output=True)
     shutil.copy(os.path.join(HER, "lag2", "husk-stub.js"), os.path.join(sele, "sb-stub.js"))
@@ -34,10 +34,10 @@ def koer(repo=REPO):
         d = None
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
-    if not d: return [Resultat(38, "Tallene på Hjem", IKKE_TESTET, "ingen måling fra browseren")]
+    if not d: return [Resultat(38, "Forsiden passer med det planlagte", IKKE_TESTET, "ingen måling fra browseren")]
     ud = [Resultat(38, t["navn"], BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
     if d.get("fejl"): ud.append(Resultat(38, "Hjem-tal-scenariet", FEJLET, "scriptfejl: " + d["fejl"]))
-    return ud or [Resultat(38, "Tallene på Hjem", IKKE_TESTET, "intet målt")]
+    return ud or [Resultat(38, "Forsiden passer med det planlagte", IKKE_TESTET, "intet målt")]
 
 if __name__ == "__main__":
     repo = sys.argv[1] if len(sys.argv) > 1 else REPO

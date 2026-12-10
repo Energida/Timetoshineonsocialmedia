@@ -15,7 +15,8 @@
       if (fase[1] && !/YOU GOT THIS/.test(p[1])) return;   /* et forløb kører kun i YOU GOT THIS-pakkerne */
       var def = Object.assign({}, gem || {}, { type: p[0], forloeb: p[1], funktioner: KUNDE_FUNKTIONER.map(function (f) { return f.k; }) });
       try { CURRENT_DEF = def; buildSideNav(def); } catch (e) { r.tjek.push({ navn: p[1] + ": menuen kan tegnes", ok: false, detalje: e.message }); return; }
-      var items = [].slice.call(document.querySelectorAll("#sideNav .sn-item")).map(function (b) { return { t: (b.textContent || "").trim(), laast: b.classList.contains("sn-laast") }; });
+      var items = [].slice.call(document.querySelectorAll("#sideNav .sn-item")).map(function (b) { return { t: (b.textContent || "").trim(), laast: b.classList.contains("sn-laast") }; })
+        .concat([].slice.call(document.querySelectorAll("#sideNav .sn-ind")).map(function (b) { return { t: (b.getAttribute("aria-label") || b.title || "").trim(), laast: false }; }));   /* INDBAKKEN ER SYMBOLET ØVERST I MENUEN (#snIndKnap, aria-label »Indbakken«), ikke en række — testen læste kun rækkerne (10/12) */
       var mangler = [], laast = [];
       KUNDE_FUNKTIONER.forEach(function (f) {
         if (!funkTaendt(def, f.k) || !MENU[f.k]) return;
