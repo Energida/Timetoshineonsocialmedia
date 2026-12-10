@@ -559,6 +559,16 @@ for MCB in "390 844" "1440 940"; do
   echo "${UDMC:-SELE MOEDECHIPS FEJL $1: ingen maaling}"
   echo "$UDMC" | grep -q "SELE MOEDECHIPS OK $1" || HERO_OK=0
 done
+# EN STORY SPOERGES ALDRIG »ER DET POSTET?« (Ida 10/12: »stories skal ALDRIG komme op under er det postet!!!«): probe-storypostet.js som kunde paa 390 og 1440 — en Reel, en med typen Story og en i pladsen Story, alle planlagt i gaar;
+# kun Reelen staar i opslagPostetListe og i Indbakken. Modproevet: faldt paa dcdd2134 (3 fund paa begge bredder), bestaar efter.
+KSP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-storypostet.js")
+for SPB in "390 844" "1440 940"; do
+  set -- $SPB
+  RAASP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSP" 2>&1)
+  UDSP=$(echo "$RAASP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYPOSTET')
+  echo "${UDSP:-SELE STORYPOSTET FEJL $1: ingen maaling}"
+  echo "$UDSP" | grep -q "SELE STORYPOSTET OK $1" || HERO_OK=0
+done
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,
 # editoren »Lav et billede« (format, Skabelon · Baggrund · Logo, baggrunden tegnes, »Gem som skabelon«, knapper 44 hoeje med 12 imellem), det frie billede roerer ingen brief, og en konto uden virksomhed kan intet.
