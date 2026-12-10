@@ -1,0 +1,56 @@
+/* STUDIO VISER OG RETTER ALT I 2.3–2.8 (Ida 10/12: »Vil du ikke sørge for jeg kan ændre i alt ift opgaverne=? og se eksemplerne mm!!« · 2.4: »dette kan jeg jo heller ikke se i energida studio« ·
+   2.5: »det er virkelig problematisk at jeg ikke kan ændre i denne tekst! altså under overskriften!!!« · »Når opgaven er gennemført«: »jeg skal også kunne ændre i dette!«).
+   A · Studio står aldrig med »Dit kontoudtog er tomt endnu«, heller ikke når Ida selv har en tom kladde eller opgaven åben · B · hver tekst fra kilden er et felt, Ida kan rette ·
+   C · eksemplet har en rød aktivitet (2.6), en tanke (2.5, 2.7) og tre farvede aktiviteter (2.4) · D · »Godt gået« og »Dine svar er gemt.« rettes i Studio og står rettet hos kunden. */
+(async function () {
+  var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
+  try {
+    try { dagensKortLuk(); } catch (e) {}
+    var TT = { synlig: 'Det synlige forbrug', farve: 'Farver på dit kontoudtog', aendre: 'Hvad gør du med dit overblik?', usynlig: 'Det usynlige forbrug og Tanketurneringen', vedantager: 'Er jeg fair over for mig selv?', kontrol: 'Kan jeg gøre noget ved det?' };
+    var mm = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (l) { return String(l.id).split('-')[0] === EB_MODUL; }); }), ll = mm.lektioner, glT = ll.map(function (x) { return x.titel; });
+    var brug = function (h) { ll.forEach(function (x, i) { x.titel = glT[i]; }); h.forEach(function (t, i) { ll[i].titel = TT[t]; }); oevelserFlet(); };
+    var glSvar = JSON.stringify(KURSUS_SVAR || {}), glOv = (typeof OVELSE !== 'undefined') ? OVELSE : null, glKl = OVELSE_KLADDE, glLek = LEK_OEV, glPop = {};
+    var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
+    var studio = function (l, side) { KBU.lekId = l.id; KBU.oev = null; KBU.pop = null; KBU.wySide = side || 0; kbuOpgTegn(); return document.getElementById('kbuOpg'); };
+    try {
+      var hold = [['synlig', 'farve', 'usynlig', 'aendre'], ['vedantager', 'kontrol', 'synlig', 'usynlig']];
+      for (var hi = 0; hi < hold.length; hi++) { brug(hold[hi]);
+        /* Idas egen tilstand: tom kladde og den tomme 2.3 åben (sådan stod Studio som »tomt endnu« for hende) */
+        var ls = rdLek('synlig'), tom = {}; tom[ovNoegle(ls, 0)] = JSON.stringify({ dage: [], p: [] });
+        OVELSE_KLADDE = {}; OVELSE_KLADDE[ls.id] = tom; OVELSE = { id: ls.id, svar: Object.assign({}, tom) }; KURSUS_SVAR = {};
+        hold[hi].forEach(function (t) { if ((t === 'synlig' || t === 'usynlig') && hi) return; var l = rdLek(t); if (!l) { fejl.push(t + ': lektionen findes ikke'); return; }
+          var el = studio(l), html = el.innerHTML, nr = t + ' (' + lekVisNr(l.id) + ')';
+          /* A */ tjek(html.indexOf('tomt endnu') < 0, nr + ': Studio viser »Dit kontoudtog er tomt endnu« i stedet for eksemplet');
+          /* B */ var felter = [].map.call(el.querySelectorAll('.kw-1til1 [contenteditable="true"][data-felt]'), function (e) { return e.getAttribute('data-felt'); });
+          (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
+          var ind = el.querySelector('.kw-1til1 [data-felt="ret_ind"]'); tjek(!!ind && ind.getAttribute('contenteditable') === 'true', nr + ': teksten under overskriften kan ikke rettes');
+          /* C */ var tx = el.innerText || el.textContent;
+          if (t === 'farve') tjek(el.querySelectorAll('.kw-1til1 .rd-fpost').length >= 3 && /Stod i butikken/.test(tx), nr + ': eksemplet viser ikke aktiviteterne fra kontoudtoget');
+          if (t === 'usynlig') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke');
+          if (t === 'aendre') tjek([].some.call(el.querySelectorAll('.kw-1til1 .rd-chip'), function (c) { return /Stod i butikken/.test(c.textContent); }), nr + ': eksemplet har ingen rød aktivitet at vælge');
+          if (t === 'vedantager' || t === 'kontrol') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke at vælge');
+          tjek(!/QA MODUL|Gåtur\b(?! med hunden)/.test(tx), nr + ': Studio viser Idas egne svar i stedet for eksemplet');
+        });
+      }
+      /* D · »Når opgaven er gennemført« */
+      brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('farve'); glPop = la.popup;
+      var antal = kbuWySider(kbuOpgListe()).length; var es = studio(la, antal);
+      var ft = es.querySelector('[onblur*="slut_titel"]'), fg = es.querySelector('[onblur*="slut_gemt"]');
+      tjek(!!ft && /Godt gået/.test(ft.textContent), '»Godt gået« kan ikke rettes i Studio');
+      tjek(!!fg && /Dine svar er gemt/.test(fg.textContent), '»Dine svar er gemt.« kan ikke rettes i Studio');
+      var pf = lekPopFlet({ oev: { slut_titel: 'PRØVE titel', slut_gemt: 'PRØVE gemt' } }).oev; tjek(pf.slut_titel === 'PRØVE titel' && pf.slut_gemt === 'PRØVE gemt', 'rettelsen af »Godt gået« forsvinder, når popuppen læses');
+      if (ft) { var gem = []; var glPS = kbuPopSaet; kbuPopSaet = function (fn) { var p = { oev: {} }; fn(p); gem.push(p.oev); };
+        try { ft.textContent = 'Flot klaret'; kbuOevMeta(ft, 'slut_titel'); } finally { kbuPopSaet = glPS; }
+        tjek(gem.length && gem[0].slut_titel === 'Flot klaret', 'Studio gemmer ikke rettelsen af »Godt gået«'); }
+      la.popup = { oev: { slut_titel: 'PRØVE titel', slut_gemt: 'PRØVE gemt' } };
+      var lm = document.getElementById('lekMain'), egen = !lm; if (egen) { lm = document.createElement('div'); lm.id = 'lekMain'; lm.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px'; document.body.appendChild(lm); }
+      var glLm = lm.innerHTML;
+      try { LEK_OEV = { id: la.id, trin: 'gjort' }; lekOevTegn(); var kh = lm.innerHTML;
+        tjek(kh.indexOf('PRØVE titel') > -1 && kh.indexOf('PRØVE gemt') > -1, 'kunden ser ikke Idas egne ord på »gennemført«-siden');
+        la.popup = {}; lekOevTegn(); kh = lm.innerHTML; tjek(kh.indexOf('Godt gået') > -1 && kh.indexOf('Dine svar er gemt.') > -1, 'uden rettelse ser kunden ikke standardordene');
+      } finally { LEK_OEV = glLek; la.popup = glPop; if (egen) lm.remove(); else lm.innerHTML = glLm; }
+    } finally { box.remove(); ll.forEach(function (x, i) { x.titel = glT[i]; }); KURSUS_SVAR = JSON.parse(glSvar); OVELSE = glOv; OVELSE_KLADDE = glKl; KBU.oev = null; KBU.pop = null; try { oevelserFlet(); } catch (e) {} }
+  } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
+  fejl.forEach(function (f) { console.log('SELE STUDIOALT FEJL ' + innerWidth + ': ' + f); });
+  console.log(fejl.length ? 'SELE STUDIOALT FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE STUDIOALT OK ' + innerWidth + ': Studio viser eksemplet og retter hver tekst i 2.3–2.8 og på »gennemført«-siden (' + n + ' tjek)');
+})();

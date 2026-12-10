@@ -38788,6 +38788,7 @@ function rdSvar(type) {
   try {
     const l = rdLek(type); if (!l) return {};
     const ix = l.ovelse.findIndex(function (x) { return x && x.type === type; });
+    if (RD_STUDIO) return rdJson(ovSvarFor({ svar: (KURSUS_SVAR || {})[l.id] || {} }, l, ix));   /* STUDIO VISER EKSEMPLET (Ida 10/12: »dette kan jeg jo heller ikke se i energida studio«): Idas egen kladde eller åbne opgave må ikke gøre Studios kontoudtog tomt */
     let kl = {}; try { kl = (typeof ovelseKladdeHent === "function" ? ovelseKladdeHent() : {})[l.id] || {}; } catch (e) {}   /* kladden er det nyeste, også før autogemmet har nået serveren */
     const o = (typeof OVELSE !== "undefined" && OVELSE && mgBasisId(OVELSE.id) === l.id) ? OVELSE : { svar: Object.assign({}, (KURSUS_SVAR || {})[l.id] || {}, kl) };
     return rdJson(ovSvarFor(o, l, ix));
@@ -50613,6 +50614,7 @@ function ovSideNavn(l, k) { try { const it = l.ovelse[k]; return (it && typeof i
 function ovSideIdx(l, i) { try { const navn = ovSideNavn(l, i); if (!navn) return [i]; let f = i, t = i; while (f > 0 && ovSideNavn(l, f - 1) === navn) f--; while (t < l.ovelse.length - 1 && ovSideNavn(l, t + 1) === navn) t++; const ud = []; for (let k = f; k <= t; k++) ud.push(k); return ud; } catch (e) { return [i]; } }
 function ovSider(l) { const ud = []; try { let i = 0; while (i < l.ovelse.length) { const sd = ovSideIdx(l, i); ud.push(sd); i = sd[sd.length - 1] + 1; } } catch (e) {} return ud; }
 function lekOevNavn(l) { try { const n = String((((l && l.popup) || {}).oev || {}).navn || "").trim(); if (n) return n; } catch (e) {} return storStart(oevOrd(l.id)); }
+function lekOevSlut(l, k, std) { try { return String((((l && l.popup) || {}).oev || {})[k] || "").trim() || std; } catch (e) { return std; } }   /* Idas egne ord på »gennemført«-siden (10/12) */
 function lekOevEfter(l) { try { return String((((l && l.popup) || {}).oev || {}).efter || "").trim(); } catch (e) { return ""; } }
 function lekOevPar(hvid, roed) { return '<div class="lsi-par">' + hvid + roed + '</div>'; }   /* ved siden af hinanden — også på telefonen (Ida 19/11) */
 function lekOevTegn() {
@@ -50626,8 +50628,8 @@ function lekOevTegn() {
   let kn = ""; const par = function (hvid, roed) { kn = String(hvid).replace('class="lsi-knap lsi-hvid"', 'class="lk-pil"') + String(roed).replace('class="lsi-knap"', 'class="lk-pil roed"'); return ''; };
   if (LEK_OEV.trin === "gjort") {
     const aktive = kursusLektionerAktive(), ix = aktive.findIndex(function (x) { return x.id === l.id; }), nx = aktive[ix + 1];
-    ind = '<div class="lsi-e">' + esc(navn) + ' · gennemført</div><div class="lsi-t">Godt gået</div>'
-      + '<p>Dine svar er gemt.' + (lekOevEfter(l) ? ' ' + esc(lekOevEfter(l)) : String(l.id) === SBM_LEK ? ' Dit Shinebarometer ligger nu i Værktøjskassen.' : (nx && !lekModulLaastFor(nx.id) && !lekLaastAfForrige(nx.id) ? ' Lektion ' + esc(lekVisNr(nx.id)) + ' er åben.' : '')) + '</p>'
+    ind = '<div class="lsi-e">' + esc(navn) + ' · gennemført</div><div class="lsi-t">' + esc(lekOevSlut(l, "slut_titel", "Godt gået")) + '</div>'
+      + '<p>' + esc(lekOevSlut(l, "slut_gemt", "Dine svar er gemt.")) + (lekOevEfter(l) ? ' ' + esc(lekOevEfter(l)) : String(l.id) === SBM_LEK ? ' Dit Shinebarometer ligger nu i Værktøjskassen.' : (nx && !lekModulLaastFor(nx.id) && !lekLaastAfForrige(nx.id) ? ' Lektion ' + esc(lekVisNr(nx.id)) + ' er åben.' : '')) + '</p>'
       /* v3407 (Ida 20/11: »når man tager shinebarometeropgaven får man ikke at vide nogle steder at man også kan finde det i værktøjskassen«): efter opgaven til 1.3 siger fladen det og har knappen derhen */
       + par(String(l.id) === SBM_LEK ? '<button type="button" class="lsi-knap lsi-hvid" onclick="sbmAabn()">Åbn Mit Shinebarometer</button>' : '<button type="button" class="lsi-knap lsi-hvid" onclick="vkSvarAabn()">Se dine svar</button>', '<button type="button" class="lsi-knap" onclick="lekNaesteGaa()">Videre</button>');
   } else if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) {
@@ -51607,7 +51609,7 @@ function lekPopFlet(p) {
   const t = function (v, std) { v = String(v == null ? "" : v).trim(); return v || std; };
   return { titel: t(p.titel, LEK_POP_STD.titel), tekst: String(p.tekst || "").trim(), knap: t(p.knap, LEK_POP_STD.knap),
     fb: { spm: t(fb.spm, LEK_POP_STD.fb.spm), ph: t(String(fb.ph == null ? "" : fb.ph).trim() === LEK_POP_PH_GL ? "" : fb.ph, LEK_POP_STD.fb.ph), fra: fb.fra === true }, fra: p.fra === true,
-    oev: { navn: String((p.oev && p.oev.navn) || "").trim(), efter: String((p.oev && p.oev.efter) || "").trim() } };   /* v3408: opgavens/refleksionsøvelsens eget navn og linjen, når den er gennemført */   /* fra = heppe-popuppen er slået fra (Ida 15/11) */
+    oev: { navn: String((p.oev && p.oev.navn) || "").trim(), efter: String((p.oev && p.oev.efter) || "").trim(), slut_titel: String((p.oev && p.oev.slut_titel) || "").trim(), slut_gemt: String((p.oev && p.oev.slut_gemt) || "").trim() } };   /* Ida 10/12: »jeg skal også kunne ændre i dette!« — »Godt gået« og »Dine svar er gemt.« rettes i Studio (tom = standardordene) */   /* v3408: opgavens/refleksionsøvelsens eget navn og linjen, når den er gennemført */   /* fra = heppe-popuppen er slået fra (Ida 15/11) */
 }
 function lekPopTekst(l) { return lekPopFlet(l && l.popup); }
 function lekMoment(id, art, svarId) {
@@ -56010,10 +56012,11 @@ function kbuStatusArk() {
   if (!KBU.hentet || !KBU.lekId || KBU.fejl) { kbuKvit(KBU.lekId ? "Status kan ikke hentes lige nu. Prøv igen." : "Lektionen er ikke koblet til kundernes lektioner.", true); return; }
   const skj = kbuSkjult(), udg = kbuErUdgivet(), nu = skj ? "Skjult" : (udg ? "Udgivet" : "Ikke udgivet");
   const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(KBU.id); });
-  kbuArk("Status", ["Ikke udgivet", "Udgivet", "Skjult"], nu, async function (v) {
+  /* ÉT UDGIV (Ida 10/12: »der må kun være 1 sted jeg skal klikke på udgiv! Alt andet er alt for riskkabelt.«): statusarket udgiver aldrig kladden; det skjuler eller viser kun lektionen. Der udgives i lektionens bjælke. */
+  kbuArk("Status", [udg ? "Udgivet" : "Ikke udgivet", "Skjult"], nu, async function (v) {
     if (v === nu || !o) return;
     if (v === "Skjult") { await lekSkjultSaet(o, "skjult", true); kbuStatusTegn(); return; }
-    if (v === "Udgivet") { if (skj) await lekSkjultSaet(o, "udgivet", true); if (!udg) kbuUdgiv(); else kbuStatusTegn(); }
+    if (skj) await lekSkjultSaet(o, "udgivet", true); kbuStatusTegn();
   });
 }
 function kbuTilfoej() {
@@ -56201,8 +56204,9 @@ let KBU_RD_1TIL1 = null;
 /* STUDIO 1:1 (Ida 9/12: »designet skal være 1:1 som kunden ser det som jeg kan rette i så jeg kan se det ordentligt«): Studio tegner kundens egen opgave med et lille eksempel, så alle felter står fremme.
    Hver tekst fra kilden står på sin plads og rettes ved at klikke i den; skrivefelternes lyse tekst rettes i selve feltet. Kundens svar røres ikke (eksemplet lægges kun ind, mens Studio tegner). */
 function kbuRdEksempel() { const d = rdPlus(rdIdag(), -1), sv = {}, saet = function (t, o) { const l = rdLek(t); if (!l) return; sv[l.id] = sv[l.id] || {}; sv[l.id][ovNoegle(l, 0)] = JSON.stringify(o); };
-  saet("synlig", { dage: [d], p: [{ id: "e1", d: d, t: "Stod i butikken", fra: 540, til: 720, tid: "09.00–12.00", s: "tid", f: "r" }, { id: "e2", d: d, t: "Bekymring om regnskabet", s: "tanke", f: "r" }] });
-  saet("farve", { f: { e1: "r" } }); saet("usynlig", { t: [] }); saet("aendre", { akt: "" }); saet("vedantager", {}); return sv; }
+  /* eksemplet har en aktivitet i hver farve og en tanke, så hver opgave 2.4–2.8 står med alle sine felter i Studio (Ida 10/12: »Vil du ikke sørge for jeg kan ændre i alt ift opgaverne=? og se eksemplerne mm!!«) */
+  saet("synlig", { dage: [d], p: [{ id: "e1", d: d, t: "Stod i butikken", fra: 540, til: 720, tid: "09.00–12.00", s: "tid", f: "r" }, { id: "e2", d: d, t: "Gåtur med hunden", fra: 780, til: 840, tid: "13.00–14.00", s: "tid" }, { id: "e3", d: d, t: "Indkøb og madlavning", fra: 1020, til: 1110, tid: "17.00–18.30", s: "tid" }] });
+  saet("farve", { f: { e1: { f: "r" }, e2: { f: "g" }, e3: { f: "y" } } }); saet("usynlig", { p: [{ id: "u1", d: d, t: "Bekymring om regnskabet", f: "r", sam: "Om aftenen" }] }); saet("aendre", { akt: "" }); saet("vedantager", {}); return sv; }
 function kbuRd1til1(el, o) {
   const rod = el.querySelector(".kw-1til1"); if (!rod) return; const M = /\u2058(\w+)\|(\w+)\u2058/;
   const felt = function (key, grå) { const t = document.createElement("div"); t.innerHTML = '<div class="kbu-ret kw-e kw-1e' + (grå ? ' kw-1ph' : '') + '" contenteditable="true" spellcheck="true" role="textbox" data-felt="ret_' + key + '" data-ph="' + esc(rdTStd(o.ty, key)) + '"'
@@ -56262,8 +56266,8 @@ function kbuOpgTegn() {
     const sletKn = function (k) { return '<button type="button" class="kw-lille" onclick="kbuSpmSletSpoerg(' + k + ')">' + ((typeof BS_SKRALD_SVG !== "undefined") ? BS_SKRALD_SVG : "") + '<span>Slet spørgsmålet</span></button>'; };
     let krop = "";
     if (slut) {
-      krop = '<div class="kw-hd"><span class="kw-navn kw-fast">' + esc((meta.navn || kbuOpgOrd())) + ' · gennemført</span></div><div class="kw-spm kw-fast">Godt gået</div>'
-        + '<div class="kw-besk kw-fast">Dine svar er gemt.</div>' + rt("beskeden, når opgaven er gennemført", "kw-besk", "meta", "efter", meta.efter, "Skriv en besked til kunden. Fx: Dit Shinebarometer ligger nu i Værktøjskassen.");
+      krop = '<div class="kw-hd"><span class="kw-navn kw-fast">' + esc((meta.navn || kbuOpgOrd())) + ' · gennemført</span></div>' + rt("overskriften, når opgaven er gennemført", "kw-spm", "meta", "slut_titel", meta.slut_titel || "Godt gået", "Godt gået")
+        + rt("linjen under overskriften", "kw-besk", "meta", "slut_gemt", meta.slut_gemt || "Dine svar er gemt.", "Dine svar er gemt.") + rt("beskeden, når opgaven er gennemført", "kw-besk", "meta", "efter", meta.efter, "Skriv en besked til kunden. Fx: Dit Shinebarometer ligger nu i Værktøjskassen.");
     } else {
       const flere = sd.length > 1, sideNavn = flere ? v(liste[sd[0]], "side") : "";
       const rdIt = (!flere && typeof ovErRedskab === "function" && ovErRedskab(liste[sd[0]])) ? liste[sd[0]] : null;   /* 9/12 · ÉN KILDE: Modul 2's opgaver står i Studio med ALLE de tekster, kunden ser, og hver rettes her */
@@ -56273,7 +56277,7 @@ function kbuOpgTegn() {
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
         try { KURSUS_SVAR = kbuRdEksempel(); RD_AABEN = "e1"; const kop = Object.assign({}, rdIt, { spm: rdMaerke(ty, "spm") }), lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }) || { id: KBU.lekId, ovelse: [kop] };
           if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = 1; const ff = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); vis = (ff && ff.ind) || ""; /* EKSEMPLET STÅR OGSÅ I STUDIO (Ida 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«): kundens side 2 (eksemplet) tegnes mellem beskrivelsen og kalenderen, præcis som kunden ser den */ try { KT_TRIN[String(lk.id)] = 2; const f2 = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); if (f2 && f2.ind) vis += '<div class="kw-1til1-side">' + f2.ind + '</div>'; } catch (e) {} KT_TRIN[String(lk.id)] = 1; if (vis.indexOf(rdMaerke("synlig", "ph_akt")) < 0) vis += '<div class="kw-1til1-kal">' + ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false) + '</div>'; }
-          else vis = '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + '</span></div><div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div><div id="lekOvFlise"><div class="kw-1til1-rd">' + redskabHtml(kop, "", sd[0]) + '</div></div>';
+          else vis = '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + '</span></div><div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div><div id="lekOvFlise"><div class="kw-1til1-rd">' + redskabHtml(kop, (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), sd[0]) + '</div></div>';   /* eksemplets eget svar (fx tanken i 2.5) står også i Studio */
         } catch (e) { vis = ""; } finally { RD_STUDIO = false; KURSUS_SVAR = glSv; RD_AABEN = glAab; if (glTr) KT_TRIN = glTr; }
         KBU_RD_1TIL1 = { ty: ty, i: sd[0], rv: rv };
         krop = '<div class="kw-hd">' + rt("opgavens navn", "kw-navn", "meta", "navn", meta.navn, kbuOpgOrd())
@@ -56497,7 +56501,7 @@ function lekErKladde(o) {
 function lekStatusValgt(o, k) {
   if (k === "kladde") return;
   const lid = klipLekIdFor(o), skjult = !!(lid && LEK_SKJULT_KUNDE[lid]);
-  if (k === "udgivet" && lekErKladde(o)) { if (skjult) lekSkjultSaet(o, k); KBS_TILSTAND = "udgiv"; try { klipBriefAaben(o.id); } catch (e) {} return; }
+  if (k === "udgivet" && lekErKladde(o)) { if (skjult) lekSkjultSaet(o, k); try { bf3Ms2Lek(o.id); } catch (e) {} return; }   /* ÉT UDGIV (Ida 10/12): statusmenuen udgiver ikke kladden; den åbner lektionen, hvor der udgives i bjælken */
   lekSkjultSaet(o, k);
 }
 /* ===== FEEDBACK OG POPUP EFTER LEKTIONEN PÅ FANEN INDHOLD (Idas klik 14/11, trin c; låst bud 4/computer bud 2) =====
@@ -56553,22 +56557,20 @@ function kbuRetDirekte(el, vaerdi, ph, gem) {
   /* DET, IDA SKRIVER, MÅ ALDRIG FORSVINDE (Ida 20/11: »jeg havde lige rettet beskrivelsen før?? mangler der en gem knap? det må ikke ske! Så spilder jeg jo min tid!!« — målt: rettelsen nåede aldrig basen).
      Før gemte feltet KUN, når man klikkede uden for det. Nu: en rød »Gem« under feltet, og teksten gemmes også, hvis siden tegnes om, fanen skjules eller siden forlades, mens der skrives. */
   const knap = document.createElement("button"); knap.type = "button"; let iLek = false; try { iLek = !!(el.closest && el.closest(".bs3-lekkort")); } catch (e) {}
-  knap.className = "kbu-knap kbu-roed kbu-ret-gem"; knap.textContent = "Udgiv";   /* Idas ord 20/11: »jeg har brug for en knap der hedder gem ændringer når jeg foretager ændringer!« */
+  knap.className = "kbu-knap kbu-roed kbu-ret-gem"; knap.textContent = "Gem";   /* ÉT UDGIV (Ida 10/12: »der må kun være 1 sted jeg skal klikke på udgiv! Alt andet er alt for riskkabelt.«): knappen under feltet gemmer kun kladden; der udgives i lektionens bjælke */   /* Idas ord 20/11: »jeg har brug for en knap der hedder gem ændringer når jeg foretager ændringer!« */
   let obs = null;
   const ryd = function () { try { if (obs) obs.disconnect(); } catch (e) {} try { document.removeEventListener("visibilitychange", vedSkjul); window.removeEventListener("pagehide", vedSkjul); window.removeEventListener("beforeunload", vedSkjul); } catch (e) {} try { if (knap.parentNode) knap.remove(); } catch (e) {} };
-  /* »UDGIV« GEMMER OG SENDER TIL KUNDEN I ÉT TRYK (Idas ord 20/11: »ja så skal gem ændringer hedde udgiv i stedet«). Klik uden for feltet gemmer stadig kun kladden — så står lektionen som »Ikke udgivet«. */
-  const udgivNu = function () { try { if (iLek && typeof BF3_LEK_AABEN !== "undefined" && BF3_LEK_AABEN != null && typeof bf3LekUdgiv === "function") { const oid = BF3_LEK_AABEN; setTimeout(function () { try { bf3LekUdgiv(oid); } catch (e) {} }, 1200); } } catch (e) {} };
   const slut = function (gemDet, udgiv) {
     if (faerdig) return; faerdig = true; ryd();
     const v = String(ta.value || "").trim();
-    if (!gemDet || v === gl.trim()) { if (ta.parentNode) ta.replaceWith(el); if (gemDet && udgiv) udgivNu(); return; }
-    try { gem(v); if (udgiv) udgivNu(); } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} }
+    if (!gemDet || v === gl.trim()) { if (ta.parentNode) ta.replaceWith(el); return; }
+    try { gem(v); } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} }
     setTimeout(function () { if (ta.isConnected) ta.replaceWith(el); }, 0);   /* gem tegnede ikke siden om (fx tomt navn): det gamle felt tilbage */
   };
   const vedSkjul = function (ev) { if (ev && ev.type === "visibilitychange" && document.visibilityState !== "hidden") return; slut(true); };
   ta.addEventListener("input", hoejde);
   ta.addEventListener("blur", function () { setTimeout(function () { slut(true); }, 0); });
-  knap.addEventListener("mousedown", function (e) { e.preventDefault(); }); knap.addEventListener("click", function () { slut(true, true); });
+  knap.addEventListener("mousedown", function (e) { e.preventDefault(); }); knap.addEventListener("click", function () { slut(true); });
   document.addEventListener("visibilitychange", vedSkjul); window.addEventListener("pagehide", vedSkjul); window.addEventListener("beforeunload", vedSkjul);
   setTimeout(function () { try { obs = new MutationObserver(function () { if (!faerdig && !ta.isConnected) slut(true); }); obs.observe(document.body, { childList: true, subtree: true }); } catch (e) {} }, 0);   /* siden blev tegnet om under skrivningen: gem alligevel */
   ta.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); slut(false); } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ta.blur(); } });
@@ -74478,7 +74480,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3584";
+const APP_VERSION = "3585";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102755,11 +102757,10 @@ function bf3ModNaesteHtml(alle) {
   let linje = "", under = "", roed = "";
   if (klar.length) { linje = klar.length === 1 ? "1 lektion er klar til optagelse" : klar.length + " lektioner er klar til optagelse"; under = navne(klar); roed = '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3StartOptag(\'' + q(klar[0]) + '\')">Start optagelse</button>'; }
   else if (mangler.length) { linje = mangler.length === 1 ? "1 lektion mangler manus" : mangler.length + " lektioner mangler manus"; under = navne(mangler); roed = '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3LekGaa(\'' + q(mangler[0]) + '\',\'skriv\')">Skriv manus</button>'; }
-  else if (ikke.length) { linje = ikke.length === 1 ? "1 lektion har ændringer, kunderne ikke ser." : ikke.length + " lektioner har ændringer, kunderne ikke ser."; under = navne(ikke); roed = ikke.length === 1 ? '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3LekUdgiv(\'' + q(ikke[0]) + '\')">Udgiv</button>' : '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3UdgivAlle()">Udgiv alle</button>'; }
+  else if (ikke.length) { linje = ikke.length === 1 ? "1 lektion har ændringer, kunderne ikke ser." : ikke.length + " lektioner har ændringer, kunderne ikke ser."; under = navne(ikke); roed = '<button type="button" class="bs3-roedknap mq-tap" onclick="bf3Ms2Lek(\'' + q(ikke[0]) + '\')">Åbn lektionen</button>'; }   /* ÉT UDGIV (Ida 10/12): kortet åbner lektionen; der udgives i dens bjælke */
   else { const opt = alle.filter(function (o) { return bf3LekTrin(o) === "Optaget"; }).length; linje = opt ? (opt === 1 ? "1 lektion er optaget." : opt + " lektioner er optaget.") : "Alle lektioner er udgivet."; }
   if (ikke.length) { try { window.__BF3_IKKE_UDG = ikke.map(function (o) { return o.id; }); } catch (e) {} }
-  const hvid = (roed && ikke.length >= 2 && roed.indexOf("bf3UdgivAlle") < 0 ? '<button type="button" class="kbu-knap mq-tap" onclick="bf3UdgivAlle()">Udgiv alle</button>' : '')
-    + '<button type="button" class="kbu-knap mq-tap" onclick="kbSeSomKunde(\'' + q(alle[0]) + '\')">Se som kunden</button>';
+  const hvid = '<button type="button" class="kbu-knap mq-tap" onclick="kbSeSomKunde(\'' + q(alle[0]) + '\')">Se som kunden</button>';
   return '<div class="bs3-fl msv-naeste"><div class="msv-naeste-t"><div class="msv-n">' + esc(linje) + '</div>' + (under ? '<div class="msv-s">' + esc(under) + '</div>' : '') + '</div><div class="msv-knapper">' + roed + hvid + '</div></div>';
 }
 function bf3StartOptag(id) { try { if (briefErAaben()) closeModal(); } catch (e) {} if (BF3_LEK_AABEN) return; KLIP_BRIEF_ID = null; prompterAaben(id); }
@@ -102820,7 +102821,7 @@ function bf3UdgivAlleHtml(liste) {
   let ikke = []; try { ikke = (liste || []).filter(function (o) { const lid = klipLekIdFor(o); return !(lid && LEK_SKJULT_KUNDE[lid]) && lekErKladde(o); }); } catch (e) { ikke = []; }
   window.__BF3_IKKE_UDG = ikke.map(function (o) { return o.id; });
   if (ikke.length < 2 || !KLIP_ER_IDA) return '';
-  return '<div class="bs3-fl bs3-udgivalle"><div class="bs3-udgivalle-t">' + bf3ObsHtml() + ikke.length + ' lektioner har ændringer, kunderne ikke ser.</div><button type="button" class="bs3-udgiv mq-tap" onclick="bf3UdgivAlle()">Udgiv alle</button></div>';
+  return '<div class="bs3-fl bs3-udgivalle"><div class="bs3-udgivalle-t">' + bf3ObsHtml() + ikke.length + ' lektioner har ændringer, kunderne ikke ser.</div><button type="button" class="bs3-udgiv mq-tap" onclick="bf3Ms2Lek(\'' + esc(String(ikke[0].id)).replace(/'/g, "") + '\')">Åbn lektionen</button></div>';   /* ÉT UDGIV (Ida 10/12) */
 }
 function bf3SkemaRkHtml(liste) {
   try {
@@ -103108,7 +103109,7 @@ function lekStatusOrd(o) {
   if (skjult) return '<span class="bs3-lekord">Skjult</span>';
   if (!lekErKladde(o)) return '';
   const oid = esc(String(o.id)).replace(/'/g, "");
-  return '<span class="bs3-lekord bs3-ikkeudg">' + bf3ObsHtml() + 'Ikke udgivet</span><button type="button" class="bs3-udgiv mq-tap" onclick="event.stopPropagation();bf3LekUdgiv(\'' + oid + '\')">Udgiv</button>';
+  return '<span class="bs3-lekord bs3-ikkeudg">' + bf3ObsHtml() + 'Ikke udgivet</span>';   /* ÉT UDGIV (Ida 10/12): der udgives kun i lektionens bjælke */
 }
 function lekStatusDrop(o) {
   const id = "lekSt_" + String(o.id).replace(/[^A-Za-z0-9_-]/g, "");
@@ -103116,7 +103117,7 @@ function lekStatusDrop(o) {
   const lid = (function () { try { return klipLekIdFor(o); } catch (e) { return ""; } })();
   try { lekKladdeHent(); } catch (e) {}
   const skjult = !!(lid && LEK_SKJULT_KUNDE[lid]), kladde = !skjult && lekErKladde(o);
-  return '<span class="bs3-lekst" onclick="event.stopPropagation()">' + bf3DropHtml(id, "Vælg status", kladde ? [{ k: "kladde", n: "Kladde" }].concat(LEK_VIS) : LEK_VIS, skjult ? "skjult" : (kladde ? "kladde" : "udgivet")) + '</span>';
+  return '<span class="bs3-lekst" onclick="event.stopPropagation()">' + bf3DropHtml(id, "Vælg status", kladde ? [{ k: "kladde", n: "Kladde" }, LEK_VIS[1]] : LEK_VIS, skjult ? "skjult" : (kladde ? "kladde" : "udgivet")) + '</span>';
 }
 function klipLinje(o) { const st = klipStatusNorm(o.status); return BF3_KLIP_VIS[st] || st || ""; }
 function klipAnsvarlig() { return "Ida"; }
@@ -103821,6 +103822,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Studio › 2.4–2.8 viser eksemplet, alt kan rettes, og der er kun ét Udgiv (10/12)", b: "Rettelser efter Idas ord 10/12, bl.a. »der må kun være 1 sted jeg skal klikke på udgiv! Alt andet er alt for riskkabelt.«. Kun Studio; kunden ser ingen ændring." },
   { n: "Studio › 2.3 viser også eksemplet, som kunden ser det (10/12)", b: "Rettelse efter Idas ord 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«. Kun Studio; kunden ser ingen ændring." },
   { n: "Backstage: beskeder på Macen, også når Chrome ikke er fremme (9/12)", b: "Idas klik »Nr. 1 nu« på »så jeg får notifikationerne selvom jeg ikke er inde i chrome?«. Kun Backstage." },
   { n: "Backstage: besked, når en kunde har udført en opgave (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Kun Backstage." },
@@ -113728,7 +113730,7 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { min-width:0; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3584</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3585</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

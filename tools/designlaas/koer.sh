@@ -814,6 +814,18 @@ for ES in "390 844" "1440 940"; do
   echo "${UDES:-SELE EKS23STUDIO FEJL $1: ingen maaling}"
   echo "$UDES" | grep -q "SELE EKS23STUDIO OK $1" || HERO_OK=0
 done
+# ÉT UDGIV (Ida 10/12: »der må kun være 1 sted jeg skal klikke på udgiv! Alt andet er alt for riskkabelt.«): udgiv-kilde.py tæller Udgiv-knapperne i index.html — kun lektionens bjælke må udgive.
+UDUG=$(python3 "$ROD/tools/designlaas/udgiv-kilde.py" "$ROD/index.html"); echo "$UDUG"
+echo "$UDUG" | grep -q "UDGIV OK" || HERO_OK=0
+# STUDIO VISER EKSEMPLET OG RETTER ALT I 2.3–2.8 OG PÅ »GENNEMFØRT«-SIDEN (Ida 10/12: »Vil du ikke sørge for jeg kan ændre i alt ift opgaverne=? og se eksemplerne mm!!« · »jeg skal også kunne ændre i dette!«).
+KSA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioalt.js")
+for SA in "390 844" "1440 940"; do
+  set -- $SA
+  RAASA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/studioalt-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSA" 2>&1)
+  UDSA=$(echo "$RAASA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOALT')
+  echo "${UDSA:-SELE STUDIOALT FEJL $1: ingen maaling}"
+  echo "$UDSA" | grep -q "SELE STUDIOALT OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
