@@ -121,6 +121,7 @@
       try { if (FB_AABEN) briefFaktaGaa(FB_AABEN); } catch (e) {} await V(300);
     }
     (r.info = r.info || []).push(navn + ": trin med Lyd " + trinMed.map(function (t) { return t + 1; }).join(",") + " · valg " + valg + " · felter målt " + feltTal);
+    if (!valg && !trinMed.length && !document.querySelector('.fb-rk[data-key="lyd"]')) { tjek(navn, true, ""); (r.info = r.info || []).push(navn + ": Lyd er ude af faktakassen (Ida 10/12) — intet valg kan flytte felterne"); return; }
     if (!valg) { tjek(navn, false, "IKKE MÅLT: Lyd kunne ikke vælges på noget trin"); return; }
     tjek(navn, !fejl.length, fejl.slice(0, 3).join(" · "));
   }
