@@ -732,6 +732,15 @@ for CI in "390 844" "1440 940"; do
   echo "${UDCI:-SELE CIRKEL FEJL $1: ingen maaling}"
   echo "$UDCI" | grep -q "SELE CIRKEL OK $1" || HERO_OK=0
 done
+# INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
+KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
+for OM in "390 844" "1440 940"; do
+  set -- $OM
+  RAAOM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/opgmenu-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOM" 2>&1)
+  UDOM=$(echo "$RAAOM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGMENU')
+  echo "${UDOM:-SELE OPGMENU FEJL $1: ingen maaling}"
+  echo "$UDOM" | grep -q "SELE OPGMENU OK $1" || HERO_OK=0
+done
 # NOTERNES VÆRKTØJSLINJE (Ida 9/12: »slut rammen tættere under værktøjslinjen - og er det der de bedste symboler du kan komme med? og hvad med størrelsen på teksten?«).
 KNV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-notevl.js")
 for NV in "390 844" "1440 940"; do

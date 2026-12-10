@@ -1,3 +1,9 @@
+## LÅST · 10. december · INGEN OPGAVEFLISE UNDER LEKTIONEN — OPGAVEN ÅBNES FRA MENUEN, OG MARKERINGEN FLYTTER MED (Ida 9/12: »når man er færdig med en lektion og når til en opgave, så skal markeringen i menuen flytte med - så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«)
+- Under videoen står ingen opgaveflise i nogen tilstand: ikke »Opgave · Se dine svar«, ikke »Tag opgaven«/»Senere«, ikke den udsatte »Fortsæt«, og ingen »Opgave«-overskrift. VÆLTER v3404 (»Se dine svar«-rækken) og bud 1 11/11 (flisen under videoen).
+- Opgaven åbnes ved at trykke på den i menuen (eller med »Videre« i videoens flise). Den åbner i videoens flise.
+- Mens opgaven står åben, er den åbne opgave i menuen markeret som lektionen, man står på: hvid flise med 2 px rød ramme #FC2404, ingen skygge. Lektionens række mister sin røde ramme imens (rammen sidder på `.lks-lek.nu.lek-her`). VÆLTER v3482 (den åbne opgave lys blå med grå kant).
+- Porten måler det: `probe-opgmenu.js` (390 og 1440).
+
 ## LÅST · 9. december · MODULSIDEN I ENERGIDA STUDIO ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside! Få en ekspert til at designe den bedre« · klik »Ja, sådan« på billederne https://claude.ai/artifact/9WJciinQ5wfZ64EFqnBaR1)
 - Én kolonne på computer og telefon. Kundekolonnen (»X af N udgivet«, »Om modulet«-flisen og lektionerne som kundens menu til venstre) er væk. VÆLTER 3402 (modulsiden i to kolonner som kundens).
 - Øverst: én chip pr. trin med antal (Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet; kun trin, der findes). Et tryk viser kun de lektioner, et nyt tryk viser alle.
