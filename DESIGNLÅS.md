@@ -34,7 +34,10 @@ Idas ord: »Alle knapper skal have samme design. Tilbage skal hedde forrige og a
 - Porten måler begge dele: `probe-roedtekst.js` (Backstage på 390 og 1440).
 
 
-## LÅST · 9. december · Backstage Hjem efter formålet: »Beskeder til kunder« og »Jeg skal bare have skrevet det ned« står øverst (Ida 9/12: »kig på siden - formålet! primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet der skal plaveres!« · klik på det byggede, set på 390 og 1440: »Ja, sådan«)
+## LÅST · 10. december · Indbakken står kun i Indbakken (Ida 10/12: »hvad helvede er dette!!! SLET hele min indbakke fra mit dashboard og placer dem kun i min indbakke«)
+Backstage › Hjem viser hverken »Beskeder til kunder« eller »Jeg skal bare have skrevet det ned«. Hovedspalten starter med salgstallene. Feedback med 1-3 stjerner og skrevet tekst står i Indbakkens »Beskeder til kunder« og åbner `ksySvarArk`. Kontakten `HJEM_FORMAAL` er slukket og kan ikke tændes udefra. **VÆLTER låsen af 9/12 herunder.** Spærre: `probe-hjemformaal.js` (HJEMFORMAAL i koer.sh), 390 og 1440.
+
+## VÆLTET 10/12 · LÅST · 9. december · Backstage Hjem efter formålet: »Beskeder til kunder« og »Jeg skal bare have skrevet det ned« står øverst (Ida 9/12: »kig på siden - formålet! primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet der skal plaveres!« · klik på det byggede, set på 390 og 1440: »Ja, sådan«)
 Øverst i Hjems hovedspalte står to grå rammer (`.hj-ramme`), bygget af Indbakkens dele (`ib2Fl`, `ib2Menu`):
 1. **Beskeder til kunder · n**: én flise pr. kunde, der venter på Ida, og ét tryk åbner det rigtige ark. Kunden har skrevet, og Ida har ikke svaret: rød flise »Svar · navn«, som åbner `ksySvarArk`. Feedback med 1-3 stjerner og skrevet tekst: »Svar · navn · n stjerner«, som også åbner `ksySvarArk`. Gået i stå eller ikke logget ind (ikke skubbet de sidste 5 dage): »Skub · status«, som åbner `dtSkubArk` (mail via Brevo). Hver kunde står kun én gang.
 2. **Jeg skal bare have skrevet det ned · n**: noterne fra Tøm hovedet (`RODEBUTIK`), hver med »Vælg«: To-do i dag (lægges på dagens to-do uden ark, `husKvit` med Fortryd), Flyt … (`bf3FlytAabn`) og Slet. Rammen står der kun, når der er noter.

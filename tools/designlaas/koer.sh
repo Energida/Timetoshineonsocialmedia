@@ -860,7 +860,7 @@ for SO in "390 844" "1440 940"; do
   echo "${UDSO:-SELE SOEJLEORD FEJL $1: ingen maaling}"
   echo "$UDSO" | grep -q "SELE SOEJLEORD OK $1" || HERO_OK=0
 done
-# HJEM EFTER FORMÅLET (Ida 9/12: »primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet«; klik »Ja, sådan»).
+# INDBAKKEN KUN I INDBAKKEN (Ida 10/12: »SLET hele min indbakke fra mit dashboard og placer dem kun i min indbakke«) — vælter Hjem efter formålet (9/12).
 KHF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemformaal.js")
 for HF in "390 844" "1440 940"; do
   set -- $HF
