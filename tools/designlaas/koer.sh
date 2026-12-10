@@ -359,6 +359,18 @@ RAACR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtua
 UDCR=$(echo "$RAACR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMSTATUS')
 echo "${UDCR:-SELE CRMSTATUS FEJL: ingen maaling}"
 echo "$UDCR" | grep -q "SELE CRMSTATUS OK" || HERO_OK=0
+# ALLE KUNDER FAAR KUNDEMAILS (Ida 10/12: »hvorfor bliver nye kunder ikke tilmeldt nyhedsbrev?«): probe-allekunder.js, Backstage 1440 — en kunde med kode og mail staar paa »Alle kunder« i Mails, ikke paa nyhedsbrevet, og taelles ikke som koeb. Basen stubbet. Faldt paa 8d61d901, bestaar efter.
+KAK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-allekunder.js")
+RAAAK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KAK" 2>&1)
+UDAK=$(echo "$RAAAK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE ALLEKUNDER')
+echo "${UDAK:-SELE ALLEKUNDER FEJL: ingen maaling}"
+echo "$UDAK" | grep -q "SELE ALLEKUNDER OK" || HERO_OK=0
+# TAGS SKRIVES DIREKTE I CRM-CELLEN, OGSAA PAA KUNDER MED KODE (Ida 10/12: »her skal jeg kunne skrive tag direkte ligesom ved status«). probe-crmtags.js, Backstage 1440: klik i Tags aabner »Tilføj tag«, ikke kunden; tagget staar i cellen. Faldt paa 8d61d901, bestaar efter.
+KCT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmtags.js")
+RAACT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KCT" 2>&1)
+UDCT=$(echo "$RAACT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMTAGS')
+echo "${UDCT:-SELE CRMTAGS FEJL: ingen maaling}"
+echo "$UDCT" | grep -q "SELE CRMTAGS OK" || HERO_OK=0
 # HVEM TAELLER PAA BACKSTAGES HJEM (v3439, Ida 22/11: »men INGEN you got this kunder skal kunne have sæt contentmøde på deres crm« · »og hvorfor synkroniseres køb ikke?!?!«):
 # en YOU GOT THIS-kundes side har 0 × »contentmøde«, en kode uden opsaetning aabner aldrig kundesiden, og slettede koder og testkoeb staar i 0 fliser (probe-hjemtaeller.js).
 KHT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemtaeller.js")
@@ -607,6 +619,15 @@ for CIB in "390 844" "1440 940"; do
   UDCI=$(echo "$RAACI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CIRKLER')
   echo "${UDCI:-SELE CIRKLER FEJL $1: ingen maaling}"
   echo "$UDCI" | grep -q "SELE CIRKLER OK $1" || HERO_OK=0
+done
+# KUN BREVO (Idas klik 10/12 »Ja, kun Brevo«): probe-kunbrevo.js som kunde paa 390 og 1440 — en YOU GOT THIS-kunde med start meldes aldrig paa Mailchimp. Faldt paa 8d61d901, bestaar efter.
+KKB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kunbrevo.js")
+for KBB in "390 844" "1440 940"; do
+  set -- $KBB
+  RAAKB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKB" 2>&1)
+  UDKB=$(echo "$RAAKB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KUNBREVO')
+  echo "${UDKB:-SELE KUNBREVO FEJL $1: ingen maaling}"
+  echo "$UDKB" | grep -q "SELE KUNBREVO OK $1" || HERO_OK=0
 done
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,

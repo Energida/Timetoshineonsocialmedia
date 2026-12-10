@@ -48826,7 +48826,10 @@ async function ygtStartHent() {
 /* MODUL-MAILENE (Idas klik 30/9: Mailchimp). Naar starten findes, meldes personen til Mailchimp via Edge-funktionen ygt-mailchimp
    (Verify JWT til, e-mailen tages fra tokenet). Maerket »YOU GOT THIS« starter journeyen med en mail hver 7. dag. EEN gang pr. enhed —
    funktionen springer selv over, hvis maerket findes. Findes funktionen ikke endnu, sker der intet, og der proeves igen ved naeste start. */
+/* KUN BREVO (Idas klik 10/12 »Ja, kun Brevo« på »Skal Mailchimp-vejen for YOU GOT THIS slukkes, så alt går via Brevo?«): modul-mailene sendes af modul-mail via Brevo.
+   Ingen kunde meldes længere på Mailchimp — funktionen gør intet. Vælter Idas klik 30/9 og 17/10. Spærre: probe-kunbrevo.js. */
 async function ygtMailchimpMeld() {
+  return;
   try {
     if (!ygtHold() || !/^YOU GOT THIS/i.test(String((typeof CURRENT_DEF !== "undefined" && CURRENT_DEF || {}).forloeb || "")) || !YGT_START || typeof sb === "undefined" || !sb) return;   /* 9/11: kun YOU GOT THIS meldes til Mailchimp, aldrig Ringkøbing */
     const k = "ygt_mc_" + String(currentKode || "") + "_" + String(CURRENT_NAVN || "");
@@ -74521,7 +74524,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3599";
+const APP_VERSION = "3600";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -100992,7 +100995,7 @@ function crmRaekker(q) {
     const a = bsKundeAktivitet(k); const pr = bsKundeProdukt(k);
     const dr = DTK[k] || DTK[String(k).toUpperCase()] || null;
     ud.push({ key: "k:" + k, erKode: true, kode: k, dt: dr, naaet: dr ? String(dr.naaet || "") : "", faerdige: dr && dr.aabne ? String(1000 + Math.min(100, Math.round(dr.setAabne / dr.aabne * 100))) : "", aktiv: dr ? String(dr.sidst || "") : "", feedback: dr && dr.fbN ? String(1000 + dr.fbN) : "", st: crmKodeSt(k), kunde: d.virksomhed || k, kontakt: String(info.kontakt || "").trim() || String((KOEB_KODE[k] && (KOEB_KODE[k].kontaktperson || koebDel(KOEB_KODE[k], "navn"))) || "").trim(), postnr: String(pb.postnr || ""), by: String(pb.by || ""), produkt: pr ? [pr] : [], naeste: crmKodeNaeste(k), kom: "", sidst: String(a.sidstDato || "").slice(0, 10), oprettet: (function () { try { return plDato(KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""; } catch (e) { return ""; } })(),
-      venter: bsKundeVenter(k).length, aktivSort: String(a.sidstDato || ""), opSort: String((KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""), pinKey: k, mail: String((typeof KUNDE_MAILS !== "undefined" && KUNDE_MAILS[k]) || (KOEB_KODE[k] && (KOEB_KODE[k].email || koebDel(KOEB_KODE[k], "mail"))) || ""), tags: [], lead: false, gammel: false });
+      venter: bsKundeVenter(k).length, aktivSort: String(a.sidstDato || ""), opSort: String((KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""), pinKey: k, tagId: "k:" + k, mail: String((typeof KUNDE_MAILS !== "undefined" && KUNDE_MAILS[k]) || (KOEB_KODE[k] && (KOEB_KODE[k].email || koebDel(KOEB_KODE[k], "mail"))) || ""), tags: (function () { try { return crmTagsPaa("k:" + k); } catch (e) { return []; } })(), lead: false, gammel: false });   /* TAGS PÅ KUNDER MED KODE (Ida 10/12): gemmes i samme crm_tags-række under »k:<kode>« */
   });
   plKontakter().filter(function (c) { return !LK.koeb[c.id] && !(!/^lead$/i.test(String(c.status || "").trim()) && koebKode(c)); }).forEach(function (c) {
     const na = plDato(c.naeste_aktivitet), sk = plDato(c.sidste_kontakt), op = plDato(c.created_at); const ad = CRM_ADR[String(c.id)] || {};
@@ -101015,7 +101018,7 @@ function crmTypeTil(r, id) {
   if (id === "leads") return !r.erKode && r.lead;
   if (id === "gamle") return !r.erKode && r.gammel;
   if (id === "venter") return r.erKode && r.venter > 0;
-  if (id.indexOf("tag:") === 0) return !r.erKode && r.tags.indexOf(id.slice(4)) > -1;
+  if (id.indexOf("tag:") === 0) return (r.tags || []).indexOf(id.slice(4)) > -1;   /* kunder med kode kan også have tags (Ida 10/12) */
   return true;
 }
 function crmFaneTil(r, fane) {
@@ -101246,7 +101249,7 @@ function crmTabelHtml(rk, alleRk) {
     if (!ind) cls += " tom";
     /* CRM-ØNSKERNE 3/12 (Ida: »jeg kan klikke på virksomhedens navn, og så åbner kundekortet sig«): virksomhedens navn åbner altid kortet og rettes dér — det vælter v3428's rettelse af navnet i listen (22/11).
        Status på kunder MED kode kan skiftes i feltet (Idas »ja« 3/12); produkt, næste aktivitet og kommentar på dem er stadig låst. */
-    const red = !r.erKode ? (c.k === "st" || c.k === "produkt" || c.k === "tags" || c.k === "naeste" || c.k === "kom" || c.k === "kontakt" || c.k === "postnr" || c.k === "by") : (c.k === "st" || c.k === "kontakt" || c.k === "postnr" || c.k === "by");
+    const red = !r.erKode ? (c.k === "st" || c.k === "produkt" || c.k === "tags" || c.k === "naeste" || c.k === "kom" || c.k === "kontakt" || c.k === "postnr" || c.k === "by") : (c.k === "st" || c.k === "tags" || c.k === "kontakt" || c.k === "postnr" || c.k === "by");   /* TAGS SKRIVES DIREKTE I FELTET, OGSÅ PÅ KUNDER MED KODE (Ida 10/12: »når jeg klikker i tags kolonnen, så kommer jeg ind på kunden - her skal jeg kunne skrive tag direkte ligesom ved status«) */
     if (c.egen) { if (cls.indexOf(" red") < 0) cls += " red"; } else
     if (red) cls += " red"; else if (kodeLaas) cls += " laas";
     return '<div class="' + cls + '" role="cell" data-k="' + c.k + '">' + ind + '</div>';
@@ -101742,15 +101745,16 @@ function crmTagHtml(r) {
 }
 async function crmTagDropdown(td, r) { CRM_AKTIV_KEY = r.key; try { await crmTagsHent(); } catch (e) {} crmPopAabn(td, crmTagHtml(CRM_RK[r.key] || r), "crm2-pop-valg"); setTimeout(function () { const f = document.getElementById("crmTagInd"); if (f && window.matchMedia("(min-width:900px)").matches) f.focus(); }, 30); }
 async function crmTagSaet(key, ny) {
-  const r = CRM_RK[key]; if (!r || r.erKode) return false; const gl = crmTagsPaa(r.id);
-  crmTagsLokal(r.id, ny); try { kunderneTegn(true); } catch (e) {}
+  const r = CRM_RK[key]; if (!r) return false; const tid = crmTagId(r); if (!tid) return false; const gl = crmTagsPaa(tid);
+  crmTagsLokal(tid, ny); try { kunderneTegn(true); } catch (e) {}
   const ok = await crmTagsGem();
-  if (ok === false) { crmTagsLokal(r.id, gl); try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} } else { try { husKvit("Gemt"); } catch (e) {} }
+  if (ok === false) { crmTagsLokal(tid, gl); try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} } else { try { husKvit("Gemt"); } catch (e) {} }
   try { kunderneTegn(true); } catch (e) {} const p = document.getElementById("crmPop"); if (p && /crm2-sok/.test(p.innerHTML)) { const v = (document.getElementById("crmTagInd") || {}).value || ""; p.innerHTML = crmTagHtml(CRM_RK[key]); const f = document.getElementById("crmTagInd"); if (f) { f.value = v; crmDropFiltrer(f); } }
   crmSynk(r.id, "tags", true); return ok !== false;
 }
-function crmTagSkift(t) { const r = CRM_RK[CRM_AKTIV_KEY]; if (!r) return; const paa = crmTagsPaa(r.id), i = paa.indexOf(t); if (i > -1) paa.splice(i, 1); else paa.push(t); return crmTagSaet(CRM_AKTIV_KEY, paa); }
-function crmTagNy(v) { const t = crmTagRens(v); const r = CRM_RK[CRM_AKTIV_KEY]; if (!t || !r) return; const ex = crmTagNavne().find(function (x) { return x.toLowerCase() === t.toLowerCase(); }) || t; const paa = crmTagsPaa(r.id); if (paa.indexOf(ex) < 0) paa.push(ex); const f = document.getElementById("crmTagInd"); if (f) f.value = ""; return crmTagSaet(CRM_AKTIV_KEY, paa); }
+function crmTagId(r) { return r ? (r.erKode ? (r.tagId || (r.kode ? "k:" + r.kode : "")) : String(r.id || "")) : ""; }
+function crmTagSkift(t) { const r = CRM_RK[CRM_AKTIV_KEY]; if (!r) return; const paa = crmTagsPaa(crmTagId(r)), i = paa.indexOf(t); if (i > -1) paa.splice(i, 1); else paa.push(t); return crmTagSaet(CRM_AKTIV_KEY, paa); }
+function crmTagNy(v) { const t = crmTagRens(v); const r = CRM_RK[CRM_AKTIV_KEY]; if (!t || !r) return; const ex = crmTagNavne().find(function (x) { return x.toLowerCase() === t.toLowerCase(); }) || t; const paa = crmTagsPaa(crmTagId(r)); if (paa.indexOf(ex) < 0) paa.push(ex); const f = document.getElementById("crmTagInd"); if (f) f.value = ""; return crmTagSaet(CRM_AKTIV_KEY, paa); }
 /* ---------- pin ---------- */
 function crmPinSkift(key) { const r = CRM_RK[key]; if (!r) return; kundePinSkift(r.pinKey); }
 /* ---------- SYNK: efter hver skrivning (og når kundekortet skriver) tegnes alle flader, der viser feltet, om fra de samme kilder ---------- */
@@ -103863,6 +103867,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Kun Brevo · »Alle kunder« tager kunder med kode med · tags direkte i CRM (Idas klik 10/12)", b: "Fejltråden ecb5e1d1, 7bd510c4, 73f90006." },
   { n: "YOU GOT THIS: »Markér som færdig« blinker · ringen tæller kun åbne moduler · opgavens navn og grå cirkler · slet i Indbakken (Idas kundeport-klik 10/12)", b: "Le Chef f473a4c7, Fejltråden 0cec4a30, dedd00bc+b5302d43, dbd6845e." },
   { n: "Nedbrudsprøven sammenligner kun trin, hvor begge udgaver arbejdede (Idas klik 10/12)", b: "Kun prøven tools/nedbrud/nedbrud.py." },
   { n: "Tilbage til Backstage i Mere · »Forslag« uden navn · tre testrettelser (Idas klik 10/12)", b: "Le Chef fe1955cb + 6ef11c3c, Fejltråden 80b41dd5." },
@@ -107636,6 +107641,7 @@ async function rapSe(id) {
   if (har) { try { m.querySelector(".rap-ramme").srcdoc = String(sv.html); } catch (e) {} }   /* sandbox="" : ingen scripts, ingen formularer, ingen adgang til appen */
 }
 async function mailsTegn() {
+  try { if (!window.__KODE_KONTAKT_SET) { window.__KODE_KONTAKT_SET = true; kodeKontakterSikr().then(function (n) { if (n && document.querySelector(".mails-side")) mailsTegn(); }).catch(function () {}); } } catch (e) {}   /* alle kunder med kode på »Alle kunder« (Ida 10/12) */
   MAILS_AABEN = ""; MAILS_RET = null;
   const el = mailsHost(); if (!el) return;
   await mailsHent();
@@ -107771,6 +107777,7 @@ function mailsUdvPasser(c) {
 async function mailsUdvAabn() {
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
   try { await crmTagsHent(); } catch (e) {}
+  try { await kodeKontakterSikr(); } catch (e) {}   /* kunder med kode kan også vælges (Ida 10/12) */
   MAILS_UDV_F = { q: "", gruppe: "", tag: "", produkt: "" };
   mailsUdvTegn();
 }
@@ -107799,7 +107806,37 @@ function mailsUdvTegn() {
 function mailsUdvSkift(id) { const v = MAILS_RET.udv || (MAILS_RET.udv = []); const i = v.indexOf(String(id)); if (i > -1) v.splice(i, 1); else v.push(String(id)); mailsUdvTegn(); }
 function mailsUdvAlle(paa) { const v = MAILS_RET.udv || (MAILS_RET.udv = []); mailsUdvKontakter().filter(mailsUdvPasser).forEach(function (c) { const id = String(c.id), i = v.indexOf(id); if (paa && i < 0) v.push(id); if (!paa && i > -1) v.splice(i, 1); }); mailsUdvTegn(); }
 function mailsUdvFaerdig() { try { bsFlytLuk(); } catch (e) {} if (MAILS_RET) mailsRetVis(MAILS_RET.id); }
+/* ALLE KUNDER FÅR KUNDEMAILS (Ida 10/12: »hvorfor bliver nye kunder ikke tilmeldt nyhedsbrev?« · »men havde vi ikke aftalt at det skulle være Brevo?«):
+   »Alle kunder« i Mails er kontakterne i CRM, og kun Stripe-køb fik en kontakt. Kunder, Ida selv opretter, og kunder, der logger ind med en kode,
+   manglede. Nu får hver aktiv kode med en mail (kundekortets kunde_info) én kontakt: status »Kunde«, kilden »Kunde med kode« og »Kode: X« i kommentaren —
+   så CRM viser den som den samme kunde, og live-overblikket tæller den ikke som et køb. Det er kundemails (med afmeldingslink), ikke nyhedsbrevet:
+   »Hvad skal jeg poste?« kræver stadig kundens eget ja. Ingen ny tabel, kolonne eller regel; skrives som Ida (admin) under RLS. */
+const KODE_KONTAKT_KILDE = "Kunde med kode";
+let KODE_KONTAKT_LOFTE = null;
+function kodeKontakterSikr() { if (KODE_KONTAKT_LOFTE) return KODE_KONTAKT_LOFTE; KODE_KONTAKT_LOFTE = kodeKontakterSikrNu().finally(function () { setTimeout(function () { KODE_KONTAKT_LOFTE = null; }, 30000); }); return KODE_KONTAKT_LOFTE; }
+async function kodeKontakterSikrNu() {
+  if (typeof sb === "undefined" || !sb) return 0;
+  try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
+  let info = []; try { const r = await sb.from("skema_svar").select("kode,svar").eq("navn", "config").eq("skema", "kunde_info"); info = (r && r.data) || []; } catch (e) { return 0; }
+  const har = {}, mails = {};
+  plKontakter().forEach(function (c) { const m = /Kode:\s*([A-Za-z0-9_\-]+)/.exec(String((c && c.kommentar) || "")); if (m) har[m[1].toUpperCase()] = 1; const e = String(c.email || "").trim().toLowerCase(); if (e) mails[e] = 1; });
+  const nye = [];
+  info.forEach(function (rk) {
+    const k = String(rk.kode || ""), K = k.toUpperCase(), sv = rk.svar || {}, d = (typeof VIRKSOMHEDSKODER !== "undefined" && (VIRKSOMHEDSKODER[k] || VIRKSOMHEDSKODER[K])) || null;
+    if (!d || d.aktiv === false || har[K]) return;
+    try { if (typeof erEgenKode === "function" && erEgenKode(K)) return; } catch (e) {}
+    const mail = String(sv.mail || "").trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) || mails[mail]) return;
+    const navn = String(sv.kontakt || "").trim();
+    nye.push({ kunde: String(d.virksomhed || k), status: "Kunde", source: KODE_KONTAKT_KILDE, email: mail, kontaktperson: navn || null, kommentar: [navn, mail, "Kode: " + K].filter(Boolean).join(" · ") });
+    har[K] = 1; mails[mail] = 1;
+  });
+  if (!nye.length) return 0;
+  try { const r = await sb.from("contacts").insert(nye).select("id"); if (r && r.error) return 0; } catch (e) { return 0; }
+  try { await fetchCustomers(); } catch (e) {}
+  return nye.length;
+}
 async function mailsUdsendKald(m, proev) {
+  try { await kodeKontakterSikr(); } catch (e) {}
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
   if (m.til === "nyhedsbrev") { try { await nyhHent(); } catch (e) {} if (NYH_D.fejl) return { fejl: "Tilmeldingerne kunne ikke hentes. Prøv igen." }; }   /* altid friske tilmeldinger før en udsendelse */
   const ids = mailsModtagerIds(m.til, m);
@@ -107889,6 +107926,7 @@ async function mailsPlanGem(id) {
   if (Date.parse(iso) < Date.now() + 60e3) { husBesked("Tidspunktet er allerede gået. Vælg et senere tidspunkt."); return; }
   const g = document.getElementById("mpGem"); if (g) { g.disabled = true; g.textContent = "Planlægger …"; }
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
+  try { await kodeKontakterSikr(); } catch (e) {}   /* alle kunder med kode og mail er med (Ida 10/12) */
   const ids = mailsModtagerIds(m.til, m).slice(0, 250);
   const { data, error } = await sb.from("mail_planlagt").insert({ mail_id: m.id, emne: m.emne, html: mailsHtml(m, { marker: false, navn: "{navn}", afmeld: true }), fra: m.fra || "Energida", kontakter: ids, send_kl: iso }).select("id");
   if (error || !data || !data.length) { if (g) { g.disabled = false; g.textContent = "Planlæg"; } husBesked("Mailen kunne ikke planlægges. Prøv igen."); return; }
@@ -113812,7 +113850,7 @@ html body #forloebTidslinje .ftl2 .ftl2-lek .lks-lek.naeste .lks-tom, html body 
 }   /* 10/12: modulsidens @media (max-width: 899px) blev aldrig lukket (3571) */
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3599</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3600</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
