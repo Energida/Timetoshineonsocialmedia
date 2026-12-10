@@ -805,6 +805,15 @@ for MN in "390 844" "1440 940"; do
   echo "${UDMN:-SELE MACNOTI FEJL $1: ingen maaling}"
   echo "$UDMN" | grep -q "SELE MACNOTI OK $1" || HERO_OK=0
 done
+# STUDIO VISER OGSÅ EKSEMPLET I 2.3 (Ida 10/12: »her kan jeg jo ikke se eksemplet«).
+KES=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-eks23studio.js")
+for ES in "390 844" "1440 940"; do
+  set -- $ES
+  RAAES=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/eks23studio-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KES" 2>&1)
+  UDES=$(echo "$RAAES" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EKS23STUDIO')
+  echo "${UDES:-SELE EKS23STUDIO FEJL $1: ingen maaling}"
+  echo "$UDES" | grep -q "SELE EKS23STUDIO OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
