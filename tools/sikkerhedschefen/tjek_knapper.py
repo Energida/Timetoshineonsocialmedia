@@ -38,7 +38,7 @@ def koer(bred=1440, sider=None):
             antal += d.get("antal", 0)
             doed += [f"{sd}: »{x['t']}« → {', '.join(x['udef'])}" for x in d.get("dod", [])]
             fejl += [f"{sd}: »{x['t']}« → {x['fejl'][0][:90]}" for x in d.get("fejl", [])]
-            uden += [f"{sd}: »{x['t']}« ({x.get('oc','')[:60]})" for x in d.get("ingenEffekt", [])]
+            uden += [f"{sd}: »{x['t']}« ({x.get('oc','')[:60]})" + (f" [{x['st']}]" if x.get('st') else "") for x in d.get("ingenEffekt", [])]
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
     ud = [Resultat(8, f"Ingen døde knapper og ingen fejl ved tryk ({antal} knapper, {bred})", FEJLET if (doed or fejl) else (IKKE_TESTET if not antal else BESTAAET), " · ".join(doed + fejl)[:900])]

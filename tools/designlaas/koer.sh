@@ -873,6 +873,24 @@ for FL in "390 844" "1440 940"; do
   echo "${UDFL:-SELE FAKTALYD FEJL $1: ingen maaling}"
   echo "$UDFL" | grep -q "SELE FAKTALYD OK $1" || HERO_OK=0
 done
+# TILBAGE TIL BACKSTAGE STÅR I MERE PÅ TELEFONEN, NÅR IDA ER PÅ EN KUNDE (Ida 10/12).
+KMB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-merebagud.js")
+for MB in "390 844" "1440 940"; do
+  set -- $MB
+  RAAMB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/merebagud-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMB" 2>&1)
+  UDMB=$(echo "$RAAMB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEREBAGUD')
+  echo "${UDMB:-SELE MEREBAGUD FEJL $1: ingen maaling}"
+  echo "$UDMB" | grep -q "SELE MEREBAGUD OK $1" || HERO_OK=0
+done
+# ALTID BARE »FORSLAG«, ALDRIG »FORSLAG FRA …« (Ida 10/12).
+KFO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-forslagord.js")
+for FO in "390 844" "1440 940"; do
+  set -- $FO
+  RAAFO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/forslagord-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFO" 2>&1)
+  UDFO=$(echo "$RAAFO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FORSLAGORD')
+  echo "${UDFO:-SELE FORSLAGORD FEJL $1: ingen maaling}"
+  echo "$UDFO" | grep -q "SELE FORSLAGORD OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

@@ -20,7 +20,7 @@
     [].forEach.call(document.querySelectorAll("#sideNav [data-underpunkter]"), function (g) { try { g.click(); } catch (e) {} }); await V(600);
     var items = [].slice.call(document.querySelectorAll("#sideNav .sn-item, #dsbDoere .dsb-doer")).filter(function (b) { return !b.classList.contains("sn-laast") && b.getClientRects().length; })
       .map(function (b) { return { t: (b.querySelector(".sn-tekst") || b).textContent.trim().replace(/\d+$/, ""), oc: b.getAttribute("onclick") || "" }; })
-      .filter(function (x) { return x.t !== "Hjem" && !/vidensbank/.test(x.oc) /* Biblioteket er tomt i selen og viser da Get shit done — virker live (målt 13/10) */ && x.oc && !/snGruppeKlik|driveAabn|toggle|Logout|logud/i.test(x.oc); });
+      .filter(function (x) { return x.t !== "Hjem" && x.t !== "Forsiden" /* forsidens overskrift er hilsenen »Go' morgen, …« (låst); menupunktet hed »Hjem« før — samme undtagelse under det nye navn (10/12) */ && !/vidensbank/.test(x.oc) /* Biblioteket er tomt i selen og viser da Get shit done — virker live (målt 13/10) */ && x.oc && !/snGruppeKlik|driveAabn|toggle|Logout|logud/i.test(x.oc); });
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       try { (new Function(it.oc))(); } catch (e) { r.par.push({ m: it.t, h: "FEJL: " + e.message }); continue; }

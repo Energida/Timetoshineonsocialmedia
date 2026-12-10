@@ -15,7 +15,7 @@
   for(var i=0;i<80&&!document.body.classList.contains("app-klar");i++) await V(150);
   ["appLoader","turOverlay","dagensKort"].forEach(function(id){var e=document.getElementById(id);if(e)e.remove()}); try{dagensKortLuk()}catch(e){} try{turLuk()}catch(e){}
   await V(400); seed(); var res={s:SCR,w:innerWidth,dod:[],fejl:[],ingenEffekt:[],antal:0,sprunget:[]};
-  async function opsaet(){ clean(); try{await SK[SCR]()}catch(e){} await V(700); }
+  async function opsaet(){ clean(); try{ seed(); }catch(e){} try{await SK[SCR]()}catch(e){} await V(700); }   /* PRØVEDATAENE LÆGGES IND HVER GANG (10/12): appen henter idéerne igen efter et sideskift, så »r1« forsvandt, briefen åbnede ikke, og næste tryk på den side, man allerede stod på, blev talt som »ingen virkning« */
   await opsaet();
   var n=liste().length; res.antal=n;
   for(var k=0;k<n;k++){
@@ -24,11 +24,15 @@
     var navne=navnTil(e); var udef=navne.filter(function(nm){ try{return typeof window[nm]!=="function" && typeof eval("typeof "+nm)!=="undefined" && eval("typeof "+nm)!=="function"}catch(x){return false} });
     if(udef.length){ res.dod.push({t:txt,oc:oc,udef:udef}); }
     if(FARLIG.test(txt+" "+oc)){ res.sprunget.push(txt||oc); continue; }
+    /* KUN DET, ET MENNESKE KAN RAMME (10/12): knappen rulles frem, og dens midte skal være knappen selv. Menupunkter under en åben brief og den lukkede burgermenu blev trykket alligevel og talt som »ingen virkning«. Dækkede knapper måles af løfte 30 (tjek_popup/tjek_hak), ikke her. */
+    try{ e.scrollIntoView({block:"center",inline:"nearest"}); }catch(x){} await V(60);
+    var rq=e.getBoundingClientRect(), hit=document.elementFromPoint(rq.left+rq.width/2, rq.top+rq.height/2);
+    if(!hit || !(hit===e || e.contains(hit) || hit.contains(e))){ res.sprunget.push("dækket: "+(txt||oc)); continue; }
     window.__SC_AABNET=0; var fok0=document.activeElement; var e0=errs.length, m0=mut, tab0=(typeof current!=="undefined"?current:null), url0=location.href;
     try{ e.click(); }catch(x){ errs.push("KLIK "+x.message); }
     await V(550);
     var nye=errs.slice(e0); if(nye.length) res.fejl.push({t:txt,oc:oc,fejl:nye.slice(0,2)});
-    else if(!window.__SC_AABNET && document.activeElement===fok0 && mut===m0 && tab0===(typeof current!=="undefined"?current:null) && location.href===url0) res.ingenEffekt.push({t:txt,oc:oc});
+    else if(!window.__SC_AABNET && document.activeElement===fok0 && mut===m0 && tab0===(typeof current!=="undefined"?current:null) && location.href===url0) res.ingenEffekt.push({t:txt,oc:oc,st:"fane "+tab0+" · "+((document.querySelector(".screen.active")||{}).id||"")+(document.body.classList.contains("brief-aaben")?" · brief":"")});
     await opsaet();
   }
   console.log("@@"+JSON.stringify(res)+"@@");
