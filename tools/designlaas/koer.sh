@@ -569,6 +569,16 @@ for SPB in "390 844" "1440 940"; do
   echo "${UDSP:-SELE STORYPOSTET FEJL $1: ingen maaling}"
   echo "$UDSP" | grep -q "SELE STORYPOSTET OK $1" || HERO_OK=0
 done
+# BUEN UNDER COVERET HAR SIDENS FARVE (Ida 10/12 med billede af Forsiden paa computeren: »seriøst den gamle fejl med baggrunden der skiller??!?!?!?! … hvorfor helvede er der ingen der tjekker det her pis«):
+# probe-buefarve.js som kunde paa 390 og 1440 aabner hver side i menuen; har siden cover med den hvide bue, skal buens farve vaere netop den farve, siden har lige under buen. Modproevet: faldt paa dcdd2134 (Forsiden paa 1440: bue #FFF paa side #FAF9F5), bestaar efter rettelsen.
+KBF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-buefarve.js")
+for BFB in "390 844" "1440 940"; do
+  set -- $BFB
+  RAABF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBF" 2>&1)
+  UDBF=$(echo "$RAABF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BUEFARVE')
+  echo "${UDBF:-SELE BUEFARVE FEJL $1: ingen maaling}"
+  echo "$UDBF" | grep -q "SELE BUEFARVE OK $1" || HERO_OK=0
+done
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,
 # editoren »Lav et billede« (format, Skabelon · Baggrund · Logo, baggrunden tegnes, »Gem som skabelon«, knapper 44 hoeje med 12 imellem), det frie billede roerer ingen brief, og en konto uden virksomhed kan intet.
