@@ -34,14 +34,23 @@ def tjek_anon(repo, hent=hent):
     kode = open(os.path.join(repo, "index.html"), encoding="utf-8").read()
     navne = sorted(set(navne) | set(re.findall(r'sb\.from\(\s*"([a-z_0-9]+)"', kode)))   # tabellisten kan være lukket — appens egne tabeller spørges altid
     if not navne: return Resultat(17, "Offentlig nøgle læser ingen kundedata", IKKE_TESTET, "ingen tabeller at spørge")
-    aabne = []
+    # R4 (sikkerhedsplanen del 1, Idas klik 9/12): det, der ikke gav et svar, tælles. Lukket = 200 med tom liste, 401, 403 eller 404. Alt andet er ikke målt.
+    KONTROL = "lektioner"   # bevidst åben: skal svare med en række, ellers nåede måleren ikke basen (kontraktens »måleren nåede frem«)
+    if KONTROL not in navne: navne = sorted(set(navne) | {KONTROL})
+    aabne, ukendt, kontrol_ok = [], [], False
     for t in navne:
         try: s2, b2 = hent(f"{url}/rest/v1/{t}?select=*&limit=1", key)
-        except Exception: continue
-        if s2 == 200:
-            try:
-                if json.loads(b2): aabne.append(t)
-            except Exception: pass
+        except Exception as e: ukendt.append(f"{t} (netfejl: {type(e).__name__})"); continue
+        if s2 in (401, 403, 404): continue
+        if s2 != 200: ukendt.append(f"{t} (svarede {s2})"); continue
+        try: raekker = json.loads(b2)
+        except Exception: ukendt.append(f"{t} (svaret kunne ikke læses)"); continue
+        if not isinstance(raekker, list): ukendt.append(f"{t} (svaret var ikke en liste)"); continue
+        if raekker:
+            aabne.append(t)
+            if t == KONTROL: kontrol_ok = True
     tilladt = [t for t in aabne if t in TILLADT_AABNE]; aabne = [t for t in aabne if t not in TILLADT_AABNE]
-    if not aabne: return Resultat(17, "Offentlig nøgle læser ingen kundedata", BESTAAET, f"{len(navne)} tabeller spurgt; kun kursusindholdet er åbent ({', '.join(tilladt) or 'ingen'})")
-    return Resultat(17, "Offentlig nøgle læser ingen kundedata", FEJLET, f"{len(aabne)} af {len(navne)} tabeller svarer med rækker uden login: " + ", ".join(aabne))
+    if aabne: return Resultat(17, "Offentlig nøgle læser ingen kundedata", FEJLET, f"{len(aabne)} af {len(navne)} tabeller svarer med rækker uden login: " + ", ".join(aabne))
+    if not kontrol_ok: return Resultat(17, "Offentlig nøgle læser ingen kundedata", IKKE_TESTET, f"måleren nåede ikke basen: kontroltabellen {KONTROL} (bevidst åben) svarede ikke med en række")
+    if ukendt: return Resultat(17, "Offentlig nøgle læser ingen kundedata", IKKE_TESTET, f"{len(ukendt)} af {len(navne)} tabeller gav intet brugbart svar: " + ", ".join(ukendt))
+    return Resultat(17, "Offentlig nøgle læser ingen kundedata", BESTAAET, f"{len(navne)} tabeller spurgt, alle svarede; kun kursusindholdet er åbent ({', '.join(tilladt) or 'ingen'})")

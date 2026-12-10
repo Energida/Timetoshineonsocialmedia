@@ -31,6 +31,10 @@ UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
 # probe-farver ser kun kundeappen i hvile; denne læser hele stilarket — også valgt, fokus og Backstage — og stopper porten ved hver sort kant, flade eller omrids.
 UDSK=$(python3 "$ROD/tools/designlaas/sort-kant-kilde.py" "$ROD/index.html"); echo "$UDSK"; echo "$UDSK" | grep -q "SELE SORT-KANT OK" || { echo "SELE LAAS FEJL: sort kant i stilarket"; exit 1; }
+# SIKKERHEDSCHEFENS MODPRØVER (R11, sikkerhedsplanen del 1, Idas klik 9/12 »Ja, byg del 1«): test_lag1.py køres i hver port — under ét sekund, intet net, ingen Chrome.
+# Før blev de kørt ingen steder, så en rettelse i sikkerhedstjekket kunne forsvinde igen uden at nogen så det.
+UDML=$(cd "$ROD/tools" && python3 -m unittest sikkerhedschefen.test_lag1 2>&1); RML=$?
+if [ "$RML" = "0" ]; then echo "SELE MODPROEVER OK: $(echo "$UDML" | grep -a '^Ran ' | head -1)"; else echo "$UDML" | grep -a '^FAIL\|^ERROR\|Error:' | head -10; echo "SELE LAAS FEJL: sikkerhedschefens modproever (tools/sikkerhedschefen/test_lag1.py) er roede"; exit 1; fi
 # INDBAKKE-JA (8/12): »Ja«/»Nej« i Indbakkens ark rammer det opslag, arket viser, også når listen er hentet igen
 UDIJ=$(node "$ROD/tools/designlaas/indbakke-ja.js" "$ROD/index.html"); echo "$UDIJ"
 # APPBRUG-DAG (8/12, spærre for »Inde nu« uden »Sidst aktiv«): dagen noteres også, når appen har stået åben siden en tidligere dag

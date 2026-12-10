@@ -35,53 +35,142 @@ NAVNE = {1: "Intet skrevet går tabt", 2: "Hver gemmevej har kvittering", 3: "St
          45: "En guide i flere trin gemmer hvert svar med det samme (fejlkataloget A7)",
          46: "Et valg hopper aldrig tilbage, når basen er langsom (fejlkataloget A11)",
          47: "Ingen hemmeligheder i git (fejlkataloget nr. 152)", 48: "Telefonens brief-kopi glider ikke fra computerens (fejlkataloget nr. 98)",
+         49: "Et rettet møde viser den nye dag med det samme (Ida 19/10)", 50: "En person vises altid med navn, aldrig id eller e-mail (Ida 19/10)",
+         51: "Møder oprettes kun af en person: »Gentages hver uge« opretter intet af sig selv (Ida 19/10)",   # 49–51: R2 (9/12) — de stod ikke i oversigten, så løfte 50 kunne være IKKE TESTET uden at nogen så det
          52: "Lektionernes opgaver: hvert svar gemmes og står efter genindlæsning", 53: "Forsidens tal følger, når lektioner ses (også efter genindlæsning)",
          54: "Spørgeskemaets svar lander i basen — også når nettet svigter", 55: "Rundvisningen: hvert trin peger på noget, kunden kan se",
          56: "Mikrofonen virker i hvert felt med mikrofon: tale lander i feltet, iPhone-beskeden kan ses",
          57: "Et klik giver ét skift: ingen forskydning, blink eller ufærdigt indhold (mellemtilstande, Ida 22/11)"}
 
-def main():
-    repo = lag1.REPO
-    res = [lag1.tjek_git(repo), lag1.tjek_version(repo), lag1.tjek_syntaks(repo)] + lag1.tjek_skriv_delt(repo) + [lag1.tjek_motorer(repo), lag1.tjek_dobbelte(repo),
-           lag1.tjek_anon(repo), lag1.tjek_headers(), lag1.tjek_funktioner(repo), lag1.tjek_funktioner_findes(repo), tjek_lister(repo)]
-    if "--uden-design" not in sys.argv: res.append(lag1.tjek_design(repo))
-    for b in (390, 1440): res += lag2.koer(b) + tjek_plus.koer(b) + tjek_knapper.koer(b) + tjek_ord.koer(b)
-    for b in (390, 1440): res += tjek_mik.koer(b)   # MIKROFONEN (Ida 17/11: »Mikrofonen virker ikke i pop ups! … Det skal med i sikkerhedschefen«)
-    for b in (390, 1440): res += tjek_hak.jaeger(repo, b)
-    for b in tjek_hak.KAL_BREDDER:   # KALENDERENS VÆRKTØJSRÆKKE (Ida 25/11: »hvorfor finder hakjægeren ikke dette???«): 14 dage på mellembredderne, som kunde OG admin »som kunde« (rød bjælke)
-        for som in (False, True): res += tjek_hak.kalender(repo, b, som)   # HAKJÆGEREN FAST MED (Ida 23/11): kalender ↔ brief, brief → brief, browserens Tilbage/Frem og menuskift i rigtig tid; før kørte den kun i porten
-    res += tjek_mellemtilstande.koer(repo)   # MELLEMTILSTANDE (Ida 22/11): forskydning · blink · ufærdigt indhold, i rigtig tid; kendte fund står i mt-grundlinje.json
-    res += tjek_stille.koer() + tjek_tilbage.koer() + tjek_spor.koer() + tjek_adgang.koer() + tjek_crm.koer(bred=1440) + tjek_crm.koer(bred=800) + tjek_crm.koer(bred=390) + tjek_sw.koer() + tjek_fold.koer() + tjek_backup.koer() + tjek_popup.koer(390) + tjek_popup.koer(1440) + tjek_pakker.koer() + tjek_selvslet.koer() + tjek_gammel.koer() + tjek_dbregler.koer() + tjek_live.koer() + tjek_usynlig.koer(390) + tjek_usynlig.koer(1440) + tjek_navne.koer() + tjek_hjemtal.koer() + tjek_format.koer() + tjek_menuer.koer() + tjek_fejltekst.koer() + tjek_datoer.koer() + tjek_designregler.koer(390) + tjek_designregler.koer(1440) + tjek_guide.koer() + tjek_hop.koer() + tjek_hemmeligheder.koer() + tjek_tlfkopi.koer() + tjek_personer.koer() + tjek_teamet.koer(bred=390) + tjek_teamet.koer(bred=1440) + tjek_spoegelse.koer(bred=1440) + tjek_spoegelse.koer(bred=390) + tjek_spoegelse.jaeger(bred=1440) + tjek_spoegelse.jaeger(bred=390) + tjek_kalender.koer(bred=390) + tjek_kalender.koer(bred=1440) + tjek_udenid.koer(bred=390) + tjek_forloeb.koer(bred=390) + tjek_forloeb.koer(bred=1440) + [r for t in ("kursus", "forloeb") for b in (390, 1440) for r in tjek_skematur.koer(bred=b, typ=t)]   # 52+53 (Ida 22/10): opgaverne gemmes, forsidens tal følger lektionerne
+HER = os.path.dirname(os.path.abspath(__file__))
+RAPPORT = os.path.join(HER, "rapport-samlet.json")
+
+def tjekliste(repo, uden_design=False):
+    """R1 (sikkerhedsplanen del 1, Idas klik 9/12): hvert tjek er (kilde, løfter, funktion) og køres for sig. Bryder ét ned, står dets løfter IKKE TESTET med fejlen — resten kører videre."""
     from sikkerhedschefen.resultat import Resultat
-    # LAG 3 = Idas kørsler på live, skrevet ind i lag3-resultater.json (Claude kan ikke selv logge ind som testkunderne)
-    try: l3 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "lag3-resultater.json"), encoding="utf-8"))
+    L = []
+    def en(kilde, loefter, f): L.append((kilde, tuple(loefter), f))
+    en("lag1 git", (14,), lambda: [lag1.tjek_git(repo)]); en("lag1 version", (14,), lambda: [lag1.tjek_version(repo)]); en("lag1 syntaks", (15,), lambda: [lag1.tjek_syntaks(repo)])
+    en("lag1 skriv", (2, 16), lambda: lag1.tjek_skriv_delt(repo)); en("lag1 motorer", (16,), lambda: [lag1.tjek_motorer(repo)]); en("lag1 dobbelte", (16,), lambda: [lag1.tjek_dobbelte(repo)])
+    en("lag1 anon", (17,), lambda: [lag1.tjek_anon(repo)]); en("lag1 headers", (21,), lambda: [lag1.tjek_headers()]); en("lag1 funktioner", (18,), lambda: [lag1.tjek_funktioner(repo)])
+    en("lag1 funktioner findes", (8,), lambda: [lag1.tjek_funktioner_findes(repo)]); en("lag1 lister", (16,), lambda: [tjek_lister(repo)])
+    if not uden_design: en("lag1 design", (9,), lambda: [lag1.tjek_design(repo)])
+    for b in (390, 1440):
+        en(f"lag2 {b}", (1,), lambda b=b: lag2.koer(b)); en(f"plus {b}", (8,), lambda b=b: tjek_plus.koer(b))
+        en(f"knapper {b}", (8,), lambda b=b: tjek_knapper.koer(b)); en(f"ord {b}", (12,), lambda b=b: tjek_ord.koer(b))
+    for b in (390, 1440): en(f"mik {b}", (56,), lambda b=b: tjek_mik.koer(b))   # MIKROFONEN (Ida 17/11: »Mikrofonen virker ikke i pop ups! … Det skal med i sikkerhedschefen«)
+    for b in (390, 1440): en(f"hak {b}", (15,), lambda b=b: tjek_hak.jaeger(repo, b))
+    for b in tjek_hak.KAL_BREDDER:   # KALENDERENS VÆRKTØJSRÆKKE (Ida 25/11: »hvorfor finder hakjægeren ikke dette???«): 14 dage på mellembredderne, som kunde OG admin »som kunde« (rød bjælke)
+        for som in (False, True): en(f"hak kalender {b}{' som kunde' if som else ''}", (15,), lambda b=b, som=som: tjek_hak.kalender(repo, b, som))   # HAKJÆGEREN FAST MED (Ida 23/11)
+    en("mellemtilstande", (57,), lambda: tjek_mellemtilstande.koer(repo))   # MELLEMTILSTANDE (Ida 22/11): forskydning · blink · ufærdigt indhold, i rigtig tid; kendte fund står i mt-grundlinje.json
+    for kilde, loefter, f in [("stille", (15,), tjek_stille.koer), ("tilbage", (25,), tjek_tilbage.koer), ("spor", (27,), tjek_spor.koer), ("adgang", (28,), tjek_adgang.koer),
+                              ("crm 1440", (29,), lambda: tjek_crm.koer(bred=1440)), ("crm 800", (29,), lambda: tjek_crm.koer(bred=800)), ("crm 390", (29,), lambda: tjek_crm.koer(bred=390)),
+                              ("sw", (24,), tjek_sw.koer), ("fold", (9,), tjek_fold.koer), ("backup", (25,), tjek_backup.koer), ("popup 390", (30,), lambda: tjek_popup.koer(390)), ("popup 1440", (30,), lambda: tjek_popup.koer(1440)),
+                              ("pakker", (31,), tjek_pakker.koer), ("selvslet", (32,), tjek_selvslet.koer), ("gammel", (33,), tjek_gammel.koer), ("dbregler", (34,), tjek_dbregler.koer), ("live", (35,), tjek_live.koer),
+                              ("usynlig 390", (36,), lambda: tjek_usynlig.koer(390)), ("usynlig 1440", (36,), lambda: tjek_usynlig.koer(1440)), ("navne", (37,), tjek_navne.koer), ("hjemtal", (38,), tjek_hjemtal.koer),
+                              ("format", (39,), tjek_format.koer), ("menuer", (40,), tjek_menuer.koer), ("fejltekst", (41,), tjek_fejltekst.koer), ("datoer", (42,), tjek_datoer.koer),
+                              ("designregler 390", (44,), lambda: tjek_designregler.koer(390)), ("designregler 1440", (44,), lambda: tjek_designregler.koer(1440)), ("guide", (45,), tjek_guide.koer), ("hop", (46,), tjek_hop.koer),
+                              ("hemmeligheder", (47,), tjek_hemmeligheder.koer), ("tlfkopi", (48,), tjek_tlfkopi.koer), ("personer", (50,), tjek_personer.koer),
+                              ("teamet 390", (7,), lambda: tjek_teamet.koer(bred=390)), ("teamet 1440", (7,), lambda: tjek_teamet.koer(bred=1440)),
+                              ("spøgelse 1440", (15,), lambda: tjek_spoegelse.koer(bred=1440)), ("spøgelse 390", (15,), lambda: tjek_spoegelse.koer(bred=390)),
+                              ("spøgelsesjæger 1440", (15,), lambda: tjek_spoegelse.jaeger(bred=1440)), ("spøgelsesjæger 390", (15,), lambda: tjek_spoegelse.jaeger(bred=390)),
+                              ("kalender 390", (6,), lambda: tjek_kalender.koer(bred=390)), ("kalender 1440", (6,), lambda: tjek_kalender.koer(bred=1440)), ("udenid 390", (1,), lambda: tjek_udenid.koer(bred=390)),
+                              ("forløb 390", (52, 53), lambda: tjek_forloeb.koer(bred=390)), ("forløb 1440", (52, 53), lambda: tjek_forloeb.koer(bred=1440))]:
+        en(kilde, loefter, f)
+    for t in ("kursus", "forloeb"):   # 52+53 (Ida 22/10): opgaverne gemmes, forsidens tal følger lektionerne
+        for b in (390, 1440): en(f"skematur {t} {b}", (54, 55), lambda b=b, t=t: tjek_skematur.koer(bred=b, typ=t))
+    en("lag3", (17,), lambda: [lag3_resultat()])
+    en("købsrejsen", (22,), lambda: [Resultat(22, "Hele købsrejsen (betaling → mail → login → første side)", IKKE_TESTET, "kræver Idas testkøb med rabatkode; kun dele af vejen (delelinket, ny adgangskode) er testet")])
+    return L
+
+def lag3_resultat(sti=os.path.join(HER, "lag3-resultater.json")):
+    """LAG 3 = Idas kørsler på live, skrevet ind i lag3-resultater.json (Claude kan ikke selv logge ind som testkunderne)."""
+    from sikkerhedschefen.resultat import Resultat
+    try: l3 = json.load(open(sti, encoding="utf-8"))
     except Exception: l3 = {}
     r17 = l3.get("17")
-    res.append(Resultat(17, "Kunde A ser ikke kunde B" + (f" (Ida {r17['tid']}, v{r17['version']})" if r17 else ""), {"BESTÅET": BESTAAET, "FEJLET": FEJLET}.get((r17 or {}).get("tilstand"), IKKE_TESTET),
-                        (r17 or {}).get("detalje", "køres som testkunden i b2b: ?selvtest=ab (A · B · A) — resultatet er Idas skærmbillede")))
-    res.append(Resultat(22, "Hele købsrejsen (betaling → mail → login → første side)", IKKE_TESTET, "kræver Idas testkøb med rabatkode; kun dele af vejen (delelinket, ny adgangskode) er testet"))
+    return Resultat(17, "Kunde A ser ikke kunde B" + (f" (Ida {r17['tid']}, v{r17['version']})" if r17 else ""), {"BESTÅET": BESTAAET, "FEJLET": FEJLET}.get((r17 or {}).get("tilstand"), IKKE_TESTET),
+                    (r17 or {}).get("detalje", "køres som testkunden i b2b: ?selvtest=ab (A · B · A) — resultatet er Idas skærmbillede"))
+
+def commit_af(repo):
+    """Commit læst fra .git/HEAD (også i en arbejdskopi, hvor .git er en fil). '?' hvis den ikke kan læses."""
+    try:
+        g = os.path.join(repo, ".git")
+        if os.path.isfile(g): g = open(g).read().split("gitdir:", 1)[1].strip()
+        h = open(os.path.join(g, "HEAD")).read().strip()
+        if not h.startswith("ref:"): return h[:7]
+        ref = h[4:].strip(); fael = g
+        if os.path.exists(os.path.join(g, "commondir")): fael = os.path.normpath(os.path.join(g, open(os.path.join(g, "commondir")).read().strip()))
+        for d in (g, fael):
+            if os.path.exists(os.path.join(d, ref)): return open(os.path.join(d, ref)).read().strip()[:7]
+        for l in open(os.path.join(fael, "packed-refs")):
+            if l.strip().endswith(" " + ref): return l.split()[0][:7]
+    except Exception: pass
+    return "?"
+
+def tilstande(res):
     pr = {}
-    for r in res:
-        pr.setdefault(r.loefte, []).append(r)
+    for r in res: pr.setdefault(r.loefte, []).append(r)
     def tilstand(n):
-        rr = pr.get(n, [])
-        if not rr: return IKKE_TESTET
-        t = [r.tilstand for r in rr]
-        return FEJLET if FEJLET in t else (IKKE_TESTET if IKKE_TESTET in t else BESTAAET)
-    klar = all(tilstand(n) == BESTAAET for n in KRITISKE)
-    version = app_version(open(os.path.join(repo, "index.html"), encoding="utf-8").read()) or "?"
-    tid = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    ud = [f"{'KLAR TIL NYE KUNDER' if klar else 'IKKE KLAR'} · v{version} · {tid}", ""]
-    for n in sorted(NAVNE):
+        t = [r.tilstand for r in pr.get(n, [])]
+        if not t: return IKKE_TESTET
+        if FEJLET in t: return FEJLET
+        if n not in NAVNE: return IKKE_TESTET   # R2: et løfte uden navn tæller aldrig som bestået
+        return IKKE_TESTET if IKKE_TESTET in t else BESTAAET
+    return pr, tilstand
+
+def alle_loefter(res):
+    """R2: oversigten er NAVNE plus hvert løftenummer, der findes i resultaterne — intet nummer kan gemme sig."""
+    return sorted(set(NAVNE) | {r.loefte for r in res})
+
+def loeftenavn(n): return NAVNE.get(n, f"UKENDT LØFTE {n}")
+
+def rapport(res, status, start, version, commit):
+    pr, tilstand = tilstande(res)
+    ukendte = [n for n in alle_loefter(res) if n not in NAVNE]
+    klar = status == "FÆRDIG" and all(tilstand(n) == BESTAAET for n in KRITISKE) and not ukendte
+    return {"version": version, "commit": commit, "start": start, "tid": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "status": status, "klar": klar,
+            "loefter": {str(n): tilstand(n) for n in alle_loefter(res)}, "tjek": [r.__dict__ for r in res]}
+
+def skriv(sti, d):
+    """Midlertidig fil + os.replace: filen er aldrig halvt skrevet, og gårsdagens indhold står aldrig tilbage efter start."""
+    tmp = sti + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, sti)
+
+def koer_alle(tjek, sti=RAPPORT, version="?", commit="?"):
+    """R1: rapporten skrives FØR første tjek (status I GANG, starttid, commit) og igen efter hvert tjek; til sidst FÆRDIG."""
+    from sikkerhedschefen.resultat import Resultat
+    start = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"); res = []
+    skriv(sti, rapport(res, "I GANG", start, version, commit))
+    for kilde, loefter, f in tjek:
+        try:
+            ud = list(f() or [])
+        except Exception as e:
+            ud = [Resultat(n, f"{kilde}: tjekket brød ned", IKKE_TESTET, f"tjekket brød ned: {type(e).__name__}: {e}"[:300]) for n in (loefter or (0,))]
+        for r in ud: r.kilde = r.kilde or kilde
+        res += ud
+        skriv(sti, rapport(res, "I GANG", start, version, commit))
+    d = rapport(res, "FÆRDIG", start, version, commit); skriv(sti, d); d["_res"] = res
+    return d
+
+def kort_rapport(d, res):
+    pr, tilstand = tilstande(res)
+    ud = [f"{'KLAR TIL NYE KUNDER' if d['klar'] else 'IKKE KLAR'} · v{d['version']} · {d['tid']} · commit {d['commit']} · startet {d['start']} · {d['status']}", ""]
+    for n in alle_loefter(res):
         t = tilstand(n); detaljer = [r.detalje for r in pr.get(n, []) if r.tilstand != BESTAAET and r.detalje]
-        ud.append(f"{t:<11} · {n:>2}{'*' if n in KRITISKE else ' '} · {NAVNE[n]}" + (f" · {detaljer[0][:180]}" if detaljer else ""))
+        ud.append(f"{t:<11} · {n:>2}{'*' if n in KRITISKE else ' '} · {loeftenavn(n)}" + (f" · {detaljer[0][:180]}" if detaljer else ""))
     ikke_krit = [n for n in sorted(KRITISKE) if tilstand(n) == IKKE_TESTET]
     ud += ["", "* = kritisk. " + (f"Kritiske, der ikke er testet: {', '.join(map(str, ikke_krit))}." if ikke_krit else "Alle kritiske er testet."),
            "Lag 3 (Selvtest i Backstage · Teknik) trykkes af Ida og er ikke med her."]
-    print("\n".join(ud))
-    json.dump({"version": version, "tid": tid, "klar": klar, "loefter": {n: tilstand(n) for n in sorted(NAVNE)}, "tjek": [r.__dict__ for r in res]},
-              open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rapport-samlet.json"), "w"), ensure_ascii=False, indent=1)
-    sys.exit(0 if klar else 1)
+    return "\n".join(ud)
+
+def main():
+    repo = lag1.REPO
+    version = app_version(open(os.path.join(repo, "index.html"), encoding="utf-8").read()) or "?"
+    d = koer_alle(tjekliste(repo, "--uden-design" in sys.argv), version=version, commit=commit_af(repo))
+    print(kort_rapport(d, d.pop("_res")))
+    sys.exit(0 if d["klar"] else 1)
 
 if __name__ == "__main__":
     main()

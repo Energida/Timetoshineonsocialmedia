@@ -7,6 +7,7 @@ class Resultat:
     navn: str
     tilstand: str
     detalje: str = ""
+    kilde: str = ""   # R1 (9/12): hvilket tjek leverede resultatet (sættes af samlet.py)
 
 def samlet(resultater):
     t = [r.tilstand for r in resultater]
