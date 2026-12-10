@@ -94,7 +94,12 @@ def dom(ny, forrige, navn):
     # når begge udgaver fandt det, og den forrige udgave stadig målte noget (efter dens sidste trin med tid er den gået i stå).
     tf = trin(forrige) if forrige else []
     sidst_f = max([i for i, y in enumerate(tf) if y.get("blokke_i_alt", 0) > 0] or [-1])
-    par = [(x, tf[i]) for i, x in enumerate(t) if i <= sidst_f and x.get("fundet") and tf[i].get("fundet")]
+    # 10/12 (Idas klik »Ja, ret prøven«): 3566 åbner ikke »et opslag« (0 ms, intet sker), mens den nye udgave gør (109/116 ms), og bagefter måler den gamle
+    # igen — så reglen herover så den ikke som gået i stå. Et trin, hvor den gamle udgave blokerede 0 ms og den nye arbejdede, tælles heller ikke med; det står som fund.
+    par = [(x, tf[i]) for i, x in enumerate(t) if i <= sidst_f and x.get("fundet") and tf[i].get("fundet") and not (tf[i].get("blokke_i_alt", 0) == 0 and x.get("blokke_i_alt", 0) > 0)]
+    tomme_f = [x.get("navn", "?") for i, x in enumerate(t) if i <= sidst_f and i < len(tf) and x.get("fundet") and tf[i].get("fundet") and tf[i].get("blokke_i_alt", 0) == 0 and x.get("blokke_i_alt", 0) > 0]
+    if tomme_f:
+        fund.append("%s · udgaven, kunderne har nu, blokerede 0 ms i %d trin, hvor den nye arbejdede (fx »%s«) — de tælles ikke med i sammenligningen" % (navn, len(tomme_f), tomme_f[0]))
     sum_ny = sum(x.get("blokke_i_alt", 0) for x, _ in par) if forrige else sum(x.get("blokke_i_alt", 0) for x in t)
     sum_f = sum(y.get("blokke_i_alt", 0) for _, y in par) if forrige else None
     mangler_f = [x.get("navn", "?") for i, x in enumerate(t) if x.get("fundet") and not (i <= sidst_f and i < len(tf) and tf[i].get("fundet"))] if forrige else []
