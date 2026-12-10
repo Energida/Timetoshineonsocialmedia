@@ -543,6 +543,15 @@ for CHB in "390 844" "1440 940"; do
   echo "$UDCH" | grep -q "SELE CHIPS OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-chips" "$MAAL/sb-stub.js"
+# MOEDESIDENS CHIPS STAAR PAA EEN LINJE (HAARD 2/11, fejltraaden 9/12): probe-moedechips.js som kunde paa 390 og 1440 — moedesiden og moedeforloebet: chiprækken brydes aldrig, hver chip viser hele teksten, flisen gaar aldrig ud over skaermen, og siden rulles ikke vandret. Modproevet: faldt paa 6ea09cc (raekken brydes) og paa den foerste rettelse (278 px ud over skaermen paa 390).
+KMC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-moedechips.js")
+for MCB in "390 844" "1440 940"; do
+  set -- $MCB
+  RAAMC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMC" 2>&1)
+  UDMC=$(echo "$RAAMC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MOEDECHIPS' | tail -2)
+  echo "${UDMC:-SELE MOEDECHIPS FEJL $1: ingen maaling}"
+  echo "$UDMC" | grep -q "SELE MOEDECHIPS OK $1" || HERO_OK=0
+done
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,
 # editoren »Lav et billede« (format, Skabelon · Baggrund · Logo, baggrunden tegnes, »Gem som skabelon«, knapper 44 hoeje med 12 imellem), det frie billede roerer ingen brief, og en konto uden virksomhed kan intet.
