@@ -23,6 +23,7 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -z "${KOER_INDRE:-}" ]; then
   exit 1
 fi
 ROD="$(cd "$(dirname "$0")/../.." && pwd)"
+[ -x "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh" ] && bash "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh"   # Chrome-mapperne ryddes, ellers fyldte de disken (Ida 9/12)
 MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
@@ -262,6 +263,9 @@ echo "$UDKO" | grep -q "KOLONNER OK" || HERO_OK=0
 # SWIPE OP MAA IKKE RULLE SIDEN BAGVED (spaerre for fejlen 9/12, Ida: »swiper op på 1. side … tøm hovedet … virker det ikke ved første klik«). swipe-kilde.py laeser index.html.
 UDSW=$(python3 "$ROD/tools/designlaas/swipe-kilde.py" "$ROD/index.html"); echo "$UDSW"
 echo "$UDSW" | grep -q "SWIPE OK" || HERO_OK=0
+# STJERNE SIDST I EN VÆLGER (spærre for fejlen 10/12: rødtekst-reglen sluttede på » *« og gjorde kalenderen 15–18 % tungere hos GitHub). stjerne-kilde.py læser index.html.
+UDST=$(python3 "$ROD/tools/designlaas/stjerne-kilde.py" "$ROD/index.html"); echo "$UDST"
+echo "$UDST" | grep -q "STJERNE OK" || HERO_OK=0
 for HK in "390 kunde" "1440 kunde" "390 admin" "1440 admin"; do
   set -- $HK
   VIS=""; [ "$2" = "kunde" ] && VIS="vis=kunde&"
@@ -711,6 +715,24 @@ for CI in "390 844" "1440 940"; do
   UDCI=$(echo "$RAACI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CIRKEL')
   echo "${UDCI:-SELE CIRKEL FEJL $1: ingen maaling}"
   echo "$UDCI" | grep -q "SELE CIRKEL OK $1" || HERO_OK=0
+done
+# NOTERNES VÆRKTØJSLINJE (Ida 9/12: »slut rammen tættere under værktøjslinjen - og er det der de bedste symboler du kan komme med? og hvad med størrelsen på teksten?«).
+KNV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-notevl.js")
+for NV in "390 844" "1440 940"; do
+  set -- $NV
+  RAANV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/notevl-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KNV" 2>&1)
+  UDNV=$(echo "$RAANV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NOTEVL')
+  echo "${UDNV:-SELE NOTEVL FEJL $1: ingen maaling}"
+  echo "$UDNV" | grep -q "SELE NOTEVL OK $1" || HERO_OK=0
+done
+# ALLE KNAPPER OG FLISER HAR KANT (Ida 9/12, »Forrige« under videoen uden ramme).
+KKA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kant.js")
+for KA in "390 844" "1440 940"; do
+  set -- $KA
+  RAAKA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/kant-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKA" 2>&1)
+  UDKA=$(echo "$RAAKA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KANT')
+  echo "${UDKA:-SELE KANT FEJL $1: ingen maaling}"
+  echo "$UDKA" | grep -q "SELE KANT OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
