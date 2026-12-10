@@ -19,6 +19,14 @@ Idas ord: »Alle knapper skal have samme design. Tilbage skal hedde forrige og a
 - »Forrige« med ← til venstre (aldrig »Tilbage«). »Jeg gør det senere« og de øvrige knapper samlet til højre, den røde yderst med →. På telefonen bryder rækken til to linjer, Forrige til venstre.
 - Den røde knap, der afslutter en opgave, hedder »Videre til næste lektion«, når der er en næste lektion, ellers »Færdig« (`oevAfslutOrd`). Den markerer opgaven udført som før. VÆLTER 8/12 »Færdig« alle steder.
 - Spærre: `probe-videre.js` (+ `probe-m2tekst.js`).
+## LÅST · 10. december · Ingen røde cirkler (Ida 10/12, om opgaveflisen i lektionsmenuen: »ingen cirkler skal være røde på den der måde«)
+- Opgavens cirkel i lektionsmenuen, den næste lektion i Forløbet og »Venter på dig« er grå som lektionens cirkel, også mens de venter. Vælter v3402 (20/11 »rød ring, mens den venter«). Porten måler det (probe-cirkler.js).
+
+## LÅST · 9. december · INDBAKKEN SOM IDÉBANKEN: STORE OVERSKRIFTER OG FLISER MED SKYGGE (Ida 9/12: »Jeg vil meget hellere have designet lidt ligesom idé banken … overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan« på billederne https://claude.ai/artifact/9WJciinQ5wfZ64EFqnBaR1)
+- Backstage › Indbakken: hvert afsnit (Opgaver fra kunder · Beskeder til kunder · Jeg skal bare have skrevet det ned · Mangler et produkt) er en hvid flise med Idébankens skygge, hjørner 20, luft 24 (telefon 20/16), 32 mellem afsnittene (telefon 24). Ingen grå flade #F8F8F8 og ingen grå kant om afsnittet.
+- Overskriften står stort i almindelige bogstaver: Poppins 300, 28/36 på computer, 24/32 på telefon, sort #1A1A1A, antallet efter den i grå #686868 samme størrelse. VÆLTER den lille versal-etiket (»OPGAVER FRA KUNDER · 4«) i Indbakken.
+- Fliserne inde i afsnittene er hvide med samme skygge, uden grå kant, 16 imellem. Rullemenuer og felter inde i fliserne er uændrede.
+- Porten måler det: `probe-indbakke-ovs.js` (390 og 1440).
 
 ## LÅST · 9. december · KUN HVID TEKST PÅ RØD — OGSÅ I BACKSTAGE · »GODKEND« SENDES IKKE TIL INDBAKKEN (Ida 9/12: »sku da ALDRIG sort på rød?!?!? det bør stå i min designlåss???« · »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken mm!!!«)
 - Låsen 20/11 »KUN HVID TEKST PÅ RØD« gælder også hele Backstage: al tekst på en rød flise (etiket, titel, underlinje) er helt hvid #FFFFFF, aldrig grå, aldrig gennemsigtig. Den sidste regel i stilarket vinder over etiket-reglen (#686868). Hvide felter inde i en rød flise (rullemenuen) har stadig deres egen tekstfarve.

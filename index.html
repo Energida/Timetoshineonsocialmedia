@@ -7476,7 +7476,13 @@ html body .ark-kryds.paa-roedt svg { width:16px; height:16px; }
 :where(body:not(.dash-mode)) .ib-svar button { min-height:48px; width:100%; }
 }   /* MAALT 14/9 som kunde paa 390: Ja, postet / Nej, ny dato var 158x40 side om side — paa telefonen er alle knapper lange (13/9 + 14/9) */
 .ib-ja { background:var(--red); color:#fff; border:1px solid var(--red); }
-.ib-nej { background:#fff; color:var(--knap-graa-tekst); border:1px solid var(--knap-graa-kant); }   /* DEN GRAA KNAP (LAAST 18/9 kl. 11.10) */
+.ib-nej { background:#fff; color:var(--knap-graa-tekst); border:1px solid var(--knap-graa-kant); }
+.ib-slet-knap svg { width:16px; height:16px; flex-shrink:0; }
+.ib-slet-ikon { flex-shrink:0; width:36px; height:36px; border-radius:50%; border:1px solid var(--knap-graa-kant); background:#fff; color:var(--gray3); display:inline-flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
+.ib-slet-ikon svg { width:16px; height:16px; }
+.ib-slet-ikon:hover { color:var(--red); }
+@media (max-width:999px) { .ib-slet-ikon { display:none !important; } }   /* telefonen sletter med swipe (DESIGNLÅS 24/11) */
+@media (max-width:999px) { .ib-svar .ib-slet-knap { display:none !important; } }   /* telefonen sletter med swipe, ingen skraldespand (DESIGNLÅS 24/11); computeren har knappen Slet (Ida 10/12) */   /* DEN GRAA KNAP (LAAST 18/9 kl. 11.10) */
 .sendfelt-luk-ramme { top:-8px !important; right:-2px !important; width:26px !important; height:26px !important; min-height:26px !important; }   /* rammen staar ved skaermkanten — krydset maa ikke klippes */
 .sendfelt-luk { position:absolute; top:-9px; right:-4px; width:22px; height:22px; min-height:22px; padding:0; border-radius:50%; background:#fff; border:1px solid var(--knap-graa-kant); color:var(--knap-graa-tekst);   /* samme graa som send-cirklen ved siden af (ensartethed, 18/9) */ display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:2; }
 @media (max-width:760px) { .sendfelt-felt { font-size:16px; } }
@@ -47696,7 +47702,10 @@ function indbakkeRegn() {
     const UGEDG = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
     const hvornaar = dif === 1 ? "I går" : (dif < 7 ? UGEDG[dd.getDay()] : "Den " + dkDatoKort(String(it.dato)));
     return { t: hvornaar + ' skulle du poste \u201c' + esc(storStart(titelVis(it.titel || "Uden titel"))) + '\u201d — fik du det gjort?', s: esc(dkDatoKort(String(it.dato))), aabn: "openBriefSide('" + idS + "')",
-      ekstra: '<div class="ib-svar" onclick="event.stopPropagation()"><button type="button" class="ib-ja mq-tap" onclick="opslagPostetJa(\'' + idS + '\')">Ja, postet</button><button type="button" class="ib-nej mq-tap" onclick="opslagNyDatoAabn(\'' + idS + '\')">Nej, ny dato</button></div>' };
+      /* KUNDEN KAN SLETTE (Ida 10/12: »en kunde kan ikke slette i indbakken også! Dette skal vi også have gjort bedre så det fungerer!!«): husets sletning af et opslag —
+         »Er du sikker?«, og opslaget ryger i Arkivet (ibSletFlise), så spørgsmålet er væk for hele teamet, og intet går tabt. Telefonen: swipe mod venstre (data-slet). Computeren: knappen Slet under Ja og Nej. */
+      slet: "ibSletFlise(\'" + idS + "\')",
+      ekstra: '<div class="ib-svar" onclick="event.stopPropagation()"><button type="button" class="ib-ja mq-tap" onclick="opslagPostetJa(\'' + idS + '\')">Ja, postet</button><button type="button" class="ib-nej mq-tap" onclick="opslagNyDatoAabn(\'' + idS + '\')">Nej, ny dato</button><button type="button" class="ib-nej ib-slet-knap mq-tap" aria-label="Slet opslaget" title="Slet opslaget" onclick="ibSletFlise(\'' + idS + '\')">' + KV_IK.slet + '</button></div>' };
   }); } catch (e) { postet = []; }
   return { handling: handling, orientering: orientering, tildig: tildig, postet: postet };
 }
@@ -47979,7 +47988,11 @@ function indbakkenAaben() {
      hvide flise med sort titel og graa forklaring. Det tomme tilfaelde er ogsaa en flise. */
   /* ORDET »ÅBN« ER UDE (Ida 16/9 kl. 08.42: »havde vi ikke fjernet alle disse knapper?«): flisen ER doeren — hele raekken aabner. Kun et ord,
      der goer noget ANDET end at aabne (Godkend · Vælg dato · Slet · Set), staar stadig til hoejre. */
-  const raekke = r => { const stum = { "Åbn": 1, "Åbn briefen": 1, "Set": 1, "Svar": 1 }; const aabn = r.aabn || (r.knap && stum[r.knap] ? r.klik : ""); const ord = (r.knap && !stum[r.knap]) ? r.knap : "";   /* HELE FLISEN ER KNAPPEN (Ida 3/11): Åbn briefen · Set · Svar står aldrig som ord */
+  const raekke = r0 => { const stum = { "Åbn": 1, "Åbn briefen": 1, "Set": 1, "Svar": 1 }; const r = Object.assign({}, r0); const aabn = r.aabn || (r.knap && stum[r.knap] ? r.klik : ""); const ord = (r.knap && !stum[r.knap]) ? r.knap : "";   /* HELE FLISEN ER KNAPPEN (Ida 3/11): Åbn briefen · Set · Svar står aldrig som ord */
+    /* ALT I INDBAKKEN KAN SLETTES (Ida 10/12: »en kunde kan ikke slette i indbakken også! Dette skal vi også have gjort bedre så det fungerer!!«): en række, der har et set-mærke (ibSetMark),
+       fjernes fra Indbakken med det mærke — intet i basen slettes. Telefonen: swipe mod venstre (data-slet). Computeren: husets skraldespand i flisens højre side. */
+    if (!r.slet) { const m = /ibSetMark\('([^']+)'\)/.exec(String(r.klik || "") + " " + String(r.aabn || "")); if (m) r.slet = "ibSetMark('" + m[1] + "');indbakkenAaben();try{husKvit('Fjernet fra Indbakken.')}catch(e){}"; }
+    if (r.slet && !/ib-slet-knap/.test(String(r.ekstra || ""))) r.ekstra = String(r.ekstra || "") + '<button type="button" class="ib-slet-ikon mq-tap" aria-label="Slet" title="Slet" onclick="event.stopPropagation();' + r.slet + '">' + KV_IK.slet + '</button>';
     const rd = !!r.roed;
     return '<div' + (rd ? ' class="ib-roed' + (r.slet ? ' ib-slet-raekke' : '') + '"' : (r.slet ? ' class="ib-slet-raekke"' : '')) + (r.slet ? ' data-slet="' + r.slet + '"' : '') + (aabn ? ' onclick="' + aabn + '" style="cursor:pointer;' : ' style="') + (r.slet ? 'position:relative;z-index:1;' : '') + 'display:flex;align-items:center;gap:14px;padding:13px 16px;background:' + (rd ? 'var(--red);color:#fff' : '#fff') + ';border:0;box-shadow:' + (rd ? 'none' : 'var(--mb-skygge)') + ';border-radius:20px;margin:0 0 10px;flex-wrap:wrap;box-sizing:border-box;">'
     + '<span style="font-size:13.5px;flex:1;min-width:0;">' + r.t
@@ -51129,6 +51142,9 @@ function lksOevHtml(x, laast, laasIkon) {
   const id = String(x.id), gjortAlt = oevKlaret(id), idS = esc(id).replace(/'/g, "");
   let sv = {}; try { sv = Object.assign({}, KURSUS_SVAR[id] || {}, ovelseKladdeHent()[id] || {}); } catch (e) {}
   const sider = ovSider(x); let nuSat = false;
+  /* OPGAVENS NAVN FRA STUDIO STÅR I MENUEN (Ida 10/12: »nu har jeg fx lige ændret navnet til kontoudtoget - men titlen på opgaven bliver ikke ændret i menuen!«):
+     har Ida givet opgaven et navn i Energida Studio (popup.oev.navn), er det flisens titel, når opgaven er én flise. Ellers som før: sidens navn eller første spørgsmål. */
+  const egetNavn = (function () { try { return String((((x && x.popup) || {}).oev || {}).navn || "").trim(); } catch (e) { return ""; } })();
   /* v3482 (fund 17): er opgaven åben, er det den side, kunden står på, der er markeret — ellers den første ubesvarede. Højst én pr. opgave. */
   let aabenI = -1; try { if (OVELSE && String(mgBasisId(OVELSE.id)) === id && typeof OVELSE.i === "number") aabenI = OVELSE.i; } catch (e) {}
   const aabenSd = aabenI < 0 ? -1 : sider.findIndex(function (sd) { return sd.indexOf(aabenI) >= 0; });
@@ -51138,7 +51154,7 @@ function lksOevHtml(x, laast, laasIkon) {
     const her = nu && aabenSd >= 0 && (function () { try { return !!(LEK_OEV && LEK_OEV.trin === "spm" && String(LEK_OEV.id) === id); } catch (e) { return false; } })();   /* MARKERET = DER, MAN STÅR (Ida 2/12: »når jeg står på lektionen - 1.1 - så ligner det i menuen jeg står på opgaven!!«): kun når opgaven er åben */
     return '<div class="lks-fl lks-lek lks-oev lks-opg' + (svaret ? ' set' : '') + (her ? ' opg-nu' : '') + (laast ? ' sekv' : '') + '" data-opg-id="' + idS + '" data-opg-sider="' + sd.join(",") + '" role="button" tabindex="0" onclick="lksOevAabn(\'' + idS + '\',' + sd[0] + ')">'
       + (laast ? laasIkon : (svaret ? LKS_FB : '<span class="lks-tom' + (nu ? ' lks-tom-nu' : '') + '"></span>'))
-      + '<div class="lks-lt"><div class="lks-oe">Opgave' + (function () { try { const nr = lekVisNr(id); return nr ? ' ' + esc(nr) : ''; } catch (e) { return ''; } })() + '</div><div class="lks-ln">' + esc(lksOpgTitel(x, sd) || lekOevNavn(x)) + '</div></div></div>';
+      + '<div class="lks-lt"><div class="lks-oe">Opgave' + (function () { try { const nr = lekVisNr(id); return nr ? ' ' + esc(nr) : ''; } catch (e) { return ''; } })() + '</div><div class="lks-ln">' + esc((sider.length === 1 && egetNavn) ? egetNavn : (lksOpgTitel(x, sd) || lekOevNavn(x))) + '</div></div></div>';
   }).join("");
 }
 /* ØVELSEN FOLDES UD FRA LEKTIONEN (Ida 15/11: »jeg tror den bedste løsning er at de kommer frem med dropdownfunktion af lektionen«): pilen på lektionen folder øvelsen ud under den. Den lektion, man står på, er foldet ud fra start; ellers husker listen kundens valg. Foldet ind står »Refleksionsøvelse · Gjort« med småt under navnet, så status ses uden at folde ud. */
@@ -63114,7 +63130,8 @@ function huRinge(tlf) {
   };
   if (huYgtFoer8()) {
     /* YOU GOT THIS FOER MODUL 8 (forslag 1/10, venter paa Idas klik): fremgang i det, kunden FAKTISK kan nu — lektionerne og oevelserne i de aabne moduler */
-    let aab = []; try { aab = kursusLektionerAktive(); } catch (e) {}   /* HELE FORLØBET (Idas klik 26/10 »Hele forløbet«; Hans-testen: Hjem viste »1 af 1« med fuld ring) — samme tal som lektionssiden og Lektionerne */
+    /* KUN DE ÅBNE MODULER (Ida 10/12: »Det er vigtigt, at den første procesring på forsiden kun tracker de moduler, der er åbne. Det er en kæmpe fejl.« — en ny kunde så »af 22«, også modul 2, der åbner på dag 7). Vælter »Hele forløbet« fra 26/10: et modul, der stadig er låst af datoen, tælles ikke med; lektioner i et åbent modul tæller, også dem der åbner én ad gangen. */
+    let aab = []; try { aab = kursusLektionerAktive().filter(function (l) { return !lekModulLaastFor(l.id); }); } catch (e) {}   /* tidligere: HELE FORLØBET (Idas klik 26/10 »Hele forløbet«; Hans-testen: Hjem viste »1 af 1« med fuld ring) — samme tal som lektionssiden og Lektionerne */
     let set = aab.filter(function (l) { return KURSUS_SET[l.id]; }).length;
     /* SPØRGESKEMAET 0.6 TÆLLER MED SOM EN LEKTION (Ida 20/11: »på forsiden tæller den ikke 0.6 med«) — samme regel som i lektionslisten (fremModulLinje) */
     let ialtL = aab.length; try { if (aab.length && lksSkemaHer("1")) { ialtL++; if (OB_SKEMA === true) set++; } } catch (e) {}
@@ -74504,7 +74521,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3598";
+const APP_VERSION = "3599";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103846,6 +103863,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "YOU GOT THIS: »Markér som færdig« blinker · ringen tæller kun åbne moduler · opgavens navn og grå cirkler · slet i Indbakken (Idas kundeport-klik 10/12)", b: "Le Chef f473a4c7, Fejltråden 0cec4a30, dedd00bc+b5302d43, dbd6845e." },
   { n: "Nedbrudsprøven sammenligner kun trin, hvor begge udgaver arbejdede (Idas klik 10/12)", b: "Kun prøven tools/nedbrud/nedbrud.py." },
   { n: "Tilbage til Backstage i Mere · »Forslag« uden navn · tre testrettelser (Idas klik 10/12)", b: "Le Chef fe1955cb + 6ef11c3c, Fejltråden 80b41dd5." },
   { n: "Forsiden: buen under coveret har sidens varme hvide farve (Idas klik 10/12)", b: "Fejltråden, a6ca0d14 + 91c8c545." },
@@ -113641,6 +113659,11 @@ html body :is(.soh-kol, #briefKomTlf) .bkom-skinne .pf-kom-af { display:block; c
 html body :is(.soh-kol, #briefKomTlf) .bkom-skinne .bkom-skriv { display:inline-flex; align-items:center; justify-content:center; margin:12px 0 0 !important; min-height:36px; padding:0 16px !important; background:#FFFFFF !important; color:#1A1A1A !important; border:1px solid #DEDEDE !important; border-radius:999px !important; font-family:"Poppins",sans-serif; font-size:13px !important; cursor:pointer; }
 
 html body #burgerMenu .burger-item.burger-bagud { color:#FC2404 !important; }   /* Tilbage til Backstage i Mere (Ida 10/12) */
+/* »MARKÉR SOM FÆRDIG« BLINKER, NÅR DEN ER KLAR (Ida 10/12: »det ville være så vanvittigt sejt at kunne gøre, at den knap der, den blinker«): når videoen er set til ende og knappen er rød, pulserer en rød ring om den, til kunden trykker. Ingen bevægelse for dem, der har slået bevægelse fra. */
+@keyframes lkFaerdigBlink { 0% { box-shadow:0 0 0 0 rgba(252,36,4,.55); } 70% { box-shadow:0 0 0 12px rgba(252,36,4,0); } 100% { box-shadow:0 0 0 0 rgba(252,36,4,0); } }
+html body #lekVis .lk-pil.lk-faerdig:not(.laast):not(.lk9-venter) { animation:lkFaerdigBlink 1.6s ease-out infinite !important; }
+@media (prefers-reduced-motion: reduce) { html body #lekVis .lk-pil.lk-faerdig:not(.laast):not(.lk9-venter) { animation:none !important; } }
+
 
 /* KNAPPEN UNDER VIDEOEN ER HALV HØJDE OGSÅ PÅ COMPUTEREN (Ida 9/12: »nærmest kun være halv højde«): husets knapregel med ti id-vagter gjorde den 44 px på 1440 — denne vejer mere og gælder kun knapperne under videoen */
 @media (min-width:900px) { html body:not(#kz1):not(#kz2):not(#kz3):not(#kz4):not(#kz5):not(#kz6):not(#kz7):not(#kz8):not(#kz9):not(#kz10):not(#kz11):not(#kz12) #lekVis .lk-knapper.lek-bar.lk9-under .lk-pil { height:28px !important; min-height:28px !important; padding:0 14px !important; font-size:12.5px !important; box-shadow:none !important; } }
@@ -113772,6 +113795,10 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
 html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-lek .msv-t { flex:1 1 0 !important; width:auto !important; }
 html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-knapper > button { width:auto !important; flex:0 0 auto !important; padding:0 22px !important; }
 html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille .msv-pil { width:16px; height:16px; color:#686868; flex:none; }
+/* INGEN RØDE CIRKLER (Ida 10/12, om opgaveflisen i menuen: »ingen cirkler skal være røde på den der måde«): opgavens cirkel, den næste lektion i Forløbet og »Venter på dig«
+   havde en rød ring, mens de ventede. Nu er cirklen som lektionens: grå. Vælter v3402 (20/11 »rød ring, mens den venter«). */
+html body .lks-fl.lks-oev .lks-tom.lks-tom-nu { border:2px solid #DEDEDE !important; }
+html body #forloebTidslinje .ftl2 .ftl2-lek .lks-lek.naeste .lks-tom, html body .vent-fl .vent-c .lks-tom { border:1.5px solid var(--border) !important; }
 @media (max-width: 899px) {
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-chips { flex-wrap:nowrap; overflow-x:auto; margin-bottom:20px !important; }
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs, html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-ovs .msv-antal { font-size:24px !important; line-height:32px !important; }
@@ -113785,7 +113812,7 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
 }   /* 10/12: modulsidens @media (max-width: 899px) blev aldrig lukket (3571) */
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3598</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3599</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

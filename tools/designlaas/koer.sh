@@ -579,6 +579,35 @@ for BFB in "390 844" "1440 940"; do
   echo "${UDBF:-SELE BUEFARVE FEJL $1: ingen maaling}"
   echo "$UDBF" | grep -q "SELE BUEFARVE OK $1" || HERO_OK=0
 done
+# DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
+# Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
+KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
+for YRB in "390 844" "1440 940"; do
+  set -- $YRB
+  RAAYR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KYR" 2>&1)
+  UDYR=$(echo "$RAAYR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE YGTRING')
+  echo "${UDYR:-SELE YGTRING FEJL $1: ingen maaling}"
+  echo "$UDYR" | grep -q "SELE YGTRING OK $1" || HERO_OK=0
+done
+# KUNDEN KAN SLETTE I INDBAKKEN (Ida 10/12: »en kunde kan ikke slette i indbakken også! Dette skal vi også have gjort bedre så det fungerer!!«): probe-ibslet.js som kunde paa 390 og 1440 —
+# »Er det postet?« slettes (spoerger »Er du sikker?«, opslaget i Arkivet, raekken vaek; telefonen swipe, computeren Slet-knap), og hver raekke med set-maerke (fx Besked fra Ida) kan swipes/skraldes vaek. Modproevet: faldt paa dcdd2134 (3 fund paa 390, 8 paa 1440), bestaar efter.
+KIS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ibslet.js")
+for ISB in "390 844" "1440 940"; do
+  set -- $ISB
+  RAAIS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KIS" 2>&1)
+  UDIS=$(echo "$RAAIS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBSLET')
+  echo "${UDIS:-SELE IBSLET FEJL $1: ingen maaling}"
+  echo "$UDIS" | grep -q "SELE IBSLET OK $1" || HERO_OK=0
+done
+# INGEN ROEDE CIRKLER (Ida 10/12: »ingen cirkler skal være røde på den der måde«): probe-cirkler.js som kunde paa 390 og 1440 — opgaven i menuen, den naeste lektion i Forloebet og Venter paa dig er graa.
+KCI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-cirkler.js")
+for CIB in "390 844" "1440 940"; do
+  set -- $CIB
+  RAACI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KCI" 2>&1)
+  UDCI=$(echo "$RAACI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CIRKLER')
+  echo "${UDCI:-SELE CIRKLER FEJL $1: ingen maaling}"
+  echo "$UDCI" | grep -q "SELE CIRKLER OK $1" || HERO_OK=0
+done
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,
 # editoren »Lav et billede« (format, Skabelon · Baggrund · Logo, baggrunden tegnes, »Gem som skabelon«, knapper 44 hoeje med 12 imellem), det frie billede roerer ingen brief, og en konto uden virksomhed kan intet.
@@ -697,6 +726,15 @@ for ON in "390 844" "1440 940"; do
   UDON=$(echo "$RAAON" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNR')
   echo "${UDON:-SELE OPGNR FEJL $1: ingen maaling}"
   echo "$UDON" | grep -q "SELE OPGNR OK $1" || HERO_OK=0
+done
+# OPGAVENS NAVN FRA ENERGIDA STUDIO I MENUEN (Ida 10/12: »titlen på opgaven bliver ikke ændret i menuen!«). Modproevet: faldt paa dcdd2134.
+KNV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgnavn.js")
+for NV in "390 844" "1440 940"; do
+  set -- $NV
+  RAANV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/opgnavn-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KNV" 2>&1)
+  UDNV=$(echo "$RAANV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNAVN')
+  echo "${UDNV:-SELE OPGNAVN FEJL $1: ingen maaling}"
+  echo "$UDNV" | grep -q "SELE OPGNAVN OK $1" || HERO_OK=0
 done
 # EN VIDEO, DER SPILLER, ER EN AKTIVITET (Ida 9/12, Hanne stod ikke som aktiv).
 KPV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-pulsvideo.js")
@@ -890,6 +928,15 @@ for FO in "390 844" "1440 940"; do
   UDFO=$(echo "$RAAFO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FORSLAGORD')
   echo "${UDFO:-SELE FORSLAGORD FEJL $1: ingen maaling}"
   echo "$UDFO" | grep -q "SELE FORSLAGORD OK $1" || HERO_OK=0
+done
+# »MARKÉR SOM FÆRDIG« BLINKER, NÅR DEN ER KLAR (Ida 10/12).
+KFB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-faerdigblink.js")
+for FB in "390 844" "1440 940"; do
+  set -- $FB
+  RAAFB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/faerdigblink-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFB" 2>&1)
+  UDFB=$(echo "$RAAFB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FAERDIGBLINK')
+  echo "${UDFB:-SELE FAERDIGBLINK FEJL $1: ingen maaling}"
+  echo "$UDFB" | grep -q "SELE FAERDIGBLINK OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
