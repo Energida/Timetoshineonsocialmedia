@@ -734,6 +734,16 @@ for KA in "390 844" "1440 940"; do
   echo "${UDKA:-SELE KANT FEJL $1: ingen maaling}"
   echo "$UDKA" | grep -q "SELE KANT OK $1" || HERO_OK=0
 done
+# ALTID »INDHOLDSSØJLE« PÅ KUNDENS SIDER (HÅRD 2/11 + 20/11; spærre for fejlen 9/12, Ida: »b2b siderne opfylder ikke min designlås«).
+# probe-soejleord.js læser al synlig tekst på 17 kundesider på 390 og 1440. Én »søjle« uden »Indholds« stopper porten.
+KSO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-soejleord.js")
+for SO in "390 844" "1440 940"; do
+  set -- $SO
+  RAASO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 --screenshot="$MAAL/soejleord-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSO" 2>&1)
+  UDSO=$(echo "$RAASO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SOEJLEORD')
+  echo "${UDSO:-SELE SOEJLEORD FEJL $1: ingen maaling}"
+  echo "$UDSO" | grep -q "SELE SOEJLEORD OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
