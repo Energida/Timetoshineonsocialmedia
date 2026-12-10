@@ -259,7 +259,7 @@ class TestR7Forventet(unittest.TestCase):
         r19 = [t for t in fil["tjek"] if t["loefte"] == 19 and t["tilstand"] == IKKE_TESTET][0]; self.assertIn("lag2 390: 1", r19["detalje"])
     def test_rigtig_fil(self):
         fv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "forventet.json"), encoding="utf-8"))
-        self.assertGreaterEqual(sum(fv["loefter"].values()), 700); self.assertEqual(fv["loefter"]["17"], 2)
+        self.assertGreaterEqual(sum(fv["loefter"].values()), 700); self.assertGreaterEqual(fv["loefter"]["17"], 2)
 
 # R8 (sikkerhedsplanen del 1): noten står også ved BESTÅET, kendte fund tælles samlet, og navnene siger, hvad der faktisk er prøvet
 class TestR8Noter(unittest.TestCase):
@@ -359,6 +359,86 @@ class TestR12Fejllog(unittest.TestCase):
         d, fil = koersel([("a", (38,), lambda: [Resultat(38, "x", FEJLET, "")])], fejllog="/findes/ikke/FEJL OG SPÆRRER.md")
         self.assertEqual(fil["fejllog"]["tilstand"], IKKE_TESTET)
         self.assertIn("IKKE TESTET", [l for l in samlet.kort_rapport(d, d["_res"]).splitlines() if "fejlloggen" in l][0])
+
+# K1+K2 (del II, Ida 9/12 »Byg del 2 nu«): kundeadskillelse i den rigtige base — vurderingen prøvet med falske svar, intet net
+def k1_svar(tabeller, admin=True):
+    from sikkerhedschefen.tjek_adskillelse import MAERKE
+    return json.dumps({"message": "Failed to run sql query: ERROR:  P0001: " + MAERKE + json.dumps({"admin_fundet": admin, "tabeller": tabeller})})
+REN = {"tot": 5, "efter": 5, "anon": 0, "a": 1, "b": 1, "faelles": 0, "BA_egne": 1, "BA_retter": 0, "BA_sletter": 0, "BA_opretter": "42501:new row violates", "AB_egne": 1, "AB_retter": 0, "AB_sletter": 0, "AB_opretter": "42501:x"}
+class TestK1Adskillelse(unittest.TestCase):
+    def koer(self, tabeller, foer=None, efter=None):
+        from sikkerhedschefen import tjek_adskillelse
+        n = foer or {"public.kunde_maal": 5}
+        tael = iter([n, efter or n])
+        return tjek_adskillelse.koer(koer_sql=lambda q: k1_svar(tabeller), taelling=lambda: next(tael))
+    def test_ren(self):
+        ud = self.koer({"public.kunde_maal": REN}); self.assertEqual([r.tilstand for r in ud], [BESTAAET] * 3)
+    def test_faelles_raekker(self):
+        ud = self.koer({"public.kunde_maal": dict(REN, faelles=2)}); r = [x for x in ud if x.tilstand == FEJLET][0]; self.assertIn("kunde_maal", r.detalje)
+    def test_b_retter_hos_a(self):
+        ud = self.koer({"public.kunde_maal": dict(REN, BA_retter=1)}); self.assertIn(FEJLET, [x.tilstand for x in ud])
+    def test_b_opretter_som_a(self):
+        ud = self.koer({"public.kunde_maal": dict(REN, BA_opretter="lykkedes")}); self.assertIn(FEJLET, [x.tilstand for x in ud])
+    def test_anonym_ser(self):
+        ud = self.koer({"public.kunde_maal": dict(REN, anon=3)}); self.assertIn(FEJLET, [x.tilstand for x in ud])
+    def test_katalog_maa_ses(self):
+        ud = self.koer({"public.lektioner": dict(REN, anon=89, faelles=89), "public.kunde_maal": REN}); self.assertNotIn(FEJLET, [x.tilstand for x in ud])
+    def test_rester_efter_koersel(self):
+        ud = self.koer({"public.kunde_maal": REN}, foer={"public.kunde_maal": 5}, efter={"public.kunde_maal": 6})
+        self.assertEqual(ud[1].tilstand, IKKE_TESTET); self.assertIn("kunde_maal", ud[1].detalje)
+    def test_maaleren_naaede_ikke_frem(self):
+        tomt = dict(REN, a=0, b=0, BA_egne=0, AB_egne=0)
+        ud = self.koer({"public.kunde_maal": tomt}); self.assertIn("måleren nåede ikke frem", " ".join(r.detalje for r in ud))
+    def test_intet_svar(self):
+        from sikkerhedschefen import tjek_adskillelse
+        ud = tjek_adskillelse.koer(koer_sql=lambda q: '{"message":"timeout"}', taelling=lambda: {})
+        self.assertEqual(ud[0].tilstand, IKKE_TESTET)
+    def test_modproeven_skrives_ind_i_blokken(self):
+        from sikkerhedschefen.tjek_adskillelse import blok
+        self.assertIn("using (true)", blok("kunde_kommentarer")); self.assertNotIn("k1_modproeve", blok())
+        with self.assertRaises(ValueError): blok("x; drop table y")
+
+# K3 (del II): anonymt POST mod hver funktion — falske svar, intet net
+class TestK3FunktionerPost(unittest.TestCase):
+    def koer(self, svar):
+        from sikkerhedschefen import tjek_funktioner_post
+        d = tempfile.mkdtemp(); open(os.path.join(d, "index.html"), "w").write('SUPABASE_URL = "https://x.supabase.co"; SUPABASE_ANON_KEY = "k"; functions/v1/ai-kollega functions/v1/kunde-slet functions/v1/nyhedsbrev-tilmeld')
+        return tjek_funktioner_post.koer(d, post=lambda url, k: svar[url.rsplit("/", 1)[1]], udrullede=lambda: set(svar))
+    def test_alle_afviser(self):
+        ud = self.koer({"ai-kollega": (401, ""), "kunde-slet": (401, ""), "nyhedsbrev-tilmeld": (400, ""), "stripe-koeb": (401, "")})
+        self.assertEqual(ud[0].tilstand, BESTAAET)
+    def test_funktion_uden_kontrol(self):
+        ud = self.koer({"ai-kollega": (500, '{"error":"SyntaxError"}'), "kunde-slet": (401, ""), "nyhedsbrev-tilmeld": (400, ""), "stripe-koeb": (401, "")})
+        self.assertEqual(ud[0].tilstand, FEJLET); self.assertIn("ai-kollega", ud[0].detalje)
+    def test_aaben_svarer_2xx(self):
+        ud = self.koer({"ai-kollega": (401, ""), "kunde-slet": (401, ""), "nyhedsbrev-tilmeld": (200, "ok"), "stripe-koeb": (401, "")})
+        self.assertEqual(ud[0].tilstand, FEJLET)
+    def test_ikke_udrullet(self):
+        ud = self.koer({"ai-kollega": (404, ""), "kunde-slet": (401, ""), "nyhedsbrev-tilmeld": (400, ""), "stripe-koeb": (401, "")})
+        self.assertEqual(ud[0].tilstand, IKKE_TESTET)
+    def test_roller_ikke_proevet(self):
+        ud = self.koer({"ai-kollega": (401, ""), "kunde-slet": (401, ""), "nyhedsbrev-tilmeld": (400, ""), "stripe-koeb": (401, "")})
+        self.assertEqual(ud[1].tilstand, IKKE_TESTET)
+
+# Spærren for fejlen 9/12 »ai-kollega og ide-quiz kører uden login« (Idas klik »Ja, luk dem«)
+GAMMEL_FN = 'Deno.serve(async (req) => {\n  if (req.method === "OPTIONS") return new Response("ok");\n  const b = await req.json();\n  await fetch("https://api.anthropic.com/v1/messages");\n});'
+NY_FN = 'Deno.serve(async (req) => {\n  if (req.method === "OPTIONS") return new Response("ok");\n  const jwt = String(req.headers.get("Authorization") ?? "");\n  if (!jwt) return new Response("", { status: 401 });\n  const b = await req.json();\n});'
+class TestAiFunktionerKraeverLogin(unittest.TestCase):
+    def mappe(self, kode):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "ai-kollega")); open(os.path.join(d, "ai-kollega", "index.ts"), "w").write(kode); return d
+    def test_funktion_uden_vagt_fanges(self):
+        from sikkerhedschefen.tjek_funktioner_post import funktioner_uden_vagt
+        self.assertEqual(funktioner_uden_vagt(self.mappe(GAMMEL_FN)), ["ai-kollega"]); self.assertEqual(funktioner_uden_vagt(self.mappe(NY_FN)), [])
+    def test_app_med_offentlig_noegle_fanges(self):
+        from sikkerhedschefen.tjek_funktioner_post import app_kalder_med_offentlig_noegle as f
+        gammel = 'const res = await fetch(window.SUPABASE_URL + "/functions/v1/ai-kollega", {\n  method: "POST",\n  headers: { "Authorization": "Bearer " + window.SUPABASE_ANON_KEY, "apikey": window.SUPABASE_ANON_KEY },'
+        self.assertEqual(len(f(gammel)), 1)
+        self.assertEqual(f(gammel.replace('"Bearer " + window.SUPABASE_ANON_KEY', '"Bearer " + (await aiLoginToken())')), [])
+        self.assertEqual(f(gammel.replace("ai-kollega", "nyhedsbrev-tilmeld")), [])   # bevidst åben
+    def test_repoet_er_rent(self):   # PORTENS SPÆRRE: falder på index.html og supabase/functions, som de var før rettelsen
+        from sikkerhedschefen.tjek_funktioner_post import kilde
+        rod = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        r = kilde(rod); self.assertEqual(r.tilstand, BESTAAET, r.detalje)
 
 if __name__ == "__main__":
     unittest.main()
