@@ -10,7 +10,7 @@ from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 # CRM har intet plus siden 11/11: knappen »Ny« i værktøjslinjen åbner »Nyt lead«. Rum-plusset åbner sendefeltet »Tilføj rum« (felt, ikke ark).
 # side -> ord, der skal stå i det ark, plusset åbner. Rækkefølgen går frem og tilbage, så et plus fra én side kan ikke hænge ved på den næste.
 RUNDE = [("energida", "Nyt rum"), ("overblik", "Tøm hovedet"), ("crm", "Nyt lead"), ("energida", "Nyt rum"), ("crm", "Nyt lead"),
-         ("indbakke", "To-do"), ("crm", "Nyt lead"), ("overblik", "Tøm hovedet")]
+         ("indbakke", ""), ("crm", "Nyt lead"), ("overblik", "Tøm hovedet")]
 
 JS = r"""(async function(){ var V=function(ms){return new Promise(function(r){setTimeout(r,ms)})}; await V(2500); var r={tjek:[]};
  var RUNDE=__RUNDE__;
@@ -21,6 +21,8 @@ JS = r"""(async function(){ var V=function(ms){return new Promise(function(r){se
    var syn=function(e){ if(!e) return false; var q=e.getBoundingClientRect(), c=getComputedStyle(e); return q.width>0&&q.height>0&&c.display!=="none"&&c.visibility!=="hidden"; };
    /* CRM HAR INTET PLUS (Idas lås 11/11: »Ny« står i værktøjslinjen). Løftet trykkede før på det SKJULTE plus fra den forrige side og faldt derfor hver morgen (8/12). Nu: plusset må ikke kunne ses på CRM, og »Ny« skal åbne »Nyt lead«. */
    if(side==="crm"){ if(syn(k)){ r.tjek.push({ok:false,side:side,d:"plusset står på CRM (låst 11/11: »Ny« står i værktøjslinjen)"}); continue; } b=document.querySelector("#dside-crm .crm2-ny"); if(!syn(b)){ r.tjek.push({ok:false,side:side,d:"knappen »Ny« står ikke i CRM's værktøjslinje"}); continue; } }
+   /* DEN NYE INDBAKKE HAR INTET PLUS (Idas »Ja, sådan« 8/12, IB2_TAENDT: to-dos bor i Get shit done). Plusset må ikke ses, og et tryk på det skjulte plus må ikke åbne noget fra en anden side (det åbnede »Tilføj rum«, 10/12). */
+   if(ord===""){ if(syn(k)){ r.tjek.push({ok:false,side:side,d:"plusset står på siden (den nye Indbakke har intet plus)"}); continue; } var f0=overlag(); if(b){ try{b.click()}catch(e){} } await V(1200); var n0=overlag().replace(f0,"").trim(); r.tjek.push({ok:!n0,side:side,d:n0?("det skjulte plus åbnede: "+n0.slice(0,120)):""}); continue; }
    if(!b){ r.tjek.push({ok:false,side:side,d:"intet plus på siden"}); continue; }
    var foer=overlag(); b.click(); await V(1800); var efter=overlag(); var nyt=efter.replace(foer,"")+" "+[].slice.call(document.querySelectorAll("input,textarea")).filter(function(e){return e.getClientRects().length}).map(function(e){return e.placeholder||""}).join(" ");
    var ok=nyt.indexOf(ord)>=0; r.tjek.push({ok:ok,side:side,d:ok?"":("plus »"+b.title+"« åbnede: "+(nyt.trim().slice(0,120)||"ingenting")+" (ventede »"+ord+"«)")}); }
