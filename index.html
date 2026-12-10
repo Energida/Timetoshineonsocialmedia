@@ -63167,6 +63167,16 @@ let KAL_NY_TLF = true;           /* telefonens Content kalender i ny form: uden 
 function forsideFliser() { try { return FORSIDE_FLISER_TIL || /[?&]forsidefliser=1/.test(location.search); } catch (e) { return FORSIDE_FLISER_TIL; } }
 function kalNyTlf() { try { return KAL_NY_TLF || /[?&]kalnytlf=1/.test(location.search); } catch (e) { return KAL_NY_TLF; } }
 let HF_FL_FORCE = false;   /* sættes, mens telefonens kalender tegner sine dele (de bruger forsidens komponenter i flisform) */
+/* CIRKLEN VED ET OPSLAG BETYDER »DET ER LAVET« (Ida 7/12: »når jeg klikker i cirklen for at sige jeg har gjort det... så kommer jeg ind på opsalget???« og 10/12: »jeg har tidligere sagt at når man klikker i cirklen her skal de fjernes men kommer stadig ind på briefen!!!«).
+   Cirklen er nu en knap som ved opgaverne: trykket åbner ikke briefen, men flytter opslaget ét trin videre fra Planlagt/Brief i gang (til »Klar til godkendelse«, når kunden har godkendelse, ellers »Materiale uploadet«), så det forlader »Det skal gøres«. Gemmes det ikke, ruller ideaStatusSet tilbage og siger det. */
+async function hfOpslagLavet(id) {
+  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) return;
+  const st = (typeof harGodkendelse === "function" && harGodkendelse()) ? "Klar til godkendelse" : "Materiale uploadet", gl = x.status;
+  x.status = st; try { hjemUgeTegn(); } catch (e) {}
+  let ok = false; try { ok = await ideaStatusSet(id, st); } catch (e) { ok = false; }
+  if (ok === false || ok == null) { x.status = gl; try { hjemUgeTegn(); } catch (e) {} return; }
+  try { husKvit("Markeret som lavet."); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
+}
 function hfFl() { return HF_FL_FORCE || forsideFliser(); }
 const HF_MDRL = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
 const HF_DAG3 = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"], HF_DAGLANG = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
@@ -63219,7 +63229,7 @@ function hfOpgaver(tlf) {
     if (!x || !x.dato || String(x.type || "") === "Story" || ["Planlagt", "Brief i gang"].indexOf(String(x.status || "")) === -1) return;
     if (!iVindue(x.dato)) return;
     if (pv && pv !== "*") { const l = huHvemListe(x).map(function (n) { return n.toLowerCase(); }); if (l.length && l.indexOf("alle") < 0 && l.indexOf(pv.toLowerCase()) < 0) return; }
-    rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><span class="hf-cir"></span></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
+    rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som lavet" onclick="event.stopPropagation();hfOpslagLavet(\'' + esc(String(x.id)) + '\')"></button></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
   });
   if (!pv || pv === "*" || pv === hfMig(pl)) { (OPGAVER || []).forEach(function (o) {
     if (!o || o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
@@ -74448,7 +74458,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3569";
+const APP_VERSION = "3570";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103666,6 +103676,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Forsiden: cirklen i »Det skal gøres« markerer opslaget lavet og åbner ikke briefen (10/12)", b: "Idas ord 10/12: »når man klikker i cirklen her skal de fjernes men kommer stadig ind på briefen!!!«; hendes klik i kundeporten »Ja, læg det ud«." },
   { n: "Opgaverne: knapperne som under lektionen, »Forrige« og »Videre til næste lektion« (10/12)", b: "Idas ord 10/12: »Alle knapper skal have samme design. Tilbage skal hedde forrige …«; hendes klik i kundeporten »Ja, læg det ud«." },
   { n: "Idéer til manus: en slettet idé kommer ikke tilbage (10/12)", b: "Rettelse efter Idas ord 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??« — en gammel kopi i en anden browser lagde dem tilbage." },
   { n: "Hjem: to-do-listen tegnes igen, når to-dos er hentet (10/12)", b: "Rettelse efter Idas ord 10/12 kl. 06.53: »alle mine to-dos er sletteT????« — intet var slettet; Hjem tegnede listen, før den var hentet." },
@@ -113516,7 +113527,7 @@ html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):
 html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):not(#rt8):not(#rt9):not(#rt10):not(#rt11):not(#rt12):not(#rt13) .hj-ramme > .bs3-fl.bs3-roed > .bs3-et { color:#686868 !important; background:#F8F8F8 !important; }   /* 10/12: Hjems »I dag« står OVER den røde flise på rammens flade #F8F8F8 (absolut, siden 14/11). Hvid gjorde den usynlig (1,06:1, sikkerhedschefens løfte 36). Den beholder husets grå på rammens egen farve. */
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3569</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3570</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
