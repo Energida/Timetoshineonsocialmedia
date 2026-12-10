@@ -760,6 +760,15 @@ for SO in "390 844" "1440 940"; do
   echo "${UDSO:-SELE SOEJLEORD FEJL $1: ingen maaling}"
   echo "$UDSO" | grep -q "SELE SOEJLEORD OK $1" || HERO_OK=0
 done
+# HJEM EFTER FORMÅLET (Ida 9/12: »primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet«; klik »Ja, sådan»).
+KHF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemformaal.js")
+for HF in "390 844" "1440 940"; do
+  set -- $HF
+  RAAHF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hjemformaal-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHF" 2>&1)
+  UDHF=$(echo "$RAAHF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMFORMAAL')
+  echo "${UDHF:-SELE HJEMFORMAAL FEJL $1: ingen maaling}"
+  echo "$UDHF" | grep -q "SELE HJEMFORMAAL OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

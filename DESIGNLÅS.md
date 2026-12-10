@@ -19,6 +19,15 @@ Idas ord: »Alle knapper skal have samme design. Tilbage skal hedde forrige og a
 - Rækker af slagsen »godkend« (status »Klar til godkendelse«) står ikke i Indbakken. Godkendelsen er fjernet (Idas »Ja, fjern det« 16/11).
 - Porten måler begge dele: `probe-roedtekst.js` (Backstage på 390 og 1440).
 
+
+## LÅST · 9. december · Backstage Hjem efter formålet: »Beskeder til kunder« og »Jeg skal bare have skrevet det ned« står øverst (Ida 9/12: »kig på siden - formålet! primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet der skal plaveres!« · klik på det byggede, set på 390 og 1440: »Ja, sådan«)
+Øverst i Hjems hovedspalte står to grå rammer (`.hj-ramme`), bygget af Indbakkens dele (`ib2Fl`, `ib2Menu`):
+1. **Beskeder til kunder · n**: én flise pr. kunde, der venter på Ida, og ét tryk åbner det rigtige ark. Kunden har skrevet, og Ida har ikke svaret: rød flise »Svar · navn«, som åbner `ksySvarArk`. Feedback med 1-3 stjerner og skrevet tekst: »Svar · navn · n stjerner«, som også åbner `ksySvarArk`. Gået i stå eller ikke logget ind (ikke skubbet de sidste 5 dage): »Skub · status«, som åbner `dtSkubArk` (mail via Brevo). Hver kunde står kun én gang.
+2. **Jeg skal bare have skrevet det ned · n**: noterne fra Tøm hovedet (`RODEBUTIK`), hver med »Vælg«: To-do i dag (lægges på dagens to-do uden ark, `husKvit` med Fortryd), Flyt … (`bf3FlytAabn`) og Slet. Rammen står der kun, når der er noter.
+
+Køb i dag, kapløbet og You got this lige nu står under rammerne. Højre spalte er uændret. VÆLTER Hjem-delen af 21/9 »Tøm hovedet skal slet ikke være på mit dashboard«: skrivefeltet er stadig ikke på Hjem, men bunken er. VÆLTER »Live-overblikket øverst på Backstage Hjem« (19/10, 22/11): live-afsnittet står nu under de to rammer. Det er ikke »Dagens tjek« (7/12): der er ingen »Set«, ingen fejlmeldinger og intet »Du er færdig for i dag«. Holdes af `probe-hjemformaal.js` i `koer.sh`.
+
+
 ## LÅST · 9. december · Kundenavne med stort forbogstav ALLE STEDER (Ida 9/12: »hvorfor står Susanne Mikkelsen med lille S under aktive kunder lige nu?« · »Altid stort alle steder«)
 Et personnavn vises altid med stort forbogstav på hvert ord og hver del med bindestreg, også når kunden selv skrev det småt. Én regel, `navnStor` (øverst i filen), bruges af `personNavn`, `indeHvem`, `hilsenFornavn`, `klipperHilsenNavn`, `venterKundeNavn`, `csKundeNavn`, `liveNavnPaaMail`, kundesidernes hero, kundefliserne, kapløbet og live-listerne. Nyt, der viser et navn, går gennem `navnStor`. Ord med store bogstaver inde i ordet og »van/von/de« røres ikke. Det gemte navn ændres ikke. Holdes af `probe-navnstor.js` i `koer.sh`.
 
