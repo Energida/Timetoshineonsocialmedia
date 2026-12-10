@@ -48909,6 +48909,8 @@ function lekVisNr(id) {
   if (m[1] === "3") { try { const mod = (KURSUS_MODULER || []).find(function (x) { return (x.lektioner || []).some(function (l) { return l.id === m[0]; }); }); if (mod) { const i = mod.lektioner.filter(function (l) { return /^3-\d+/.test(String(l.id)); }).findIndex(function (l) { return l.id === m[0]; }); if (i > -1) return modulVisNr("3") + "." + (i + 1); } } catch (e) {} }
   return modulVisNr(m[1]) + "." + m[2];
 }
+/* STJERNER OG FEEDBACK EFTER LEKTIONSNUMMER (Ida 9/12: »sorter stjerner og feedback efter lektionsnummer«): sorteres efter det nummer, kunden ser (lekVisNr), ikke efter id'et — i Modul 2 ligger 3-7 og 3-8 på plads 4 og 6 */
+function lekNrSort(a, b) { return String(lekVisNr(a)).localeCompare(String(lekVisNr(b)), "da", { numeric: true }) || String(a).localeCompare(String(b), "da", { numeric: true }); }
 function lekVisTitel(l) { return (l && l.titel) || ""; }   /* 31/10: 0.2 viser basens titel, ikke en hårdkodet */
 /* MODUL 0 KAN OMDØBES (Ida 3/11: »jeg ville ændre til introduktion til forløbet« — navnet var hårdkodet til »Introduktion«, så en rettelse i admin aldrig kunne ses): har Ida skrevet en egen titel, vises den; den gamle standard i basen (»Energi · Strategi · Resultat«) og en tom titel giver stadig »Introduktion« */
 function modulVisNavn(nr, raa) {
@@ -74464,7 +74466,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3579";
+const APP_VERSION = "3580";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102136,7 +102138,7 @@ async function ksYgtTegn(k, o) {
       (D.skema.length ? rk2("Spørgeskema", "Sendt " + esc(kortDato(ksyDag(D.skema[0].created_at))), "ksYgtVis('ygt-skema')") : '')
     + (D.feedback.length ? rk2("Feedback", D.feedback.length + (D.feedback.length === 1 ? " lektion" : " lektioner") + (nKom2 ? " · " + nKom2 + (nKom2 === 1 ? " kommentar" : " kommentarer") : ""), "ksYgtVis('ygt-feedback')")
         /* 3/12 (Ida: »se meget tydeligt, når jeg klikker ind på kunden, hvad de har givet lektionerne af stjerner«): hver lektion med sine stjerner og kommentaren står fremme uden et klik */
-        + D.feedback.slice().sort(function (a, b) { return String(a.id).localeCompare(String(b.id), "da", { numeric: true }); }).map(function (f) {
+        + D.feedback.slice().sort(function (a, b) { return lekNrSort(a.id, b.id); }).map(function (f) {
             return rk2('<span class="ks2-ln">Lektion ' + esc(lekVisNr(f.id)) + (D.titler && D.titler[f.id] ? " · " + esc(D.titler[f.id]) : "") + '</span>' + (f.kommentar ? '<span class="ks2-mail">\u201c' + esc(f.kommentar) + '\u201d</span>' : ''), f.stjerner ? '<span class="ksy-stj">' + [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") + '</span>' : ''); }).join("") : '')
     + (D.opgaver.length ? rk2("Opgaver og refleksioner", D.opgaver.length + " udført", "ksYgtVis('ygt-lektioner')") : '')) : '';
   const UGE2 = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"];
@@ -102203,7 +102205,7 @@ async function ksYgtTegn(k, o) {
         + sidstTal
         + tal("Opgaver udført", String((D.opgaver || []).length))
         + '</div>';
-      const stjRk = (D.feedback || []).slice().sort(function (a, b) { return (b.kommentar ? 1 : 0) - (a.kommentar ? 1 : 0) || (a.stjerner || 9) - (b.stjerner || 9) || String(a.id).localeCompare(String(b.id), "da", { numeric: true }); }).map(function (f) {
+      const stjRk = (D.feedback || []).slice().sort(function (a, b) { return lekNrSort(a.id, b.id); }).map(function (f) {
         return rk2('<span class="ks2-ln">Lektion ' + esc(lekVisNr(f.id)) + (D.titler && D.titler[f.id] ? " · " + esc(D.titler[f.id]) : "") + '</span>' + (f.kommentar ? '<span class="ks2-kom">“' + esc(f.kommentar) + '”</span>' : ''), f.stjerner ? '<span class="ksy-stj">' + [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") + '</span>' : ''); }).join("");
       const lekRk2 = rk2("Næste modul", esc(naeste || "Alle moduler er åbne")) + rk2("Startdato", (start ? esc(ksyDato(start)) : "Ikke sat") + flyt.replace("ksy-mini", "ks2-mini"))
         + (D.skema.length ? rk2("Spørgeskema", "Sendt " + esc(kortDato(ksyDag(D.skema[0].created_at))), "ksYgtVis('ygt-skema')") : '');
@@ -102245,7 +102247,7 @@ async function ksYgtVis(v) {
     html = (D.skema.length > 1 ? '' : '') + (def.sp || []).map(function (sp, i) { const s = r.svar["q" + (i + 1)]; if (sp && sp.skjult && !(s !== undefined && String(s).trim() !== "")) return "";   /* 3/12: et spørgsmål, kunden ikke ser længere, står her kun, hvis kunden HAR svaret på det; numrene q1… er urørte */ return '<div class="ksy-felt ksy-stak"><div class="ksy-s">' + esc(sp.q || ("Spørgsmål " + (i + 1))) + '</div><div class="ksy-v">' + (s !== undefined && String(s).trim() !== "" ? esc(String(s)) : '<span class="ksy-s">Ikke besvaret</span>') + '</div></div>'; }).join("");
   } else if (v === "ygt-feedback") {
     titel = "Feedback på lektionerne";
-    html = D.feedback.slice().sort(function (a, b) { return String(a.id).localeCompare(String(b.id), "da", { numeric: true }); }).map(function (f) { return '<div class="ksy-felt ksy-stak"><div class="ksy-s">' + esc(lekNavn(f.id)) + '</div><div class="ksy-stj">' + (f.stjerner ? [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") : '') + '</div>' + (f.kommentar ? '<div class="ksy-v">“' + esc(f.kommentar) + '”</div>' : '') + '<div class="ksy-s">' + esc(f.navn) + (f.dato ? " · " + esc(ksyDato(f.dato)) : "") + '</div></div>'; }).join("");
+    html = D.feedback.slice().sort(function (a, b) { return lekNrSort(a.id, b.id); }).map(function (f) { return '<div class="ksy-felt ksy-stak"><div class="ksy-s">' + esc(lekNavn(f.id)) + '</div><div class="ksy-stj">' + (f.stjerner ? [1, 2, 3, 4, 5].map(function (n) { return kkStjerne(n <= f.stjerner); }).join("") : '') + '</div>' + (f.kommentar ? '<div class="ksy-v">“' + esc(f.kommentar) + '”</div>' : '') + '<div class="ksy-s">' + esc(f.navn) + (f.dato ? " · " + esc(ksyDato(f.dato)) : "") + '</div></div>'; }).join("");
   } else if (v === "ygt-opgaver" || v === "ygt-lektioner") {
     /* HVER LEKTION (Idas klik 15/11, bud 2): set hvor mange gange og hvornår · stjerner og kommentar · om opgaven/refleksionen er lavet. Kundens svar vises ALDRIG (kun hun læser dem). */
     v = "ygt-lektioner"; titel = "Lektionerne";
@@ -103783,6 +103785,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Backstage › kundesiden: stjerner og feedback sorteres efter lektionsnummer (9/12)", b: "Rettelse efter Idas ord 9/12: »sorter stjerner og feedback efter lektionsnummer«. Kun Backstage." },
   { n: "Backstage › Hjem efter formålet: Beskeder til kunder og »Jeg skal bare have skrevet det ned« øverst (9/12)", b: "Nyt design; Idas klik »Ja, sådan« på det byggede. Salgstallene står under de to rammer. Kun Backstage." },
   { n: "Sikkerhedstjekket: kundeadskillelsen i basen, anonymt POST mod funktionerne og AI-funktionerne kræver kundens login (K1, K3, K4, K3 som A og B) (9/12)", b: "Kun testprogrammet (tools/sikkerhedschefen). Kunden ser ingen ændring." },
   { n: "Sikkerhedstjekket: noter og ordlyd, kopiernes alder 26 timer, løfte 9 læser portens resultat, kobling til fejlloggen (R8, R9, R10, R12) (9/12)", b: "Kun testprogrammet (tools/sikkerhedschefen). Kunden ser ingen ændring." },
@@ -113681,7 +113684,7 @@ html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):
   html body:not(#mv1):not(#mv2):not(#mv3):not(#mv4):not(#mv5):not(#mv6):not(#mv7):not(#mv8):not(#mv9):not(#mv10):not(#mv11):not(#mv12):not(#mv13):not(#mv14) .msv .msv-pille { min-width:0; }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3579</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3580</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
