@@ -24,6 +24,9 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -z "${KOER_INDRE:-}" ]; then
 fi
 ROD="$(cd "$(dirname "$0")/../.." && pwd)"
 [ -x "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh" ] && bash "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh"   # Chrome-mapperne ryddes, ellers fyldte de disken (Ida 9/12)
+# PORTENS RESULTAT (R10, sikkerhedsplanen del 1, Idas klik 9/12): porten skriver til sidst udgave, aftryk af index.html, commit, tid og grøn/rød i
+# ~/Energida-byg-logs/port-resultater/, så morgentjekkets løfte 9 læser det i stedet for at starte en port nummer to. Kun på Macen (på GitHub er grenen produktion beviset).
+if [ -z "${GITHUB_ACTIONS:-}" ]; then trap 'R_SLUT=$?; python3 "$ROD/tools/sikkerhedschefen/port_resultat.py" skriv "$ROD" "${PORT_RESULTAT_MAPPE:-$HOME/Energida-byg-logs/port-resultater}" "$R_SLUT" >/dev/null 2>&1 || true; exit $R_SLUT' EXIT; fi
 MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den

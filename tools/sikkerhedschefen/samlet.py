@@ -1,7 +1,7 @@
 """SIKKERHEDSCHEFEN · SAMLET RAPPORT. Kører lag 1 + lag 2 (390 og 1440) og skriver ét ark med alle løfter (NAVNE):
 BESTÅET / FEJLET / IKKE TESTET. Et kritisk løfte, der ikke er BESTÅET, giver IKKE KLAR. Lag 3 (Selvtest-knappen) trykkes af Ida.
 Kør: python3 tools/sikkerhedschefen/samlet.py [--uden-design]"""
-import os, sys, json, datetime, collections
+import os, sys, re, json, datetime, collections
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sikkerhedschefen.resultat import BESTAAET, FEJLET, IKKE_TESTET
 from sikkerhedschefen import lag1, lag2, tjek_plus, tjek_knapper, tjek_stille, tjek_tilbage, tjek_ord
@@ -12,11 +12,12 @@ from sikkerhedschefen import tjek_mik   # løfte 56 (Ida 17/11)
 from sikkerhedschefen import tjek_mellemtilstande   # løfte 57 (Ida 22/11): et klik giver ét skift
 from sikkerhedschefen import tjek_hak   # løfte 15 (Ida 23/11: »sende hakjægeren på tur i hele b2b og samtidig implmentere den som en fast del af sikkerhedstjekket«)
 KRITISKE = {1, 2, 3, 4, 5, 6, 14, 15, 17, 18, 19, 22, 23, 24, 32, 33, 34, 46, 52, 53, 54, 55, 56}   # 56 (Ida 17/11): mikrofonen i hvert felt   # 52+53 (Ida 22/10): opgavernes svar gemmes · forsidens tal følger lektionerne · 54+55 (Ida 22/10): spørgeskemaets svar lander · rundvisningen peger på det, den taler om
+# 17, 19, 56: R8 (9/12) — navnet siger, hvad der faktisk er prøvet
 NAVNE = {1: "Intet skrevet går tabt", 2: "Hver gemmevej har kvittering", 3: "Status frem og tilbage", 4: "Idéer flytter sig ikke", 5: "Møder opret/ret/slet, ingen dubletter",
          6: "Kalenderen: ét opslag, ét sted", 7: "Opgaver og Ja/Nej læses tilbage", 8: "Hver knap virker", 9: "Næste skridt over folden", 10: "Kvittering efter hvert Gem",
          11: "Tilbage findes, ingen blindgyder", 12: "Fagord forklares, ét navn pr. ting", 13: "Tomt Gem siger hvad der mangler", 14: "Intet uncommitted, versionen ens",
-         15: "Konsollen tom, tæppet løftes rigtigt", 16: "Samme gem-vej admin/b2b, ingen døde referencer", 17: "Kundernes data er adskilt", 18: "Edge Functions efter funktion",
-         19: "XSS kører aldrig", 20: "Log ud rydder enheden", 21: "Headers, DPA, EU, privatliv", 22: "Hele vejen ind som ny kunde", 23: "Net væk og to faner",
+         15: "Konsollen tom, tæppet løftes rigtigt", 16: "Samme gem-vej admin/b2b, ingen døde referencer", 17: "Den offentlige nøgle læser ingen kundedata", 18: "Edge Functions efter funktion",
+         19: "Ét kodeangreb kører ikke i kundens fem visninger (testkopi)", 20: "Log ud rydder enheden", 21: "Headers, DPA, EU, privatliv", 22: "Hele vejen ind som ny kunde", 23: "Net væk og to faner",
          24: "Gammel version opdateres uden tab", 25: "En prøvet vej tilbage", 26: "Fejl når frem til Ida", 27: "Lektionerne kan følges (set · stjerner · kommentar)", 28: "Idas flueben under Adgang når kunden", 29: "CRM'et virker for Ida (Tilbage · Adgang · flueben · slet · login-mail)",
          30: "Popups: ét lag, krydset lukker, åbner igen (fejlkataloget D)",
          31: "Hvert flueben under Adgang findes i kundens menu, pr. pakke (fejlkataloget C)",
@@ -39,7 +40,7 @@ NAVNE = {1: "Intet skrevet går tabt", 2: "Hver gemmevej har kvittering", 3: "St
          51: "Møder oprettes kun af en person: »Gentages hver uge« opretter intet af sig selv (Ida 19/10)",   # 49–51: R2 (9/12) — de stod ikke i oversigten, så løfte 50 kunne være IKKE TESTET uden at nogen så det
          52: "Lektionernes opgaver: hvert svar gemmes og står efter genindlæsning", 53: "Forsidens tal følger, når lektioner ses (også efter genindlæsning)",
          54: "Spørgeskemaets svar lander i basen — også når nettet svigter", 55: "Rundvisningen: hvert trin peger på noget, kunden kan se",
-         56: "Mikrofonen virker i hvert felt med mikrofon: tale lander i feltet, iPhone-beskeden kan ses",
+         56: "Mikrofonen i hvert felt med mikrofon, med simuleret tale; rigtig mikrofon er ikke prøvet",
          57: "Et klik giver ét skift: ingen forskydning, blink eller ufærdigt indhold (mellemtilstande, Ida 22/11)"}
 
 HER = os.path.dirname(os.path.abspath(__file__))
@@ -137,12 +138,26 @@ def alle_loefter(res):
 
 def loeftenavn(n): return NAVNE.get(n, f"UKENDT LØFTE {n}")
 
+KENDT = re.compile(r"kendte fund: (\d+)")
+
+def noter(res):
+    """R8: noterne ved BESTÅET (fx »kendte fund: 3«) — før blev de skjult i den korte rapport."""
+    ud = {}
+    for r in res:
+        if r.tilstand == BESTAAET and r.detalje: ud.setdefault(str(r.loefte), []).append(r.detalje)
+    return ud
+
+def note_kort(nn):
+    k = sum(int(m.group(1)) for x in nn for m in KENDT.finditer(x)); e = sum(1 for x in nn if "kun én gang" in x)
+    dele = ([f"kendte fund: {k}"] if k else []) + ([f"fund set kun én gang: {e}"] if e else [])
+    return " · ".join(dele) or nn[0]
+
 def rapport(res, status, start, version, commit):
     pr, tilstand = tilstande(res)
     ukendte = [n for n in alle_loefter(res) if n not in NAVNE]
     klar = status == "FÆRDIG" and all(tilstand(n) == BESTAAET for n in KRITISKE) and not ukendte
     return {"version": version, "commit": commit, "start": start, "tid": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "status": status, "klar": klar,
-            "loefter": {str(n): tilstand(n) for n in alle_loefter(res)}, "tjek": [r.__dict__ for r in res]}
+            "loefter": {str(n): tilstand(n) for n in alle_loefter(res)}, "noter": noter(res), "tjek": [r.__dict__ for r in res]}
 
 def skriv(sti, d):
     """Midlertidig fil + os.replace: filen er aldrig halvt skrevet, og gårsdagens indhold står aldrig tilbage efter start."""
@@ -163,7 +178,24 @@ def forventede_mangler(res, forventet):
         ud.append(Resultat(n, "Alle forventede deltjek kom", IKKE_TESTET, f"{len(rr)} af {mindst} deltjek leveret — " + (", ".join(f"{k}: {v}" for k, v in kilder.items()) or "ingen kilde leverede"), "forventet.json"))
     return ud
 
-def koer_alle(tjek, sti=RAPPORT, version="?", commit="?", forventet=None):
+FEJLLOG = os.path.expanduser("~/Desktop/SoMe App/FEJL OG SPÆRRER.md")
+
+def fejllog_kobling(res, sti=FEJLLOG):
+    """R12: hvert FEJLET løfte skal have en række, der nævner »løfte N«, under »Åbne spærrer« (eller et afsnit, der hedder ÅBEN …) i fejlloggen.
+    Kun læsning. Findes fejlloggen ikke (fx hos GitHub), er koblingen IKKE TESTET."""
+    _, tilstand = tilstande(res)
+    fejlede = [n for n in alle_loefter(res) if tilstand(n) == FEJLET]
+    try: txt = open(sti, encoding="utf-8").read()
+    except Exception as e: return {"tilstand": IKKE_TESTET, "uden_raekke": [], "fejlede": fejlede, "note": f"fejlloggen kunne ikke læses: {type(e).__name__}"}
+    aabne, med = False, set()
+    for l in txt.splitlines():
+        if l.startswith("## "): aabne = l[3:].strip().lower().startswith(("åbne spærrer", "åben")); continue
+        if not aabne: continue
+        for m in re.finditer(r"løfte[rn]?\s+((?:\d+(?:\s*(?:,|og|\+|–|-)\s*)?)+)", l, re.I):
+            med |= {int(x) for x in re.findall(r"\d+", m.group(1))}
+    return {"tilstand": BESTAAET, "uden_raekke": [n for n in fejlede if n not in med], "fejlede": fejlede}
+
+def koer_alle(tjek, sti=RAPPORT, version="?", commit="?", forventet=None, fejllog=None):
     """R1: rapporten skrives FØR første tjek (status I GANG, starttid, commit) og igen efter hvert tjek; til sidst FÆRDIG."""
     from sikkerhedschefen.resultat import Resultat
     start = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"); res = []
@@ -177,7 +209,9 @@ def koer_alle(tjek, sti=RAPPORT, version="?", commit="?", forventet=None):
         res += ud
         skriv(sti, rapport(res, "I GANG", start, version, commit))
     res += forventede_mangler(res, forventet)
-    d = rapport(res, "FÆRDIG", start, version, commit); skriv(sti, d); d["_res"] = res
+    d = rapport(res, "FÆRDIG", start, version, commit)
+    d["fejllog"] = fejllog_kobling(res, fejllog) if fejllog else {"tilstand": IKKE_TESTET, "uden_raekke": [], "note": "ingen fejllog angivet"}
+    skriv(sti, d); d["_res"] = res
     return d
 
 def kort_rapport(d, res):
@@ -185,9 +219,15 @@ def kort_rapport(d, res):
     ud = [f"{'KLAR TIL NYE KUNDER' if d['klar'] else 'IKKE KLAR'} · v{d['version']} · {d['tid']} · commit {d['commit']} · startet {d['start']} · {d['status']}", ""]
     for n in alle_loefter(res):
         t = tilstand(n); detaljer = [r.detalje for r in pr.get(n, []) if r.tilstand != BESTAAET and r.detalje]
-        ud.append(f"{t:<11} · {n:>2}{'*' if n in KRITISKE else ' '} · {loeftenavn(n)}" + (f" · {detaljer[0][:180]}" if detaljer else ""))
+        nn = [r.detalje for r in pr.get(n, []) if r.tilstand == BESTAAET and r.detalje]
+        if t == BESTAAET and nn: detaljer = [note_kort(nn)]   # R8: noten står også ved BESTÅET
+        ud.append(f"{t:<11} · {n:>2}{'*' if n in KRITISKE else ' '} · {loeftenavn(n)}" + (f" · {' '.join(detaljer[0].split())[:180]}" if detaljer else ""))   # én linje pr. løfte, også når noten har linjeskift
     ikke_krit = [n for n in sorted(KRITISKE) if tilstand(n) == IKKE_TESTET]
-    ud += ["", "* = kritisk. " + (f"Kritiske, der ikke er testet: {', '.join(map(str, ikke_krit))}." if ikke_krit else "Alle kritiske er testet."),
+    kendt = sum(int(m.group(1)) for r in res if r.tilstand == BESTAAET for m in KENDT.finditer(r.detalje or ""))
+    fl = d.get("fejllog") or {}
+    fl_linje = ("Fejlede løfter uden række i fejlloggen: " + (", ".join(map(str, fl.get("uden_raekke"))) or "ingen")) if fl.get("tilstand") == BESTAAET \
+               else f"Fejlede løfter uden række i fejlloggen: IKKE TESTET ({fl.get('note', 'ikke kørt')})"
+    ud += ["", f"Kendte fund, der ikke tæller: {kendt}", fl_linje, "* = kritisk. " + (f"Kritiske, der ikke er testet: {', '.join(map(str, ikke_krit))}." if ikke_krit else "Alle kritiske er testet."),
            "Lag 3 (Selvtest i Backstage · Teknik) trykkes af Ida og er ikke med her."]
     return "\n".join(ud)
 
@@ -196,7 +236,7 @@ def main():
     version = app_version(open(os.path.join(repo, "index.html"), encoding="utf-8").read()) or "?"
     try: fv = json.load(open(FORVENTET, encoding="utf-8"))
     except Exception as e: fv = None; print(f"forventet.json kunne ikke læses: {e}")
-    d = koer_alle(tjekliste(repo, "--uden-design" in sys.argv), version=version, commit=commit_af(repo), forventet=fv)
+    d = koer_alle(tjekliste(repo, "--uden-design" in sys.argv), version=version, commit=commit_af(repo), forventet=fv, fejllog=FEJLLOG)
     print(kort_rapport(d, d.pop("_res")))
     sys.exit(0 if d["klar"] else 1)
 

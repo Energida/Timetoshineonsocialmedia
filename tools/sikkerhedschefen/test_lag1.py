@@ -261,5 +261,104 @@ class TestR7Forventet(unittest.TestCase):
         fv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "forventet.json"), encoding="utf-8"))
         self.assertGreaterEqual(sum(fv["loefter"].values()), 700); self.assertEqual(fv["loefter"]["17"], 2)
 
+# R8 (sikkerhedsplanen del 1): noten står også ved BESTÅET, kendte fund tælles samlet, og navnene siger, hvad der faktisk er prøvet
+class TestR8Noter(unittest.TestCase):
+    def test_kendte_fund_ses(self):
+        from sikkerhedschefen import samlet
+        d, fil = koersel([("mellemtilstande", (57,), lambda: [Resultat(57, "390 px · Menu", BESTAAET, "kendte fund: 3"), Resultat(57, "1440 px · Menu", BESTAAET, "")])])
+        t = samlet.kort_rapport(d, d["_res"])
+        linje = [l for l in t.splitlines() if "· 57" in l][0]
+        self.assertIn("BESTÅET", linje); self.assertIn("kendte fund: 3", linje)
+        self.assertIn("Kendte fund, der ikke tæller: 3", t)
+        self.assertEqual(fil["noter"]["57"], ["kendte fund: 3"])
+    def test_navnene(self):
+        from sikkerhedschefen.samlet import NAVNE
+        self.assertIn("simuleret tale", NAVNE[56]); self.assertIn("rigtig mikrofon er ikke prøvet", NAVNE[56])
+        self.assertEqual(NAVNE[19], "Ét kodeangreb kører ikke i kundens fem visninger (testkopi)")
+        self.assertEqual(NAVNE[17], "Den offentlige nøgle læser ingen kundedata")
+        self.assertEqual(sorted(NAVNE), list(range(1, 43)) + list(range(44, 58)))   # 1–57 uden 43 (nedlagt?) — intet nummer må forsvinde
+
+# R9 (sikkerhedsplanen del 1): den nyeste sikkerhedskopi må højst være 26 timer gammel (datofeltet inserted_at aflæst i Supabases svar 9/12)
+class TestR9Kopier(unittest.TestCase):
+    NU = datetime.datetime(2026, 12, 9, 7, 0, tzinfo=datetime.timezone.utc)
+    def koer(self, backups, pitr=False):
+        from sikkerhedschefen import tjek_backup
+        return tjek_backup.koer(hent=lambda: {"region": "eu-central-1", "pitr_enabled": pitr, "backups": backups}, nu=self.NU)[0]
+    def test_tre_dage_gammel(self):
+        r = self.koer([{"status": "COMPLETED", "inserted_at": "2026-12-06T01:39:38.337Z"}])
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("3 dage gammel", r.detalje)
+    def test_uden_dato(self):
+        self.assertEqual(self.koer([{"status": "COMPLETED"}]).tilstand, IKKE_TESTET)
+    def test_fra_i_nat(self):
+        r = self.koer([{"status": "COMPLETED", "inserted_at": "2026-12-06T01:39:38.337Z"}, {"status": "COMPLETED", "inserted_at": "2026-12-09T01:39:32.748Z"}])
+        self.assertEqual(r.tilstand, BESTAAET)
+    def test_kun_ufaerdig_kopi_i_nat(self):
+        r = self.koer([{"status": "COMPLETED", "inserted_at": "2026-12-06T01:39:38.337Z"}, {"status": "FAILED", "inserted_at": "2026-12-09T01:39:32.748Z"}])
+        self.assertEqual(r.tilstand, FEJLET)
+    def test_ingen_kopier(self):
+        self.assertEqual(self.koer([]).tilstand, FEJLET)
+
+# R10 (sikkerhedsplanen del 1, Idas klik 9/12 spørgsmål 2): løfte 9 læser portens eget resultat — morgentjekket starter aldrig en port nummer to
+class TestR10Design(unittest.TestCase):
+    def setUp(self):
+        self.repo = mappe("3560", "3560"); self.ud = tempfile.mkdtemp()
+        self.git = lambda repo, *a: {"HEAD": "aaaaaaa1", "origin/produktion": "bbbbbbb2"}.get(a[-1])
+    def test_fil_med_anden_udgave(self):
+        from sikkerhedschefen import port_resultat
+        from sikkerhedschefen.tjek_design import tjek_design
+        andet = mappe("3559", "3559"); port_resultat.skriv(andet, self.ud, 0)
+        r = tjek_design(self.repo, mappe_=self.ud, git=self.git); self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("3560", r.detalje)
+    def test_roed_fil(self):
+        from sikkerhedschefen import port_resultat
+        from sikkerhedschefen.tjek_design import tjek_design
+        port_resultat.skriv(self.repo, self.ud, 1)
+        self.assertEqual(tjek_design(self.repo, mappe_=self.ud, git=self.git).tilstand, FEJLET)
+    def test_groen_fil(self):
+        from sikkerhedschefen import port_resultat
+        from sikkerhedschefen.tjek_design import tjek_design
+        port_resultat.skriv(self.repo, self.ud, 0)
+        self.assertEqual(tjek_design(self.repo, mappe_=self.ud, git=self.git).tilstand, BESTAAET)
+    def test_ingen_fil(self):
+        from sikkerhedschefen.tjek_design import tjek_design
+        r = tjek_design(self.repo, mappe_=self.ud, git=self.git); self.assertEqual(r.tilstand, IKKE_TESTET)
+    def test_github_lagde_commit_i_produktion(self):
+        from sikkerhedschefen.tjek_design import tjek_design
+        r = tjek_design(self.repo, mappe_=self.ud, git=lambda repo, *a: "ccccccc3")
+        self.assertEqual(r.tilstand, BESTAAET); self.assertIn("produktion", r.detalje)
+    def test_starter_aldrig_porten(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tjek_design.py"), encoding="utf-8").read()
+        self.assertNotIn("koer.sh\"]", src); self.assertNotIn("subprocess.run([\"bash\"", src)
+    def test_porten_skriver_resultatet(self):
+        k = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "designlaas", "koer.sh"), encoding="utf-8").read()
+        self.assertIn("port_resultat.py", k); self.assertIn("trap", k)
+
+# R12 (sikkerhedsplanen del 1): hvert fejlet løfte skal have en række under »Åbne spærrer« i fejlloggen — rapporten siger, hvilke der mangler
+class TestR12Fejllog(unittest.TestCase):
+    LOG = """# FEJL OG SPÆRRER
+## Åbne spærrer (læses af byggetråden før hvert nummer)
+| 8/12 | Sikkerhedsrapporten: Løfte 36 og 44 · »I dag« | x |
+| 8/12 | Sikkerhedsrapporten: løfte 1 · + Ny mappe | x |
+## Lukkede (spærren er set falde på fejlen og bestå på rettelsen)
+| 8/12 | Løfte 38 · lukket for længe siden | x |
+"""
+    def test_mangler_38(self):
+        from sikkerhedschefen import samlet
+        sti = os.path.join(tempfile.mkdtemp(), "FEJL OG SPÆRRER.md"); open(sti, "w", encoding="utf-8").write(self.LOG)
+        tjek = [("a", (38,), lambda: [Resultat(38, "Tallene på Hjem", FEJLET, "null")]), ("b", (44,), lambda: [Resultat(44, "Små versaler", FEJLET, "")]),
+                ("c", (1,), lambda: [Resultat(1, "Intet tabt", FEJLET, "")]), ("d", (36,), lambda: [Resultat(36, "Tekst", BESTAAET, "")])]
+        d, fil = koersel(tjek, fejllog=sti)
+        self.assertEqual(fil["fejllog"]["uden_raekke"], [38]); self.assertEqual(fil["fejllog"]["tilstand"], BESTAAET)
+        self.assertIn("Fejlede løfter uden række i fejlloggen: 38", samlet.kort_rapport(d, d["_res"]))
+    def test_en_linje_pr_loefte(self):
+        from sikkerhedschefen import samlet
+        d, fil = koersel([("a", (50,), lambda: [Resultat(50, "x", IKKE_TESTET, "erPersonNavn findes ikke\n    at evalFunction\nNode.js")])])
+        linje = [l for l in samlet.kort_rapport(d, d["_res"]).splitlines() if "· 50" in l][0]
+        self.assertIn("at evalFunction", linje)
+    def test_ingen_fejllog(self):
+        from sikkerhedschefen import samlet
+        d, fil = koersel([("a", (38,), lambda: [Resultat(38, "x", FEJLET, "")])], fejllog="/findes/ikke/FEJL OG SPÆRRER.md")
+        self.assertEqual(fil["fejllog"]["tilstand"], IKKE_TESTET)
+        self.assertIn("IKKE TESTET", [l for l in samlet.kort_rapport(d, d["_res"]).splitlines() if "fejlloggen" in l][0])
+
 if __name__ == "__main__":
     unittest.main()
