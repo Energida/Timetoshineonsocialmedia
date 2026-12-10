@@ -407,6 +407,18 @@ for TEB in "390 844" "1440 940"; do
   echo "$UDTE" | grep -q "SELE TOEMEGBANK OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-toemegbank" "$MAAL/sb-stub.js"
+# SLETTET ER SLETTET · IDEER TIL MANUS (Ida 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??«): probe-ideer-slettet.js spiller to browsere med den huskende base paa 390 og 1440 —
+# en slettet ide maa ikke komme tilbage fra en gammel kopi i browseren, en base, der allerede har faaet den tilbage, renses, og en ny ide, der kun ligger i browseren, bevares. Modproevet: faldt paa 6ea09cc med 5 fund.
+KIS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ideer-slettet.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-ideerslettet" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+for ISB in "390 844" "1440 940"; do
+  set -- $ISB
+  RAAIS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIS" 2>&1)
+  UDIS=$(echo "$RAAIS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IDEERSLETTET' | tail -2)
+  echo "${UDIS:-SELE IDEERSLETTET FEJL $1: ingen maaling}"
+  echo "$UDIS" | grep -q "SELE IDEERSLETTET OK $1" || HERO_OK=0
+done
+cp "$MAAL/sb-stub.js.foer-ideerslettet" "$MAAL/sb-stub.js"
 # STARTET, IKKE BARE 0 (v3462, Ida 24/11 med Avantis kort: »han er igang med modul 0 men jeg ikke kan se han har set nogle lektioner«): en kode med aabnede, men ikke faerdige lektioner
 # (lektion_visdage uden lektion_set_) staar som »0 af 5 faerdige · 1 startet« med »Sidst: Startede paa lektion 0.1 · i dag kl. …«. probe-startet.js, Backstage paa 390 og 1440.
 KST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-startet.js")
@@ -662,6 +674,15 @@ for NS in "390 844" "1440 940"; do
   UDNS=$(echo "$RAANS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NAVNSTOR')
   echo "${UDNS:-SELE NAVNSTOR FEJL $1: ingen maaling}"
   echo "$UDNS" | grep -q "SELE NAVNSTOR OK $1" || HERO_OK=0
+done
+# HJEMS TO-DO VISER LISTEN, NÅR DEN ER HENTET (Ida 10/12: »alle mine to-dos er sletteT????« — de lå i basen).
+KTH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-todohjem.js")
+for TH in "390 844" "1440 940"; do
+  set -- $TH
+  RAATH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/todohjem-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KTH" 2>&1)
+  UDTH=$(echo "$RAATH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TODOHJEM')
+  echo "${UDTH:-SELE TODOHJEM FEJL $1: ingen maaling}"
+  echo "$UDTH" | grep -q "SELE TODOHJEM OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")

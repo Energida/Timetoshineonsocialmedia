@@ -74444,7 +74444,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3567";
+const APP_VERSION = "3568";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -88624,12 +88624,15 @@ function manusIdeFlet(a, b) {
   /* nyeste oeverst — samme orden som unshift gav */
   return ud.sort((x, y) => String(y.dato || "").localeCompare(String(x.dato || "")));
 }
+let MI_RENSET = false;
 async function manusIdeHent() {
   let fra = null, lokal = [];
   try { lokal = vaneLocal("manus_ideer", []) || []; } catch(e) { lokal = []; }
   try { fra = await vaneRow("manus_ideer"); } catch(e) { fra = null; }
   /* FLYTTET ER FLYTTET (12/11): idéer, der er flyttet til Indbakken, står i »manus_ideer_fjernet«. En gammel kopi i en anden browser må ikke lægge dem tilbage. */
-  try { const fj = await vaneRow("manus_ideer_fjernet"); if (Array.isArray(fj) && fj.length) { const vaek = new Set(fj.map(String)); lokal = (lokal || []).filter(function (x) { return x && !vaek.has(String(x.id || ("t:" + x.t))); }); } } catch (e) {}
+  /* SLETTET ER SLETTET (Ida 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??«): en browser med en gammel kopi flettede de slettede idéer ind igen og gemte dem i basen.
+     Nu husker »manus_ideer_fjernet« også hver sletning, og listen renses for dem — både browserens kopi og basens egen (hvis en gammel kopi allerede har lagt dem tilbage). */
+  try { const fj = await vaneRow("manus_ideer_fjernet"); if (Array.isArray(fj) && fj.length) { const vaek = new Set(fj.map(String)); const ren = function (l) { return (l || []).filter(function (x) { return x && !vaek.has(String(x.id || ("t:" + x.t))); }); }; lokal = ren(lokal); if (Array.isArray(fra)) { const foer = fra.length; fra = ren(fra); if (fra.length < foer) MI_RENSET = true; } } } catch (e) {}
   MANUS_IDEER = manusIdeFlet(fra, lokal);
   /* Kun naar vi HAR set serverens svar, tor vi skrive listen tilbage. Er svaret udeblevet,
      arbejder vi videre paa skaermen — men roerer ikke det, der ligger i basen. */
@@ -88637,11 +88640,16 @@ async function manusIdeHent() {
   /* Fandt vi noget lokalt, som serveren ikke havde, skal det sikres med det samme —
      ellers ville det kun leve i denne browser. */
   try {
-    if (fra !== null && Array.isArray(fra) && MANUS_IDEER.length > fra.length) {
+    if (fra !== null && Array.isArray(fra) && (MANUS_IDEER.length > fra.length || MI_RENSET)) { MI_RENSET = false;
       await vaneGemRow("manus_ideer", MANUS_IDEER);
     }
   } catch(e) {}
   try { renderManusIdeer(); } catch(e) {}
+}
+async function manusIdeHuskFjernet(noegler) {
+  let fj = null; try { fj = await vaneRow("manus_ideer_fjernet"); } catch (e) { fj = null; }
+  const ny = Array.from(new Set((Array.isArray(fj) ? fj : []).map(String).concat((noegler || []).map(String))));
+  try { return await vaneGemRow("manus_ideer_fjernet", ny); } catch (e) { return false; }
 }
 /* Een doer ud til basen — saa "skriv aldrig en liste, du ikke har laest" kun staar eet sted */
 /* SKRIV ALDRIG EN LISTE, DU IKKE HAR LAEST (fundet 11/10): flere »tilføj«-veje satte MANUS_IDEER_HENTET = true uden at hente — blev en idé gemt, foer listen var hentet,
@@ -88820,8 +88828,10 @@ async function manusIdeRetGem(id, tekstInd) {
   return "Gemt.";
 }
 function manusIdeSlet(id) {
+  const fjernes = MANUS_IDEER.filter(x => x.id === id).map(function (x) { return String(x.id || ("t:" + x.t)); });
   MANUS_IDEER = MANUS_IDEER.filter(x => x.id !== id);
   manusIdeGemListe();
+  manusIdeHuskFjernet(fjernes.length ? fjernes : [String(id)]);   /* SLETTET ER SLETTET (10/12): sletningen huskes, så en gammel kopi i en anden browser ikke lægger idéen tilbage */
   renderManusIdeer();
   /* MAALT 23/9: renderManusIdeer tegner den GAMLE kasse, som er skjult i bud 6 — saa en
      sletning kunne ikke ses paa skaermen foer en genindlaesning. Samme for en rettelse. */
@@ -89124,6 +89134,8 @@ async function haengHent() {
     else { try { localStorage.setItem("vane_haengepartier", JSON.stringify(HAENG)); } catch (e) {} }   /* browserens kopi følger basen, så den ikke kan bringe noget gammelt tilbage senere */
   }
   renderHaeng();
+  /* HJEMS TO-DO TEGNES, NÅR LISTEN ER HENTET (Ida 10/12 kl. 06.53: »WTF!!! alle mine to-dos er sletteT????« — de 27 lå i basen; Hjem var tegnet, før listen var hentet, og blev aldrig tegnet igen) */
+  try { if (typeof hjTodoTegn === "function") hjTodoTegn(false); } catch (e) {}
 }
 function haengGemAlle() { vaneGemRow("haengepartier", HAENG); renderHaeng(); }
 let HAENG_KLADDE = null, HAENG_SFAERE = null;
@@ -100000,6 +100012,7 @@ function hjTodoListe() {
     const linje = [over ? '<span class="bs3-over">Overskredet · ' + over + (over === 1 ? " dag" : " dage") + '</span>' : (d && d !== idag ? (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(dkDatoKort(d)) : ""), x.sfaere === "privat" ? "Privat" : ""].filter(Boolean).join(" · ");
     return '<div class="hjt-rk" data-todo="' + id + '" role="button" tabindex="0" onclick="bsTodoRet(\'' + id + '\')"><button type="button" class="mq-tap bs3-cirk hjt-cirk" aria-label="Klaret" title="Klaret" onclick="event.stopPropagation();hjTodoKlar(\'' + id + '\', this)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><div class="hjt-t"><div class="hjt-n">' + esc(storStart(x.t || "")) + '</div>' + (linje ? '<div class="hjt-s">' + linje + '</div>' : '') + '</div></div>';
   }).join("");
+  if (!rk && !window.__HAENG_HENTET) return { n: 0, rk: '<div class="hjt-tom">Henter dine to-dos …</div>' };   /* aldrig »Ingen to-dos«, før listen er hentet (Ida 10/12) */
   return { n: L.length, rk: rk || '<div class="hjt-tom">' + (HJT_FILTER === "alle" ? "Ingen to-dos." : "Intet til i dag.") + '</div>' };
 }
 /* TO-DO-FILTERET (Ida 3/12: »filtrere på i dag og alle« som på kundens dashboard): samme rullemenu (.hf-dd/.hf-rul) som »Det skal gøres«; I dag er standard */
@@ -103649,6 +103662,8 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Idéer til manus: en slettet idé kommer ikke tilbage (10/12)", b: "Rettelse efter Idas ord 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??« — en gammel kopi i en anden browser lagde dem tilbage." },
+  { n: "Hjem: to-do-listen tegnes igen, når to-dos er hentet (10/12)", b: "Rettelse efter Idas ord 10/12 kl. 06.53: »alle mine to-dos er sletteT????« — intet var slettet; Hjem tegnede listen, før den var hentet." },
   { n: "Tøm hovedet: første tryk virker efter swipe op på dagens kort (9/12)", b: "Rettelse efter Idas ord 9/12: »så virker det ikke ved første klik«. Siden bag kortet ruller ikke længere med; kunden ser ingen ændring." },
   { n: "Kundenavne med stort forbogstav alle steder (9/12)", b: "Rettelse efter Idas ord 9/12: »Altid stort alle steder«; hendes klik i kundeporten »Ja, læg det ud« på billederne af velkomsten og navneknapperne. Det gemte navn røres ikke." },
   { n: "Backstage: tekst på rød er helt hvid, og »Godkend« står ikke i Indbakken (9/12)", b: "Rettelser efter Idas ord 9/12: »sku da ALDRIG sort på rød?!?!?« og »det her godkend halløj ikke skulle sendes i indbakken«. Kun Backstage." },
@@ -113489,9 +113504,10 @@ html body .kw .kw-1til1 .lk-felt-ramme > .kw-1ph:focus { box-shadow:inset 0 0 0 
 /* KUN HVID TEKST PÅ RØD — OGSÅ I BACKSTAGE (Ida 9/12: »sku da ALDRIG sort på rød?!?!?«; låsen 20/11). Etiketten på Hjems røde »I dag«-flise og Indbakkens røde fliser stod grå #686868
    (den generelle etiket-regel slog den røde flises hvide), og på første kort 85 % hvid. Denne regel står sidst og vinder: al tekst på en rød flise er helt hvid. Spærre: probe-roedtekst.js. */
 html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):not(#rt8):not(#rt9):not(#rt10):not(#rt11):not(#rt12) .bs3-fl.bs3-roed > :is(.bs3-et, .bs3-n, .bs3-s, .bs3-t) { color:#FFFFFF !important; opacity:1 !important; }   /* 10/12: uden »*«-efterleddet — det tvang hver stilberegning til at tjekke alle elementer (kalenderen blev 15–18 % tungere hos GitHub) */
+html body:not(#rt1):not(#rt2):not(#rt3):not(#rt4):not(#rt5):not(#rt6):not(#rt7):not(#rt8):not(#rt9):not(#rt10):not(#rt11):not(#rt12):not(#rt13) .hj-ramme > .bs3-fl.bs3-roed > .bs3-et { color:#686868 !important; background:#F8F8F8 !important; }   /* 10/12: Hjems »I dag« står OVER den røde flise på rammens flade #F8F8F8 (absolut, siden 14/11). Hvid gjorde den usynlig (1,06:1, sikkerhedschefens løfte 36). Den beholder husets grå på rammens egen farve. */
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3567</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3568</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
