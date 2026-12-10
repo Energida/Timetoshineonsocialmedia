@@ -1,0 +1,37 @@
+/* 9/12 · INDBAKKEN SOM IDÉBANKEN (Ida 9/12: »Jeg vil meget hellere have designet lidt ligesom idé banken … overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«).
+   Kræver i Backstage › Indbakken på den bredde, vinduet har: hvert afsnit er en hvid flise med skygge (ingen grå flade) · overskriften står i almindelige bogstaver
+   (ikke versaler), mindst 24 px · fliserne inde i afsnittene er hvide med skygge og uden grå kant. Køres af koer.sh i Backstage-selen på 390 og 1440. */
+setTimeout(async function () {
+  var fejl = [], N = 0;
+  function rgb(s) { return String(s || "").replace(/\s+/g, ""); }
+  try {
+    var d = new Date().toISOString().slice(0, 10);
+    var gemV = window.venterHent, gemB = window.bf3BeskederHent;
+    window.venterHent = async function () { return [{ slags: "kommentar", kunde: "Prøvebutikken", kode: "PROEVEOVS1", dato: d, titel: "Prøveopslag med kommentar", sub: "Kommentar fra Prøve Person", id: "povs1", ja: "Svar", nej: "" }]; };
+    window.bf3BeskederHent = async function () { return [{ fra: "kunde", kode: "PROEVEOVS1", dato: d, t: "Prøvebesked", id: "povsb1" }]; };
+    try {
+      visDashSide("indbakke"); await new Promise(function (r) { setTimeout(r, 400); });
+      await indbakkeTegn(); await new Promise(function (r) { setTimeout(r, 500); });
+    } finally { window.venterHent = gemV; window.bf3BeskederHent = gemB; }
+    var rammer = [].slice.call(document.querySelectorAll("#bsIndbakke .ib2-ramme"));
+    if (rammer.length < 3) fejl.push("ventede mindst 3 afsnit i Indbakken, fandt " + rammer.length);
+    rammer.forEach(function (r) {
+      var c = getComputedStyle(r), navn = (r.querySelector(".ib2-ovs, .bs3-ver") || r).textContent.trim().slice(0, 30); N++;
+      if (rgb(c.backgroundColor) !== "rgb(255,255,255)") fejl.push("»" + navn + "«: afsnittet er ikke hvidt (" + rgb(c.backgroundColor) + ")");
+      if (!c.boxShadow || c.boxShadow === "none") fejl.push("»" + navn + "«: afsnittet har ingen skygge");
+      var h = r.querySelector(":scope > .ib2-ovs");
+      if (!h) { fejl.push("»" + navn + "«: ingen stor overskrift (.ib2-ovs) — stod som lille etiket"); return; }
+      var hc = getComputedStyle(h);
+      if (hc.textTransform === "uppercase") fejl.push("»" + navn + "«: overskriften står i versaler");
+      if (parseFloat(hc.fontSize) < 24) fejl.push("»" + navn + "«: overskriften er " + hc.fontSize + " (mindst 24)");
+      [].slice.call(r.querySelectorAll(".bs3-fl:not(.bs3-roed)")).forEach(function (f) {
+        var fc = getComputedStyle(f); N++;
+        if (rgb(fc.backgroundColor) !== "rgb(255,255,255)") fejl.push("»" + navn + "«: en flise er ikke hvid");
+        if (!fc.boxShadow || fc.boxShadow === "none") fejl.push("»" + navn + "«: en flise inde i afsnittet har ingen skygge");
+        if (parseFloat(fc.borderTopWidth) > 0) fejl.push("»" + navn + "«: en flise har grå kant (" + fc.borderTopWidth + ")");
+      });
+    });
+  } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
+  fejl.forEach(function (f) { console.log("SELE INDBAKKEOVS FEJL: " + f); });
+  console.log(fejl.length ? "SELE INDBAKKEOVS FEJL: " + fejl.length + " fund" : "SELE INDBAKKEOVS OK: " + N + " målinger — store overskrifter, hvide afsnit og fliser med skygge på " + innerWidth);
+}, 2500);

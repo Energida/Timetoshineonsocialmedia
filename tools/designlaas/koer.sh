@@ -190,6 +190,16 @@ for MSK in "390 1200" "1440 940"; do
   echo "$UDMS" | sed "s/^/[$1] /"
   echo "$UDMS" | grep -q "SELE MODULSIDE OK" || BS_OK=0
 done
+# INDBAKKEN SOM IDEBANKEN (Ida 9/12: »overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«): probe-indbakke-ovs.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
+KIO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke-ovs.js")
+for IOK in "390 1200" "1440 940"; do
+  set -- $IOK
+  RAAIO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/indbakkeovs-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIO" 2>&1)
+  UDIO=$(echo "$RAAIO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE INDBAKKEOVS')
+  [ -z "$UDIO" ] && UDIO="SELE INDBAKKEOVS FEJL: ingen maaling fra browseren"
+  echo "$UDIO" | sed "s/^/[$1] /"
+  echo "$UDIO" | grep -q "SELE INDBAKKEOVS OK" || BS_OK=0
+done
 [ "$BS_OK" = "1" ] && echo "SELE BACKSTAGE OK: alle sider holder laasen paa 390 og 1440" || echo "SELE BACKSTAGE FEJL: fund staar ovenfor"
 # GENSTARTEN (28/9, Ida: »Det her må ikke ske« — »Appen kunne ikke starte« i Backstage): admin startes RIGTIGT med hver side gemt; taeppet skal lette uden fejlfladen.
 RAAG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=400000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/genstart.html" 2>&1)
@@ -629,6 +639,8 @@ for KBB in "390 844" "1440 940"; do
   echo "${UDKB:-SELE KUNBREVO FEJL $1: ingen maaling}"
   echo "$UDKB" | grep -q "SELE KUNBREVO OK $1" || HERO_OK=0
 done
+# CSS-KLAMMERNE GAAR OP (10/12): en ulukket @media (v3569) gjorde Indbakkens regler (v3570) til telefon-regler. tjek-css-klammer.py stopper porten ved hver ulukket { og hver } for meget i index.html.
+python3 "$ROD/tools/designlaas/tjek-css-klammer.py" "$ROD/index.html" || HERO_OK=0
 # BRANDKIT UNDER PROFIL (v3469, Ida 24/11: »Det er, at vi under profil laver et Brandkit … uploade sit logo … favorit skrifttyper … skabeloner med baggrunde … heksfarver« · »Ja, byg det nu«):
 # probe-brandkit.js som kunde paa 390 og 1440 med den huskende base (lageret og virksomhedens id er byttet ud): flisen paa Profil, siden med fem fliser, farver (hex, loft), favoritskrifter, upload i det lukkede lager,
 # editoren »Lav et billede« (format, Skabelon · Baggrund · Logo, baggrunden tegnes, »Gem som skabelon«, knapper 44 hoeje med 12 imellem), det frie billede roerer ingen brief, og en konto uden virksomhed kan intet.
@@ -958,6 +970,24 @@ for FB in "390 844" "1440 940"; do
   UDFB=$(echo "$RAAFB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FAERDIGBLINK')
   echo "${UDFB:-SELE FAERDIGBLINK FEJL $1: ingen maaling}"
   echo "$UDFB" | grep -q "SELE FAERDIGBLINK OK $1" || HERO_OK=0
+done
+# KALENDERENS PLUS: TRIN 1 ER OPSLAG ELLER STORY (Ida 10/12).
+KPO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-plusopstory.js")
+for PO in "390 844" "1440 940"; do
+  set -- $PO
+  RAAPO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/plusopstory-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPO" 2>&1)
+  UDPO=$(echo "$RAAPO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PLUSOPSTORY')
+  echo "${UDPO:-SELE PLUSOPSTORY FEJL $1: ingen maaling}"
+  echo "$UDPO" | grep -q "SELE PLUSOPSTORY OK $1" || HERO_OK=0
+done
+# BRANCHERNE I CONTENT STUDIO (Ida 8/12; klik på det byggede 9/12 »Ja, sådan«).
+KCB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-csbrancher.js")
+for CB in "390 844" "1440 940"; do
+  set -- $CB
+  RAACB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/csbrancher-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KCB" 2>&1)
+  UDCB=$(echo "$RAACB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CSBRANCHER')
+  echo "${UDCB:-SELE CSBRANCHER FEJL $1: ingen maaling}"
+  echo "$UDCB" | grep -q "SELE CSBRANCHER OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")

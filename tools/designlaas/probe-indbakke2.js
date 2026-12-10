@@ -24,7 +24,7 @@
     try { visDashSide("indbakke"); } catch (e) {} await V(1500); try { await indbakkeTegn(); } catch (e) { fejl.push("indbakkeTegn fejlede: " + (e && e.message)); } await V(900);
     var rod = document.querySelector("#bsIndbakke .ib2");
     if (!rod) fejl.push("den nye Indbakke er ikke tegnet (#bsIndbakke .ib2 mangler)"); else {
-      var ram = [].slice.call(rod.querySelectorAll(".ib2-ramme")), tit = ram.map(function (e) { return (e.querySelector(".bs3-ver") || e).textContent.replace(/\s*·.*$/, "").trim(); }); n++;
+      var ram = [].slice.call(rod.querySelectorAll(".ib2-ramme")), tit = ram.map(function (e) { return (function (h) { if (!h) return e.textContent; var c = h.cloneNode(true); [].forEach.call(c.querySelectorAll(".ib2-antal"), function (x) { x.remove(); }); return c.textContent; })(e.querySelector(":scope > .ib2-ovs") || e.querySelector(".bs3-ver")).replace(/\s*·.*$/, "").trim()   /* overskriften er .ib2-ovs med antallet i .ib2-antal siden v3570 (10/12) */; }); n++;
       ["Opgaver fra kunder", "Beskeder til kunder", "Jeg skal bare have skrevet det ned", "Mangler et produkt"].forEach(function (t) { if (tit.indexOf(t) < 0) fejl.push("rammen »" + t + "« mangler (har: " + tit.join(" | ") + ")"); });
       if (/PRØVE-TODO-MÅ-IKKE-SES/.test(rod.textContent)) fejl.push("en to-do står i Indbakken (hører kun til under Get shit done)"); n++;
       ram.forEach(function (e, i) {

@@ -254,15 +254,17 @@
         klik([].filter.call(document.querySelectorAll("#dsbDoere .dsb-doer"), function (e) { return /Content Studio/.test(e.textContent); })[0]); await V(1800);
         if (!PC) { try { dsbPanelSkift(false); } catch (e) {} await V(300); }
         ok("1 siden hedder Content Studio", titel() === "Content Studio", titel());
+        /* BRANCHER ER LÅST (DESIGNLÅS 9/12, Idas klik »Ja, sådan«): femte flise under »Til kunderne«, når kontakten er tændt — og kun da (10/12) */
+        var BR = false; try { BR = !!csBrTaendt(); } catch (e) {} var NFL = BR ? 6 : 5;
         var sekt = [].map.call(document.querySelectorAll("#csStudioHost .cs-sek"), function (e) { return e.textContent.trim(); });
         ok("1 sektionerne: Til kunderne · Energidas eget", sekt.join("|") === "Til kunderne|Energidas eget", sekt.join("|"));
         var fl = [].map.call(document.querySelectorAll("#csStudioHost .cs-fl"), function (e) { return e.textContent.trim(); });
-        ok("1 flisernes navne og rækkefølge", fl.join("|") === "Energidas idébank|Skabeloner|Tekster til indholdssøjlerne|Guider|Energidas Content Studio", fl.join("|"));
+        ok("1 flisernes navne og rækkefølge", fl.join("|") === "Energidas idébank|Skabeloner|Tekster til indholdssøjlerne|Guider|" + (BR ? "Brancher|" : "") + "Energidas Content Studio", fl.join("|"));
         var bx = [].map.call(document.querySelector("#csStudioHost .cs-gitter").querySelectorAll(".cs-fl"), function (e) { var x = e.getBoundingClientRect(); return Math.round(x.width) + "x" + Math.round(x.height) + "@" + Math.round(x.left) + "," + Math.round(x.top); });
         var ws = {}; [].forEach.call(document.querySelector("#csStudioHost .cs-gitter").querySelectorAll(".cs-fl"), function (e) { ws[Math.round(e.getBoundingClientRect().width)] = 1; });
         ok("1 de fire fliser er lige brede", Object.keys(ws).length === 1, bx.join(" "));
         var vink = [].filter.call(document.querySelectorAll("#csStudioHost .cs-fl"), function (e) { return !!e.querySelector(".cs-fl-v svg") && !e.querySelector(".cs-fl-t") ; }).length;
-        ok("1 flisen er enkel: navn + rød vinkel (ingen etiket, ingen tæller)", vink === 5 && document.querySelectorAll("#csStudioHost .cs-fl > span").length === 10, "fliser=" + vink);
+        ok("1 flisen er enkel: navn + rød vinkel (ingen etiket, ingen tæller)", vink === NFL && document.querySelectorAll("#csStudioHost .cs-fl > span").length === 2 * NFL, "fliser=" + vink);
         /* 2 · Tilbage */
         tilb(); await V(900);
         ok("2 Tilbage fra Content Studio fører til Hjem", !!document.getElementById("dside-overblik") && getComputedStyle(document.getElementById("dside-overblik")).display !== "none", "");
@@ -381,7 +383,7 @@
         var S = document.getElementById("csStudioHost");
         kanterL(".cs-fl", S, "Content Studio", PC ? 4 : 2); rkEns(".cs-gitter:first-of-type .cs-fl, .cs-gitter .cs-fl", S, "fliserne på Content Studio", 2); skyg(".cs-fl", S, "Content Studio"); streg(".cs-sek", S, "Content Studio");
         audit(S, "Content Studio"); vandret("Content Studio");
-        var vk = [].map.call(S.querySelectorAll(".cs-fl-v svg"), function (e) { return getComputedStyle(e).stroke; }); ok("vinklerne er røde", vk.length === 5 && vk.every(function (x) { return x === "rgb(252, 36, 4)"; }), vk.join(","));
+        var vk = [].map.call(S.querySelectorAll(".cs-fl-v svg"), function (e) { return getComputedStyle(e).stroke; }); ok("vinklerne er røde", vk.length === NFL && vk.every(function (x) { return x === "rgb(252, 36, 4)"; }), vk.join(","));
         var hj = [].map.call(S.querySelectorAll(".cs-fl"), function (e) { return Math.round(e.getBoundingClientRect().height); }); ok("fliserne i første række er lige høje", (function () { var a = hj.slice(0, 4); return Math.max.apply(null, a) - Math.min.apply(null, a) <= 2; })(), hj.join(","));
         var hf = getComputedStyle(document.querySelector("#mro_csstudio .ch-titel")).fontFamily; ok("Didot kun i markbåndets titel", /Didot|Bodoni|Georgia|serif/i.test(hf) && ![].some.call(S.querySelectorAll("*"), function (e) { return /Didot|Bodoni/i.test(getComputedStyle(e).fontFamily); }), hf.slice(0, 40));
         /* tomme skaller */
