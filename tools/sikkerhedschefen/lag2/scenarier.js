@@ -85,8 +85,10 @@
           showTab(2); ibVis("ideer"); IB_STED = ""; KUNDE_ARK_SOEJLE = ""; KUNDE_ARK_FORMAT = ""; await V(600);
           var kU = await kundeArkGem("SC idé uden søjle", "ide"); await V(1200);
           var nyU = (IDEER || []).filter(function (x) { return x.titel === "SC idé uden søjle"; }).pop();
-          var synligU = !!(nyU && [].some.call(document.querySelectorAll('#ideaBank [data-id="' + nyU.id + '"], [data-id="' + nyU.id + '"]'), function (e) { return e.getClientRects().length; }));
+          var synligU = !!(nyU && [].some.call(document.querySelectorAll('[data-id="' + nyU.id + '"], .ibn-ide[data-ibid="' + nyU.id + '"]'), function (e) { var q = e.getBoundingClientRect(); return e.getClientRects().length && q.width > 0 && q.height > 0; }));   /* den nye Idébank (22/11) tegner idéen som .ibn-ide med data-ibid */
           tjek(1, "1440 · ny idé uden søjle står på skærmen bagefter", synligU, "kvittering: " + kU + " · sted: " + (IB_STED || "Opslag"));
+          var skaermTekst = ((document.querySelector(".screen.active") || document.body).innerText || "");
+          tjek(37, "1440 · kvitteringen bruger samme navn som skærmen (Mangler en indholdssøjle)", /Mangler en indholdssøjle/.test(String(kU)) && /Mangler en indholdssøjle/.test(skaermTekst), "kvittering: " + kU);
           IB_STED = ""; renderIdeas(); await V(400);
           var foersteU = [].some.call(document.querySelectorAll(".ibb-tom-alt"), function (e) { return e.getClientRects().length && /første idé/.test(e.innerText || ""); });
           tjek(1, "1440 · »Tilføj din første idé« står ikke, når banken har idéer", !foersteU, "teksten står under Opslag");
@@ -439,7 +441,9 @@
           tjek(1, "Mapper: selve inspirationskortet er urørt", JSON.stringify((INSPIRATION || []).filter(function (x) { return x.id === kM.id; })[0]) === foerKort, "kortet ændrede sig");
           inspMappeAabn(""); await V(200);
           var nyKnap = [].some.call(document.querySelectorAll("#inspMapper button"), function (b) { return /Ny mappe/.test(b.textContent || ""); });
-          tjek(1, "Mapper: »+ Ny mappe« er en flise, ikke en lille knap", !nyKnap && !!document.querySelector("#inspMapper .insp-mappe-ny"), nyKnap ? "står som knap" : "mangler");
+          var nyFl = [].filter.call(document.querySelectorAll("#inspMapper .insp-mappe-ny, #inspMapper .ibn-rm-ny"), function (e) { return /Ny mappe/.test(e.textContent || ""); })[0];   /* den nye Idébank (22/11): flisen hedder .ibn-rm-ny */
+          var nyQ = nyFl && nyFl.getBoundingClientRect(); var mQ = (document.querySelector("#inspMapper .ibn-rm:not(.ibn-rm-ny)") || {}).getBoundingClientRect ? document.querySelector("#inspMapper .ibn-rm:not(.ibn-rm-ny)").getBoundingClientRect() : null;
+          tjek(1, "Mapper: »+ Ny mappe« er en flise, ikke en lille knap", !nyKnap && !!nyFl && (!mQ || (Math.abs(nyQ.width - mQ.width) < 2)), nyKnap ? "står som knap" : (!nyFl ? "mangler" : "ikke samme bredde som mapperne (" + Math.round(nyQ.width) + " mod " + (mQ ? Math.round(mQ.width) : "?") + ")"));
           INSP_MAPPER = INSP_MAPPER.filter(function (m) { return m.id !== "msc"; }); await inspMapperGem(); await inspFlytTil(kM.id, "");
         }
       } catch (e) { tjek(1, "Mapper-tjekket kunne køre", false, e.message); }
