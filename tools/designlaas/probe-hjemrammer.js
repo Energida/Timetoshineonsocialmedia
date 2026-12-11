@@ -8,7 +8,8 @@ setTimeout(async function () {
     if (!rod || !rod.getClientRects().length) { try { visDashSide("overblik"); } catch (e) {} await V(1500); rod = document.querySelector("#dside-overblik .bs-hjem-c") || document.getElementById("dside-overblik"); }
     if (!rod || !rod.getClientRects().length) fejl.push("Backstages Hjem blev ikke tegnet");
     else {
-      var erRamme = function (e) { var c = getComputedStyle(e); return c.backgroundColor === "rgb(248, 248, 248)" && c.borderTopColor === "rgb(222, 222, 222)" && parseFloat(c.borderTopWidth) >= 1 && Math.round(parseFloat(c.borderTopLeftRadius)) === 20; };
+      /* 11/12 (Ida: »jeg vil heller ikke have den grå baggrund her! følg manualen«): afsnittet er stadig rammen om fliserne, men uden grå flade og kant — etiket + hvide fliser direkte på siden (spærre HJEMLAAS) */
+      var erRamme = function (e) { var c = getComputedStyle(e); return e.matches(".hj-ramme, .lv-foer, #bsNu, #bsNuRes, .lv-rest .lv-afd, #bsKap, #bsTabel, #bsInde, #bsTodoHjem") && (c.backgroundColor === "rgba(0, 0, 0, 0)" || c.backgroundColor === "transparent") && !(parseFloat(c.borderTopWidth) > 0); };
       var erFlise = function (e) { var c = getComputedStyle(e); if (c.backgroundColor !== "rgb(255, 255, 255)" || !(parseFloat(c.borderTopLeftRadius) >= 10)) return false; return c.boxShadow !== "none" || parseFloat(c.borderTopWidth) > 0; };
       [].forEach.call(rod.querySelectorAll("*"), function (e) {
         if (!e.getClientRects().length) return; var q = e.getBoundingClientRect(); if (q.width < 60 || q.height < 30) return;

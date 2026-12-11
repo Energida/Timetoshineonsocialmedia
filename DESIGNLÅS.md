@@ -5837,3 +5837,10 @@ Idas ord 8/12: »jeg vil have en flise med hvad kunden lavede derinde. altså hv
 - **Rækken:** navn · virksomhed · det, hun lavede under besøget (»Startede på lektion …«, »Færdig med lektion …«, »Gav N stjerner på lektion …«, »Lavede opgaven i lektion …«). Ved vi ikke mere, står linjen der ikke. Kundens egne ord (svar og kommentarer) står der aldrig.
 - **Hele rækken åbner kundens side.**
 - **PORTEN STOPPER:** `tools/designlaas/probe-indehvad.js` (390 og 1440, den huskende base).
+
+
+## Backstages Hjem og kundens side: ingen grå rammer, Opgaver i fuld bredde (LÅST 11. december, Idas ord)
+Idas ord 11/12: »jeg kan slet ikke lide det nye dashboard design - at det hele er blevet så kompakt. jeg vil gerne have at det følger designm« · »designlåsen!« · »jeg vil heller ikke have den grå baggrund her! følg manualen« · »jeg vil også have dette tilbage som før! Det er blevet ALT for uoverskueligt«. Vælter 8/12's grå afsnitsramme (#F8F8F8, kant #DEDEDE, v3539/v3540) på Hjem og kundens side.
+- **Et afsnit er etiketten + husets hvide fliser med skygge** (`0 0 0 1px #DEDEDE, 0 6px 30px rgba(26,26,26,.08)`, hjørne 20) direkte på den hvide side. Ingen grå flade, ingen kant om afsnittet, ingen flise i flise. 40 px mellem afsnittene og spalterne.
+- **Kundens side:** højre spalte er igen Stjerner og feedback + Mails (som før v3581). **Opgaver** står under de tre spalter i fuld bredde, så titel og status står på én linje.
+- **PORTEN STOPPER:** `tools/designlaas/probe-hjemlaas.js` (390 og 1440). `probe-hjemrammer.js` og `probe-kundeindst.js` måler den nye ramme.
