@@ -44,6 +44,7 @@
     await V(3600);
     T(PR_KOERER === true && !document.getElementById("prompterNed").classList.contains("on"), "prompteren startede ikke efter nedtællingen");
     var bak = document.getElementById("prompterBack"); await V(500);
+    for (var vt = 0; vt < 30 && !(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1); vt++) await V(100);   /* toppen skal være gledet HELT væk; venter til overgangen er færdig i stedet for at aflæse midt i den (GitHub 10/12 og 11/12: faldt på en travl maskine) */
     T(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1, "toppen glider ikke væk, mens teksten ruller");
     prompterToggle(); top.style.transition = "none"; await V(500);
     T(!bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) > 0.9, "toppen kommer ikke frem ved pause (klasser: " + bak.className + ", opacity " + getComputedStyle(top).opacity + ", kører " + PR_KOERER + ")");
