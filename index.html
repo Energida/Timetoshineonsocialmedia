@@ -47968,10 +47968,12 @@ async function kundeNoteSlet(id) {
 /* PUSH PÅ TELEFONEN (Idas klik 3/12 »Push på telefonen«; serverdelen af »Ny chef« 4/12: push_abonnement + push-send).
    Den offentlige nøgle står KUN her. Er den tom, vises »Få besked på telefonen« slet ikke. Kunden siger selv ja; abonnementet gemmes i hendes egen række
    (kode = min_kode(), bruger_id sættes af basen; ingen update — samme endpoint slettes først). På iPhone kun, når appen ligger på hjemmeskærmen. */
-const PUSH_OFFENTLIG = "";
+const PUSH_OFFENTLIG = "BAw8ehdrEJoM5FDIONHzq2oM7WOwu0zvAx3qbuq4IH04tHjg3eNCgdy6eygloQD05DdRMCpJVuEIIGpTYyU9A4w";   /* Idas eget nøglepar (8/12); den hemmelige halvdel står KUN i Supabase › Secrets */
+/* KUN TESTKODERNE SER KNAPPEN (11/12), til Ida har set en besked på sin egen telefon og sagt ja i kundeporten. Tom liste = alle kunder. */
+const PUSH_KUN_KODER = ["TESTKUNDEA2026", "TESTKUNDEB2026", "IDALIVETEST2026"];
 let PUSH_HAR = null;
 function pushKanVises() {
-  try { if (!PUSH_OFFENTLIG || !sb || !currentKode || somKundeKigger()) return false; if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return false; if (Notification.permission === "denied") return false; return PUSH_HAR !== true; } catch (e) { return false; }
+  try { if (!PUSH_OFFENTLIG || !sb || !currentKode || somKundeKigger()) return false; if (PUSH_KUN_KODER.length && PUSH_KUN_KODER.indexOf(String(currentKode).toUpperCase().replace(/\s+/g, "")) < 0) return false; if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return false; if (Notification.permission === "denied") return false; return PUSH_HAR !== true; } catch (e) { return false; }
 }
 function pushNoegle(b) { const p = "=".repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, "+").replace(/_/g, "/")); const u = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
 async function pushTjek() {
@@ -47992,6 +47994,16 @@ async function pushTil() {
 async function pushSend(kode, titel, tekst) {
   try { if (!sb) return; await sb.functions.invoke("push-send", { body: { kode: String(kode || "").toUpperCase(), titel: String(titel || "").slice(0, 80), tekst: String(tekst || "").slice(0, 200) } }); } catch (e) {}   /* 503 »ikke-klar«, indtil nøglerne er sat: beskeden ligger stadig i indbakken */
 }
+/* ET TRYK PÅ BESKEDEN ÅBNER INDBAKKEN (11/12): sw.js åbner ./?push=indbakke, eller sender »push-aabn« til en app, der allerede er åben.
+   Adressen ryddes med det samme; Indbakken åbnes først, når kunden er logget ind og opstarten er færdig (højst 30 sek.). */
+function pushAabnIndbakken() {
+  const t0 = Date.now();
+  (function vent() { try { if (window.__BOOT_FAERDIG && currentKode && !document.body.classList.contains("dash-mode")) { indbakkenAaben(); return; } } catch (e) {} if (Date.now() - t0 < 30000) setTimeout(vent, 400); })();
+}
+(function () {
+  try { const sp = new URLSearchParams(location.search); if (sp.get("push") === "indbakke") { sp.delete("push"); const q = sp.toString(); history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash); pushAabnIndbakken(); } } catch (e) {}
+  try { if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function (e) { if (e && e.data && e.data.type === "push-aabn") pushAabnIndbakken(); }); } catch (e) {}
+})();
 function indbakkenAaben() {
   if (PUSH_HAR === null && PUSH_OFFENTLIG) { PUSH_HAR = false; pushTjek(); }
   const w = document.getElementById("indbakkenWrap"); if (!w) return;
@@ -74544,7 +74556,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3606";
+const APP_VERSION = "3607";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103890,6 +103902,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Push på telefonen: kun testkoderne ser »Få besked på telefonen«, et tryk åbner Indbakken (Idas klik)", b: "Push-tråden, oven på 3606." },
   { n: "Backstage › Hjem og kundens side efter designlåsen: ingen grå rammer, mere luft, Opgaver i fuld bredde (Idas klik)", b: "Le Chef dd3c0027." },
   { n: "Briefens »Tilbage« er fri på telefonen efter sideskift (løfte 30)", b: "Fejltråden ff8179ca." },
   { n: "Sikkerhedsløfte 48: telefonens brief-kopi med gennemgåede undtagelser, grundlinje 0 (Idas klik)", b: "Fejltråden bff5e29e. Kun tests; kunden ser intet." },
@@ -113931,7 +113944,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3606</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3607</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

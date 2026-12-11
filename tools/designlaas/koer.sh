@@ -1008,6 +1008,16 @@ for HLB in "390 844" "1440 940"; do
   echo "${UDHL:-SELE HJEMLAAS FEJL $1: ingen maaling}"
   echo "$UDHL" | grep -q "SELE HJEMLAAS OK $1" || HERO_OK=0
 done
+# PUSH PÅ TELEFONEN (Ida 11/12: »kan du gøre det for mig?«). probe-push.js: den offentlige nøgle står i appen, kun testkoderne ser »Få besked på telefonen«,
+# sw.js viser beskeden og et tryk åbner Indbakken (prøvet med en falsk telefon). Set falde 11/12 på v3603 (ingen nøgle, »Trin 2«), med HINGES2026 i listen og med den gamle sw.js.
+KPU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-push.js")
+for PU in "390 844" "1440 940"; do
+  set -- $PU
+  RAAPU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/push-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPU" 2>&1)
+  UDPU=$(echo "$RAAPU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PUSH')
+  echo "${UDPU:-SELE PUSH FEJL $1: ingen maaling}"
+  echo "$UDPU" | grep -q "SELE PUSH OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

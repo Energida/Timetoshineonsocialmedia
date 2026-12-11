@@ -1,4 +1,4 @@
-// Energida service worker — gør appen installérbar (og klar til push-notifikationer senere)
+// Energida service worker — gør appen installérbar og viser push-beskeder på telefonen
 /* CACHE-NAVNET ER EN UDSMIDER. Ved "activate" slettes ALLE cachenavne, der ikke er
    dette — saa et bump tvinger enhver enhed til at smide sit gamle indhold vaek.
    BUMPET 4/9: Idas browser serverede v1602 fra cachen — den build, der vaeltede
@@ -177,19 +177,35 @@ self.addEventListener("fetch", (e) => {
   })());
 });
 
-// Klar til fremtiden: push-notifikationer lander her (Trin 2)
+// PUSH PÅ TELEFONEN (Ida 11/12: »kan du gøre det for mig?«). push-send sender { title, body } (og evt. url).
+// Beskeden vises altid (iPhone kræver det), med Energidas ikon. Et tryk åbner Indbakken: er appen allerede åben,
+// hentes den frem og får besked »push-aabn«; ellers åbnes den på ./?push=indbakke, som appen selv læser ved opstart.
+const PUSH_STED = "./?push=indbakke";
 self.addEventListener("push", (e) => {
-  const data = (() => { try { return e.data.json(); } catch(err) { return { title: "Energida", body: e.data ? e.data.text() : "" }; } })();
+  const data = (() => { try { return e.data.json(); } catch (err) { return { title: "Energida", body: e.data ? e.data.text() : "" }; } })();
+  const url = (typeof data.url === "string" && /^\.\/\?push=[a-z]+$/.test(data.url)) ? data.url : PUSH_STED;   /* kun appens egne steder, aldrig en fremmed adresse */
   e.waitUntil(
-    self.registration.showNotification(data.title || "Energida", {
-      body: data.body || "",
+    self.registration.showNotification(String(data.title || "Energida").slice(0, 80), {
+      body: String(data.body || "").slice(0, 200),
       icon: "icon-192.png",
-      badge: "icon-192.png"
+      badge: "icon-192.png",
+      tag: "energida-besked",
+      renotify: true,
+      data: { url: url }
     })
   );
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  e.waitUntil(clients.openWindow("./"));
+  const url = (e.notification.data && e.notification.data.url) || PUSH_STED;
+  e.waitUntil((async () => {
+    const vinduer = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    const her = vinduer.find((v) => { try { return new URL(v.url).origin === self.location.origin; } catch (err) { return false; } });
+    if (her) {
+      try { her.postMessage({ type: "push-aabn", sted: new URL(url, self.location.href).searchParams.get("push") || "indbakke" }); } catch (err) {}
+      try { return await her.focus(); } catch (err) {}
+    }
+    return clients.openWindow(url);
+  })());
 });
