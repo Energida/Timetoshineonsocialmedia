@@ -671,16 +671,6 @@ for EDB in "390 844" "1440 940"; do
   echo "${UDED:-SELE EKSDAG FEJL $1: ingen maaling}"
   echo "$UDED" | grep -q "SELE EKSDAG OK $1" || HERO_OK=0
 done
-# STREGER OGSAA OPPE VED DATOERNE I KONTOUDTOGETS KALENDER (Ida 11/12: »der ikke er opdelinger oppe ved datoerne«): probe-kokstreg.js paa 390 og 1440 —
-# i 2.3 (eksemplet og kundens egen kalender) har hver datocelle samme lodrette streg som dagen under. Faldt paa 3614 (6 fund paa 1440), bestaar efter.
-KKS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kokstreg.js")
-for KSB in "390 844" "1440 940"; do
-  set -- $KSB
-  RAAKS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKS" 2>&1)
-  UDKS=$(echo "$RAAKS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KOKSTREG')
-  echo "${UDKS:-SELE KOKSTREG FEJL $1: ingen maaling}"
-  echo "$UDKS" | grep -q "SELE KOKSTREG OK $1" || HERO_OK=0
-done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")

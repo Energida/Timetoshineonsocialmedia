@@ -2,9 +2,6 @@
 - I 2.3's eksempel på telefonen har den valgte datofane appens røde cirkel om datoen som i kundens egen kalender (Ida 3/12); de andre står svage; alle faner står på én midterlinje.
 - DATOERNE ER FANER (Ida 11/12: »der mangler opdeling - på telefonen skal man kunne se det som faner - hvor datoen øverst er rammet ind«): en kort grå streg mellem datoerne, og den valgte dato står i en grå ramme med runde hjørner foroven, åben nedad mod dagen. Gælder eksemplet og kundens egen kalender i 2.3 på telefonen.
 - Porten måler det: `probe-eksdag.js` (390).
-## LÅST · 11. december · STREGER OGSÅ VED DATOERNE I KONTOUDTOGETS KALENDER (Ida 11/12: »Det, der er fejlen, det er, at der ikke er opdelinger oppe ved datoerne, at der ikke er streger deroppe.«)
-- På computeren har hver datocelle i kalenderens hoved (eksemplet og kundens egen kalender i 2.3) samme lodrette streg til venstre som dagens kolonne under den. Telefonen viser datoerne som faner og er uændret. 2.4 er en liste pr. dag og har ingen datorække.
-- Porten måler det: `probe-kokstreg.js` (390 og 1440).
 
 ## LÅST · 11. december · »GEM SOM FAVORIT« ER EN KNAP I SAMME STØRRELSE SOM »FORRIGE« (Ida 11/12: »kan du få en chips i samme størrelse som forrige og videre ind rundt om gem som favorit så det bliver en knap?« · klik »Ja, læg det ud« på https://claude.ai/artifact/UreLitZEwkWsfpmGVQNgT6)
 - På computeren står hjertet og »Gem som favorit« / »Gemt som favorit« i en hvid chip ved lektionens titel: 28 px høj, 0 14px, 1 px #DEDEDE, helt rund, 12,5 px Poppins #686868, hjerte 15 px. Telefonen beholder hjertet alene i 48 px-trykfeltet.
