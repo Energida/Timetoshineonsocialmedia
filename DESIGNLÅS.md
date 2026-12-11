@@ -1,3 +1,8 @@
+## LÅST · 11. december · DEN VALGTE DAG I EKSEMPLET HAR DEN RØDE CIRKEL PÅ TELEFONEN (Ida 11/12: »eksemplet på telefonen duer ikke fordi der ligner det at alle 3 datoer står over den valgte dag«)
+- I 2.3's eksempel på telefonen har den valgte datofane appens røde cirkel om datoen som i kundens egen kalender (Ida 3/12); de andre står svage; alle faner står på én midterlinje.
+- DATOERNE ER FANER (Ida 11/12: »der mangler opdeling - på telefonen skal man kunne se det som faner - hvor datoen øverst er rammet ind«): en kort grå streg mellem datoerne, og den valgte dato står i en grå ramme med runde hjørner foroven, åben nedad mod dagen. Gælder eksemplet og kundens egen kalender i 2.3 på telefonen.
+- Porten måler det: `probe-eksdag.js` (390).
+
 ## LÅST · 11. december · »GEM SOM FAVORIT« ER EN KNAP I SAMME STØRRELSE SOM »FORRIGE« (Ida 11/12: »kan du få en chips i samme størrelse som forrige og videre ind rundt om gem som favorit så det bliver en knap?« · klik »Ja, læg det ud« på https://claude.ai/artifact/UreLitZEwkWsfpmGVQNgT6)
 - På computeren står hjertet og »Gem som favorit« / »Gemt som favorit« i en hvid chip ved lektionens titel: 28 px høj, 0 14px, 1 px #DEDEDE, helt rund, 12,5 px Poppins #686868, hjerte 15 px. Telefonen beholder hjertet alene i 48 px-trykfeltet.
 - Porten måler det: `probe-favchip.js` (1440; 390 uændret).
