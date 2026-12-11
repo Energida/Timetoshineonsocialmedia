@@ -12,6 +12,7 @@
     if (m) {
       m.lektioner.forEach(function (y) { y.video = y.video || 'x'; });
       var l = m.lektioner.find(function (y) { try { return lksHarOev(y) && ovSider(y).length === 1; } catch (e) { return false; } });
+      KURSUS_SET[l.id] = true;   /* låsen 11/12 (3611, Idas klik): opgaven står først i menuen, når lektionen er markeret færdig — prøven markerer lektionen færdig, før den leder efter flisen (som OPGNR); kravet til navnet er uændret */
       var lk = (KURSUS_LEKTIONER || []).find(function (y) { return y.id === l.id; }) || l;
       var titel = function () { var e = [].filter.call(document.querySelectorAll('.lks-opg[data-opg-id="' + l.id + '"] .lks-ln'), function (x) { return x.getBoundingClientRect().height > 0; })[0]; return e ? e.textContent.trim() : null; };
       [l, lk].forEach(function (y) { y.popup = Object.assign({}, y.popup || {}, { oev: { navn: '', efter: '' } }); });
