@@ -30799,6 +30799,10 @@ let SK_FROSNE = [], SK_FRYS_MO = null;
 /* (løfte 57, 10/12 — MÅLT på 390, menu Content kalenderen → Idébanken): den gamle side mistede sin hvide baggrund i trykket (.screen.active slap), mens den stod i holdet — ét billede før siden skiftede. Baggrundsfarven fryses med. */
 const SK_FRYS_ALT = ["background-color", "display", "position", "top", "right", "bottom", "left", "margin-top", "margin-right", "margin-bottom", "margin-left", "padding-top", "padding-right", "padding-bottom", "padding-left", "width", "height", "min-height", "max-height", "transform", "visibility", "opacity", "order", "flex-direction", "flex-wrap", "flex-grow", "flex-shrink", "flex-basis", "align-self", "justify-self", "align-items", "justify-content", "row-gap", "column-gap",
   "grid-template-columns", "grid-template-rows", "grid-template-areas", "grid-auto-flow", "grid-column-start", "grid-column-end", "grid-row-start", "grid-row-end", "float", "box-sizing"];   /* gitter-pladsen skiftede ogsaa (Hjem 1440: ugekortet hoppede 260 px op i en anden kolonne, 22/10) */
+/* LØFTE 30 (10/12, MÅLT på 390: briefen → Kalenderen → briefen igen): højden fryses 1/64 px nøjagtigt (1244.0625px), men stilen læses afrundet tilbage (1244.06px).
+   Observeren tog den afrundede værdi for sidens egen skrivning og gemte den som »den gamle« — så fik #screen7 height:1244.06px !important for altid, briefen blev kortere end sit indhold,
+   og bundmenuens plus lå over »Tilbage«. Samme værdi på under 0,01 px er den frosne værdi, ikke en ny skrivning. */
+function skSammePx(a, b) { return /^-?[\d.]+px$/.test(a || "") && /^-?[\d.]+px$/.test(b || "") && Math.abs(parseFloat(a) - parseFloat(b)) < 0.01; }
 function skFrys(gammel) {
   if (!gammel || gammel.hasAttribute("data-sk-frossen")) return;
   try {
@@ -30845,7 +30849,7 @@ function skFrys(gammel) {
        paa et frosset element huskes (den gaelder, naar holdet slipper) og saettes tilbage, foer skaermen tegnes */
     try {
       if (SK_FRYS_MO) SK_FRYS_MO.disconnect();
-      SK_FRYS_MO = new MutationObserver(function (ms) { ms.forEach(function (m) { const f = kort.get(m.target); if (!f) return; f.rort = true; const st = m.target.style; f.k.forEach(function (k, i) { if (st.getPropertyValue(k) !== f.d[i] || st.getPropertyPriority(k) !== "important") { f.o[i] = [st.getPropertyValue(k), st.getPropertyPriority(k)]; st.setProperty(k, f.d[i], "important"); } }); }); });
+      SK_FRYS_MO = new MutationObserver(function (ms) { ms.forEach(function (m) { const f = kort.get(m.target); if (!f) return; f.rort = true; const st = m.target.style; f.k.forEach(function (k, i) { const v = st.getPropertyValue(k); if (!(v === f.d[i] || skSammePx(v, f.d[i])) || st.getPropertyPriority(k) !== "important") { f.o[i] = [v, st.getPropertyPriority(k)]; st.setProperty(k, f.d[i], "important"); } }); }); });
       SK_FRYS_MO.observe(gammel.parentElement || gammel, { attributes: true, attributeFilter: ["style"], subtree: true });
     } catch (e) {}
   } catch (err) {}
@@ -74540,7 +74544,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3604";
+const APP_VERSION = "3605";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103884,6 +103888,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Briefens »Tilbage« er fri på telefonen efter sideskift (løfte 30)", b: "Fejltråden ff8179ca." },
   { n: "Sikkerhedsløfte 48: telefonens brief-kopi med gennemgåede undtagelser, grundlinje 0 (Idas klik)", b: "Fejltråden bff5e29e. Kun tests; kunden ser intet." },
   { n: "Sikkerhedstests for løfte 31 og 38 følger den nye forside og Indbakke-symbolet", b: "Fejltråden 2a23ce48. Kun tests; kunden ser intet." },
   { n: "Backstage › Hjem uden beskeder — de står kun i Indbakken (Idas klik 10/12)", b: "Fejltråden 38f3b8fc." },
@@ -113923,7 +113928,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3604</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3605</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

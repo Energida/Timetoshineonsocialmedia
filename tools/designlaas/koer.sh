@@ -601,6 +601,16 @@ for BFB in "390 844" "1440 940"; do
   echo "${UDBF:-SELE BUEFARVE FEJL $1: ingen maaling}"
   echo "$UDBF" | grep -q "SELE BUEFARVE OK $1" || HERO_OK=0
 done
+# LOEFTE 30 · BRIEFENS »TILBAGE« ER FRI PAA TELEFONEN (10/12): skaermholdet efterlod #screen7 med en fast hoejde (frosset 1244.0625px, laest afrundet 1244.06px som »sidens egen«),
+# saa bundmenuens roede plus laa over »Tilbage«. probe-briefhoejde.js: briefen → Forsiden → briefen → Kalenderen → briefen paa 390 og 1440. Faldt paa 2b84c3a1 (2 fund paa 390), bestaar efter.
+KBH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-briefhoejde.js")
+for BHB in "390 844" "1440 940"; do
+  set -- $BHB
+  RAABH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBH" 2>&1)
+  UDBH=$(echo "$RAABH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFHOEJDE')
+  echo "${UDBH:-SELE BRIEFHOEJDE FEJL $1: ingen maaling}"
+  echo "$UDBH" | grep -q "SELE BRIEFHOEJDE OK $1" || HERO_OK=0
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
