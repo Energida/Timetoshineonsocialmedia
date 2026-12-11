@@ -27,7 +27,7 @@
       var pl2 = document.getElementById('lekOevPlads'), gl = [].filter.call(document.querySelectorAll('button'), function (b) { return /Gem mine svar/.test(b.textContent) && b.getBoundingClientRect().height > 0; });
       tjek(!!pl2 && pl2.getBoundingClientRect().height > 40 && /Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på/.test(pl2.innerText), 'K1 »Gå til dit kontoudtog« åbner ikke opgaven i lektionens flise');
       tjek(!gl.length, 'K1 »Gå til dit kontoudtog« åbner den gamle helside med »Gem mine svar«'); try { if (gl.length && typeof ovelseLuk === 'function') ovelseLuk(); } catch (e) {} }
-    KT_TRIN[String(lek('synlig').id)] = 3; pl = await aabn('synlig'); var tb = pl && pl.querySelector('.kok-tilfoej');
+    pl = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(700); pl = document.getElementById('lekOevPlads'); var tb = pl && pl.querySelector('.kok-tilfoej');   /* opgaven åbner på første side (låsen; Ida 11/12) — K9 går selv til kalendertrinnet */
     /* Ida 9/12: »det skal være en knap der hedder tilføj dag« · »rød knap … først når dagen er valgt via kalender, så kommer dagen op« · »lav dette kalender design til det design vi bruger alle steder« */
     tjek(!!tb && tb.textContent.trim() === 'Tilføj dag' && getComputedStyle(tb).backgroundColor === 'rgb(252, 36, 4)' && tb.getBoundingClientRect().height >= 44, 'K9 en tom kalender viser ikke den røde knap »Tilføj dag«');
     tjek(!pl.querySelector('.kok-plus') && !pl.querySelector('.kok-krop'), 'K9 en tom kalender viser plusset eller et tomt gitter før dagen er valgt');

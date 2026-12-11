@@ -651,6 +651,16 @@ for IHB in "390 844" "1440 940"; do
   echo "${UDIH:-SELE IDAGHJOERNE FEJL $1: ingen maaling}"
   echo "$UDIH" | grep -q "SELE IDAGHJOERNE OK $1" || HERO_OK=0
 done
+# OPGAVEN AABNER PAA FOERSTE SIDE, OGSAA KONTOUDTOGET I 2.3 (Ida 11/12: »når jeg klikker på opgaven, starter jeg midt inde i opgaven og altså ikke på 1. side af opgaven«): probe-oevside.js paa 390 og 1440 —
+# kunden har vaeret paa trin 3; et tryk paa opgaven i menuen aabner trin 1. Faldt paa 2b84c3a1 (trin 3 paa begge bredder), bestaar efter.
+KOS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-oevside.js")
+for OSB in "390 844" "1440 940"; do
+  set -- $OSB
+  RAAOS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOS" 2>&1)
+  UDOS=$(echo "$RAAOS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OEVSIDE')
+  echo "${UDOS:-SELE OEVSIDE FEJL $1: ingen maaling}"
+  echo "$UDOS" | grep -q "SELE OEVSIDE OK $1" || HERO_OK=0
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
