@@ -9,10 +9,12 @@
     var m = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (y) { try { return lksHarOev(y); } catch (e) { return false; } }); });   /* et modul, hvor en lektion har en opgave */
     var glV = m.lektioner.map(function (y) { return y.video; }); m.lektioner.forEach(function (y) { y.video = y.video || 'x'; });
     var l = m.lektioner.find(function (y) { try { return lksHarOev(y); } catch (e) { return false; } }) || m.lektioner[0];
+    var glSat = !!KURSUS_SET[l.id]; KURSUS_SET[l.id] = true;   /* låsen 11/12: opgaven står først, når lektionen er markeret færdig */
     visLektion(l.id); await V(1300);
     var fl = [].filter.call(document.querySelectorAll('.lks-opg .lks-oe'), function (e) { return e.getBoundingClientRect().height > 0; });
     tjek(fl.length > 0, 'ingen opgaveflise i menuen');
     fl.forEach(function (e) { var t = e.textContent.trim(); tjek(/^Opgave \d+\.\d+/.test(t), 'opgavefliseN viser »' + t + '« (skal være »Opgave N.N«)'.replace('fliseN', 'flisen')); });
+    if (!glSat) delete KURSUS_SET[l.id];
     window.ygtAltAabent = glAlt; m.lektioner.forEach(function (y, i) { y.video = glV[i]; });
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE OPGNR FEJL ' + innerWidth + ': ' + f); });

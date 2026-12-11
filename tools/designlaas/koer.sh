@@ -631,6 +631,16 @@ for FCB in "390 844" "1440 940"; do
   echo "${UDFC:-SELE FAVCHIP FEJL $1: ingen maaling}"
   echo "$UDFC" | grep -q "SELE FAVCHIP OK $1" || HERO_OK=0
 done
+# OPGAVEN FOERST, NAAR LEKTIONEN ER FAERDIG (Ida 11/12: »det er vigtigt at opgaverne kun kommer frem når kunden har markeret lektionen som færdig« · klik »Ja, læg det ud«): probe-opgfaerdig.js paa 390 og 1440 —
+# en lektion med opgave uden flueben har hverken opgaveflise eller pil (ogsaa med »alt aabent«); med flueben har den. Faldt slukket (4 fund paa begge bredder), bestaar taendt.
+KOF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgfaerdig.js")
+for OFB in "390 844" "1440 940"; do
+  set -- $OFB
+  RAAOF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOF" 2>&1)
+  UDOF=$(echo "$RAAOF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGFAERDIG')
+  echo "${UDOF:-SELE OPGFAERDIG FEJL $1: ingen maaling}"
+  echo "$UDOF" | grep -q "SELE OPGFAERDIG OK $1" || HERO_OK=0
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
@@ -1082,7 +1092,7 @@ for BSKM in "390 844" "1440 940"; do
   echo "$UDBSK" | grep -q "SELE BSKOLD OK $BSKB" || HERO_OK=0
 done
 # ALT ÅBENT = INGEN HÆNGELÅS PÅ OPGAVEN (8/12, Ida: »jeg har markeret denne kunde som alt åbent - og jeg kan gå til opgaven! Alligevel står der hængelås på opgaven?!«):
-# lektionslistens opgaveflise bygges for hver uset lektion med opgave, uden og med alt åbent. Uden: hængelås. Med: ingen hængelås. Tom måling består ikke.
+# lektionslistens opgaveflise bygges for hver uset lektion med opgave, uden og med alt åbent. Låsen 11/12: uden flueben ingen opgaveflise; med flueben ingen hængelås. Tom måling består ikke.
 UDAA=$(CHROME="$C" python3 "$ROD/tools/designlaas/altaabent-laas.py" 2>&1); echo "$UDAA" | cut -c1-400
 echo "$UDAA" | grep -q "SELE ALT-ÅBENT OK" || HERO_OK=0
 # 1:1-KONTROLLEN (Ida 7/12: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«):

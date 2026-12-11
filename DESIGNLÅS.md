@@ -1,6 +1,9 @@
 ## LÅST · 11. december · »GEM SOM FAVORIT« ER EN KNAP I SAMME STØRRELSE SOM »FORRIGE« (Ida 11/12: »kan du få en chips i samme størrelse som forrige og videre ind rundt om gem som favorit så det bliver en knap?« · klik »Ja, læg det ud« på https://claude.ai/artifact/UreLitZEwkWsfpmGVQNgT6)
 - På computeren står hjertet og »Gem som favorit« / »Gemt som favorit« i en hvid chip ved lektionens titel: 28 px høj, 0 14px, 1 px #DEDEDE, helt rund, 12,5 px Poppins #686868, hjerte 15 px. Telefonen beholder hjertet alene i 48 px-trykfeltet.
 - Porten måler det: `probe-favchip.js` (1440; 390 uændret).
+## LÅST · 11. december · OPGAVEN STÅR FØRST I MENUEN, NÅR LEKTIONEN ER MARKERET FÆRDIG (Ida 11/12: »det er vigtigt at opgaverne kun kommer frem når kunden har markeret lektionen som færdig« · klik »Ja, læg det ud« på https://claude.ai/artifact/F6K4b58t7r3GXgW1unufP7)
+- En lektion med opgave uden flueben har hverken opgaveflise eller pil i menuen; når kunden har markeret lektionen færdig, står pilen og opgaveflisen under den som før. Gælder også testprofilen med »alt åbent«. VÆLTER 8/12 (opgaven synlig med hængelås før lektionen var færdig).
+- Porten måler det: `probe-opgfaerdig.js` (390 og 1440).
 
 ## LÅST · 10. december · INGEN OPGAVEFLISE UNDER LEKTIONEN — OPGAVEN ÅBNES FRA MENUEN, OG MARKERINGEN FLYTTER MED (Ida 9/12: »når man er færdig med en lektion og når til en opgave, så skal markeringen i menuen flytte med - så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«)
 - Under videoen står ingen opgaveflise i nogen tilstand: ikke »Opgave · Se dine svar«, ikke »Tag opgaven«/»Senere«, ikke den udsatte »Fortsæt«, og ingen »Opgave«-overskrift. VÆLTER v3404 (»Se dine svar«-rækken) og bud 1 11/11 (flisen under videoen).
