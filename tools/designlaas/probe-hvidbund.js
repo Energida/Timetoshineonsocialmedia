@@ -24,6 +24,8 @@
   [].forEach.call(document.querySelectorAll("#dagensKort, .dk-toner, #turOverlay, [id$='Overlay'], .popup-bg, .modal-bg"),function(o){ o.style.setProperty("display","none","important"); });   /* velkomstkort og rundvisning lukkes: siden måles, ikke laget ovenpå */
   var s3=document.getElementById("screen3"); if(!s3||!s3.classList.contains("active")) fund.push("Forsiden (#screen3) er ikke den aktive side efter login");
   side("Forsiden");
+  /* FORSIDEN UDEN TILFØJ-KNAPPER (Ida 11/12: »fjern de tilføj knapper!! det er jo det man skal gøre via den røde plus i bunden!!«): ingen synlig knap på Forsiden, der begynder med »Tilføj«; den røde plus er vejen */
+  [].forEach.call(document.querySelectorAll("#screen3 button, #screen3 [role=button]"),function(k){ var t=(k.textContent||"").trim(); if(/^Tilføj/.test(t)&&k.getClientRects().length&&getComputedStyle(k).visibility!=="hidden") fund.push("Forsiden har knappen »"+t.slice(0,30)+"« — tilføj sker via den røde plus"); });
   console.log("SELE HVIDBUND "+(fund.length?"FEJL "+W+": "+fund.length+" fund":"OK "+W+": "+maalt+" sider og "+fliser+" hvide fliser målt"));
   fund.slice(0,12).forEach(function(f){ console.log("SELE HVIDBUND FEJL "+W+": "+f); });
 })();
