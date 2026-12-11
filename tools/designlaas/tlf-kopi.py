@@ -4,7 +4,7 @@ Genererer den maskinskrevne kopi af computerens brief-regler (blokkene @media (m
 body.mb-brief-tlf-regler under 900 px. Koer den, naar en brief-regel paa computeren er rettet:
     python3 tools/designlaas/tlf-kopi.py
 Computerens regler roeres ikke. Telefonens egne maal (haandskrevne) staar efter den genererede del og bevares."""
-import io, re, sys, os
+import io, re, sys, os, json
 p = os.path.join(os.path.dirname(__file__), "..", "..", "index.html")
 s = io.open(p, encoding="utf-8").read()
 START = "/* ===== TELEFONENS BRIEF = COMPUTERENS BRIEF I EEN SPALTE"
@@ -31,6 +31,13 @@ for m in re.finditer(r"@media \(min-width: ?900px\)\s*\{", foer):
         parts = [x.strip() for x in sel.split(",") if x.strip()]
         if not all(BRIEF.search(x) and not NEJ.search(x) for x in parts): continue
         out.append("  " + ", ".join(omskriv(x) for x in parts) + " { " + dec + " }"); n += 1
+# GENNEMGANGEN (løfte 48, 10/12): computerens geometri kopieres ikke, og telefonens egne rettelser står på maskinens plads
+try:
+    U = json.load(io.open(os.path.join(os.path.dirname(__file__), "tlf-kopi-undtagelser.json"), encoding="utf-8"))
+except Exception:
+    U = {"kun_computer": [], "telefonens_rettelser": []}
+KUN = set(U.get("kun_computer", [])); RET = {x["maskine"]: x["telefon"] for x in U.get("telefonens_rettelser", [])}
+out = [RET.get(l.strip(), l) for l in out if l.strip() not in KUN]
 blok = (START + " (Idas klik 17/9 kl. 12.20: »Samme brief som computeren, i én spalte«) =====\n"
         "   Maskinskrevet kopi af computerens brief-regler (blokkene @media (min-width:900px) ovenfor), scoped til body.mb-brief-tlf under 900 px.\n"
         "   Computerens regler er UROERTE. Rettes en brief-regel paa computeren, koeres tools/designlaas/tlf-kopi.py igen (eller rettes begge). */\n"

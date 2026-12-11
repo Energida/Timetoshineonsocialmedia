@@ -13,6 +13,8 @@ def maal(repo=REPO):
         os.makedirs(os.path.join(d, "tools", "designlaas"))
         shutil.copy(os.path.join(repo, "index.html"), os.path.join(d, "index.html"))
         shutil.copy(os.path.join(repo, "tools", "designlaas", "tlf-kopi.py"), os.path.join(d, "tools", "designlaas", "tlf-kopi.py"))
+        u = os.path.join(repo, "tools", "designlaas", "tlf-kopi-undtagelser.json")
+        if os.path.exists(u): shutil.copy(u, os.path.join(d, "tools", "designlaas", "tlf-kopi-undtagelser.json"))
         r = subprocess.run([sys.executable, os.path.join(d, "tools", "designlaas", "tlf-kopi.py")], capture_output=True, text=True, timeout=120)
         if r.returncode: return [Resultat(48, "Telefonens brief-kopi kan genskabes", FEJLET, (r.stderr or r.stdout)[-200:])], []
         a = open(os.path.join(repo, "index.html"), encoding="utf-8").read().splitlines()
