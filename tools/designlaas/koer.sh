@@ -681,6 +681,16 @@ for KSB in "390 844" "1440 940"; do
   echo "${UDKS:-SELE KOKSTREG FEJL $1: ingen maaling}"
   echo "$UDKS" | grep -q "SELE KOKSTREG OK $1" || HERO_OK=0
 done
+# SIDEN ER HVID #FFFFFF SOM CONTENTKALENDEREN, OG HVID FLISE PAA HVID HAR SKYGGE (Ida 11/12: »den baggrundsfarve der er på contentkalenderen nu er den der bliver låst på ALLE sider … inkl tydelige skygger«): probe-hvidbund.js som YGT-kunde paa 390 og 1440 —
+# Forsidens sidebaggrund (og html) er #FFFFFF, og hver hvid flise paa hvid har skygge. Faldt paa 3619 (#FAF9F5), bestaar efter.
+KHB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvidbund.js")
+for HBB in "390 844" "1440 940"; do
+  set -- $HBB
+  RAAHB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHB" 2>&1)
+  UDHB=$(echo "$RAAHB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HVIDBUND')
+  echo "${UDHB:-SELE HVIDBUND FEJL $1: ingen maaling}"
+  echo "$UDHB" | grep -q "SELE HVIDBUND OK $1" || HERO_OK=0
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
