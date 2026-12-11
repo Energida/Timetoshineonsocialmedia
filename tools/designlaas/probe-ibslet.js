@@ -13,6 +13,8 @@ setTimeout(async function () {
     try { KUNDE_BESKEDER = (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).concat([{ id: "proevebesked1", t: "Prøvebeskeden fra Ida", af: "Ida", dato: ig }]); } catch (e) {}
     indbakkenAaben(); await V(900);
     var rk = function () { return [].filter.call(document.querySelectorAll("#indbakkenWrap div"), function (x) { return x.querySelector(".ib-svar") && /Prøveopslaget til sletning/.test(x.textContent) && !x.parentElement.closest(".ib-svar"); }).pop(); };
+    /* VENT, TIL RÆKKEN OG DENS SLET-KNAP STÅR (byggetråden 11/12: i den fulde port faldt 1440 med »ingen synlig Slet-knap« — maskinen var travl, og 900 ms var for kort) */
+    for (var w = 0; w < 40; w++) { var r0 = rk(), k0 = r0 && r0.querySelector('.ib-slet-knap'); if (r0 && (innerWidth < 1000 || (k0 && k0.getBoundingClientRect().height >= 40))) break; if (w === 10 || w === 25) { try { indbakkenAaben(); } catch (e) {} } await V(250); }
     var setRk = [].filter.call(document.querySelectorAll("#indbakkenWrap div[onclick*='ibSetMark']"), function (x) { return !x.closest(".ib-svar"); }); window.__IBSET_N = setRk.length;
     setRk.forEach(function (x) { var t = (x.textContent || "").slice(0, 40); tjek(/ibSetMark\(/.test(x.getAttribute("data-slet") || ""), "rækken »" + t + "« kan ikke swipes væk"); if (innerWidth >= 1000) { var i = x.querySelector(".ib-slet-ikon"); var q = i && i.getBoundingClientRect(); tjek(!!q && q.width >= 28, "rækken »" + t + "« har ingen skraldespand på computeren"); } });
     var bk = function () { return [].filter.call(document.querySelectorAll("#indbakkenWrap div[data-slet], #indbakkenWrap div[onclick]"), function (x) { return /Prøvebeskeden fra Ida/.test(x.textContent) && !x.querySelector("div[onclick]"); }).pop(); };
@@ -26,7 +28,9 @@ setTimeout(async function () {
       else { var q = k && k.getBoundingClientRect(); tjek(!!q && q.width > 0 && q.height >= 40, "på computeren er der ingen synlig Slet-knap på rækken"); if (k) k.click(); }
       await V(400);
       var ja = document.querySelector("#bsFlytMenu .ark-ja-slet"); tjek(!!ja && /Er du sikker/.test(document.getElementById("bsFlytMenu").textContent), "sletningen spørger ikke først »Er du sikker?«");
-      if (ja) ja.click(); await V(900); try { indbakkenAaben(); } catch (e) {} await V(600);
+      if (ja) ja.click(); await V(900);
+      tjek(!rk(), "rækken står stadig i Indbakken lige efter Slet — den forsvinder først, når siden tegnes om (Ida 11/12)");   /* målt FØR nogen tegner Indbakken om */
+      try { indbakkenAaben(); } catch (e) {} await V(600);
       var x = IDEER.filter(function (y) { return String(y.id) === "987654"; })[0];
       tjek(x && x.status === "Arkiveret", "opslaget blev ikke lagt i Arkivet (status: " + (x && x.status) + ")");
       tjek(!rk(), "rækken står stadig i Indbakken efter sletningen");
