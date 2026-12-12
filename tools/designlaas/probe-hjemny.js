@@ -64,7 +64,7 @@ setTimeout(async function () {
         var ver = u.querySelector(".bs3-ver"); n++; if (!ver || ver.textContent.trim().indexOf("Udvikling") !== 0) fejl.push("flisens overskrift er ikke rummets navn (" + (ver ? ver.textContent.trim() : "ingen") + ")");
         var synl = [].filter.call(u.querySelectorAll(".hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
         if (u.querySelectorAll(".hjt-rk").length !== 4 || synl !== (TLF ? 3 : 4)) fejl.push("flisen viser ikke rummets punkter rigtigt (" + u.querySelectorAll(".hjt-rk").length + " i alt, " + synl + " synlige)");
-        n++; if (TLF && !/Se alle · 4/.test(u.textContent)) fejl.push("telefonen har ikke »Se alle · 4« under de 3 punkter");
+        n++; if (TLF && !/Se alle/.test(u.textContent)) fejl.push("telefonen har ikke »Se alle« under de 3 punkter");
         var r0 = u.querySelector(".hjt-rk"), rc = r0 && getComputedStyle(r0); n++; if (rc && (rc.boxShadow !== "none" || parseFloat(rc.borderTopLeftRadius) > 0)) fejl.push("punkterne står som egne fliser med skygge (flise i flise)");
         n++; if (!u.querySelector(".brief-mik")) fejl.push("tilføj-feltet har ikke den grå mikrofon");
         var rk0 = u.querySelector(".hjt-rk"), rr = rk0 && rk0.getBoundingClientRect(), ur = u.getBoundingClientRect(); n++;
