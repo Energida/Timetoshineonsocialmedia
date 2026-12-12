@@ -1,4 +1,5 @@
 // @ts-nocheck
+// 24/11 SUPPORT (Ida: »Ja, sæt den ind«): kundemails svarer til support@energida.dk (alias på Kontakt@, regel → mappen Support), og standardfoden nævner adressen. Seks linjer uændrede.
 // ============================================================================
 // STRIPE-KOEB · Edge Function "stripe-koeb"
 //
@@ -22,6 +23,7 @@
 // 4. SERVICE-ROLE: JA, men foerst EFTER verificeret underskrift.
 // 5. RAEKKEVIDDE: virksomhedskoder · skema_svar (kunde_def + kunde_koder) ·
 //    contacts · auth (kun invitation, ALDRIG et kodeord).
+//    3/12 TILFOEJET: kunde_def.stripe_adresse (adressen fra Stripes kasse). Samme tabel og raekke som foer; ingen ny raekkevidde.
 //    6/11 TILFOEJET: Stripes API (kun LAESNING af den ene session, med en noegle
 //    der kun maa laese: STRIPE_LAES_NOEGLE, valgfri) og Brevo (BREVO_API_KEY).
 // 11/11 LOGIN-MAILEN FRA BACKSTAGE › MAILS (Ida: »Mailen der kommer er forkert!! Vil du ikke ændre det?«): invitationen
@@ -356,7 +358,7 @@ function mailsHtml(m, o) {
     + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">'
     + (m.foto === "ingen" || harHero ? '' : heroRk(true))   /* »Fjern« (Idas klik 15/11): foto = "ingen"; ligger fotoet i listen, står det dér */
     + fl + tom
-    + '<tr><td align="center" style="padding:28px 16px 0;font-family:Poppins,Arial,sans-serif;">' + ((typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail.") ? '<p style="margin:0 0 24px;font-size:14px;color:#1A1A1A;">' + esc(typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail.") + '</p>' : '')
+    + '<tr><td align="center" style="padding:28px 16px 0;font-family:Poppins,Arial,sans-serif;">' + ((typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail, eller skriv til support@energida.dk.") ? '<p style="margin:0 0 24px;font-size:14px;color:#1A1A1A;">' + esc(typeof m.fod === "string" ? m.fod.trim() : "Er der noget, der driller? Så svar på denne mail, eller skriv til support@energida.dk.") + '</p>' : '')
     + '<img src="https://b2b.energida.dk/mail/logo.png" width="60" alt="Energida" style="display:block;margin:0 auto 14px;width:60px;height:auto;border:0;">'
     + '<p class="firma" style="margin:0;font-size:10.5px;line-height:1.7;color:#686868;white-space:nowrap;"><span style="white-space:nowrap;">Kontakt@energida.dk · +45 28 60 30 36</span><span class="fsep"> · </span><span style="white-space:nowrap;">Holstebrovej 80, 6950 Ringkøbing · CVR: 45114651</span></p></td></tr>'
     + (o.afmeld ? '<tr><td align="center" style="padding:14px 16px 0;font-family:Poppins,Arial,sans-serif;"><p style="margin:0;font-size:11px;line-height:1.6;color:#686868;">Vil du ikke have flere mails fra Energida? <a href="' + (o.afmeld === true ? '{afmeld}' : '#') + '" style="color:#686868;text-decoration:underline;">Afmeld her</a></p></td></tr>' : '')   /* AFMELDING (23/10): kun i mails, der sendes til kunder/leads — mail-udsend skriver det personlige link ind i {afmeld} */
@@ -387,7 +389,7 @@ async function sendLoginmail(admin: any, o: { email: string; navn: string; kode:
       headers: { "api-key": noegle, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         sender: { name: String((g && g.fra) || "Energida").replace(/[\r\n<>"]/g, "").slice(0, 60) || "Energida", email: "Kontakt@energida.dk" },
-        replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
+        replyTo: { email: "support@energida.dk", name: "Energida support" },
         to: [{ email: o.email }],
         subject: m.emne,
         htmlContent: html,
@@ -431,7 +433,7 @@ async function sendFindesmail(admin: any, o: { email: string; navn: string; sess
       headers: { "api-key": noegle, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         sender: { name: "Energida", email: "Kontakt@energida.dk" },
-        replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
+        replyTo: { email: "support@energida.dk", name: "Energida support" },
         to: [{ email: o.email }],
         subject: m.emne,
         htmlContent: html,
@@ -443,6 +445,17 @@ async function sendFindesmail(admin: any, o: { email: string; navn: string; sess
     if (bid) await admin.from("mail_log").update({ brevo_id: bid }).eq("id", rid);
     return "sendt";
   } catch (_e) { return "fejlede"; }
+}
+
+/* 3/12: Stripes customer_details.address → { adresse, postnr, by, land }. Tom eller manglende adresse giver null.
+   Hvert felt er ren tekst, skåret til 120 tegn; intet andet fra Stripe følger med. */
+function stripeAdresseFra(a: any): { adresse: string; postnr: string; by: string; land: string } | null {
+  if (!a || typeof a !== "object") return null;
+  const t = (v: unknown) => (typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const adresse = [t(a.line1), t(a.line2)].filter(Boolean).join(", ").slice(0, 120);
+  const postnr = t(a.postal_code), by = t(a.city), land = t(a.country);
+  if (!adresse && !postnr && !by) return null;   // kun et land er ikke en adresse
+  return { adresse, postnr, by, land };
 }
 
 Deno.serve(async (req) => {
@@ -486,6 +499,9 @@ Deno.serve(async (req) => {
   // Uden dette blev kontaktpersonen til firmanavnet (»Go' morgen, Hans' Testbutik«; koebsmailen: Navn = firma).
   const navn = String((s.customer_details as any)?.individual_name ?? s.customer_details?.name ?? "").trim();
   const telefon = String(s.customer_details?.phone ?? felter["telefon"] ?? "").trim();
+  /* 3/12 (Ida: »den adresse, de opretter sig med i Stripe, at den også skulle lande på kundekortet«): adressen fra købet gemmes i
+     kundens eget kort (kunde_def.stripe_adresse). Kun når Stripe faktisk har en adresse; ellers sættes intet. Rækkevidden er uændret. */
+  const stripeAdresse = stripeAdresseFra((s.customer_details as any)?.address);
 
   // --- VIRKSOMHEDSNAVNET KAN KOMME FLERE STEDER FRA ------------------------
   // MAALT 26/8: Stripes Payment Links har "Collect business names" INDBYGGET —
@@ -521,7 +537,7 @@ Deno.serve(async (req) => {
   // fem køb med RINGKOBING2026 kom ind via Gamle kunder-linket og blev mærket »Gamle kunder«. En kendt kode bestemmer nu foreningen;
   // en ukendt kode eller ingen kode lader linkets mærke stå som før. Rabatkoden hentes én gang og bruges alle steder nedenfor.
   const rabatInfo = await hentRabatkode(String(s.id ?? ""));
-  const KODE_FORENING: Record<string, string> = { "RINGKOBING2026": "Ringkøbing Handelsforening", "JEGERVIGTIGFORIDA": "Gamle kunder" };
+  const KODE_FORENING: Record<string, string> = { "RINGKOBING2026": "Ringkøbing Handelsforening", "JEGERVIGTIGFORIDA": "Gamle kunder", "JEGERIDASVEN": "Ven" };   // 25/11 (Ida: »Bare Ven«): Idas vennekode mærkes »Ven«, ikke »Gamle kunder« (Mia kom ind via Gamle kunder-linket)
   const forening = (erYGT && KODE_FORENING[String(rabatInfo.kode || "").trim().toUpperCase()]) || String(md.forening ?? "").trim();
   const pakke = String(md.pakke ?? "detaildrift").trim() || "detaildrift";
   // 0 kr. = testadgang — MEN ikke for YOU GOT THIS: foreningens 140 butikker køber til
@@ -582,6 +598,7 @@ Deno.serve(async (req) => {
     // forretningens navn fra koebet. stripe_virksomhed_fundet er KUN sat, naar Stripe gav et rigtigt
     // virksomhedsnavn — ikke naar navnet er personens eget (noedspor) eller »Ny kunde«.
     stripe_navn: navn || undefined,
+    stripe_adresse: stripeAdresse || undefined,   // 3/12: vej, postnr., by og land fra Stripes kasse — kun når den er udfyldt
     privat: privat || undefined,                 // 24/11: købt uden virksomhed (tomt felt eller »Ingen« o.l.)
     stripe_virksomhed_fundet: (virkFundet && virkKilde.indexOf("noedspor") < 0) ? true : undefined,
     // skema: IKKE sat (28/9). »skema: false« betyder i appen »spoergeskemaet er SLAAET FRA
