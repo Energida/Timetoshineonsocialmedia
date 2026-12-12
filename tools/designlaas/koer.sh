@@ -277,6 +277,9 @@ echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0
 # APPEN BEDER KUN OM KOLONNER, TABELLEN HAR (spaerre for fejlen 8/12: Mails › Nyhedsbrev skrev »Tilmeldingerne kunne ikke hentes«, fordi appen bad om created_at, som tabellen ikke har). kolonner-kilde.py laeser index.html.
 UDKO=$(python3 "$ROD/tools/designlaas/kolonner-kilde.py" "$ROD/index.html"); echo "$UDKO"
 echo "$UDKO" | grep -q "KOLONNER OK" || HERO_OK=0
+# KAPLØBET: DEN, DER ER KOMMET LÆNGST, STÅR ØVERST (spaerre for fejlen 11/12, Ida: »formålet med kapløbet er at jeg kan se hvilken kunde der er kommet længst!«). kapraekke-kilde.js koerer kapHtml paa seks kunder.
+UDKR=$(node "$ROD/tools/designlaas/kapraekke-kilde.js" "$ROD/index.html"); echo "$UDKR"
+echo "$UDKR" | grep -q "KAPRAEKKE OK" || HERO_OK=0
 # SWIPE OP MAA IKKE RULLE SIDEN BAGVED (spaerre for fejlen 9/12, Ida: »swiper op på 1. side … tøm hovedet … virker det ikke ved første klik«). swipe-kilde.py laeser index.html.
 UDSW=$(python3 "$ROD/tools/designlaas/swipe-kilde.py" "$ROD/index.html"); echo "$UDSW"
 echo "$UDSW" | grep -q "SWIPE OK" || HERO_OK=0

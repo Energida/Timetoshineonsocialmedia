@@ -1524,7 +1524,7 @@ html body .bs3 .mk-fl { display:flex; flex-direction:column; min-width:0; paddin
 @media (max-width:1199px) { .mk-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } } @media (max-width:899px) { .mk-grid { grid-template-columns:minmax(0,1fr); } }
 /* KAPLØBET (Ida 3/12) */
 #bsKap .kap-fl { padding:14px 20px 4px; --kap-u:34px; }   /* v3528 · Idas valg 5/12 (bud 5, »Ja, byg det«): rød streg til dyrets midte, »Mangler N« og »+N denne uge«; størrelsen er 7/12 (en femtedel: 34 og 26 px) */
-.kap-bane { display:grid; grid-template-columns:minmax(0,210px) minmax(0,1fr) 84px 118px; column-gap:14px; align-items:center; min-height:44px; cursor:pointer; }   /* navn · bane · mangler · ugen */
+.kap-bane { display:grid; grid-template-columns:minmax(0,210px) minmax(0,1fr) 168px 118px; column-gap:14px; align-items:center; min-height:44px; cursor:pointer; }   /* navn · bane · modul og lektion (168 px, Ida 11/12) · ugen */
 .kap-bane + .kap-bane { margin-top:0; }
 .kap-spor { position:relative; height:calc(var(--kap-u) * .7 + 8px); }
 .kap-loebet { position:absolute; left:0; top:50%; height:2px; margin-top:-1px; border-radius:2px; background:#FC2404; width:calc(var(--p) * (100% - var(--kap-u)) + var(--kap-u) / 2); }
@@ -74583,7 +74583,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3626";
+const APP_VERSION = "3627";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103930,6 +103930,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Kapløbet viser Modul · Lektion, og den, der er kommet længst, står øverst (Idas »ja«)", b: "Admin/Backstage." },
   { n: "2.3–2.8: svaret sendes til serveren med det samme ved Videre, Forrige og »Jeg gør det senere« (usynlig rettelse)", b: "Fejltråden 1d2f9bb4." },
   { n: "2.3: et åbent kalenderfelt gemmes også ved tastatur (gemmefejl, Idas kundeport-klik)", b: "Fejltråden 126ee361." },
   { n: "Hurtigsporet tændt: prøverne kører i 8 grupper side om side, med tilbagerulning (Idas klik »Ja, tænd det«)", b: "Hurtigspor-tråden." },
@@ -104495,6 +104496,14 @@ function dtRaekke(k, D) {
     fbN: (D.feedback || []).length, fbSnit: (function () { try { const st = (D.feedback || []).map(function (f) { return f.stjerner; }).filter(Boolean); return st.length ? st.reduce(function (a, b) { return a + b; }, 0) / st.length : 0; } catch (e) { return 0; } })(),
     naaet: naaet ? lekVisNr(naaet) : "", venter: venter.length, venterFra: venter.length ? lekVisNr(venter[0]) : "", modFaerdig: modFaerdig,
     skubbet: (DT.log && DT.log.skub && DT.log.skub[k]) || "",
+    /* KAPLØBET: LEKTIONEN, KUNDEN ER KOMMET LÆNGST FREM TIL (Ida 11/12: »jeg skal kunne SE nummeret på lektionerne de er kommet til - så den der er øverst er den der er kommet til den lektion der er længst fremme«).
+       Den færdige lektion, der ligger længst fremme i forløbet (efter nummeret, kunden ser), og hvor langt den er i forløbet (plads af alle udgivne lektioner). */
+    ...(function () { try {
+      const nk = function (id) { const v = String(lekVisNr(id)).split("."); return (parseInt(v[0], 10) || 0) * 1000 + (parseInt(v[1], 10) || 0); };
+      const alle = (D.publ || []).slice().sort(function (x, y) { return nk(x) - nk(y); });
+      let bedst = -1; alle.forEach(function (id, i) { if (D.sete && D.sete[id]) bedst = i; });
+      return bedst < 0 ? { laengst: "", laengstN: 0, laengstP: 0 } : { laengst: lekVisNr(alle[bedst]), laengstN: nk(alle[bedst]), laengstP: (bedst + 1) / alle.length };
+    } catch (e) { return { laengst: "", laengstN: 0, laengstP: 0 }; } })(),
     uge7: (function () { const g = Date.now() - 7 * 864e5; let n = 0; aabne.forEach(function (id) { const t = D.sete && D.sete[id] ? new Date(D.sete[id]).getTime() : NaN; if (!isNaN(t) && t >= g) n++; }); return n; })()   /* kapløbet: åbne lektioner gjort færdige de sidste 7 dage (appens egen regel, samme som »Færdige af åbne«) */
   };
 }
@@ -104734,22 +104743,24 @@ function kapDyr() {
     + '<g class="kap-ben kap-ben-b" stroke="#FC2404" stroke-width="13" stroke-linecap="round" fill="none">' + ben(false) + '</g></svg>';
 }
 function kapHtml() {
-  const R = (DT.kunder || []).slice().sort(function (a, b) { return (b.uge7 || 0) - (a.uge7 || 0) || (b.setAabne || 0) - (a.setAabne || 0) || String(b.sidst || "").localeCompare(String(a.sidst || "")); });
+  /* KAPLØBET VISER, HVEM DER ER KOMMET LÆNGST (Ida 11/12: »formålet med kapløbet er at jeg kan se hvilken kunde der er kommet længst!« · »der skal ikke stå mangler 16 - jeg skal kunne SE nummeret på lektionerne de er kommet til - så den der er øverst er den der er kommet til den lektion der er længst fremme«).
+     Sorteret efter den lektion, kunden er kommet længst frem til (laengstN), så flest denne uge, så senest aktiv. VÆLTER »sorteret efter ugen« (5/12 og 8/12). Holdes af kapraekke-kilde.js i koer.sh. */
+  const R = (DT.kunder || []).slice().sort(function (a, b) { return (b.laengstN || 0) - (a.laengstN || 0) || (b.uge7 || 0) - (a.uge7 || 0) || String(b.sidst || "").localeCompare(String(a.sidst || "")); });
   /* KAPLØBET STÅR ALTID DER (Ida 7/12: »kapløbet oplever jeg nogle gange ikke virker«): mens kunderne hentes, og når hentningen fejler, siger flisen det — før stod afsnittet bare tomt */
   if (!DT.kunder) return bf3Ver("Kapløbet") + bf3Tom(DT.fejlTekst ? "Kapløbet kunne ikke hentes lige nu. Prøver igen om lidt." : "Henter dine kunder …");
   if (!R.length) return "";
   const vis = KAP_ALLE ? R : R.slice(0, 5);
   return bf3Ver("Kapløbet") + '<div class="bs3-fl kap-fl">' + vis.map(function (r) {
-    /* IDAS VALG 5/12 (bud 5, »Ja, byg det«): den røde streg går til dyrets midte; for enden står, hvor mange åbne lektioner kunden mangler (»Helt med« ved 0), og yderst det, kortet er sorteret efter: »+N denne uge« (grå »Stille i N dage«, når ugen er 0). Galop = færdige lektioner denne uge. Størrelsen er 7/12 (en femtedel). */
+    /* IDAS VALG 5/12 (bud 5, »Ja, byg det«): den røde streg går til dyrets midte; for enden står »Modul X · Lektion X.Y«, det modul og den lektion kunden er kommet længst frem til (Ida 11/12, VÆLTER »Mangler N«), og yderst »+N denne uge« (grå »Stille i N dage«, når ugen er 0). Galop = færdige lektioner denne uge. Størrelsen er 7/12 (en femtedel). */
     const n = r.setAabne || 0, af = r.aabne || 0, u = r.uge7 || 0, m = Math.max(0, af - n);
-    const p = af ? Math.min(n, af) / af : 0;
+    const p = r.laengstP || 0;   /* stregen går til lektionens plads i forløbet (Ida 11/12) */
     const kK = String(r.k || "").toUpperCase().replace(/[^A-Z0-9ÆØÅ_-]/g, "");
     const sd = r.sidstDage;
     const uge = u > 0 ? '<div class="kap-uge">+' + u + ' denne uge</div>'
       : '<div class="kap-uge stille">' + (sd === null || sd === undefined ? '' : (sd <= 0 ? 'Inde i dag' : 'Stille i ' + sd + (sd === 1 ? ' dag' : ' dage'))) + '</div>';
     return '<div class="kap-bane" role="button" tabindex="0" title="Åbn kundens side" style="--p:' + p.toFixed(3) + '" onclick="ksAabnFrisk(\'' + kK + '\')"><div class="kap-navn"><span>' + esc(navnStor(r.firma || r.navn) || r.k) + '</span></div>'
       + '<div class="kap-spor"><div class="kap-loebet"></div><div class="kap-loeber' + (u > 0 ? ' gas' : '') + '"><div class="kap-krop">' + kapDyr() + '</div></div></div>'
-      + '<div class="kap-mangler">' + (af ? (m ? 'Mangler ' + m : 'Helt med') : '') + '</div>' + uge + '</div>';
+      + '<div class="kap-mangler">' + (r.laengst ? 'Modul ' + esc(String(r.laengst).split(".")[0]) + ' · Lektion ' + esc(r.laengst) : 'Ikke startet')   /* Ida 11/12: »jeg skal se hvilket modul/lektion de er kommet til« */ + '</div>' + uge + '</div>';
   }).join("") + (R.length > 5 ? '<div class="kap-alle"><button type="button" class="kap-alle-k" onclick="KAP_ALLE=!KAP_ALLE;kapTegn()">' + (KAP_ALLE ? 'Vis top 5' : 'Se alle') + '</button></div>' : '') + '</div>';
 }
 function kapTegn() {
@@ -114007,7 +114018,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3626</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3627</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
