@@ -500,6 +500,13 @@ class TestUdrulning(unittest.TestCase):
         from sikkerhedschefen.tjek_udrulning import koer
         def hent(f): raise urllib.error.HTTPError("u", 404, "ikke fundet", {}, None)
         self.assertEqual(koer(self._repo(), hent=hent)[0].tilstand, FEJLET)
+    def test_funktion_kun_paa_serveren_er_fejlet(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        r = koer(self._repo(), hent=lambda f: self.SERVER_ENS, liste=lambda: ["ai-kollega", "uge-rapport"])[0]
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("uge-rapport", r.detalje)
+    def test_samme_funktioner_begge_veje_er_bestaaet(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        self.assertEqual(koer(self._repo(), hent=lambda f: self.SERVER_ENS, liste=lambda: ["ai-kollega"])[0].tilstand, BESTAAET)
     def test_server_kan_ikke_naas_er_ikke_testet(self):
         from sikkerhedschefen.tjek_udrulning import koer
         def hent(f): raise OSError("net")

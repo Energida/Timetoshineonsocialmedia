@@ -49,13 +49,25 @@ def hent_server(slug, token):
     req = urllib.request.Request(f"https://api.supabase.com/v1/projects/{REF}/functions/{slug}/body", headers={"Authorization": "Bearer " + token, "User-Agent": "Energida sikkerhedschefen"})
     with urllib.request.urlopen(req, timeout=60) as r: return r.read()
 
-def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token")):
+def liste_server(token):
+    req = urllib.request.Request(f"https://api.supabase.com/v1/projects/{REF}/functions", headers={"Authorization": "Bearer " + token, "User-Agent": "Energida sikkerhedschefen"})
+    with urllib.request.urlopen(req, timeout=60) as r: return [f["slug"] for f in json.loads(r.read())]
+
+def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token"), liste=None):
+    """Begge veje (12/12): hver funktion i repoet skal køre på serveren i samme udgave, OG hver funktion på serveren skal ligge i repoet
+    (10 funktioner kørte kun på serveren; to af dem var slettet fra repoet ved en overskrivning 26/11)."""
     mappe = os.path.join(repo, "supabase", "functions")
     if not os.path.isdir(mappe): return [Resultat(18, NAVN, IKKE_TESTET, "supabase/functions findes ikke")]
     if hent is None:
         if not os.path.exists(token_fil): return [Resultat(18, NAVN, IKKE_TESTET, "Idas login-fil til Management API mangler")]
         tok = open(token_fil).read().strip(); hent = lambda slug: hent_server(slug, tok)
+        if liste is None: liste = lambda: liste_server(tok)
     afviger, ikke, ok = [], [], []
+    i_repo = {f for f in os.listdir(mappe) if not f.startswith("_") and os.path.exists(os.path.join(mappe, f, "index.ts"))}
+    kun_server = []
+    if liste is not None:
+        try: kun_server = sorted(set(liste()) - i_repo)
+        except Exception as e: ikke.append(f"listen over serverens funktioner kunne ikke hentes ({type(e).__name__})")
     for f in sorted(os.listdir(mappe)):
         p = os.path.join(mappe, f, "index.ts")
         if f.startswith("_") or not os.path.exists(p): continue
@@ -66,7 +78,10 @@ def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token
         sk = kilde_fra_server(raa)
         if sk is None: ikke.append(f"{f}: serverens kode kunne ikke læses"); continue
         (ok if ens(open(p, encoding="utf-8").read(), sk) else afviger).append(f)
-    if afviger: return [Resultat(18, NAVN, FEJLET, "serveren kører en anden udgave end repoet: " + ", ".join(afviger))]
+    fejl = []
+    if afviger: fejl.append("serveren kører en anden udgave end repoet: " + ", ".join(afviger))
+    if kun_server: fejl.append("kører kun på serveren, ikke i repoet: " + ", ".join(kun_server))
+    if fejl: return [Resultat(18, NAVN, FEJLET, " · ".join(fejl))]
     if ikke: return [Resultat(18, NAVN, IKKE_TESTET, " · ".join(ikke)[:500])]
     return [Resultat(18, NAVN, BESTAAET, f"{len(ok)} funktioner ens")]
 
