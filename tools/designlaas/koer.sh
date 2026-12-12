@@ -18,7 +18,7 @@ if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -z "${KOER_INDRE:-}" ]; then
   echo "Foerste forsoeg fejlede - proever igen om 20 sekunder"; sleep 20
   L2=$(mktemp); bash "$0" "$@" 2>&1 | python3 "$(dirname "$0")/tidsmaal.py" "$L2" "andet forsoeg"; R=${PIPESTATUS[0]}
   if [ "$R" = 0 ]; then echo "::notice title=Groen i andet forsoeg::Foerste forsoeg fandt: $(grep -a FEJL "$L1" | head -3 | tr '\n' ' ')"; exit 0; fi
-  grep -a "FEJL" "$L2" | grep -v "fund staar ovenfor\|maalingen sagde ikke OK\|i alt:" | head -20 | while IFS= read -r l; do echo "::error title=Her afviger siden fra designlåsen::$l"; done
+  grep -a "FEJL\|IKKE OK\|SELE UX [a-zæøå]\|SELE UX \[" "$L2" | grep -v "fund staar ovenfor\|maalingen sagde ikke OK\|i alt:" | head -20 | while IFS= read -r l; do echo "::error title=Her afviger siden fra designlåsen::$l"; done
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && { echo "## Her afviger siden fra designlåsen"; grep -a "FEJL" "$L2" | head -20 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
