@@ -25,12 +25,19 @@ def hent(url):
         with urllib.request.urlopen(req, timeout=15) as r: return r.status, r.read(400).decode("utf-8", "replace")
     except urllib.error.HTTPError as e: return e.code, e.read(400).decode("utf-8", "replace")
 
-def tjek_funktioner(repo, hent=hent):
+def _post(url, noegle):
+    from .tjek_funktioner_post import post   # samme sikre kald som K3: offentlig nøgle, ulæseligt indhold »{« (læst i hver funktion 9/12: kan hverken sende, skrive eller koste)
+    return post(url, noegle)
+
+def tjek_funktioner(repo, hent=hent, post=_post):
     s = open(os.path.join(repo, "index.html"), encoding="utf-8").read()
     m = re.search(r'SUPABASE_URL *= *"([^"]+)"', s)
     if not m: return Resultat(18, "Edge Functions uden login", IKKE_TESTET, "SUPABASE_URL ikke fundet")
     # R5: kun 401/403 er »lukket«. 2xx er FEJLET (som før). 404, 405, 429, 5xx og alt andet beviser ikke adgangen og er IKKE TESTET.
-    # 405 = funktionen afviser GET; om den afviser et POST uden login/signatur, prøves først i del II (K3).
+    # 405 = funktionen afviser GET. Så spørges den med samme sikre POST som K3 (12/12, sikkerhedsrapporten 10.04: »stripe-koeb, mail-afmeld og
+    # nyhedsbrev-tilmeld svarede 405, adgangen er ikke bevist«). Kun 401/403 — eller en åben funktions kendte svar (K3's AABNE) — beviser adgangen.
+    from .tjek_funktioner_post import AABNE as AABNE_POST
+    k = re.search(r'SUPABASE_ANON_KEY *= *"([^"]+)"', s); noegle = k.group(1) if k else ""
     svar, aabne_fejl, ikke = [], [], []
     for f in funktioner(repo):
         try: st, body = hent(f"{m.group(1)}/functions/v1/{f}")
@@ -39,6 +46,13 @@ def tjek_funktioner(repo, hent=hent):
         if 200 <= st < 300:
             if f not in AABNE or len(body.strip()) > 40: aabne_fejl.append(f"{f} svarede {st} uden login")
             continue
+        if st == 405:
+            try: pst, pbody = post(f"{m.group(1)}/functions/v1/{f}", noegle)
+            except Exception as e: ikke.append(f"{f} svarede 405, og POST kunne ikke nås ({type(e).__name__})"); continue
+            svar[-1] = f"{f} 405→POST {pst}"
+            if 200 <= pst < 300: aabne_fejl.append(f"{f} svarede {pst} på et anonymt POST"); continue
+            if pst in (401, 403) or (f in AABNE_POST and pst in AABNE_POST[f][0]): continue
+            ikke.append(f"{f} svarede 405 og {pst} på POST, adgangen er ikke bevist"); continue
         if st not in (401, 403): ikke.append(f"{f} svarede {st}, adgangen er ikke bevist")
     if aabne_fejl: return Resultat(18, "Edge Functions uden login", FEJLET, " · ".join(aabne_fejl))
     if ikke: return Resultat(18, "Edge Functions uden login", IKKE_TESTET, " · ".join(ikke))

@@ -181,8 +181,31 @@ class TestR5Funktioner(unittest.TestCase):
     def test_404_og_405_er_ikke_bevist(self):
         from sikkerhedschefen.tjek_funktioner import tjek_funktioner
         for st in (404, 405, 429):
-            r = tjek_funktioner(fn_mappe(), lambda url, st=st: (st, "") if url.endswith("/kunde-admin") else (401, ""))
+            r = tjek_funktioner(fn_mappe(), lambda url, st=st: (st, "") if url.endswith("/kunde-admin") else (401, ""), post=lambda url, k: (405, ""))
             self.assertEqual(r.tilstand, IKKE_TESTET, st)
+    # 12/12 (sikkerhedsrapporten 10.04, løfte 18): 405 på GET følges af det sikre POST; kun 401/403 eller en åben funktions kendte svar beviser adgangen
+    def test_405_og_post_401_er_bevist(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        kald = []
+        r = tjek_funktioner(fn_mappe('SUPABASE_ANON_KEY = "offentlig";'), lambda url: (405, '{"fejl":"Brug POST."}'), post=lambda url, k: (kald.append((url, k)), (401, ""))[1])
+        self.assertEqual(r.tilstand, BESTAAET); self.assertIn("405→POST 401", r.detalje); self.assertIn(("https://x.supabase.co/functions/v1/kunde-admin", "offentlig"), kald); self.assertTrue(all(k == "offentlig" for _, k in kald))
+    def test_405_og_post_500_er_ikke_bevist(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        r = tjek_funktioner(fn_mappe(), lambda url: (405, ""), post=lambda url, k: (500, "SyntaxError"))
+        self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("500 på POST", r.detalje)
+    def test_405_og_post_2xx_er_fejlet(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        r = tjek_funktioner(fn_mappe(), lambda url: (405, ""), post=lambda url, k: (200, "{}"))
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("anonymt POST", r.detalje)
+    def test_405_aabne_funktioner_med_kendt_svar(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        d = fn_mappe()
+        for f in ("stripe-koeb", "mail-afmeld", "nyhedsbrev-tilmeld"): os.makedirs(os.path.join(d, "supabase", "functions", f)); open(os.path.join(d, "supabase", "functions", f, "index.ts"), "w").write("")
+        kendt = {"stripe-koeb": 401, "mail-afmeld": 401, "nyhedsbrev-tilmeld": 400, "kunde-admin": 401}
+        r = tjek_funktioner(d, lambda url: (405, ""), post=lambda url, k: (kendt[url.rsplit("/", 1)[1]], ""))
+        self.assertEqual(r.tilstand, BESTAAET, r.detalje)
+        r = tjek_funktioner(d, lambda url: (405, ""), post=lambda url, k: (400, "") if url.endswith("/mail-afmeld") else (kendt[url.rsplit("/", 1)[1]], ""))
+        self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("mail-afmeld", r.detalje)
     def test_invoke_kommer_paa_listen(self):
         from sikkerhedschefen.tjek_funktioner import funktioner
         f = funktioner(fn_mappe('sb.functions.invoke("mail-send", {body: {}}); await sb.functions.invoke( \'push-send\' );'))
