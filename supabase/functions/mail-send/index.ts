@@ -38,9 +38,14 @@
 //   kommentar og created_at). Koden kommer fra kalderens app_metadata og tjekkes mod [A-Z0-9ÆØÅ-], før den bruges i søgningen. Modtageren er stadig ALTID
 //   Kontakt@energida.dk. Øvrige linjer uændrede: Verify JWT TIL, samme kaldere, samme skrivninger, ingen ny hemmelighed, ingen ny omkostning.
 // 24/11 SUPPORT (Ida: »Ja, sæt den ind«): kundemails svarer til support@energida.dk (alias på Kontakt@, regel → mappen Support), og standardfoden nævner adressen. Seks linjer uændrede.
+// 10/12 TESTERE: velkomst læser nu også kalderens egen config/kunde_def i skema_svar.
+// kunde_def.test stopper kundemail før mail_log og Brevo; opslagsfejl stopper også.
+// Verify JWT, authorization, service-role, skrivninger og omkostning er ellers uændrede.
+// Login/recovery, adminprøver og rapporter til Ida er urørte.
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mailKundeTilladt } from "../_shared/mail-kunder.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { ...cors, "Content-Type": "application/json" } }); }
@@ -191,6 +196,9 @@ async function sendVelkomst(bruger: any) {
   const mail = String(bruger?.email || "").trim();
   if (!mail) return svar({ ok: false, grund: "ingen-mail" }, 200);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  /* Testere springes over før mail_log og Brevo. Login og recovery går ikke gennem denne tilstand. */
+  const adgang = await mailKundeTilladt(db, String((bruger.app_metadata || {}).kode || ""));
+  if (!adgang.tilladt) return svar({ ok: false, grund: adgang.grund }, 200);
   const { data: rk } = await db.from("skema_svar").select("svar").eq("kode", "ENERGIDA").eq("navn", "Ida").eq("skema", "mail_tekster").limit(1);
   const g: any = rk && rk.length && rk[0].svar && typeof rk[0].svar === "object" ? rk[0].svar.velkomst : null;
   if (!g || g.aktiv !== true) return svar({ ok: false, grund: "slukket" }, 200);
