@@ -54,6 +54,7 @@ setTimeout(async function () {
       var tv = document.getElementById("hjtVer"), tr = [].filter.call(document.querySelectorAll("#bsTodoHjem .hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
       if (tv && tr && !new RegExp("To-do · " + tr + "(\\D|$)").test(tv.textContent)) fejl.push("tallet ved To-do (" + tv.textContent.trim() + ") følger ikke rullemenuen (" + tr + " vist)");
       if (TLF) { n++; if (!/Se alle/.test((document.querySelector("#bsKap .kap-alle") || {}).textContent || "") || !document.querySelector("#bsKap .kap-alle").getClientRects().length) fejl.push("Kapløbet har ikke »Se alle« under de 3"); }
+      var yv = document.querySelector("#bsNu > .bs3-ver"); n++; if (yv && yv.getClientRects().length) { var ys = yv.firstElementChild; if (!ys || ys.textContent.trim() !== "You got this lige nu" || ys.getClientRects().length !== 1) fejl.push("»You got this lige nu« står ikke på én linje med antallet som etiket (" + yv.textContent.trim() + ")"); }
       if (TLF) { if ((t2 && t2.getClientRects().length) || (document.getElementById("bsTabel") && document.getElementById("bsTabel").getClientRects().length)) fejl.push("Køb i dag / rabatkode / Vejen / tabellen står på telefonens Hjem (kun computer)");
         var kb = [].filter.call(document.querySelectorAll("#bsKap .kap-bane"), function (x) { return x.getClientRects().length; }); n++;
         if (kb.length !== 3) fejl.push("den lille Kapløbet viser " + kb.length + " rækker, ikke 3");
