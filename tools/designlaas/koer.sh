@@ -180,6 +180,16 @@ for RTK in "390 1200" "1440 940"; do
   echo "$UDROED" | sed "s/^/[$1] /"
   echo "$UDROED" | grep -q "SELE ROEDTEKST OK" || BS_OK=0
 done
+# DEN ROEDE FLISES ETIKET STAAR INDE I DET ROEDE (sikkerhedsrapporten 12/12, loefte 36: »bs_overblik: I dag (1.00:1)«): siden v3606 stod den hvide »I dag« over flisen paa den hvide side. probe-idagsynlig.js paa Hjem og Get shit done, 390 og 1440. Faldt paa 3624, bestaar efter.
+KIDS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-idagsynlig.js")
+for IDSB in "390 1200" "1440 940"; do
+  set -- $IDSB
+  RAAIDS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIDS" 2>&1)
+  UDIDS=$(echo "$RAAIDS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IDAGSYNLIG')
+  [ -z "$UDIDS" ] && UDIDS="SELE IDAGSYNLIG FEJL: ingen maaling fra browseren"
+  echo "$UDIDS" | sed "s/^/[$1] /"
+  echo "$UDIDS" | grep -q "SELE IDAGSYNLIG OK" || BS_OK=0
+done
 # MODULSIDEN SOM IDAS VAERKTOEJ (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!« · klik »Ja, sådan«): probe-modulside.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KMS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modulside.js")
 for MSK in "390 1200" "1440 940"; do
