@@ -36,6 +36,22 @@ def uden_typer(kode):
     except Exception: pass
     return kode
 
+def kilder_fra_kort(raa, slug):
+    """Serverens pakke har kildekort med den oprindelige TypeScript (sourcesContent). Giver {sti: kode} for funktionens egne filer
+    (index.ts og ../_shared/*), eller {} når pakken ikke har kort."""
+    t = raa.decode("utf-8", "ignore"); ud = {}
+    for m in re.finditer(r'\{"version":3,"sources":\["((?:source/|' + re.escape(slug) + r'/)([^"]*))"\],"sourcesContent":\[', t):
+        try: v, _ = json.JSONDecoder().raw_decode(t, m.end())
+        except ValueError: continue
+        rel = m.group(2) if m.group(1).startswith("source/") else m.group(1)
+        if rel.startswith(slug + "/"): rel = rel[len(slug) + 1:]          # med delte filer er roden én mappe højere: modul-mail/index.ts
+        elif rel != "index.ts": rel = "../" + rel                        # _shared/mail-kunder.ts ligger ved siden af funktionen
+        ud.setdefault(rel, v)
+    return ud
+
+def hele_ens(repo_kode, server_kode):
+    return ren(uden_typer(repo_kode)) == ren(uden_typer(server_kode))
+
 def ens(repo_kode, server_kode):
     a, b = ren(uden_typer(repo_kode)), ren(server_kode)
     if not b: return False
@@ -75,6 +91,15 @@ def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token
         except urllib.error.HTTPError as e:
             (afviger if e.code == 404 else ikke).append(f"{f}: {'findes ikke på serveren' if e.code == 404 else 'svar ' + str(e.code)}"); continue
         except Exception as e: ikke.append(f"{f}: kunne ikke hentes ({type(e).__name__})"); continue
+        kort = kilder_fra_kort(raa, f)
+        if kort.get("index.ts") is not None:
+            # 12/12: HELE filen sammenlignes (også hjælpefunktioner over Deno.serve) + de delte filer, funktionen bruger
+            forskel = [] if hele_ens(open(p, encoding="utf-8").read(), kort["index.ts"]) else ["index.ts"]
+            for rel, kode in kort.items():
+                if rel == "index.ts": continue
+                q = os.path.normpath(os.path.join(mappe, f, rel))
+                if not os.path.exists(q) or not hele_ens(open(q, encoding="utf-8").read(), kode): forskel.append(rel)
+            (afviger.append(f + (" (" + ", ".join(forskel) + ")" if forskel != ["index.ts"] else "")) if forskel else ok.append(f)); continue
         sk = kilde_fra_server(raa)
         if sk is None: ikke.append(f"{f}: serverens kode kunne ikke læses"); continue
         (ok if ens(open(p, encoding="utf-8").read(), sk) else afviger).append(f)

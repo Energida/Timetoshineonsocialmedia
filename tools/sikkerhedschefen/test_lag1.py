@@ -507,6 +507,16 @@ class TestUdrulning(unittest.TestCase):
     def test_samme_funktioner_begge_veje_er_bestaaet(self):
         from sikkerhedschefen.tjek_udrulning import koer
         self.assertEqual(koer(self._repo(), hent=lambda f: self.SERVER_ENS, liste=lambda: ["ai-kollega"])[0].tilstand, BESTAAET)
+    def _kort(self, kode):
+        import json as _j
+        return b'\x00eszip' + ('{"version":3,"sources":["source/index.ts"],"sourcesContent":[' + _j.dumps(kode) + '],"mappings":""}').encode()
+    def test_hjaelper_over_deno_serve_tjekkes(self):
+        # 12/12: en forskel i en hjælpefunktion over Deno.serve (mail-send, modul-mail) blev ikke set af den første udgave
+        from sikkerhedschefen.tjek_udrulning import koer
+        self.assertEqual(koer(self._repo(), hent=lambda f: self._kort(self.REPO), liste=lambda: ["ai-kollega"])[0].tilstand, BESTAAET)
+        anden = "function h() { return '<ul style=\"\"margin:0'; }\n" + self.REPO
+        r = koer(self._repo(), hent=lambda f: self._kort(anden), liste=lambda: ["ai-kollega"])[0]
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("ai-kollega", r.detalje)
     def test_server_kan_ikke_naas_er_ikke_testet(self):
         from sikkerhedschefen.tjek_udrulning import koer
         def hent(f): raise OSError("net")
