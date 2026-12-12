@@ -24,7 +24,10 @@
 //      målt i mail_log. Samme modul sendes aldrig to gange til samme adresse (unikt indeks mail_log_en_gang).
 // ============================================================================
 
+// 11/12: kunde_def.test udelukkes før modtagerlisten. Fejl ved opslag stopper kørslen.
+// Eksisterende seks sikkerhedslinjer, cron-adgang og omkostningslofter er uændrede.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { mailErTester } from "../_shared/mail-kunder.ts";
 
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { "Content-Type": "application/json" } }); }
 
@@ -64,7 +67,7 @@ function mailsTekstHtml(t, midt, ekstra) {
   /* KURSIV · LINK · PUNKTER (Idas klik 15/11): *ord* = kursiv, [ord](https://…) = link (kun https), en blok, hvor hver linje starter med »- « = punkter. Alt andet er tekst. */
   const fmt = function (x) { return esc(x).replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)<>"]+)\)/g, '<a href="$2" style="color:#FC2404;text-decoration:underline;">$1</a>').replace(/\*\*([^*\n]+)\*\*/g, '<b style="font-weight:600;">$1</b>').replace(/(^|[\s(>])\*([^*\n]+)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>'); };
   return String(t || "").split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) {
-    const l = p.split("\n"); if (l.every(function (x) { return /^\s*[-•]\s+/.test(x); })) return '<ul style="margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:left;' + ekstra + '">' + l.map(function (x) { return '<li style="margin:0 0 4px;">' + fmt(x.replace(/^\s*[-•]\s+/, "")) + '</li>'; }).join("") + '</ul>';
+    const l = p.split("\n"); if (l.every(function (x) { return /^\s*[-•]\s+/.test(x); })) return '<ul style=""margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:left;' + ekstra + '">' + l.map(function (x) { return '<li style="margin:0 0 4px;">' + fmt(x.replace(/^\s*[-•]\s+/, "")) + '</li>'; }).join("") + '</ul>';
     return '<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:' + al + ';' + ekstra + '">' + fmt(p).replace(/\n/g, "<br>") + '</p>';
   }).join("");
 }
@@ -203,11 +206,12 @@ Deno.serve(async (req) => {
   if (!ygt.length) return svar({ ok: true, sendt: 0, grund: "ingen-koder" }, 200);
 
   /* Startdatoerne (config · ygt_start, tidligste dato pr. kode — som ygtStartHent) og kursus-typen (kunde_def) */
-  const { data: cfg } = await db.from("skema_svar").select("kode,skema,svar").eq("navn", "config").in("skema", ["ygt_start", "kunde_def"]).in("kode", ygt);
-  const start: Record<string, string> = {}, kursus: Record<string, boolean> = {};
+  const { data: cfg, error: cfgFejl } = await db.from("skema_svar").select("kode,skema,svar").eq("navn", "config").in("skema", ["ygt_start", "kunde_def"]).in("kode", ygt);
+  if (cfgFejl) return svar({ fejl: "Kunne ikke læse kundeopsætningen." }, 500);
+  const start: Record<string, string> = {}, kursus: Record<string, boolean> = {}, testere: Record<string, boolean> = {};
   for (const r of (cfg || []) as any[]) {
     const k = String(r.kode || "").toUpperCase();
-    if (r.skema === "kunde_def") { if (r.svar && r.svar.type === "kursus") kursus[k] = true; continue; }
+    if (r.skema === "kunde_def") { if (r.svar && r.svar.type === "kursus") kursus[k] = true; if (mailErTester(r.svar)) testere[k] = true; continue; }
     const d = String((r.svar && r.svar.dato) || "");
     if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!start[k] || d < start[k])) start[k] = d;
   }
@@ -216,7 +220,7 @@ Deno.serve(async (req) => {
   const igaar = plusDage(nu.dato, -1);
   const aabner: Record<string, string> = {};   /* kode → modulnr */
   for (const k of ygt) {
-    if (!kursus[k] || !start[k]) continue;
+    if (testere[k] || !kursus[k] || !start[k]) continue;
     for (const nr of Object.keys(YGT_DAG)) {
       if (YGT_DAG[nr] === 0) continue;   /* modul 0 og 1 er åbne fra start — dem siger velkomstmailen */
       if (EFTER[nr]) continue;   /* åbner ved gennemførelse, ikke på en dag */
