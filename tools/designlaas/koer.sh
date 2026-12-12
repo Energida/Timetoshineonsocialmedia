@@ -1180,6 +1180,15 @@ for PU in "390 844" "1440 940"; do
   echo "${UDPU:-SELE PUSH FEJL $1: ingen maaling}"
   echo "$UDPU" | grep -q "SELE PUSH OK $1" || HERO_OK=0
 done
+# »KOEB I DAG« UDEN »N VENTER PAA AT VAELGE ADGANGSKODE« (Idas klik 5/12 »Ja, byg det«): probe-koebidag.js, Backstage 390 og 1440.
+KKID=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-koebidag.js")
+for KIDB in "390 844" "1440 940"; do
+  set -- $KIDB
+  RAAKID=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 --screenshot="$MAAL/koebidag-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKID" 2>&1)
+  UDKID=$(echo "$RAAKID" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KOEBIDAG')
+  echo "${UDKID:-SELE KOEBIDAG FEJL $1: ingen maaling}"
+  echo "$UDKID" | grep -q "SELE KOEBIDAG OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
