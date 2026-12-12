@@ -200,6 +200,15 @@ for MSK in "390 1200" "1440 940"; do
   echo "$UDMS" | sed "s/^/[$1] /"
   echo "$UDMS" | grep -q "SELE MODULSIDE OK" || BS_OK=0
 done
+# HAKSTRUP (Ida 12/12: »det er virkelig vigtigt vi fanger alle fejl som hak efter så!!!«): hakjægeren i rigtig tid med CPU'en sat 4 gange ned, så GitHubs langsommere maskine
+# efterlignes på Macen FØR udgivelsen. Modprøvet: på 3644 frøs »Kalenderen → brief« 382–551 ms (2 fund på 390, 3 på 1440); efter rettelsen (ensretteren læser før den skriver og
+# venter på holdet, briefen åbner i to ture, felterne måles samlet) består alle 13 scener i begge bredder. Kører kun på Macen — på GitHub står rigtig tid i målingen efter udgivelsen.
+if [ -z "${GITHUB_ACTIONS:-}" ]; then
+  UDHS=$(python3 "$ROD/tools/sikkerhedschefen/tjek_hak.py" "$ROD" --strup 4 2>&1)
+  # kun frys taeller her: med CPU'en sat ned varer holdet naturligt over 900 ms, saa markbilledet kan komme kort — blink maales i normal fart (maalingen efter udgivelsen)
+  echo "$UDHS" | grep -a "fryser i\|IKKE_TESTET\|IKKE TESTET" | sed "s/^/SELE HAKSTRUP FEJL: /"
+  if echo "$UDHS" | grep -aq "fryser i\|IKKE_TESTET\|IKKE TESTET"; then BS_OK=0; else echo "SELE HAKSTRUP OK: $(echo "$UDHS" | grep -ac BESTÅET) scener uden frys med CPU'en sat 4 gange ned"; fi
+fi
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
 # mellemrum, punktum foran en ny saetning, ny linje efter over 4 sekunders pause, stort begyndelsesbogstav. Modproevet: faldt paa live 3630 (»atNår … resultatat«), bestaar efter rettelsen.

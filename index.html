@@ -27405,6 +27405,10 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
     const px = v => parseFloat(v) || 0;
     const roed = c => /^rgb\(252, ?36, ?4\)/.test(c);
     const hvid = c => /^rgb\(255, ?255, ?255\)/.test(c) || /^rgba\(255, ?255, ?255/.test(c);
+    /* LÆS FØRST, SKRIV BAGEFTER (hakket 12/12, MÅLT i rigtig tid med CPU'en sat 4 gange ned: »Kalenderen → brief« frøs 382–393 ms, og ensretteren stod i hvert frysestræk).
+       Før satte hver klasse sig midt i løkken, så næste getComputedStyle/getBoundingClientRect tvang browseren til at regne stil og layout om — én gang pr. klasse.
+       Nu læses hele listen først, og klasserne sættes samlet til sidst: samme afgørelser, én beregning. */
+    const ops = []; const add = function (el, k) { if (!el.classList.contains(k)) ops.push([el, k]); };
     const en = e => {
       if (e.closest(".mb-baand, .navsti, .bottom-nav, #bottomNav, svg, .brief-raketkort, .ark, .modal, .modal-back, #hjemFacit, #dagensKort, .hf-hero, body.lek-mb #lekVis, .kk-ini, .ftl2-knap, .vkn, .ibv-ide .insp-mappe-knap, .ibn-rod, #ibnMarkVt, .sbm2, .rd")) return;   /* Mit Shinebarometer (24/11) har MÅLKORTETS egne knapper: 56 på telefon, 44 på computer, ikonknap 36 */   /* Noter (11/11): egne laaste former — soegefelt, faner, kort */   /* initialerne er runde 32 px og har deres egen laaste form (MAALT 27/9: paa telefonen blev de sorteret som pille og tegnet 32×36) */   /* lektionssiden (15/9) har sine egne, laaste former */   /* Hjem-facittet (11/9) er sin egen laaste flade: MAALT paa Idas telefon 15/9 kl. 17.53 — I dag-kortene blev tomme piller */
       const cs = getComputedStyle(e); if (cs.display === "none") return;
@@ -27414,33 +27418,33 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
       const rad = px(cs.borderTopLeftRadius);
       /* versaler: smaa uppercase-etiketter */
       if (cs.textTransform === "uppercase" && px(cs.fontSize) <= 12.5 && t() && e.children.length <= 2 && !erKnap && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.classList.contains("kk-titel") && !e.classList.contains("kk-et")) {   /* klipflisens titel og feltord er Poppins (Ida 21/9 kl. 19.10) — ensretteren maa ikke laase dem som versal */
-        e.classList.add(hvid(cs.color) ? "mb-versal-hvid" : (roed(cs.color) ? "mb-versal-roed" : "mb-versal"));
-        if (e.classList.contains("mb-versal") && e.style.color) e.style.removeProperty("color");   /* MAALT i Idas Chrome 15/9 kl. 19.05: en inline color: var(--gray3) paa Hjem vandt over reglen — versalen blev graa, ikke roed */
+        add(e, hvid(cs.color) ? "mb-versal-hvid" : (roed(cs.color) ? "mb-versal-roed" : "mb-versal"));
+        if (e.style.color && !hvid(cs.color) && !roed(cs.color)) ops.push(function () { e.style.removeProperty("color"); });   /* MAALT i Idas Chrome 15/9 kl. 19.05: en inline color: var(--gray3) paa Hjem vandt over reglen — versalen blev graa, ikke roed */
         return;
       }
       if (erKnap) {
         const cirkel = Math.abs(r.width - r.height) < 4 && rad >= r.height / 2 - 1;
         const pilleform = rad >= r.height / 2 - 1 && !cirkel;
         const bgTom = /rgba\(0, ?0, ?0, ?0\)|transparent/.test(cs.backgroundColor);
-        if (cirkel) { e.classList.add("mb-cirkel"); return; }
+        if (cirkel) { add(e, "mb-cirkel"); return; }
         const erKort = !!e.querySelector("div, p, h1, h2, h3") || r.height > 60;   /* et kort med flere linjer er aldrig en pille */
         if (pilleform && !erKort && (t() || e.classList.contains("kort-plus") || e.classList.contains("uge-opret"))) {
-          if (roed(cs.backgroundColor)) e.classList.add("mb-roed");
-          else if (/rgb\(24[0-9], ?2[34][0-9], ?2[23][0-9]\)|rgb\(242, ?240, ?237\)|rgb\(243, ?240, ?234\)|rgb\(249, ?248, ?246\)/.test(cs.backgroundColor)) e.classList.add("mb-graa");   /* kun det, der VAR graa, males hvidt */
+          if (roed(cs.backgroundColor)) add(e, "mb-roed");
+          else if (/rgb\(24[0-9], ?2[34][0-9], ?2[23][0-9]\)|rgb\(242, ?240, ?237\)|rgb\(243, ?240, ?234\)|rgb\(249, ?248, ?246\)/.test(cs.backgroundColor)) add(e, "mb-graa");   /* kun det, der VAR graa, males hvidt */
           const lang = !e.classList.contains("cm-chip") && (tlf ? (r.width >= innerWidth * 0.6) : (r.width >= 220 || r.height >= 46));   /* content makker-chippen er en chip i egen bredde, selv om ordene er lange (Idas klik 15/9 kl. 20.10) */
-          e.classList.add(lang ? "mb-pil" : "mb-chip");
+          add(e, lang ? "mb-pil" : "mb-chip");
           return;
         }
-        if (bgTom && px(cs.borderTopWidth) === 0 && t() && (roed(cs.color) || /rgb\(154, ?149, ?144\)|rgb\(111, ?107, ?102\)/.test(cs.color)) && r.height <= 34) { e.classList.add("mb-tekstknap"); return; }
+        if (bgTom && px(cs.borderTopWidth) === 0 && t() && (roed(cs.color) || /rgb\(154, ?149, ?144\)|rgb\(111, ?107, ?102\)/.test(cs.color)) && r.height <= 34) { add(e, "mb-tekstknap"); return; }
       }
       /* felter */
       if (tag === "TEXTAREA" || (tag === "INPUT" && /^(text|date|time|url|email|search|number|tel)$/.test(e.type))) {
-        if (!e.closest(".pm-agenda, .sendfelt, .htg-rk, .ark-felt")) e.classList.add("mb-felt");
+        if (!e.closest(".pm-agenda, .sendfelt, .htg-rk, .ark-felt")) add(e, "mb-felt");
         return;
       }
       /* fliser: hvide kort med kant (ikke felt-fliserne .sk-q, ikke doere) */
       if (/(^|\s)(ws-card|post-card|db-kort|db-ringflise|hf-kort|cf-kort|idea-kort|lek-kort|pb-rg|pb-tal)(\s|$)/.test(e.className.toString()) && r.width > 90 && !e.closest(".sk-q")) {   /* HELE klassenavnet (Ida 24/9 kl. 23.26): \b fangede »hf-kort-krop«, saa kalenderens flise fik en flise inden i sig */
-        e.classList.add("mb-flise"); if (/\b(post-card|ws-card|idea-kort|lek-kort|pb-tal)\b/.test(e.className.toString())) e.classList.add("mb-flise-pad");
+        add(e, "mb-flise"); if (/\b(post-card|ws-card|idea-kort|lek-kort|pb-tal)\b/.test(e.className.toString())) add(e, "mb-flise-pad");
         return;
       }
       /* fliser uden kendt klasse (Hjem: ugens indhold, denne uge, to-do, kommende aktiviteter — MAALT i Idas Chrome 15/9 kl. 19.05):
@@ -27449,15 +27453,16 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
           && px(cs.borderTopWidth) === 1 && cs.borderTopStyle === "solid" && /rgb\(222, ?(218, ?212|222, ?222)\)/.test(cs.borderTopColor)   /* v3428 (Ida 22/11: »det er som om der mangler skygger«): farvemanualen 20/11 gjorde kanten til #DEDEDE, og fliserne blev ikke længere genkendt — begge grå tæller */
           && e.children.length > 0 && !e.closest(".sk-q, .mb-felt, .fb-boks, #briefRail")
           && !e.matches(".ftl2-rk, .hu-tom, .tom-kort, .ark-lille, .soh-fl, .kop-rk, .hs-flise")) {   /* 15/11: kanterne er graa igen (#DEDEDE, Ida: »jeg kan ikke lide den blå farve på rammerne«) — de kasser, farverunden 14/11 gav en tynd kant, er IKKE skyggefliser */
-        e.classList.add("mb-flise");
+        add(e, "mb-flise");
       }
     };
     if (roedder && roedder.length) roedder.forEach(function (r) { if (!r || !r.isConnected || !sk.contains(r)) return; en(r); r.querySelectorAll("*").forEach(en); });
     else sk.querySelectorAll("*").forEach(en);
+    for (let i = 0; i < ops.length; i++) { const o = ops[i]; if (typeof o === "function") o(); else o[0].classList.add(o[1]); }
   } catch (e) {}
 }
 let ENS_T = null;
-function ensSnart() { clearTimeout(ENS_T); ENS_T = setTimeout(function () { ensTegn(); try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {} }, 120); }
+function ensSnart() { clearTimeout(ENS_T); ENS_T = setTimeout(function () { if (typeof SK_HOLD !== "undefined" && SK_HOLD) return; ensTegn(); try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {} }, 120); }
 /* SKYGGERNE = BUD B (LAAST, Ida 16/9 kl. 10.40 »låser b« — MOCKUP »Skyggerne, tre bud«): den tydelige skygge (36 px/20 %) bliver paa de fliser, der
    ligger direkte paa siden; en flise INDE i en flise med den tydelige skygge faar den lette (4 px + 12 px/8 %). MAALT, ikke gaettet: vagten
    finder hvert element med husets 36 px-skygge, som har en forfader med samme skygge, og saetter klassen .skygge-let. Siden bliver hvid igen. */
@@ -27506,6 +27511,7 @@ function luftVagt(roedder) {   /* v3435: med en liste af nye elementer måles ku
 let ENS_RAF = 0, ENS_TUNG = 0;
 function ensTidTjek(t0) { try { if (performance.now() - t0 > 30) ENS_TUNG = performance.now() + 400; } catch (e) {} }
 function ensNye(roedder) {
+  if (typeof SK_HOLD !== "undefined" && SK_HOLD) return;   /* hakket 12/12: mens holdet viser den gamle side, kan den nye ikke ses — ensretteren kører én gang, når holdet slipper (skHoldSlip) */
   try { if (performance.now() < ENS_TUNG) return; } catch (e) {}
   let t0 = 0; try { t0 = performance.now(); } catch (e) {}
   const r = roedder.length > 40 ? null : roedder.filter(function (n) { return !roedder.some(function (m) { return m !== n && m.contains(n); }); });   /* mange løse stumper = hele siden */
@@ -27513,7 +27519,7 @@ function ensNye(roedder) {
   ensTidTjek(t0);
 }
 function ensStraks() {
-  if (ENS_RAF) return; try { if (performance.now() < ENS_TUNG) return; } catch (e) {}
+  if (ENS_RAF) return; if (typeof SK_HOLD !== "undefined" && SK_HOLD) return; try { if (performance.now() < ENS_TUNG) return; } catch (e) {}
   ENS_RAF = requestAnimationFrame(function () { ENS_RAF = 0; let t0 = 0; try { t0 = performance.now(); } catch (e) {}
     try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
     ensTidTjek(t0); });
@@ -28716,7 +28722,7 @@ function b3FeltPynt() {
   b3HookSpmSync();
   /* FELTERNE ER 48 OG VOKSER MED TEKSTEN (DESIGNLÅS 19/11: »forslag og øvrige felter er 48 og vokser med teksten«; porten 19/11 målte tomme felter på 70): et felt uden rows står i to linjers højde.
      Her får de felter, der ikke selv siger andet, én linje, og højden følger teksten (autoGro). Kun højden røres; intet gemmes. */
-  try { document.querySelectorAll("#briefWrap textarea.sk-input:not([rows])").forEach(function (t) { t.setAttribute("rows", "1"); try { if (t.offsetParent && typeof autoGro === "function") autoGro(t); } catch (e) {} }); } catch (e) {}
+  try { const tl = [].slice.call(document.querySelectorAll("#briefWrap textarea.sk-input:not([rows])")); tl.forEach(function (t) { t.setAttribute("rows", "1"); }); if (tl.length && typeof autoGroAlle === "function") autoGroAlle(tl); } catch (e) {}   /* hakket 12/12: alle felter måles samlet (autoGroAlle) — før ét ad gangen, hvert mål en omregning af hele siden */
   /* FÅ DEM TIL AT HANDLE: captionens spørgsmål samles i én flise, Hashtags står for sig — fliserne mærkes, så stilarket kan runde første og sidste */
   try { const cq = Array.prototype.filter.call(document.querySelectorAll("#briefWrap > .cap-q"), function (e) { return e.offsetWidth > 0; }); let foerste = null, sidste = null;
     cq.forEach(function (e) { const h = !!e.querySelector(".htg-liste"); b3Kl(e, "b3-htg", h); b3Kl(e, "b3-cap", !h); e.classList.remove("b3-cap-f", "b3-cap-s"); if (!h) { if (!foerste) foerste = e; sidste = e; } });
@@ -28995,7 +29001,7 @@ function soejleHjaelpTegn() {
      Alt det, der før kom dryppende på hver sin timer (trin-rækken, tippet, hjælpen), tegnes nu i samme hug som indholdet. Timerne står tilbage som sikkerhedsnet og finder intet at ændre. */
   const o3 = briefMbVis; briefMbVis = function () { const r = o3.apply(this, arguments); try { b3Samlet(); } catch (e) {}
     /* v3430 · HUSETS KLASSER SÆTTES I SAMME HUG (MÅLT 22/11 i rigtig tid: ensTegn kom 120 ms efter og gjorde »Åbn EFU« 4–12 px lavere og Optags fliser 2 px lavere, så siden rykkede ca. 300 ms efter skiftet). Timeren står tilbage og finder intet at ændre. */
-    try { if (typeof b3Aktiv === "function" && b3Aktiv()) ensTegn(); } catch (e) {}
+    try { if (typeof b3Aktiv === "function" && b3Aktiv() && !(typeof SK_HOLD !== "undefined" && SK_HOLD)) ensTegn(); } catch (e) {}   /* under holdet kører ensretteren, når holdet slipper (hakket 12/12) */
     /* v3436 · FELTERNE HAR DERES HØJDE I SAMME HUG (MÅLT 22/11 i rigtig tid på 1280, Fang dem → Fasthold dem: hook-feltet i den låste scene 1 stod 72 højt og blev 48 i næste billede, fordi højden først blev regnet om i requestAnimationFrame — knapperne rykkede 24 px 18–40 ms efter skiftet) */
     /* et tomt felt mærkes FØR højden måles (Ida 7/12, Lyd-hoppet): ellers måltes pladsholderen, mens vælg-cirklen endnu stod foran, og feltet blev 70 højt i stedet for de låste 48 (19/11) */
     try { if (typeof briefTomCirkel === "function") briefTomCirkel(); } catch (e) {}
@@ -30903,6 +30909,7 @@ function skHoldSlip(tvang) {
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
+  try { ensTegn(); luftVagt(); skyggeVagt(); } catch (e) {}   /* hakket 12/12: husets klasser sættes én gang, før den nye side vises */
   const n = h.ny; if (n) { n.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { n.style.removeProperty(k); }); }
   if (h.gammel && h.gammel !== n) h.gammel.style.display = "";
   try { window.scrollTo(0, 0); document.querySelectorAll(".content").forEach(c => { c.scrollTop = 0; }); } catch (e) {}
@@ -31670,10 +31677,16 @@ function udenSpring(el, fn) {
 }
 /* v3438 · FELTERNE MÅLES SAMLET (MÅLT 22/11 i rigtig tid: en brief åbnet fra kalenderen målte 65 felter ét ad gangen = ca. 180 ms, hvor hvert mål tvang browseren til at regne hele siden om; siden frøs 300–430 ms, og hakjægeren blev rød).
    Her nulstilles alle synlige felter først, så læses alle højder i ÉN omregning, så skrives de. Samme resultat som autoGro pr. felt. */
+const AUTOGRO_SIDST = new WeakMap();
 function autoGroAlle(liste) {
   try {
-    const f = [].filter.call(liste || [], function (el) { return el && el.getClientRects && el.getClientRects().length; }); if (!f.length) return;
-    const gaa = function () { f.forEach(function (el) { el.style.height = "auto"; }); const h = f.map(function (el) { return el.scrollHeight; }); f.forEach(function (el, i) { el.style.height = (h[i] + 2) + "px"; }); };
+    const f0 = [].filter.call(liste || [], function (el) { return el && el.getClientRects && el.getClientRects().length; }); if (!f0.length) return;
+    /* hakket 12/12 (MÅLT med CPU'en sat 4 gange ned): briefen kalder målingen flere gange pr. åbning; et felt, hvis tekst og bredde er de samme som sidst, og som allerede har sin højde, måles ikke igen */
+    const noegle = f0.map(function (el) { return String(el.value) + "|" + el.offsetWidth; });
+    const f = f0.filter(function (el, i) { return !(AUTOGRO_SIDST.get(el) === noegle[i] && el.style.height && el.style.height !== "auto"); });
+    const nf = f.map(function (el) { return noegle[f0.indexOf(el)]; });
+    if (!f.length) return;
+    const gaa = function () { f.forEach(function (el) { el.style.height = "auto"; }); const h = f.map(function (el) { return el.scrollHeight; }); f.forEach(function (el, i) { el.style.height = (h[i] + 2) + "px"; AUTOGRO_SIDST.set(el, nf[i]); }); };
     if (typeof udenSpring === "function") udenSpring(f[0], gaa); else gaa();
   } catch (e) {}
 }
@@ -35441,7 +35454,7 @@ async function briefPersonerFyld() {
   await briefPersonerHent();
   /* HVEM ER MED-CHIPS PAA KLIPPENE KOMMER, NAAR PERSONERNE ER HENTET (Ida 17/9 kl. 11.59: »kan ikke se den funktion … endnu«): klip-kortene var
      tegnet, foer listen var i hus — tegn dem om een gang, naar der er 2+ personer og ingen chips endnu */
-  try { if (briefPersonerListe().length >= 2 && document.getElementById("briefKlipHolder") && !document.querySelector("#briefKlipHolder .klip-hvem")) briefKlipRerender(true); } catch (e) {}   /* v3454: kun tegnet om — intet er ændret, så intet gemmes */
+  try { if (briefPersonerListe().length >= 2 && document.getElementById("briefKlipHolder") && !document.querySelector("#briefKlipHolder .klip-hvem")) { if (typeof SK_HOLD !== "undefined" && SK_HOLD) setTimeout(function () { try { briefKlipRerender(true); } catch (e) {} }, 0); else briefKlipRerender(true); } } catch (e) {}   /* hakket 12/12: under holdet (den gamle side står stille) tegnes klippene om i en tur for sig, så åbningen ikke bliver én lang opgave */   /* v3454: kun tegnet om — intet er ændret, så intet gemmes */
   const w2 = document.getElementById("briefPersonValg"); if (!w2) return;
   /* Content-planner-kunder kan ogsaa vaelge Ida (Ida 30/7) */
   try { if (erContentPlanner(CURRENT_DEF) && BRIEF_PERSONER.indexOf("Ida") === -1) BRIEF_PERSONER.push("Ida"); } catch(e) {}
@@ -35600,7 +35613,9 @@ function briefKlikVagtStart() {
   requestAnimationFrame(tjek);
 }
 document.addEventListener("click", function (e) { if (Date.now() < BRIEF_KLIKVAGT) { e.stopPropagation(); e.preventDefault(); } }, true);
+function briefRestNu() { const f = window.__BRIEF_REST; if (!f) return; window.__BRIEF_REST = null; try { f(); } catch (e) {} }
 function openBriefSide(id) {
+  briefRestNu();
   if (!erIdeId(id)) { try { fejlTilIda("uden_id", "openBriefSide uden id (" + String(id) + ") på " + ((document.querySelector(".screen.active") || {}).id || "") + udenIdSpor(null)); } catch (e) {} return; }   /* aldrig en brief uden id (19/10) */
   window.__FS_AABEN = {};   /* skrivefelterne lukker igen, naar en brief aabnes (18/10) */
   if (ygtBriefLaast()) { ygtLaasArk("Briefen åbner med modul 7 " + ygtAabnerOrd("8")); return; }   /* ti uger (Idas klik 30/9) */
@@ -36747,6 +36762,10 @@ ta('caption', 'Captionen …', 110, true)
       }
     });
   })();
+  /* BRIEFEN ÅBNER I TO TURE (hakket 12/12, MÅLT i rigtig tid med CPU'en sat 4 gange ned: »Kalenderen → brief« var én opgave på 382–393 ms, og intet billede kunne tegnes).
+     Kommer man udefra, er siden skiftet her (holdet viser den gamle side stille), og resten tegnes efter næste billede. Kalder noget briefSideVis eller openBriefSide
+     før det, tegnes resten først (briefRestNu), så rækkefølgen altid er den samme som før. */
+  const briefRest = function () {
   try { briefTitelBlokTegn(it); } catch (e) {}
   /* COMPUTEREN LANDER PAA FORSIDEN (det, du skal producere) — en HELT tom brief lander paa skrivesiden Retning (16/8-undtagelsen). Gentegning af samme brief bliver, hvor man er. */
   /* UDEN HOOK LANDER MAN PAA SKRIVESIDEN (Idas klik 20/9, Hans-testen fund 2: en ny idé landede paa oversigten med »Mangler« ×4 og »Ret briefen«) — begge bredder */
@@ -36774,6 +36793,11 @@ ta('caption', 'Captionen …', 110, true)
       if (s7 && s7.classList.contains("active")) briefRailOpdater();
     }, { passive: true });
   }
+  };
+  if (komUdefra && !sammeBrief && typeof requestAnimationFrame === "function") {
+    window.__BRIEF_REST = briefRest;
+    requestAnimationFrame(function () { setTimeout(briefRestNu, 0); });
+  } else { window.__BRIEF_REST = null; briefRest(); }
 }
 
 /* ---------- CONTENT MAKKER: AI-forslag via Supabase Edge Function (ai-kollega) ---------- */
@@ -42210,6 +42234,7 @@ function briefIdeNaeste() {
   briefSideVis(G.raketIxs.length ? G.raketIxs[0] : (G.planIx > -1 ? G.planIx : (BRIEF_SIDE || 0) + 1));
 }
 function briefSideVis(i) {
+  if (window.__BRIEF_REST) briefRestNu();   /* resten af en brief, der er ved at åbne, tegnes først (hakket 12/12) */
   /* KLIP 1 FOELGER HOOKET, OGSAA NAAR SIDEN ALLEREDE ER TEGNET (MAALT i selen 6/9 kl. 12.0x:
      hooket laa rigtigt i hukommelsen, men klip-blokken var tegnet FOER hooket fandtes, saa feltet
      "Hook" i klip 1 fandtes slet ikke — eller stod tomt). Mangler feltet, mens hukommelsen har

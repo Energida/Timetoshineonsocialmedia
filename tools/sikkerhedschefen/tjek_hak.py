@@ -121,6 +121,8 @@ def kalender(repo=REPO, bred=1280, somkunde=False, film=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--strup" in a:   # hakket 12/12: --strup 4 saetter CPU'en 4 gange ned (realtid.mjs, HAK_STRUP) — saadan fanges GitHubs frys paa Macen
+        os.environ["HAK_STRUP"] = a[a.index("--strup") + 1]; del a[a.index("--strup"):a.index("--strup") + 2]
     repo = next((x for x in a if not x.startswith("--")), REPO)
     if "--kalender" in a:
         # python3 tools/sikkerhedschefen/tjek_hak.py --kalender [--bredde 1280] [--somkunde|--kunde] [--film mappe] [--en-gang]

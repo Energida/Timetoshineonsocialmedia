@@ -33,7 +33,7 @@ ws.onmessage = async (ev) => {
   }
 };
 ws.onopen = async () => {
-  await send("Runtime.enable"); await send("Page.enable");
+  await send("Runtime.enable"); await send("Page.enable"); if (process.env.HAK_STRUP) await send("Emulation.setCPUThrottlingRate", { rate: +process.env.HAK_STRUP });   /* hakket 12/12: CPU'en sat ned, som GitHubs langsommere maskine — så hakket fanges på Macen før udgivelsen */
   await send("Emulation.setDeviceMetricsOverride", { width: +b, height: +h, deviceScaleFactor: 1, mobile: +b < 900 });
   if (filmDir) { mkdirSync(filmDir, { recursive: true }); await send("Page.startScreencast", { format: "jpeg", quality: 60, everyNthFrame: 1, maxWidth: +b, maxHeight: +h }); }
   await send("Page.navigate", { url });
