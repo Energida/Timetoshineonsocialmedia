@@ -70,9 +70,6 @@ Deno.serve(async (req)=>{
   if (req.method !== "POST") return svar({
     fejl: "Brug POST."
   }, 405);
-  let krop = {};
-  try { krop = await req.json(); } catch { krop = {}; }
-  const kunOpslag = !!(krop && krop.kunOpslag === true);
   const admin = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   // --- 1) HVEM RINGER? ----------------------------------------------------
   const jwt = String(req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -89,6 +86,10 @@ Deno.serve(async (req)=>{
   if (!vid) return svar({
     fejl: "Din konto er ikke koblet til en virksomhed endnu."
   }, 403);
+  // 12/12 (kontrakten §3, sikkerhedschefens kildeprøve): kaldets indhold læses først, når kalderen er bekræftet
+  let krop = {};
+  try { krop = await req.json(); } catch { krop = {}; }
+  const kunOpslag = !!(krop && krop.kunOpslag === true);
   if (!kode) {
     // ig_maalinger er i dag noeglet paa kode (og det er praecis dét, §2 kalder
     // forkert). Indtil migreringen har flyttet tabellen, skal vi bruge koden
