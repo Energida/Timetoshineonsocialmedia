@@ -704,6 +704,15 @@ for HBB in "390 844" "1440 940"; do
   echo "${UDHB:-SELE HVIDBUND FEJL $1: ingen maaling}"
   echo "$UDHB" | grep -q "SELE HVIDBUND OK $1" || HERO_OK=0
 done
+# KALENDEREN STARTER VED I DAG PAA TELEFONEN (Ida 12/12: »det første en kunde ser da ikke være 7. dec når vi har d. 12!!«): probe-kalidag.js 390 og 1440. Faldt paa 3626, bestaar efter.
+KKI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalidag.js")
+for KIB in "390 844" "1440 940"; do
+  set -- $KIB
+  RAAKI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKI" 2>&1)
+  UDKI=$(echo "$RAAKI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALIDAG')
+  echo "${UDKI:-SELE KALIDAG FEJL $1: ingen maaling}"
+  echo "$UDKI" | grep -q "SELE KALIDAG OK $1" || HERO_OK=0
+done
 # EN SKREVET TANKE I 2.5 GAAR ALDRIG TABT (gennemgangen 11/12, fund 1): tanke uden farve + »Jeg goer det senere« staar der igen. Faldt paa 3620, bestaar efter.
 KUSYNTANKE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-usyntanke.js")
 for USYNTANKEB in "390 844" "1440 940"; do

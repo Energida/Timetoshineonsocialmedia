@@ -14,7 +14,8 @@
     for(var i=0;i<alle.length&&n<400;i++){ var el=alle[i], cs=getComputedStyle(el); if(cs.backgroundColor!=="rgb(255, 255, 255)") continue;
       var rr=el.getBoundingClientRect(); if(rr.width<40||rr.height<40||cs.visibility==="hidden"||cs.display==="none"||rr.bottom<0||rr.top>innerHeight*3) continue;
       var rund=parseFloat(cs.borderTopLeftRadius)>=6, kant=parseFloat(cs.borderTopWidth)>0; if(!rund&&!kant) continue; if(rr.width<40) continue;
-      if(/^(BUTTON|A|INPUT|SELECT|TEXTAREA|LABEL)$/.test(el.tagName)||el.getAttribute("role")==="button"||el.hasAttribute("onclick")&&rr.height<60) continue;   /* knapper, rullemenuer og felter er ikke fliser (felter: låsen 5/12 »hvide med grå kant«) */
+      if(/^(INPUT|SELECT|TEXTAREA|LABEL)$/.test(el.tagName)) continue;   /* felter: låsen 5/12 »hvide med grå kant« */
+      if((/^(BUTTON|A)$/.test(el.tagName)||el.getAttribute("role")==="button"||el.hasAttribute("onclick"))&&(rr.height<56||parseFloat(cs.borderTopLeftRadius)>=rr.height/2-1)) continue;   /* SKÆRPET 12/12 (Ida: »der er ingen skygger nogen steder når der er hvide fliser på hvid baggrund!!!«): en knap, der ER en flise (≥56 px høj og ikke helt rund chip) — datofliserne og opslagsrækkerne — måles nu; før blev alle knapper sprunget over */   /* knapper, rullemenuer og felter er ikke fliser (felter: låsen 5/12 »hvide med grå kant«) */
       if(rr.width>=W*0.95) continue;   /* sidens eget ark (fx .hf-ark på telefonen) er siden, ikke en flise */
       if(forældreBg(el)!=="rgb(255, 255, 255)") continue; n++; fliser++;
       if(cs.boxShadow==="none"||!cs.boxShadow) fund.push(navn+": hvid flise uden skygge på hvid ("+(el.id?"#"+el.id:"."+String(el.className).split(" ")[0])+", "+Math.round(rr.width)+"×"+Math.round(rr.height)+")");
@@ -25,6 +26,8 @@
   [].forEach.call(document.querySelectorAll("#dagensKort, .dk-toner, #turOverlay, [id$='Overlay'], .popup-bg, .modal-bg"),function(o){ o.style.setProperty("display","none","important"); });   /* velkomstkort og rundvisning lukkes: siden måles, ikke laget ovenpå */
   var s3=document.getElementById("screen3"); if(!s3||!s3.classList.contains("active")) fund.push("Forsiden (#screen3) er ikke den aktive side efter login");
   side("Forsiden");
+  /* SKÆRPET 12/12: også Content kalenderen (siden, låsen 11/12 tager mål efter) */
+  try{ showTab(8); }catch(e){} await V(2500); side("Content kalenderen"); try{ showTab(3); }catch(e){} await V(600);
   /* FORSIDEN UDEN TILFØJ-KNAPPER (Ida 11/12: »fjern de tilføj knapper!! det er jo det man skal gøre via den røde plus i bunden!!«): ingen synlig knap på Forsiden, der begynder med »Tilføj«; den røde plus er vejen */
   [].forEach.call(document.querySelectorAll("#screen3 button, #screen3 [role=button]"),function(k){ var t=(k.textContent||"").trim(); if(/^Tilføj/.test(t)&&k.getClientRects().length&&getComputedStyle(k).visibility!=="hidden") fund.push("Forsiden har knappen »"+t.slice(0,30)+"« — tilføj sker via den røde plus"); });
   console.log("SELE HVIDBUND "+(fund.length?"FEJL "+W+": "+fund.length+" fund":"OK "+W+": "+maalt+" sider og "+fliser+" hvide fliser målt"));
