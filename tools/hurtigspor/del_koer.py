@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""HURTIGSPORET: deler tools/designlaas/koer.sh i grupper, der kan koere side om side paa GitHub (Ida 11/12:
+»I cannot live with that it takes me more than days to go live with changes« · klik »Ja, byg det«).
+
+Prøverne ændres IKKE. koer.sh er stadig den ene kilde: hver prøve er et afsnit, der begynder med en overskrift
+(»# SIDEMAALINGEN …«, »# ÉT PLUS …«). Dette program klipper filen i afsnit og skriver et skript pr. gruppe:
+opsætningen (selen, chromium, den ledige port) + gruppens afsnit + koer.sh's egen slutdom. De variabler, slutdommen
+spørger efter, og som en anden gruppe sætter, faar på forhaand »bestaaet« — de maales jo i den anden gruppe.
+
+Vagter:
+  · hver prøve i koer.sh staar i præcis én gruppe (dækningen tælles og skrives i skriptet)
+  · en prøve, der er forsvundet fra koer.sh i forhold til kendte-proever.txt, STOPPER (prøver må aldrig bare slettes)
+  · en prøve i karantæne (karantaene.json) skal have en dato, en udløbsdato (højst 7 dage), en række i fejlloggen og
+    Idas klik; gem-, sikkerheds- og nedbrudsprøver kan ALDRIG komme i karantæne; efter udløb blokerer den igen.
+
+Brug:
+  python3 tools/hurtigspor/del_koer.py liste                 # afsnit, vægt og gruppe
+  python3 tools/hurtigspor/del_koer.py matrix                # JSON til GitHubs matrix
+  python3 tools/hurtigspor/del_koer.py skriv <mappe>         # gruppe-<navn>.sh i mappen
+  python3 tools/hurtigspor/del_koer.py opdater-kendte        # efter en BEVIDST omdøbning (står i commit-beskeden)
+"""
+import datetime, json, os, re, sys
+
+HER = os.path.dirname(os.path.abspath(__file__))
+ROD = os.path.abspath(os.path.join(HER, "..", ".."))
+KOER = os.path.join(ROD, "tools", "designlaas", "koer.sh")
+KENDTE = os.path.join(HER, "kendte-proever.txt")
+KARANTAENE = os.path.join(HER, "karantaene.json")
+VAEGTE = os.path.join(HER, "vaegte.json")
+DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "6"))
+
+
+def fejl(t):
+    print("::error title=Hurtigsporets opdeling::" + t if os.environ.get("GITHUB_ACTIONS") else "HURTIGSPOR FEJL: " + t)
+    sys.exit(1)
+
+
+def er_overskrift(linje, forrige):
+    """En overskrift er første linje i en kommentarblok i kolonne 0, hvis to første bogstaver er store (»SIDEMAALINGEN«, »ÉT PLUS«, »1:1-KONTROLLEN«)."""
+    if not linje.startswith("# ") or forrige.startswith("#"):
+        return False
+    bogst = [c for c in linje[2:60] if c.isalpha()]
+    return len(bogst) >= 2 and bogst[0].isupper() and bogst[1].isupper()
+
+
+def noegle(linje):
+    t = re.split(r": | \(|\(", linje[2:])[0].replace(":", "-")
+    t = re.sub(r"[»«\"'`]", "", t).strip().lower()
+    t = re.sub(r"[^0-9a-zæøåéü]+", "-", t).strip("-")
+    return t[:48]
+
+
+def laes():
+    if not os.path.exists(KOER):
+        fejl("tools/designlaas/koer.sh findes ikke")
+    L = open(KOER, encoding="utf-8").read().split("\n")
+    # 1) omslaget (to forsøg paa GitHub) springes over: kroppen begynder efter dets »fi«
+    start = next((i for i, l in enumerate(L) if l.startswith('if [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -z "${KOER_INDRE:-}" ]')), None)
+    if start is None:
+        fejl("fandt ikke omslaget øverst i koer.sh")
+    krop0 = next(i for i in range(start, len(L)) if L[i] == "fi") + 1
+    ver = next((i for i in range(krop0, len(L)) if L[i].startswith("VER=$(grep -o 'const APP_VERSION")), None)
+    lev = next((i for i in range(krop0, len(L)) if L[i].startswith('[ "$LEVERET" = "0" ]')), None)
+    dom = next((i for i in range(len(L) - 1, 0, -1) if L[i].startswith('[ "$STREG_OK" = "1" ]')), None)
+    if None in (ver, lev, dom):
+        fejl("fandt ikke opsætningen (VER=… til LEVERET) eller slutdommen i koer.sh")
+    hoved = L[:start]
+    opsaet_a, rest_a = [], []
+    for l in L[krop0:ver]:
+        if "port_resultat" in l or l.startswith("# PORTENS RESULTAT") or l.startswith("# ~/Energida-byg-logs/port-resultater"):
+            continue  # en gruppe er ikke en hel port: den skriver ikke portens resultat
+        if re.match(r'^(ROD=|MAAL=|\[ -x "\$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper|python3 "\$ROD/tools/designlaas/byg-sele\.py")', l):
+            opsaet_a.append(l)
+        else:
+            rest_a.append(l)
+    opsaet_b = L[ver:lev + 1]
+    proever = rest_a + L[lev + 1:dom]
+    slutdom = L[dom:]
+    # 2) afsnittene
+    afsnit, nu, forrige = [], None, ""
+    for l in proever:
+        if er_overskrift(l, forrige):
+            nu = {"noegle": noegle(l), "overskrift": l[2:110], "linjer": []}
+            afsnit.append(nu)
+        if nu is None:
+            if l.strip():
+                fejl("kode før første overskrift i prøvedelen: " + l[:80])
+        else:
+            nu["linjer"].append(l)
+        forrige = l
+    set_ = {}
+    for a in afsnit:  # ens overskrifter faar et løbenummer, saa nøglen er entydig
+        set_[a["noegle"]] = set_.get(a["noegle"], 0) + 1
+        if set_[a["noegle"]] > 1:
+            a["noegle"] += "-%d" % set_[a["noegle"]]
+    afsnit = saml_afhaengige(afsnit, opsaet_a + opsaet_b)
+    return hoved, opsaet_a + opsaet_b, afsnit, slutdom
+
+
+def _kode(linjer):
+    return "\n".join(l for l in linjer if not l.lstrip().startswith("#"))
+
+
+def _sat(kode):
+    return set(re.findall(r'(?:^|[\s;(])([A-Z][A-Z0-9_]*)=', kode, re.M)) | set(re.findall(r'for ([A-Z][A-Z0-9_]*) in', kode))
+
+
+def saml_afhaengige(afsnit, opsaet):
+    """Bruger et afsnit en variabel, som et TIDLIGERE afsnit sætter (fx heroens løkke bruger KH fra en overskrift længere oppe),
+    hører de sammen og lægges i samme enhed — ellers ville en gruppe køre en prøve uden sin opsætning."""
+    fri = _sat(_kode(opsaet)) | {"HOME", "GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY", "CHROME", "SELE_MAPPE", "SECONDS", "PIPESTATUS", "NEDBRUD_UD", "PORT_RESULTAT_MAPPE"}
+    ud = []
+    for a in afsnit:
+        kode = _kode(a["linjer"])
+        brugt = set(re.findall(r'\$\{?([A-Z][A-Z0-9_]*)', kode)) - _sat(kode) - fri
+        brugt = {v for v in brugt if not v.endswith("_OK")}   # flagene starter som 1 i hver gruppe
+        moder = None
+        for b in reversed(ud):
+            if brugt & _sat(_kode(b["linjer"])):
+                moder = b; break
+        if moder is not None:
+            moder["linjer"].extend(a["linjer"]); moder.setdefault("med", []).append(a["noegle"])
+        else:
+            ud.append(a)
+    return ud
+
+
+TUNGE = {"nedbrud.py": 960, "tjek_mellemtilstande": 600, "tjek_spoegelse": 300, "tjek_hak": 300, "brief-rt.py": 240,
+         "tjek_stille.py": 200, "altaabent-laas.py": 120, "unittest": 5}
+
+
+def vaegt(a, maalt):
+    if a["noegle"] in maalt:
+        return float(maalt[a["noegle"]])
+    if slags(a) == "rigtig-tid":
+        return 5.0
+    s, gange = 15.0, 1
+    for l in a["linjer"]:
+        m = re.match(r'^for \w+ in (.*); do', l)
+        if m:
+            gange = max(1, len(re.findall(r'"[^"]*"|\S+', m.group(1))))
+        if l.startswith("done"):
+            gange = 1
+        for v in re.findall(r"--virtual-time-budget=(\d+)", l):
+            s += gange * (8 + int(v) / 1000 * 0.45)
+        for k, t in TUNGE.items():
+            if k in l:
+                s += t
+    return s
+
+
+def slags(a):
+    t = "\n".join(l for l in a["linjer"] if not l.lstrip().startswith("#"))   # kun kode, ikke kommentarer
+    if "nedbrud.py" in t:
+        return "nedbrud"
+    if "WebSocket" in t:
+        return "rigtig-tid"         # hak, mellemtilstande, briefen i rigtig tid: Node 20 siger »IKKE MAALT«; maales med Node 22 efter udgivelsen
+    if re.search(r"husk-stub|sikkerhedschefen\.test_lag1|probe-opret|kolonner-kilde|probe-ideer-slettet", t):
+        return "gem-og-sikkerhed"   # data gemmes og læses igen · sikkerhedschefens modprøver · kontraktens §8 · kolonnerne i basen
+    return "design"
+
+
+def karantaene(afsnit):
+    if not os.path.exists(KARANTAENE):
+        return {}
+    data = json.load(open(KARANTAENE, encoding="utf-8"))
+    kendt = {a["noegle"]: a for a in afsnit}
+    idag = datetime.date.today()
+    ud = {}
+    for k in data:
+        n = k.get("proeve", "")
+        if n not in kendt:
+            fejl("prøven »%s« i karantaene.json findes ikke i koer.sh — en prøve må aldrig bare slettes" % n)
+        if slags(kendt[n]) in ("nedbrud", "gem-og-sikkerhed"):
+            fejl("»%s« er en gem-, sikkerheds- eller nedbrudsprøve og kan aldrig komme i karantæne" % n)
+        for felt in ("siden", "senest", "grund", "fejllog", "ida_klik"):
+            if not str(k.get(felt, "")).strip():
+                fejl("karantænen for »%s« mangler »%s«" % (n, felt))
+        siden = datetime.date.fromisoformat(k["siden"]); senest = datetime.date.fromisoformat(k["senest"])
+        if (senest - siden).days > 7:
+            fejl("karantænen for »%s« er længere end 7 dage — prøven skal rettes" % n)
+        if idag > senest:
+            print("::error title=Karantænen er udløbet::»%s« blokerer igen fra i dag (udløb %s). Ret prøven." % (n, k["senest"])
+                  if os.environ.get("GITHUB_ACTIONS") else "HURTIGSPOR: karantænen for %s er udløbet — blokerer igen" % n)
+            continue
+        ud[n] = k
+    return ud
+
+
+def fordel(afsnit):
+    maalt = json.load(open(VAEGTE, encoding="utf-8")) if os.path.exists(VAEGTE) else {}
+    kar = karantaene(afsnit)
+    grupper = {"nedbrud": [], "gem-og-sikkerhed": [], "karantaene": []}
+    design = [[] for _ in range(DESIGNGRUPPER)]
+    last = [0.0] * DESIGNGRUPPER
+    for a in sorted(afsnit, key=lambda a: -vaegt(a, maalt)):
+        a["vaegt"] = vaegt(a, maalt)
+        if a["noegle"] in kar:
+            grupper["karantaene"].append(a)
+        elif slags(a) in ("nedbrud", "gem-og-sikkerhed"):
+            grupper[slags(a)].append(a)
+        else:   # design og rigtig-tid fordeles efter vægt (rigtig-tid siger »IKKE MAALT« paa Node 20 og maales igen efter udgivelsen)
+            i = last.index(min(last)); design[i].append(a); last[i] += a["vaegt"]
+    for i, d in enumerate(design):
+        grupper["design-%d" % (i + 1)] = d
+    grupper["efter-udgivelsen"] = [a for a in afsnit if slags(a) == "rigtig-tid"] + grupper["karantaene"]
+    orden = {a["noegle"]: i for i, a in enumerate(afsnit)}
+    for g in grupper.values():
+        g.sort(key=lambda a: orden[a["noegle"]])  # koer.sh's rækkefølge bevares inde i gruppen
+    if not grupper["karantaene"]:
+        del grupper["karantaene"]
+    # dækningen: hver prøve i præcis én blokerende gruppe eller karantænen
+    blok = [a["noegle"] for n, g in grupper.items() if n != "efter-udgivelsen" for a in g]
+    if sorted(blok) != sorted(a["noegle"] for a in afsnit):
+        fejl("dækningen passer ikke: %d prøver i grupperne, %d i koer.sh" % (len(blok), len(afsnit)))
+    return grupper
+
+
+def tjek_kendte(afsnit):
+    if not os.path.exists(KENDTE):
+        return
+    kendte = [l.strip() for l in open(KENDTE, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    nu = {a["noegle"] for a in afsnit}
+    vaek = [k for k in kendte if k not in nu]
+    if vaek:
+        fejl("disse prøver står ikke længere i koer.sh: %s. En prøve må aldrig bare slettes. Er den omdøbt, så kør "
+             "»python3 tools/hurtigspor/del_koer.py opdater-kendte« og skriv omdøbningen i commit-beskeden." % ", ".join(vaek))
+
+
+def skript(navn, gruppe, hoved, opsaet, alle, slutdom):
+    ud = list(hoved[:1])
+    ud.append("# GENERERET af tools/hurtigspor/del_koer.py fra tools/designlaas/koer.sh — ret ALDRIG her, ret i koer.sh.")
+    ud.append("# Gruppe: %s · %d af %d prøver" % (navn, len(gruppe), len(alle)))
+    ud.append("set -u")
+    ud.append('HS_START=$SECONDS')
+    ud.append('ROD="${HURTIGSPOR_ROD:?saet HURTIGSPOR_ROD til repoets rod}"')
+    # alle flag starter som 1; afsnittene sætter dem til 0 ved fund (en gentagen »X_OK=1« midt i filen slugte før et fund — den fjernes)
+    flag = sorted(set(re.findall(r'\b([A-Z][A-Z0-9]*_OK)=', "\n".join("\n".join(a["linjer"]) for a in alle))))
+    ud.append(" ".join("%s=1" % f for f in flag))
+    egne = "\n".join("\n".join(a["linjer"]) for a in gruppe) + "\n" + "\n".join(opsaet)
+    for var, moenster in re.findall(r'echo "\$(\w+)" \| grep -q "([^"]+)"', "\n".join(slutdom)):
+        if not re.search(r"(^|\n|\s)%s=" % var, egne):
+            ud.append('%s="%s (maales i en anden gruppe)"' % (var, moenster))
+    for l in opsaet:
+        if l.startswith("ROD="):
+            continue
+        ud.append(l)
+    for a in gruppe:
+        ud.append('HS_T=$SECONDS')
+        for l in a["linjer"]:
+            if re.match(r"^[A-Z][A-Z0-9]*_OK=1\s*$", l):
+                continue
+            ud.append(l)
+        ud.append('echo "HURTIGSPOR TID %s $((SECONDS-HS_T))"' % a["noegle"])
+    ud.append('echo "HURTIGSPOR GRUPPE %s: %d prøver på $((SECONDS-HS_START)) sek."' % (navn, len(gruppe)))
+    ud.extend(slutdom)
+    return "\n".join(ud) + "\n"
+
+
+def main():
+    hvad = sys.argv[1] if len(sys.argv) > 1 else "liste"
+    hoved, opsaet, afsnit, slutdom = laes()
+    if hvad == "opdater-kendte":
+        with open(KENDTE, "w", encoding="utf-8") as f:
+            f.write("# Prøverne i tools/designlaas/koer.sh (nøgler fra overskrifterne). En prøve, der forsvinder herfra, stopper hurtigsporet.\n")
+            f.write("\n".join(a["noegle"] for a in afsnit) + "\n")
+        print("kendte-proever.txt: %d prøver" % len(afsnit)); return
+    tjek_kendte(afsnit)
+    grupper = fordel(afsnit)
+    if hvad == "liste":
+        for n, g in grupper.items():
+            print("== %s · %d prøver · vægt %d" % (n, len(g), sum(a["vaegt"] for a in g)))
+            for a in g:
+                print("   %-50s %5d  %s" % (a["noegle"], a["vaegt"], slags(a)))
+    elif hvad == "matrix":
+        print(json.dumps({"gruppe": [n for n in grupper if n not in ("efter-udgivelsen",)]}))
+    elif hvad == "skriv":
+        mappe = sys.argv[2]; os.makedirs(mappe, exist_ok=True)
+        for n, g in grupper.items():
+            with open(os.path.join(mappe, "gruppe-%s.sh" % n), "w", encoding="utf-8") as f:
+                f.write(skript(n, g, hoved, opsaet, afsnit, slutdom))
+        print("HURTIGSPOR: %d grupper skrevet i %s · %d prøver i alt" % (len(grupper), mappe, len(afsnit)))
+    else:
+        print(__doc__); sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
