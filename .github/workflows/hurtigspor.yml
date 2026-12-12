@@ -1,0 +1,135 @@
+# HURTIGSPORET (Ida 11/12: »I cannot live with that it takes me more than days to go live with changes« — klik »Ja, byg det«).
+# Samme proever som designlaas.yml, men side om side: koer.sh deles i grupper (tools/hurtigspor/del_koer.py), og hver gruppe
+# koerer paa sin egen maskine. Alle blokerende grupper skal vaere groenne, foer PRAECIS samme commit skubbes til »produktion«.
+#
+# SLUKKET: paa dashboard-og-database goer filen intet, foer tools/hurtigspor/TAENDT findes (Idas klik). Saa laenge
+# udgiver designlaas.yml som foer. Grene, der hedder hurtigspor-maaling/…, maaler kun — de udgiver aldrig.
+name: Hurtigspor
+on:
+  push:
+    branches: [dashboard-og-database, 'hurtigspor-maaling/**']
+permissions:
+  contents: write
+# Ét skub aflyser aldrig et andet: hver commit har sin egen gruppe.
+concurrency:
+  group: hurtigspor-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  forbered:
+    runs-on: ubuntu-24.04
+    outputs:
+      taendt: ${{ steps.kontakt.outputs.taendt }}
+      matrix: ${{ steps.grupper.outputs.matrix }}
+      version: ${{ steps.syntaks.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: kontakt
+        name: Taendt eller slukket
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "dashboard-og-database" ]; then echo "taendt=maaling" >> "$GITHUB_OUTPUT"; echo "Maalegren: maaler, udgiver aldrig";
+          elif [ -f tools/hurtigspor/TAENDT ]; then echo "taendt=ja" >> "$GITHUB_OUTPUT";
+          else echo "taendt=nej" >> "$GITHUB_OUTPUT"; echo "::notice title=Hurtigsporet er slukket::designlaas.yml udgiver som foer"; fi
+      - id: syntaks
+        name: Syntaks og versionsnummer
+        if: steps.kontakt.outputs.taendt != 'nej'
+        run: |
+          node -e "
+            const fs=require('fs');const s=fs.readFileSync('index.html','utf8');
+            const re=/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g;let m,n=0,fejl=0;
+            while((m=re.exec(s))){n++;try{new Function(m[1])}catch(e){console.log('::error title=Syntaks::blok '+n+' FEJL '+e.message);fejl++}}
+            const v=(s.match(/const APP_VERSION = \"(\d+)\"/)||[])[1]; const vt=fs.readFileSync('version.txt','utf8').trim();
+            const fod=(s.match(/Version [^<]*?(\d{4})\s*</)||[])[1];
+            console.log('APP_VERSION',v,'version.txt',vt,'versionsfod',fod);
+            if(v!==vt){console.log('::error title=Versionsnummer::APP_VERSION ('+v+') og version.txt ('+vt+') er ikke ens');fejl++}
+            if(fejl){process.exit(1)} console.log('blokke',n,'OK');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'version='+v+'\n');
+          "
+      - id: grupper
+        name: Del proeverne i grupper
+        if: steps.kontakt.outputs.taendt != 'nej'
+        run: |
+          python3 tools/hurtigspor/del_koer.py liste
+          echo "matrix=$(python3 tools/hurtigspor/del_koer.py matrix)" >> "$GITHUB_OUTPUT"
+
+  port:
+    needs: forbered
+    if: needs.forbered.outputs.taendt != 'nej'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.forbered.outputs.matrix) }}
+    # karantaenen koerer og melder, men blokerer ikke (tools/hurtigspor/karantaene.json — hoejst 7 dage, Idas klik, raekke i fejlloggen)
+    continue-on-error: ${{ matrix.gruppe == 'karantaene' }}
+    name: ${{ matrix.gruppe }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Chromium
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -y || true
+            npx --yes playwright@1.47.2 install --with-deps chromium && exit 0
+            echo "Forsoeg $i fejlede"; sleep 20
+          done
+          echo "::error title=Chromium::kunne ikke installeres i tre forsoeg"; exit 1
+      - name: Proeverne i ${{ matrix.gruppe }}
+        run: bash tools/hurtigspor/koer_gruppe.sh "${{ matrix.gruppe }}" ${{ matrix.gruppe == 'karantaene' && '--ikke-blokerende' || '' }}
+
+  udgiv:
+    needs: [forbered, port]
+    if: success() && needs.forbered.outputs.taendt == 'ja'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Videre til produktion (aldrig med magt)
+        run: |
+          git config user.name "hurtigspor"
+          git config user.email "hurtigspor@users.noreply.github.com"
+          V="${{ needs.forbered.outputs.version }}"
+          git fetch origin produktion
+          if git merge-base --is-ancestor HEAD origin/produktion; then
+            echo "::notice title=Allerede live::produktion indeholder allerede denne commit (et senere skub kom foerst)"; exit 0; fi
+          if ! git merge-base --is-ancestor origin/produktion HEAD; then
+            echo "::error title=Produktion er rullet tilbage eller har andre commits::skubbes ikke med magt — se tools/hurtigspor/PLAN.md »Tilbagerulning«"; exit 1; fi
+          git push origin HEAD:produktion
+          # maerket »udgivet/<version>« er den groenne version, en tilbagerulning kan lægge tilbage
+          git tag -f "udgivet/$V" HEAD && git push -f origin "refs/tags/udgivet/$V"
+          echo "::notice title=Udgivet::v$V er paa vej til b2b.energida.dk"
+
+  efter-udgivelsen:
+    needs: [forbered, udgiv]
+    if: success() && needs.forbered.outputs.taendt == 'ja'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # med WebSocket: hakjaegeren, mellemtilstandene og briefen i rigtig tid maales HER (paa Node 20 siger de »IKKE MAALT«)
+      - name: Vent paa live
+        run: |
+          V="${{ needs.forbered.outputs.version }}"
+          for i in $(seq 1 40); do
+            L=$(curl -s --max-time 10 "https://b2b.energida.dk/version.txt?t=$(date +%s)" | tr -d '[:space:]')
+            [ "$L" = "$V" ] && { echo "Live: v$L efter $((i*15)) sek."; exit 0; }
+            [ -n "$L" ] && [ "$L" -gt "$V" ] 2>/dev/null && { echo "::notice title=Afloest::live er allerede v$L"; exit 0; }
+            sleep 15
+          done
+          echo "::error title=Ikke live efter 10 minutter::b2b.energida.dk/version.txt viser »$L«, ikke v$V"; exit 1
+      - name: Chromium
+        run: |
+          for i in 1 2 3; do sudo apt-get update -y || true; npx --yes playwright@1.47.2 install --with-deps chromium && exit 0; sleep 20; done; exit 1
+      - name: Den fulde maaling efter udgivelsen
+        run: |
+          bash tools/hurtigspor/koer_gruppe.sh efter-udgivelsen && exit 0
+          echo "::error title=Den fulde maaling efter udgivelsen faldt::v${{ needs.forbered.outputs.version }} er live. Ret straks — eller rul tilbage med ét skub: bash tools/hurtigspor/tilbagerul.sh"
+          exit 1
