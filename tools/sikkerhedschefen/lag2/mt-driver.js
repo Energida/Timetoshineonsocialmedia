@@ -202,6 +202,8 @@
       await film("Briefen: »Tilføj« under fakta", klik(".fb-pil-tilfoej, [onclick^='briefTilfoejLinkArk']"));
       await film("Briefen: »Tilføj« lukkes", function () { ryd(); try { document.body.click(); } catch (e) {} });
       /* den røde hjælp = det røde i ved spørgsmålet (b3Hjaelp): computeren skifter flisen til højre, telefonen åbner et ark */
+      /* 12/12 (rapporten 10.04, 390: »fandt ikke det, der skulle klikkes på«): på telefonen står idé-spørgsmålet med hjælpen ét »Næste« fremme, ikke på Overblikket. Gå frem med kundens egen Næste-knap (højst tre), til hjælpen kan ses */
+      if (mobil) for (var hn = 0; hn < 3 && !find("#screen7 button.b3-i"); hn++) { var hb = find("#briefSideNav button, .b3-nav button", /Næste/); if (!hb) break; hb.click(); await V(900); }
       await film("Briefen: den røde hjælp", klik("#screen7 button.b3-i"));
       await film("Briefen: hjælpen lukkes", klik("#briefHjaelp .b3h-luk, #bsFlytMenu .b3h-arkluk"));
       try { b3HjaelpLuk(); } catch (e) {} ryd();
