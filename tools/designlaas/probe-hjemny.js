@@ -44,7 +44,7 @@ setTimeout(async function () {
       var orden = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }).filter(function (k) { var e = g.querySelector('[data-doer="' + k + '"]'); return e && e.getClientRects().length; });
       var TLF = W < 900;
       var forv = TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "gsd-prv-udv", "hjafd-aftaler"];
-      forv = forv.filter(function (k) { if (k === "hjafd-ygt") { var y = document.getElementById("bsNuRes"); return !!(y && y.textContent.trim()); } return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
+      forv = forv.filter(function (k) { if (k === "hjafd-ygt") { var y = document.getElementById("bsNuRes"), y2 = document.getElementById("bsNu"); return !!((y && y.textContent.trim()) || (y2 && y2.textContent.trim())); } return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
       var ix = forv.map(function (k) { return orden.indexOf(k); }); n++;
       if (ix.some(function (i) { return i < 0; }) || ix.some(function (i, j) { return j && i < ix[j - 1]; })) fejl.push("rækkefølgen er ikke " + forv.join(" · ") + " (" + orden.join(" ") + ")");
       var t2 = document.getElementById("hjNyTal"); n++;
