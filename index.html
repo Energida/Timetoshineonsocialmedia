@@ -104534,16 +104534,14 @@ function dtRaekke(k, D) {
   const kt = DT.kontakter[k] || {};
   const navn = (D.koeb && D.koeb.navn) || (D.team && D.team[0] && D.team[0].n) || "";
   const firma = d.virksomhed || d.studioNavn || d.navn || (D.koeb && D.koeb.butik) || k;
-  /* modul færdigt i går eller i dag = godt nyt */
-  const modFaerdig = [];
-  try { const pr = {}; (D.publ || []).forEach(function (id) { const nr = modulNrFor(id); (pr[nr] = pr[nr] || []).push(id); }); Object.keys(pr).forEach(function (nr) { const l = pr[nr]; if (!l.every(function (id) { return D.sete[id]; })) return; let sidst = ""; l.forEach(function (id) { if (String(D.sete[id]) > sidst) sidst = String(D.sete[id]); }); const n = ksyDageSiden(datoDK(new Date(sidst))); if (n != null && n <= 1) modFaerdig.push(nr); }); } catch (e) {}
+  /* 9/12 · »Godt nyt« fjernet fra Hjem (Ida 9/12, ordret: »fjern dette godt nyt, da det alligevel ike synkroniseres«) — derfor regnes »modul færdigt« ikke længere ud her. */
   return {
     k: k, firma: firma, navn: navn, tlf: kt.telefon || (D.koeb && D.koeb.tlf) || (D.info && (D.info.telefon || D.info.tlf)) || "", mail: kt.email || (D.koeb && D.koeb.mail) || "", kontaktId: kt.id || "",
     koebt: koebt, koebtDage: ksyDageSiden(koebt), uge: start ? Math.max(1, Math.floor((ksyDageSiden(start) || 0) / 7) + 1) : null,
     status: status, login: !!D.login, set: D.set || 0, aabne: aabne.length, setAabne: aabne.filter(function (id) { return D.sete && D.sete[id]; }).length, sidst: D.sidst || "", sidstDage: D.sidst ? ksyDageSiden(D.sidst) : null,
     rabat: (D.koeb && D.koeb.rabat) || "", adgang: D.foersteLogin || "", adgangTimer: (D.foersteLogin && D.koeb && D.koeb.tid) ? Math.max(0, Math.round((new Date(D.foersteLogin).getTime() - D.koeb.tid) / 36e5)) : null,
     fbN: (D.feedback || []).length, fbSnit: (function () { try { const st = (D.feedback || []).map(function (f) { return f.stjerner; }).filter(Boolean); return st.length ? st.reduce(function (a, b) { return a + b; }, 0) / st.length : 0; } catch (e) { return 0; } })(),
-    naaet: naaet ? lekVisNr(naaet) : "", venter: venter.length, venterFra: venter.length ? lekVisNr(venter[0]) : "", modFaerdig: modFaerdig,
+    naaet: naaet ? lekVisNr(naaet) : "", venter: venter.length, venterFra: venter.length ? lekVisNr(venter[0]) : "",
     skubbet: (DT.log && DT.log.skub && DT.log.skub[k]) || "",
     /* KAPLØBET: LEKTIONEN, KUNDEN ER KOMMET LÆNGST FREM TIL (Ida 11/12: »jeg skal kunne SE nummeret på lektionerne de er kommet til - så den der er øverst er den der er kommet til den lektion der er længst fremme«).
        Den færdige lektion, der ligger længst fremme i forløbet (efter nummeret, kunden ser), og hvor langt den er i forløbet (plads af alle udgivne lektioner). */
@@ -104622,11 +104620,9 @@ function dtHtml(kun) {
   /* 2 · YOU GOT THIS LIGE NU (et tryk filtrerer tabellen) */
   const tal = function (s, ord, under) { return '<button type="button" class="bs3-fl dt-tal' + (DT.filter === s ? ' on' : '') + ((s === "staa" || s === "ikke") && n[s] > 0 ? ' dt-tal-roed' : '') + ' mq-tap" onclick="dtFilter(\'' + s + '\')"><b>' + n[s] + '</b><span>' + ord + '</span><small>' + under + '</small></button>'; };
   const nu = '<div class="dt-tal3">' + tal("spor", "På sporet", "færdig med en lektion de sidste 7 dage") + tal("staa", "Gået i stå", "ingen lektion i 3 dage eller væk i 7") + tal("ikke", "Ikke logget ind", "2 dage eller mere efter købet") + '</div>';
-  /* 3 · NYE KØB OG GODT NYT */
+  /* 3 · NYE KØB (»Godt nyt« fjernet 9/12, Ida) */
   const nyeK = K.filter(function (r) { return r.koebtDage != null && r.koebtDage <= 1; }).sort(function (a, b) { return a.koebtDage - b.koebtDage; });
-  const godt = []; K.forEach(function (r) { r.modFaerdig.forEach(function (nr) { godt.push(personNavn(r.navn || r.firma) + " er færdig med modul " + modulVisNr(nr)); }); });
-  const smaa = (nyeK.length ? '<div class="bs3-afsnit">' + bf3Ver("Nye køb siden i går") + '<div class="dt-fliser">' + nyeK.map(function (r) { return '<div class="bs3-fl dt-rk" role="button" tabindex="0" onclick="kundeSideVis(\'' + esc(r.k) + '\')"><div class="dt-t"><div class="dt-n">' + esc(personNavn(r.navn || r.firma)) + ' · ' + esc(r.firma) + '</div><div class="dt-u">' + esc((r.rabat || "ingen rabatkode") + " · " + (r.login ? "har valgt adgangskode" : "mangler adgangskode")) + '</div></div></div>'; }).join("") + '</div></div>' : '')
-    + (godt.length ? '<div class="bs3-afsnit">' + bf3Ver("Godt nyt") + '<div class="dt-fliser">' + godt.map(function (t) { return '<div class="bs3-fl dt-rk"><div class="dt-t"><div class="dt-n">' + esc(t) + '</div></div></div>'; }).join("") + '</div></div>' : '');
+  const smaa = (nyeK.length ? '<div class="bs3-afsnit">' + bf3Ver("Nye køb siden i går") + '<div class="dt-fliser">' + nyeK.map(function (r) { return '<div class="bs3-fl dt-rk" role="button" tabindex="0" onclick="kundeSideVis(\'' + esc(r.k) + '\')"><div class="dt-t"><div class="dt-n">' + esc(personNavn(r.navn || r.firma)) + ' · ' + esc(r.firma) + '</div><div class="dt-u">' + esc((r.rabat || "ingen rabatkode") + " · " + (r.login ? "har valgt adgangskode" : "mangler adgangskode")) + '</div></div></div>'; }).join("") + '</div></div>' : '');
   if (kun === "nu") return bf3Ver("You got this lige nu · " + K.length + " kunder") + nu + smaa;
   return bf3Ver("Dagens tjek" + (opg.length ? " · " + opg.length + " tilbage" : "")) + tjek
     + (DT.ufuldstaendig && DT.ufuldstaendig.length ? '<div class="dt-note">' + DT.ufuldstaendig.length + ' kunde' + (DT.ufuldstaendig.length === 1 ? '' : 'r') + ' kunne ikke hentes og mangler i tabellen: ' + esc(DT.ufuldstaendig.join(", ")) + '.</div>' : '');

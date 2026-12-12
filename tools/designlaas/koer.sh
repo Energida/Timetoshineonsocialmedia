@@ -414,6 +414,12 @@ RAAH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual
 UDH=$(echo "$RAAH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMTAELLER')
 echo "${UDH:-SELE HJEMTAELLER FEJL: ingen maaling}"
 echo "$UDH" | grep -q "SELE HJEMTAELLER OK" || HERO_OK=0
+# »GODT NYT« ER VAEK FRA HJEM (Ida 9/12: »fjern dette godt nyt, da det alligevel ike synkroniseres«): en kunde, der har set et helt modul i dag, giver ingen »Godt nyt«-raekke, og »Nye koeb siden i gaar« staar der stadig (probe-godtnyt.js).
+KGN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-godtnyt.js")
+RAAGN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/godtnyt.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KGN" 2>&1)
+UDGN=$(echo "$RAAGN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE GODTNYT')
+echo "${UDGN:-SELE GODTNYT FEJL: ingen maaling}"
+echo "$UDGN" | grep -q "SELE GODTNYT OK" || HERO_OK=0
 # INGEN TEKST UD OVER SIN FLISE PAA BACKSTAGES HJEM (spaerre for fejlen rettet i 3527; Idas ordre 8/12 »hver fejl lukkes med en spaerre«): probe-hjemflisetekst.js maaler hver synlig teksts egne bokse
 # mod den naermeste flises kant paa 390, 1024, 1280 og 1440 og saar den lange undertekst fra 3527 i talfliserne.
 KHF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemflisetekst.js")
