@@ -1188,6 +1188,14 @@ for KIDB in "390 844" "1440 940"; do
   UDKID=$(echo "$RAAKID" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KOEBIDAG')
   echo "${UDKID:-SELE KOEBIDAG FEJL $1: ingen maaling}"
   echo "$UDKID" | grep -q "SELE KOEBIDAG OK $1" || HERO_OK=0
+# BELOEBET I »KOEB I DAG« BLIVER I FLISEN (fundet 12/12: »14.985 kr.« loeb ud over flisen paa telefonen): probe-koebbeloeb.js, Backstage 390 og 1440.
+KKBB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-koebbeloeb.js")
+for KBBB in "390 844" "1440 940"; do
+  set -- $KBBB
+  RAAKBB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 --screenshot="$MAAL/koebbeloeb-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKBB" 2>&1)
+  UDKBB=$(echo "$RAAKBB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KOEBBELOEB')
+  echo "${UDKBB:-SELE KOEBBELOEB FEJL $1: ingen maaling}"
+  echo "$UDKBB" | grep -q "SELE KOEBBELOEB OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
