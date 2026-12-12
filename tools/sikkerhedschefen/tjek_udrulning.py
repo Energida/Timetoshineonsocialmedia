@@ -1,0 +1,76 @@
+"""LØFTE 18 · SERVEREN KØRER REPOETS UDGAVE (12/12, sikkerhedsrapporten 10.04: ai-kollega og ide-quiz kørte uden login, fordi rettelsen fra 9/12
+lå i repoet, men aldrig blev lagt op. Kildeprøven læste repoet og bestod, mens serveren kørte en udgave fra juli og september).
+For hver funktion i supabase/functions hentes den kørende kode fra serveren (Management API, kun læsning, Idas login-fil — aldrig CLI)
+og sammenlignes med repoets index.ts. Serveren gemmer koden omformateret og uden TypeScript-typer, så begge sider renses først for
+mellemrum, kommentarer, kommaer, semikolon, parenteser og typer. Er de stadig forskellige, kører serveren ikke repoets udgave = FEJLET.
+Mangler login-filen, eller kan serveren ikke nås: IKKE TESTET med grunden. Intet skrives."""
+import json, os, re, urllib.request, urllib.error
+from .resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+
+REF = "eikcvvppuphnananxcvp"
+NAVN = "Serveren kører repoets udgave af hver Edge Function (ingen rettelse ligger kun i repoet)"
+TYPER = r"(?:string|number|boolean|any|unknown|void|never|null|undefined|Response|Request|Record<[^<>]*>|Array<[^<>]*>|Promise<[^<>]*>|[A-Z]\w*)(?:\[\])*(?:\s*\|\s*(?:string|number|boolean|any|null|undefined|[A-Z]\w*)(?:\[\])*)*"
+
+def ren(s):
+    s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+    s = re.sub(r"(?m)(^|[^:\"'`\\])//[^\n]*", r"\1", s)
+    # typerne fjernes i uden_typer() med Node's egen oversætter; her kun mellemrum og tegn, som omformateringen flytter
+    return re.sub(r"[\s,;()]", "", s)
+
+def kilde_fra_server(raa):
+    t = raa.decode("utf-8", "ignore"); i = t.find("Deno.serve")
+    if i < 0: return None
+    start = max(t.rfind("\nimport ", 0, i), 0)
+    for m in re.finditer(r"(?m)^(?:import |const |let |function |async function |class |// )", t[:i]):
+        start = m.start(); break
+    return t[start:]
+
+STRIP = "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{process.stdout.write(require('module').stripTypeScriptTypes(d,{mode:'strip'}))})"
+
+def uden_typer(kode):
+    """Repoets TypeScript uden typer, med Node's egen stripTypeScriptTypes (Node 22.13+). Uden Node: de grove regler i ren()."""
+    import subprocess
+    try:
+        p = subprocess.run(["node", "-e", STRIP], input=kode, capture_output=True, text=True, timeout=60)
+        if p.returncode == 0 and p.stdout: return p.stdout
+    except Exception: pass
+    return kode
+
+def ens(repo_kode, server_kode):
+    a, b = ren(uden_typer(repo_kode)), ren(server_kode)
+    if not b: return False
+    a = a[a.find("Deno.serve"):] if "Deno.serve" in a else a
+    b = b[b.find("Deno.serve"):]
+    hale = a[-80:]; k = b.find(hale)
+    if k < 0: return False
+    return b[:k + len(hale)] == a
+
+def hent_server(slug, token):
+    req = urllib.request.Request(f"https://api.supabase.com/v1/projects/{REF}/functions/{slug}/body", headers={"Authorization": "Bearer " + token, "User-Agent": "Energida sikkerhedschefen"})
+    with urllib.request.urlopen(req, timeout=60) as r: return r.read()
+
+def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token")):
+    mappe = os.path.join(repo, "supabase", "functions")
+    if not os.path.isdir(mappe): return [Resultat(18, NAVN, IKKE_TESTET, "supabase/functions findes ikke")]
+    if hent is None:
+        if not os.path.exists(token_fil): return [Resultat(18, NAVN, IKKE_TESTET, "Idas login-fil til Management API mangler")]
+        tok = open(token_fil).read().strip(); hent = lambda slug: hent_server(slug, tok)
+    afviger, ikke, ok = [], [], []
+    for f in sorted(os.listdir(mappe)):
+        p = os.path.join(mappe, f, "index.ts")
+        if f.startswith("_") or not os.path.exists(p): continue
+        try: raa = hent(f)
+        except urllib.error.HTTPError as e:
+            (afviger if e.code == 404 else ikke).append(f"{f}: {'findes ikke på serveren' if e.code == 404 else 'svar ' + str(e.code)}"); continue
+        except Exception as e: ikke.append(f"{f}: kunne ikke hentes ({type(e).__name__})"); continue
+        sk = kilde_fra_server(raa)
+        if sk is None: ikke.append(f"{f}: serverens kode kunne ikke læses"); continue
+        (ok if ens(open(p, encoding="utf-8").read(), sk) else afviger).append(f)
+    if afviger: return [Resultat(18, NAVN, FEJLET, "serveren kører en anden udgave end repoet: " + ", ".join(afviger))]
+    if ikke: return [Resultat(18, NAVN, IKKE_TESTET, " · ".join(ikke)[:500])]
+    return [Resultat(18, NAVN, BESTAAET, f"{len(ok)} funktioner ens")]
+
+if __name__ == "__main__":
+    import sys
+    rod = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+    for r in koer(rod): print(f"{r.tilstand:<11} · {r.loefte:>2} · {r.navn}" + (f" · {r.detalje}" if r.detalje else ""))

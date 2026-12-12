@@ -9,6 +9,7 @@ from sikkerhedschefen.tjek_lister import tjek_lister
 from sikkerhedschefen import tjek_spor, tjek_adgang, tjek_crm, tjek_sw, tjek_fold, tjek_backup, tjek_popup, tjek_pakker, tjek_selvslet, tjek_gammel, tjek_dbregler, tjek_live, tjek_usynlig, tjek_navne, tjek_hjemtal, tjek_format, tjek_menuer, tjek_fejltekst, tjek_datoer, tjek_designregler, tjek_guide, tjek_hop, tjek_hemmeligheder, tjek_tlfkopi, tjek_personer, tjek_teamet, tjek_spoegelse, tjek_kalender, tjek_udenid, tjek_forloeb, tjek_skematur
 from sikkerhedschefen.tjek_version import app_version
 from sikkerhedschefen import tjek_funktioner_post   # løfte 18: K3, anonymt POST mod hver funktion
+from sikkerhedschefen import tjek_udrulning   # løfte 18 (12/12): serveren kører repoets udgave af hver funktion
 from sikkerhedschefen import tjek_adskillelse   # løfte 17: K1+K2, kundeadskillelse i den rigtige base, rullet tilbage
 from sikkerhedschefen import tjek_mik   # løfte 56 (Ida 17/11)
 from sikkerhedschefen import tjek_mellemtilstande   # løfte 57 (Ida 22/11): et klik giver ét skift
@@ -57,6 +58,7 @@ def tjekliste(repo, uden_design=False):
     en("lag1 skriv", (2, 16), lambda: lag1.tjek_skriv_delt(repo)); en("lag1 motorer", (16,), lambda: [lag1.tjek_motorer(repo)]); en("lag1 dobbelte", (16,), lambda: [lag1.tjek_dobbelte(repo)])
     en("lag1 anon", (17,), lambda: [lag1.tjek_anon(repo)]); en("adskillelse", (17,), tjek_adskillelse.koer)   # K1+K2 (del II, Ida 9/12 »Byg del 2 nu«)
     en("lag1 headers", (21,), lambda: [lag1.tjek_headers()]); en("lag1 funktioner", (18,), lambda: [lag1.tjek_funktioner(repo)]); en("funktioner post", (18,), lambda: tjek_funktioner_post.koer(repo) + [tjek_funktioner_post.kilde(repo)])   # K3
+    en("funktioner udrullet", (18,), lambda: tjek_udrulning.koer(repo))   # 12/12: repo mod server, så kildeprøven ikke kan bestå på en udgave, serveren ikke kører
     en("lag1 funktioner findes", (8,), lambda: [lag1.tjek_funktioner_findes(repo)]); en("lag1 lister", (16,), lambda: [tjek_lister(repo)])
     if not uden_design: en("lag1 design", (9,), lambda: [lag1.tjek_design(repo)])
     for b in (390, 1440):

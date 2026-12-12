@@ -481,5 +481,29 @@ class TestPersonNavnKonstant(unittest.TestCase):
         r = self._funk(self._repo('return !!n || SYSTEM_NAVNE.length > 0;'))
         self.assertEqual([x.tilstand for x in r], [FEJLET])
 
+# 12/12 (løfte 18): serveren skal køre repoets udgave — ai-kollega og ide-quiz kørte en udgave uden login, mens repoet havde vagten
+class TestUdrulning(unittest.TestCase):
+    REPO = '// hoved\nDeno.serve(async (req: Request) => {\n  const jwt: string = String(req.headers.get("Authorization") ?? "");\n  if (!jwt) return new Response("nej", { status: 401 });\n  let krop: { a?: string } = {};\n  return new Response(JSON.stringify(krop), { status: 200 });\n});\n'
+    SERVER_ENS = b'\x00eszip// hoved\nDeno.serve(async (req)=>{\n  const jwt = String(req.headers.get("Authorization") ?? "");\n  if (!jwt) return new Response("nej", {\n    status: 401\n  });\n  let krop = {};\n  return new Response(JSON.stringify(krop), {\n    status: 200\n  });\n});\n'
+    SERVER_GAMMEL = b'\x00eszip// hoved\nDeno.serve(async (req)=>{\n  let krop = {};\n  return new Response(JSON.stringify(krop), {\n    status: 200\n  });\n});\n'
+    def _repo(self):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "supabase", "functions", "ai-kollega")); open(os.path.join(d, "supabase", "functions", "ai-kollega", "index.ts"), "w").write(self.REPO); return d
+    def test_samme_udgave_er_bestaaet(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        self.assertEqual(koer(self._repo(), hent=lambda f: self.SERVER_ENS)[0].tilstand, BESTAAET)
+    def test_gammel_udgave_paa_serveren_er_fejlet(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        r = koer(self._repo(), hent=lambda f: self.SERVER_GAMMEL)[0]
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("ai-kollega", r.detalje)
+    def test_mangler_paa_serveren_er_fejlet(self):
+        import urllib.error
+        from sikkerhedschefen.tjek_udrulning import koer
+        def hent(f): raise urllib.error.HTTPError("u", 404, "ikke fundet", {}, None)
+        self.assertEqual(koer(self._repo(), hent=hent)[0].tilstand, FEJLET)
+    def test_server_kan_ikke_naas_er_ikke_testet(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        def hent(f): raise OSError("net")
+        self.assertEqual(koer(self._repo(), hent=hent)[0].tilstand, IKKE_TESTET)
+
 if __name__ == "__main__":
     unittest.main()
