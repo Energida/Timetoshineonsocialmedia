@@ -471,6 +471,17 @@ for HCB in "390 844" "1440 940"; do
   echo "${UDHC:-SELE HJEMCHIPS FEJL $1: ingen maaling}"
   echo "$UDHC" | grep -q "SELE HJEMCHIPS OK $1" || HERO_OK=0
 done
+# BRANCHECHIP (Le Chef 12/12, set paa live 3647 paa 390: »Bank, forsikring, revisor, ejendomsmægler og bilforhandler« stak ud over skaermen i profilen og velkomsten):
+# probe-branchechip.js aabner begge steder, fagene vaelges, og maaler hver chip inden for skaermen, inden for sin raekke og med teksten inde i chippen.
+# Modproevet: faldt paa 3647 paa 390 (profilen 35–426 af 390, velkomsten -1–391), bestaar med rettelsen paa 390 og 1440.
+KBC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-branchechip.js")
+for BCB in "390 844" "1440 940"; do
+  set -- $BCB
+  RAABC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBC" 2>&1)
+  UDBC=$(echo "$RAABC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRANCHECHIP')
+  echo "[$1] ${UDBC:-SELE BRANCHECHIP FEJL: ingen maaling}"
+  echo "$UDBC" | grep -q "SELE BRANCHECHIP OK" || HERO_OK=0
+done
 # ET TRYK RAMMER KNAPPEN (v3447, Ida 23/11: briefens top reagerede ikke paa telefon — »Tilbage«s usynlige trykfelt daekkede Skriv/Optag/Post, status, prikkerne og blyanten).
 # probe-brieftop.js spoerger browseren, hvad der ligger i hver knaps midte (elementFromPoint), paa 390 og 1440 i en aaben brief.
 KBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brieftop.js")
