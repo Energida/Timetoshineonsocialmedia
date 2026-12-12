@@ -24,7 +24,7 @@ setTimeout(async function () {
     window.vaneGemRow = function (k, v) { if (k === "doer_orden") gemtOrden = JSON.parse(JSON.stringify(v)); }; try { vaneGemRow = window.vaneGemRow; } catch (e) {}
     window.haengHent = async function () {}; window.dtHent = async function () {}; window.haengGemAlle = function () {};
     var iso = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
-    HAENG = [{ id: "pt1", t: "PRØVE to-do", dato: iso(0), sfaere: "energida" }]; window.__HAENG_HENTET = true;
+    HAENG = [{ id: "pt1", t: "PRØVE to-do", dato: iso(0), sfaere: "energida" }, { id: "pt2", t: "PRØVE senere", dato: iso(2), sfaere: "energida" }]; window.__HAENG_HENTET = true;
     DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: {} }];
     DB.mr_rum_noter = ["Energida på Facebook", "Medlemsportalen", "Nyhedsbreve hver måned", "Time to Shine som ét menupunkt"].map(function (t, i) { return { id: "prv-p" + i, rum_id: "prv-udv", tekst: t, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
     try { DT.kunder = ["Prøve Blomster", "Prøve Optik", "Prøve Smykker", "Prøve Sko"].map(function (f, i) { return { k: "PRV" + i, firma: f, navn: f, status: "spor", aabne: 20, setAabne: 10 - i, uge7: 2, sidstDage: 0, laengst: "2." + (6 - i), laengstN: 2006 - i, laengstP: 0.5 - i / 10 }; }); DT.hentet = Date.now(); } catch (e) {}
@@ -43,11 +43,17 @@ setTimeout(async function () {
     if (!g) fejl.push("det nye Hjem er ikke tegnet (#hjNy mangler)"); else {
       var orden = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }).filter(function (k) { var e = g.querySelector('[data-doer="' + k + '"]'); return e && e.getClientRects().length; });
       var TLF = W < 900;
-      var forv = TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "gsd-prv-udv", "hjafd-aftaler"];
+      var forv = TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "hjafd-aftaler", "gsd-prv-udv"];
       forv = forv.filter(function (k) { if (k === "hjafd-ygt") { var y = document.getElementById("bsNuRes"), y2 = document.getElementById("bsNu"); return !!((y && y.textContent.trim()) || (y2 && y2.textContent.trim())); } return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
       var ix = forv.map(function (k) { return orden.indexOf(k); }); n++;
       if (ix.some(function (i) { return i < 0; }) || ix.some(function (i, j) { return j && i < ix[j - 1]; })) fejl.push("rækkefølgen er ikke " + forv.join(" · ") + " (" + orden.join(" ") + ")");
       var t2 = document.getElementById("hjNyTal"); n++;
+      /* Le Chef 12/12: hilsenen øverst på telefonen · To-do-tallet følger rullemenuen · Kapløbet har »Se alle« under de 3 */
+      var hl = document.querySelector(".hj-hilsen"); n++;
+      if (TLF && (!hl || !hl.getClientRects().length || !/^God(morgen|dag|aften), Ida$/.test(hl.textContent.trim()) || (hl.compareDocumentPosition(g) & 2))) fejl.push("hilsenen står ikke øverst på telefonen (" + (hl ? "fundet, synlig " + !!hl.getClientRects().length + " display " + getComputedStyle(hl).display + " »" + hl.textContent.trim() + "« før g " + !(hl.compareDocumentPosition(g) & 2) : "ikke fundet") + ")");
+      var tv = document.getElementById("hjtVer"), tr = [].filter.call(document.querySelectorAll("#bsTodoHjem .hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
+      if (tv && tr && !new RegExp("To-do · " + tr + "(\\D|$)").test(tv.textContent)) fejl.push("tallet ved To-do (" + tv.textContent.trim() + ") følger ikke rullemenuen (" + tr + " vist)");
+      if (TLF) { n++; if (!/Se alle/.test((document.querySelector("#bsKap .kap-alle") || {}).textContent || "") || !document.querySelector("#bsKap .kap-alle").getClientRects().length) fejl.push("Kapløbet har ikke »Se alle« under de 3"); }
       if (TLF) { if ((t2 && t2.getClientRects().length) || (document.getElementById("bsTabel") && document.getElementById("bsTabel").getClientRects().length)) fejl.push("Køb i dag / rabatkode / Vejen / tabellen står på telefonens Hjem (kun computer)");
         var kb = [].filter.call(document.querySelectorAll("#bsKap .kap-bane"), function (x) { return x.getClientRects().length; }); n++;
         if (kb.length !== 3) fejl.push("den lille Kapløbet viser " + kb.length + " rækker, ikke 3");

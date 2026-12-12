@@ -100352,7 +100352,7 @@ function hjTodoListe() {
     return '<div class="hjt-rk" data-todo="' + id + '" role="button" tabindex="0" onclick="bsTodoRet(\'' + id + '\')"><button type="button" class="mq-tap bs3-cirk hjt-cirk" aria-label="Klaret" title="Klaret" onclick="event.stopPropagation();hjTodoKlar(\'' + id + '\', this)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><div class="hjt-t"><div class="hjt-n">' + esc(storStart(x.t || "")) + '</div>' + (linje ? '<div class="hjt-s">' + linje + '</div>' : '') + '</div></div>';
   }).join("");
   if (!rk && !window.__HAENG_HENTET) return { n: 0, rk: '<div class="hjt-tom">Henter dine to-dos …</div>' };   /* aldrig »Ingen to-dos«, før listen er hentet (Ida 10/12) */
-  return { n: L.length, rk: rk || '<div class="hjt-tom">' + (HJT_FILTER === "alle" ? "Ingen to-dos." : "Intet til i dag.") + '</div>' };
+  return { n: (typeof hjNyTil === "function" && hjNyTil()) ? vist.length : L.length, rk: rk || '<div class="hjt-tom">' + (HJT_FILTER === "alle" ? "Ingen to-dos." : "Intet til i dag.") + '</div>' };
 }
 /* TO-DO-FILTERET (Ida 3/12: »filtrere på i dag og alle« som på kundens dashboard): samme rullemenu (.hf-dd/.hf-rul) som »Det skal gøres«; I dag er standard */
 let HJT_FILTER = "idag";
@@ -100539,6 +100539,8 @@ function hjNyByg(el, tlf) {
   saet2(c.querySelector("#bsKap"), "hjafd-kap");
   saet2(ramMed("Forretningen"), "hjafd-forr");
   if (hero) hero.after(g); else c.prepend(g);
+  /* HILSENEN ØVERST PÅ TELEFONEN (Ida 12/12 via Le Chef: »hilsen, og så I dag«) — husets hero, samme hilsen som dagens kort */
+  if (tlf && !c.querySelector(".hj-hilsen")) { const t = new Date().getHours(); const hh = document.createElement("div"); hh.className = "bs-hero hj-hilsen"; hh.textContent = (t < 10 ? "Godmorgen" : (t < 17 ? "Goddag" : "Godaften")) + ", Ida"; g.before(hh); }
   g.after(g2);
   if (tabel) g2.after(tabel);
   c.querySelectorAll(".hj-to, .bs3-to").forEach(function (x) { if (!x.querySelector(".bs3-blok:not(:empty), .hj-ramme")) x.remove(); });
@@ -100549,7 +100551,7 @@ function hjNyByg(el, tlf) {
 async function gsdHjemHent() {
   try { await mrRumHent(); } catch (e) {} try { await mrNoterHent(); } catch (e) {}
   const g = document.getElementById("hjNy"); if (!g) return;
-  const gv = g.querySelector('[data-doer="hjafd-genveje"]') || g.querySelector('[data-doer="hjafd-kap"]') || g.querySelector('[data-doer="hjafd-inde"]');
+  const gv = g.closest(".hj-ny-tlf") ? (g.querySelector('[data-doer="hjafd-genveje"]') || g.querySelector('[data-doer="hjafd-kap"]') || g.querySelector('[data-doer="hjafd-inde"]')) : (g.querySelector('[data-doer="hjafd-aftaler"]') || g.lastElementChild);   /* computeren: listerne i højre spalte efter Kommende aftaler, så der ikke står hul under chipsene */
   let efter = gv;
   gsdHjemRum().forEach(function (r) {
     const k = "gsd-" + String(r.id); let el = g.querySelector('[data-doer="' + k.replace(/"/g, "") + '"]');
@@ -105125,7 +105127,8 @@ function kapHtml() {
   if (!DT.kunder) return bf3Ver("Kapløbet") + bf3Tom(DT.fejlTekst ? "Kapløbet kunne ikke hentes lige nu. Prøver igen om lidt." : "Henter dine kunder …");
   if (!R.length) return "";
   const vis = KAP_ALLE ? R : R.slice(0, 5);
-  return bf3Ver("Kapløbet") + '<div class="bs3-fl kap-fl">' + vis.map(function (r) {
+  const kapTlf = (typeof hjNyTil === "function" && hjNyTil() && innerWidth < 900);
+  return bf3Ver("Kapløbet") + '<div class="bs3-fl kap-fl' + (KAP_ALLE ? ' kap-alle-vis' : '') + '">' + vis.map(function (r) {
     /* IDAS VALG 5/12 (bud 5, »Ja, byg det«): den røde streg går til dyrets midte; for enden står »Modul X · Lektion X.Y«, det modul og den lektion kunden er kommet længst frem til (Ida 11/12, VÆLTER »Mangler N«), og yderst »+N denne uge« (grå »Stille i N dage«, når ugen er 0). Galop = færdige lektioner denne uge. Størrelsen er 7/12 (en femtedel). */
     const n = r.setAabne || 0, af = r.aabne || 0, u = r.uge7 || 0, m = Math.max(0, af - n);
     const p = r.laengstP || 0;   /* stregen går til lektionens plads i forløbet (Ida 11/12) */
@@ -105136,7 +105139,7 @@ function kapHtml() {
     return '<div class="kap-bane" role="button" tabindex="0" title="Åbn kundens side" style="--p:' + p.toFixed(3) + '" onclick="ksAabnFrisk(\'' + kK + '\')"><div class="kap-navn"><span>' + esc(navnStor(r.firma || r.navn) || r.k) + '</span></div>'
       + '<div class="kap-spor"><div class="kap-loebet"></div><div class="kap-loeber' + (u > 0 ? ' gas' : '') + '"><div class="kap-krop">' + kapDyr() + '</div></div></div>'
       + '<div class="kap-mangler">' + (r.laengst ? 'Modul ' + esc(String(r.laengst).split(".")[0]) + ' · Lektion ' + esc(r.laengst) : 'Ikke startet')   /* Ida 11/12: »jeg skal se hvilket modul/lektion de er kommet til« */ + '</div>' + uge + '</div>';
-  }).join("") + (R.length > 5 ? '<div class="kap-alle"><button type="button" class="kap-alle-k" onclick="KAP_ALLE=!KAP_ALLE;kapTegn()">' + (KAP_ALLE ? 'Vis top 5' : 'Se alle') + '</button></div>' : '') + '</div>';
+  }).join("") + (R.length > (kapTlf ? 3 : 5) ? '<div class="kap-alle"><button type="button" class="kap-alle-k" onclick="KAP_ALLE=!KAP_ALLE;kapTegn()">' + (KAP_ALLE ? (kapTlf ? 'Vis færre' : 'Vis top 5') : 'Se alle') + '</button></div>' : '') + '</div>';
 }
 function kapTegn() {
   const el = document.getElementById("bsKap"); if (!el) return;
@@ -114524,8 +114527,8 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .gsd-alle-k { display:none; }
 /* TELEFONEN (UX-analysen 12/12): tal og tabellen kun på computeren; Kapløbet i lille udgave (navn + hvor langt, højst 3, intet spor); listerne viser 3 punkter + »Se alle« */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #hjNyTal, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsTabel { display:none !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap :is(.kap-spor, .kap-uge, .kap-alle) { display:none !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-bane:nth-child(n+4) { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap :is(.kap-spor, .kap-uge) { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-fl:not(.kap-alle-vis) .kap-bane:nth-child(n+4) { display:none !important; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-bane { display:flex !important; justify-content:space-between !important; align-items:baseline !important; gap:12px !important; padding:12px 0 !important; border-top:1px solid #DEDEDE !important; min-height:44px; box-sizing:border-box; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-bane:first-child { border-top:0 !important; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-navn { flex:1 1 auto; min-width:0; }
@@ -114536,6 +114539,9 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c :is(.bs3-ver, .bs3-et) { text-wrap:balance; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .gsd-alle-k .kap-alle-k { min-height:44px !important; padding:0 16px !important; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c :is(.bs3-tom, .bs3-n) { font:400 16px/24px Poppins,sans-serif !important; color:#1A1A1A !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-ny-tlf #bsKap .kap-alle-k { min-height:44px !important; padding:0 16px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .bs-hero.hj-hilsen.hj-hilsen { display:block !important; visibility:visible !important; margin:0 0 24px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c #hjNy + #hjNyTal { margin-top:32px !important; }   /* 32 mellem handlingerne og tallene (designeksperterne 12/12) */
 </style>
 </body>
 </html>
