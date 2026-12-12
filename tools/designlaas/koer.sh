@@ -424,6 +424,17 @@ for HFB in "390 844" "1024 800" "1280 800" "1440 940"; do
   echo "${UDHF:-SELE HJEMFLISETEKST FEJL $1: ingen maaling}"
   echo "$UDHF" | grep -q "SELE HJEMFLISETEKST OK $1" || HERO_OK=0
 done
+# DE FASTGJORTE CHIPS PAA BACKSTAGES HJEM STAAR PAA EEN RAEKKE MED SWIPE (Ida 9/12 med billede fra telefonen: »Mine fastgjorte chips skal staa paa en raekke saa jeg kan swipe
+# mellem dem saa de kun fylder 1 raekke«): probe-hjemchips.js fastgoer otte kunder og maaler paa 390, at alle chips staar paa samme linje, at raekken ruller sidelaens,
+# at siden selv ikke goer, og at den sidste chip kan swipes ind og rammes; paa 1440 staar den samme chip-raekke (ingen fliser med naal paa Hjem, Idas ord 9/12).
+KHC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemchips.js")
+for HCB in "390 844" "1440 940"; do
+  set -- $HCB
+  RAAHC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hjemchips-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHC" 2>&1)
+  UDHC=$(echo "$RAAHC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMCHIPS')
+  echo "${UDHC:-SELE HJEMCHIPS FEJL $1: ingen maaling}"
+  echo "$UDHC" | grep -q "SELE HJEMCHIPS OK $1" || HERO_OK=0
+done
 # ET TRYK RAMMER KNAPPEN (v3447, Ida 23/11: briefens top reagerede ikke paa telefon — »Tilbage«s usynlige trykfelt daekkede Skriv/Optag/Post, status, prikkerne og blyanten).
 # probe-brieftop.js spoerger browseren, hvad der ligger i hver knaps midte (elementFromPoint), paa 390 og 1440 i en aaben brief.
 KBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brieftop.js")
