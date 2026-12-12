@@ -47920,7 +47920,8 @@ function ibSetMark(n) { try { const m = ibSetLaes(); m[n] = 1; localStorage.setI
 function ibBadgeTegn(ib) {
   try {
     if (!ib) ib = indbakkeRegn();
-    const nb = (ib.handling || []).length + (ib.tildig || []).length + (ib.postet || []).length;   /* »Er det postet?« tæller med (Idas klik 27/10) */
+    const nb = (ib.handling || []).length + (ib.tildig || []).length + (ib.postet || []).length
+      + (ib.orientering || []).filter(function (o) { return o && o.fraIda; }).length;   /* »Er det postet?« tæller med (Idas klik 27/10) · Idas egne beskeder tæller med, til kunden trykker Set (Ida 12/12: »give kunden en synlig notifikation … ud fra indbakken ovre i menuen«) */
     ["snIndbakBadge", "burgerIndbakBadge"].forEach(function (id) { const b = document.getElementById(id); if (!b) return; b.textContent = nb; b.style.display = nb ? "inline-flex" : "none"; });
   } catch (e) {}
 }
@@ -48089,6 +48090,18 @@ async function kundeBeskederHent() {
   try { if (typeof hjemFacitTegn === "function") hjemFacitTegn(); } catch (e) {}
   return KUNDE_BESKEDER;
 }
+/* IDAS BESKED LANDER MED DET SAMME (Ida 12/12: »en besked jeg skriver til en kunde via indbakken skal blot lande i kundens indbakke og … give kunden en synlig
+   notifikation når de kommer ind via den der klokke oppe i Hjørnet og et notifikation ud fra indbakken ovre i menuen … ikke noget med mails at gøre«).
+   Før blev beskederne først hentet, når kunden åbnede Indbakken, så klokken og menuens tal stod tomme. Nu hentes de, så snart kunden er inde, og igen hver gang
+   appen kommer frem på skærmen. kundeBeskederHent tegner selv klokken (hjemFacitTegn) og menuens tal (renderIndbakkeKort → ibBadgeTegn) om. */
+function kundeBeskederFrisk() {
+  try { if (!sb || !currentKode || document.body.classList.contains("dash-mode") || !document.body.classList.contains("app-klar")) return false; } catch (e) { return false; }
+  KUNDE_BESKEDER = null; try { kundeBeskederHent(); } catch (e) {} return true;
+}
+(function () {
+  let n = 0; const t = setInterval(function () { if (kundeBeskederFrisk() || ++n > 120) clearInterval(t); }, 1000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") kundeBeskederFrisk(); });
+})();
 let APP_OENSKER = null;
 async function appOenskerHent() {
   if (Array.isArray(APP_OENSKER)) return APP_OENSKER;

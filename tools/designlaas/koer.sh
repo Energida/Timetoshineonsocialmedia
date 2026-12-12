@@ -230,6 +230,18 @@ if [ -z "${GITHUB_ACTIONS:-}" ]; then
   echo "$UDMS" | grep -a "^FEJLET.*· Briefen\|IKKE[_ ]TESTET.*· Briefen" | cut -c1-300 | sed "s/^/SELE MELLEMSTRUP FEJL: /"
   if echo "$UDMS" | grep -aq "^FEJLET.*· Briefen\|IKKE[_ ]TESTET.*· Briefen"; then BS_OK=0; elif ! echo "$UDMS" | grep -aq "· Briefen"; then echo "SELE MELLEMSTRUP FEJL: ingen af briefens scener blev maalt"; BS_OK=0; else echo "SELE MELLEMSTRUP OK: $(echo "$UDMS" | grep -a "· Briefen" | grep -ac BESTÅET) af briefens scener uden hop med CPU'en sat 8 gange ned"; fi
 fi
+# INDBESKED (Ida 12/12: »en besked jeg skriver til en kunde via indbakken skal blot lande i kundens indbakke og … give kunden en synlig notifikation … klokke oppe i
+# Hjørnet og et notifikation ud fra indbakken ovre i menuen«): probe-indbakkebesked.js — en besked fra Ida (stub, intet skrives i basen) giver prik paa klokken (390) og tal ved
+# Indbakken i menuen (390 og 1440), staar i Indbakken, og tallet falder med een ved Set. Modproevet: faldt paa 3639 (2 fund pr. bredde), bestaar efter kundeBeskederFrisk.
+KIB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakkebesked.js")
+for IBV in HINGES2026 ACORNS2026; do for IBB in "390 1200" "1440 940"; do
+  set -- $IBB
+  RAAIB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3D$IBV&bred=$1&hoej=$2&kode=$KIB" 2>&1)
+  UDIB=$(echo "$RAAIB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE INDBESKED')
+  [ -z "$UDIB" ] && UDIB="SELE INDBESKED FEJL: ingen maaling fra browseren"
+  echo "$UDIB" | sed "s/^/[$IBV $1] /"
+  echo "$UDIB" | grep -q "SELE INDBESKED OK" || BS_OK=0
+done; done
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
 # mellemrum, punktum foran en ny saetning, ny linje efter over 4 sekunders pause, stort begyndelsesbogstav. Modproevet: faldt paa live 3630 (»atNår … resultatat«), bestaar efter rettelsen.
