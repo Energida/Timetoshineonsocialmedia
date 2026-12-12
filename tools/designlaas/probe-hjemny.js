@@ -26,7 +26,8 @@ setTimeout(async function () {
     var iso = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
     HAENG = [{ id: "pt1", t: "PRØVE to-do", dato: iso(0), sfaere: "energida" }]; window.__HAENG_HENTET = true;
     DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: {} }];
-    DB.mr_rum_noter = ["Energida på Facebook", "Medlemsportalen"].map(function (t, i) { return { id: "prv-p" + i, rum_id: "prv-udv", tekst: t, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
+    DB.mr_rum_noter = ["Energida på Facebook", "Medlemsportalen", "Nyhedsbreve hver måned", "Time to Shine som ét menupunkt"].map(function (t, i) { return { id: "prv-p" + i, rum_id: "prv-udv", tekst: t, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
+    try { DT.kunder = ["Prøve Blomster", "Prøve Optik", "Prøve Smykker", "Prøve Sko"].map(function (f, i) { return { k: "PRV" + i, firma: f, navn: f, status: "spor", aabne: 20, setAabne: 10 - i, uge7: 2, sidstDage: 0, laengst: "2." + (6 - i), laengstN: 2006 - i, laengstP: 0.5 - i / 10 }; }); DT.hentet = Date.now(); } catch (e) {}
     MR_FELTER_KLAR = true; MR_RUM = JSON.parse(JSON.stringify(DB.mr_rum)); MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter));
     /* 1 · »Fastgør til Hjem« i rummets ⋯ og skrivningen i rummets felter */
     MR_RUM_AABEN = "prv-udv"; window.bf3ValgArk = function (titel, valg) { arkValg = valg; }; try { bf3ValgArk = window.bf3ValgArk; } catch (e) {}
@@ -41,11 +42,17 @@ setTimeout(async function () {
     var g = document.getElementById("hjNy"); n++;
     if (!g) fejl.push("det nye Hjem er ikke tegnet (#hjNy mangler)"); else {
       var orden = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }).filter(function (k) { var e = g.querySelector('[data-doer="' + k + '"]'); return e && e.getClientRects().length; });
-      var forv = ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "gsd-prv-udv", "hjafd-aftaler"];
-      forv = forv.filter(function (k) { return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
+      var TLF = W < 900;
+      var forv = TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "gsd-prv-udv", "hjafd-aftaler"];
+      forv = forv.filter(function (k) { if (k === "hjafd-ygt") { var y = document.getElementById("bsNuRes"); return !!(y && y.textContent.trim()); } return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
       var ix = forv.map(function (k) { return orden.indexOf(k); }); n++;
-      if (ix.some(function (i) { return i < 0; }) || ix.some(function (i, j) { return j && i < ix[j - 1]; })) fejl.push("rækkefølgen er ikke I dag · To-do · Aktive kunder · genveje · Udvikling · Kommende aftaler (" + orden.join(" ") + ")");
-      var t2 = document.getElementById("hjNyTal"); n++; if (!t2 || g.compareDocumentPosition(t2) & 2) fejl.push("tallene står ikke under det, hun skal gøre");
+      if (ix.some(function (i) { return i < 0; }) || ix.some(function (i, j) { return j && i < ix[j - 1]; })) fejl.push("rækkefølgen er ikke " + forv.join(" · ") + " (" + orden.join(" ") + ")");
+      var t2 = document.getElementById("hjNyTal"); n++;
+      if (TLF) { if ((t2 && t2.getClientRects().length) || (document.getElementById("bsTabel") && document.getElementById("bsTabel").getClientRects().length)) fejl.push("Køb i dag / rabatkode / Vejen / tabellen står på telefonens Hjem (kun computer)");
+        var kb = [].filter.call(document.querySelectorAll("#bsKap .kap-bane"), function (x) { return x.getClientRects().length; }); n++;
+        if (kb.length !== 3) fejl.push("den lille Kapløbet viser " + kb.length + " rækker, ikke 3");
+        if ([].some.call(document.querySelectorAll("#bsKap :is(.kap-spor, .kap-uge)"), function (x) { return x.getClientRects().length; })) fejl.push("den lille Kapløbet har stadig spor eller ugetekst"); }
+      else if (!t2 || g.compareDocumentPosition(t2) & 2) fejl.push("tallene står ikke under det, hun skal gøre");
       /* 3 · hver afdeling er én hvid flise */
       [].forEach.call(document.querySelectorAll("#hjNy > [data-doer]:not(.hj-gv):not(#bsLive), #hjNyTal > [data-doer]:not(#bsLive), #bsLive .lv-foer, #bsLive .lv-rest .lv-afd"), function (a) { if (!a.getClientRects().length || !a.textContent.trim()) return; var cs = getComputedStyle(a); n++;
         var roedR = !!a.querySelector(":scope > .bs3-roed");
@@ -55,7 +62,10 @@ setTimeout(async function () {
       var u = g.querySelector('[data-doer="gsd-prv-udv"]'); n++;
       if (!u) fejl.push("listen »Udvikling« står ikke på Hjem"); else {
         var ver = u.querySelector(".bs3-ver"); n++; if (!ver || ver.textContent.trim().indexOf("Udvikling") !== 0) fejl.push("flisens overskrift er ikke rummets navn (" + (ver ? ver.textContent.trim() : "ingen") + ")");
-        n++; if (u.querySelectorAll(".hjt-rk").length !== 2) fejl.push("flisen viser ikke rummets 2 punkter (" + u.querySelectorAll(".hjt-rk").length + ")");
+        var synl = [].filter.call(u.querySelectorAll(".hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
+        if (u.querySelectorAll(".hjt-rk").length !== 4 || synl !== (TLF ? 3 : 4)) fejl.push("flisen viser ikke rummets punkter rigtigt (" + u.querySelectorAll(".hjt-rk").length + " i alt, " + synl + " synlige)");
+        n++; if (TLF && !/Se alle · 4/.test(u.textContent)) fejl.push("telefonen har ikke »Se alle · 4« under de 3 punkter");
+        var r0 = u.querySelector(".hjt-rk"), rc = r0 && getComputedStyle(r0); n++; if (rc && (rc.boxShadow !== "none" || parseFloat(rc.borderTopLeftRadius) > 0)) fejl.push("punkterne står som egne fliser med skygge (flise i flise)");
         n++; if (!u.querySelector(".brief-mik")) fejl.push("tilføj-feltet har ikke den grå mikrofon");
         var rk0 = u.querySelector(".hjt-rk"), rr = rk0 && rk0.getBoundingClientRect(), ur = u.getBoundingClientRect(); n++;
         if (rr && (rr.left < ur.left + 12 || rr.right > ur.right - 12)) fejl.push("punkterne står ikke inde i flisen");
@@ -65,7 +75,7 @@ setTimeout(async function () {
         /* frist → Kommende aftaler */
         await gsdFelterGem("prv-udv", function (ff) { ff.frister = { "prv-p1": { dato: iso(4), tid: "09:00" } }; }); gsdHjemTegnEt("prv-udv"); await V(200);
         var aft = g.querySelector('[data-doer="hjafd-aftaler"]'); n++;
-        if (!aft || !/Medlemsportalen/.test(aft.textContent)) fejl.push("punktet med frist står ikke under »Kommende aftaler«");
+        if (aft && /Medlemsportalen/.test(aft.textContent)) fejl.push("punktet med frist står to steder (også under »Kommende aftaler«)");
         n++; if (!/kl\. 09\.00/.test(g.querySelector('[data-doer="gsd-prv-udv"]').textContent)) fejl.push("fristen står ikke ved punktet");
         /* klaret → basen + Lavet */
         await gsdPunktKlar("prv-udv", "prv-p0", true); await V(600); n++;
@@ -87,7 +97,7 @@ setTimeout(async function () {
         ev("pointermove", x0 + 2, y0 + 12, g); await V(40); ev("pointermove", x1, y1, g); await V(60); ev("pointerup", x1, y1, g); await V(400);
         var efter = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }); n++;
         if (efter.indexOf("hjafd-todo") < efter.indexOf("hjafd-inde")) fejl.push("hold og træk flyttede ikke To-do efter Aktive kunder (" + efter.join(" ") + " · a " + Math.round(y0) + " inde " + Math.round(y1) + " vh " + innerHeight + " under " + ((document.elementFromPoint(x1, y1) || {}).className || "") + ")");
-        n++; if (!gemtOrden || !gemtOrden.hjem || gemtOrden.hjem.indexOf("hjafd-todo") < gemtOrden.hjem.indexOf("hjafd-inde")) fejl.push("den nye rækkefølge blev ikke gemt pr. bruger (doer_orden.hjem)");
+        var ok = gemtOrden && gemtOrden[TLF ? "hjemtlf" : "hjem"]; n++; if (!ok || ok.indexOf("hjafd-todo") < ok.indexOf("hjafd-inde")) fejl.push("den nye rækkefølge blev ikke gemt pr. bruger (doer_orden.hjem)");
       }
       /* 6 · ingen versaler, intet vandret rul */
       [].forEach.call(document.querySelectorAll("#hjNy *, #hjNyTal *"), function (e) { if (!e.getClientRects().length || !e.childNodes.length) return; var tx = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3 && c.textContent.trim(); }).length; if (!tx) return; var cs = getComputedStyle(e); if (cs.textTransform === "uppercase" && fejl.length < 20) fejl.push("»" + e.textContent.trim().slice(0, 20) + "« står i versaler"); });
@@ -97,8 +107,8 @@ setTimeout(async function () {
   finally {
     window.sb = gl.sb; try { sb = gl.sb; } catch (e) {} window.mrRumHent = gl.mrRumHent; window.mrNoterHent = gl.mrNoterHent; try { mrRumHent = gl.mrRumHent; mrNoterHent = gl.mrNoterHent; } catch (e) {}
     window.vaneGemRow = gl.vane; try { vaneGemRow = gl.vane; } catch (e) {} MR_RUM = gl.rum; MR_NOTER = gl.noter; HAENG = gl.haeng; window.haengHent = gl.haengHent; window.dtHent = gl.dtHent;
-    try { delete BS_ORDEN.hjem; } catch (e) {} try { HJ_NY_TIL = false; } catch (e) {}
+    try { delete BS_ORDEN.hjem; delete BS_ORDEN.hjemtlf; } catch (e) {} try { HJ_NY_TIL = false; } catch (e) {}
   }
   fejl.forEach(function (f) { console.log("SELE HJEMNY FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE HJEMNY FEJL " + W + ": " + fejl.length + " fund" : "SELE HJEMNY OK " + W + ": det nye Hjem står i handle-rækkefølgen med hvide fliser; Udvikling fastgøres, tilføjes, får frist i kalenderen, klares til »Lavet«, og fliserne flyttes og huskes (" + n + " tjek)");
+  console.log(fejl.length ? "SELE HJEMNY FEJL " + W + ": " + fejl.length + " fund" : "SELE HJEMNY OK " + W + ": det nye Hjem står i handle-rækkefølgen med hvide fliser; Udvikling fastgøres, tilføjes, får frist ved punktet, klares til »Lavet«, telefonen følger UX-analysen, og fliserne flyttes og huskes (" + n + " tjek)");
 }, 2500);
