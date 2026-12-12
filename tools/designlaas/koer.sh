@@ -478,6 +478,15 @@ for HRB in "390 844" "1440 940"; do
   echo "${UDHR:-SELE HJEMRAMMER FEJL $1: ingen maaling}"
   echo "$UDHR" | grep -q "SELE HJEMRAMMER OK $1" || HERO_OK=0
 done
+# DET NYE HJEM I BACKSTAGE (Ida 12/12 via Le Chef, SLUKKET bag HJ_NY_TIL; proben taender den selv): handle-raekkefoelgen, hvide fliser, Udvikling fastgoeres/tilfoejes/faar frist i kalenderen/klares til Lavet, hold og traek huskes. probe-hjemny.js, 390 og 1440.
+KHNY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemny.js")
+for HNYB in "390 844" "1440 940"; do
+  set -- $HNYB
+  RAAHNY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hjemny-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHNY" 2>&1)
+  UDHNY=$(echo "$RAAHNY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMNY')
+  echo "${UDHNY:-SELE HJEMNY FEJL $1: ingen maaling}"
+  echo "$UDHNY" | grep -q "SELE HJEMNY OK $1" || HERO_OK=0
+done
 # KUNDENS INDSTILLINGER (spaerre for fejlen 8/12, Idas billeder: »Ingen logins« paa en brugt kode, popup i stedet for rullemenu, for stor side). probe-kundeindst.js, Backstage 390 og 1440.
 KKIN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kundeindst.js")
 for KINM in "390 844" "1440 940"; do

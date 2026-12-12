@@ -100245,6 +100245,7 @@ async function dashForsideTegn() {
     + (tlf ? venstre + hoejre : '<div class="bs3-to"><div>' + venstre + '</div><div>' + hoejre + '</div></div>')
     + '</div>';
   bf3Swipe(el);
+  try { if (hjNyTil()) hjNyByg(el, tlf); } catch (e) {}   /* DET NYE HJEM (Ida 12/12) — kun med kontakten */
   try { hjFormaalHent(); } catch (e) {}   /* HJEM EFTER FORMÅLET (Ida 9/12) */
   try { const bi = document.getElementById("bsInde"); if (bi) bi.__indeHtml = bi.innerHTML ? indeHtml() : ""; indeStart(); } catch (e) {}
   try { bf3BaandKnapVis("hjem"); } catch (e) {}
@@ -100376,6 +100377,181 @@ function hjTodoTegn(fokus) {
   const l = document.getElementById("hjtListe"), v = document.getElementById("hjtVer");
   if (!l || !v) { el.innerHTML = hjTodoHtml(); } else { const d = hjTodoListe(); v.innerHTML = hjTodoVerHtml(d.n); l.innerHTML = d.rk; }
   if (fokus) { try { document.getElementById("hjTodoNy").focus({ preventScroll: true }); } catch (e) {} }
+}
+/* ===== DET NYE HJEM I BACKSTAGE (Ida 12/12 via Le Chef: »et nyt supermoderne dashboard … mobilvenligt for mig« + »under Get Shit Done … en liste … fastgør til dashboard … deadlines … i kalenderen«) =====
+   SLUKKET, til Ida har klikket ja til det byggede: ?hjemny=1 tænder det kun i testkopien.
+   Rækkefølgen er det, hun skal handle på om morgenen: hilsen · I dag i det røde · To-do (frister) · Aktive kunder lige nu · de fastgjorte genveje · fastgjorte lister fra Get shit done (fx Udvikling) · resten (tal og det, hun kun kigger på).
+   Hver afdeling er én hvid flise (DEN STØRSTE REGEL). Hold og træk en flise for at flytte den — husets eget træk (bsOrdenAnvend/bsTraekLyt), rækkefølgen gemmes pr. bruger i doer_orden (side »hjem«).
+   Get shit done: et rum fastgøres til Hjem i rummets ⋯; punkterne er rummets tjekliste (mr_rum_noter, klaret), fristen og tidspunktet for »klaret« står i rummets felter (mr_rum.felter.frister / .klaret). Ingen ny tabel, ingen ny kolonne.
+   Beskeder til kunder står IKKE på Hjem (Ida 10/12: »SLET hele min indbakke fra mit dashboard og placer dem kun i min indbakke«). */
+let HJ_NY_TIL = false;
+function hjNyTil() { try { return HJ_NY_TIL || /[?&]hjemny=1/.test(location.search); } catch (e) { return HJ_NY_TIL; } }
+let GSD_FILTER = {};
+function gsdFelter(r) { return (r && r.felter && typeof r.felter === "object") ? r.felter : {}; }
+function gsdPaaHjem(r) { return !!(r && r.aktiv !== false && gsdFelter(r).hjem); }
+function gsdHjemRum() { return (MR_RUM || []).filter(gsdPaaHjem).sort(function (a, b) { return String(gsdFelter(a).hjem.tid || "").localeCompare(String(gsdFelter(b).hjem.tid || "")); }); }
+/* læs–ret–skriv rummets felter (samme vej som mrBlokkeGem): ét rum, én skrivning, kvitteret med rækketælling */
+async function gsdFelterGem(rid, aendr) {
+  if (!sb) throw new Error("!Ingen forbindelse til basen.");
+  const h = await sb.from("mr_rum").select("felter").eq("id", rid).limit(1);
+  if (h.error || !h.data || !h.data.length) throw new Error("!Rummet kunne ikke læses. Prøv igen.");
+  const cur = (h.data[0].felter && typeof h.data[0].felter === "object") ? JSON.parse(JSON.stringify(h.data[0].felter)) : {};
+  aendr(cur);
+  const u = await sb.from("mr_rum").update({ felter: cur }).eq("id", rid).select("id,felter");
+  if (u.error) throw new Error("!Kunne ikke gemme: " + String(u.error.message || u.error));
+  if (!u.data || !u.data.length) throw new Error("!Skrivningen ramte 0 rækker.");
+  const lok = (MR_RUM || []).find(function (x) { return String(x.id) === String(rid); }); if (lok) lok.felter = u.data[0].felter;
+  return true;
+}
+async function gsdHjemSaet(rid, saet) {
+  try { await gsdFelterGem(rid, function (f) { if (saet) f.hjem = { tid: new Date().toISOString() }; else delete f.hjem; }); }
+  catch (e) { try { husBesked(String((e && e.message) || "Det blev ikke gemt.").replace(/^!/, "")); } catch (x) {} return; }
+  try { husKvit(saet ? "Fastgjort til Hjem." : "Fjernet fra Hjem."); } catch (e) {}
+  try { mrRumSideTegn(); } catch (e) {}
+}
+function gsdPunkter(rid) { return (MR_NOTER || []).filter(function (n) { return String(n.rum_id) === String(rid) && (n.slags === "tjekliste" || n.slags === "note" || !n.slags); }); }
+function gsdFrist(r, nid) { const f = gsdFelter(r).frister || {}; const v = f[String(nid)]; return v && v.dato ? v : null; }
+function gsdFristLinje(fr) {
+  if (!fr) return "";
+  const idag = bf3Idag(), d = String(fr.dato).slice(0, 10), kl = fr.tid ? " kl. " + String(fr.tid).slice(0, 5).replace(":", ".") : "";
+  if (d < idag) { const over = Math.max(1, Math.round((new Date(idag + "T12:00:00") - new Date(d + "T12:00:00")) / 86400000)); return '<span class="bs3-over">Overskredet · ' + over + (over === 1 ? " dag" : " dage") + '</span>'; }
+  const dk = String(dkDatoKort(d) || "").toLowerCase();
+  return esc((d === idag ? "I dag" : dk.charAt(0).toUpperCase() + dk.slice(1)) + kl);
+}
+function gsdListe(r) {
+  const rid = String(r.id), f = GSD_FILTER[rid] || "aabne", kl = gsdFelter(r).klaret || {}, graense = Date.now() - 14 * 864e5;
+  const alle = gsdPunkter(rid);
+  const vist = f === "lavet"
+    ? alle.filter(function (n) { return n.klaret && Date.parse(kl[String(n.id)] || n.oprettet || 0) >= graense; }).sort(function (a, b) { return String(kl[String(b.id)] || "").localeCompare(String(kl[String(a.id)] || "")); })
+    : alle.filter(function (n) { return !n.klaret; }).map(function (n, i) { const fr = gsdFrist(r, n.id); return [fr ? 0 : 1, fr ? String(fr.dato) + String(fr.tid || "") : "", String(n.oprettet || ""), n]; })
+        .sort(function (a, b) { return a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0); }).map(function (t) { return t[3]; });
+  const ridA = esc(rid);
+  const rk = vist.map(function (n) {
+    const id = esc(String(n.id)), lavet = f === "lavet", linje = lavet ? "" : gsdFristLinje(gsdFrist(r, n.id));
+    return '<div class="hjt-rk" data-gsd="' + id + '" role="button" tabindex="0" onclick="gsdPunktRet(\'' + ridA + '\',\'' + id + '\')"><button type="button" class="mq-tap bs3-cirk hjt-cirk' + (lavet ? ' set' : '') + '" aria-label="' + (lavet ? 'Fortryd' : 'Klaret') + '" title="' + (lavet ? 'Fortryd' : 'Klaret') + '" onclick="event.stopPropagation();gsdPunktKlar(\'' + ridA + '\',\'' + id + '\',' + (lavet ? 'false' : 'true') + ', this)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><div class="hjt-t"><div class="hjt-n">' + esc(storStart(n.tekst || "")) + '</div>' + (linje ? '<div class="hjt-s">' + linje + '</div>' : '') + '</div></div>';
+  }).join("");
+  return { n: alle.filter(function (n) { return !n.klaret; }).length, rk: rk || '<div class="hjt-tom">' + (f === "lavet" ? "Intet lavet de sidste 14 dage." : "Intet på listen.") + '</div>' };
+}
+function gsdRulHtml(rid) {
+  const f = GSD_FILTER[rid] || "aabne", lab = { aabne: "På listen", lavet: "Lavet" }, ridA = esc(String(rid));
+  const vinkel = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const valg = ["aabne", "lavet"].map(function (k) { return '<button type="button" role="option" class="hf-rul-v' + (k === f ? ' on' : '') + '" aria-selected="' + (k === f ? 'true' : 'false') + '" onclick="gsdRulVaelg(\'' + ridA + '\',\'' + k + '\')">' + lab[k] + '</button>'; }).join("");
+  return '<div class="hf-ddw hjt-ddw"><button type="button" class="hf-dd" aria-haspopup="listbox" aria-expanded="false" onclick="hjtRulSkift(event, this)"><span>' + lab[f] + '</span>' + vinkel + '</button><div class="hf-rul" role="listbox">' + valg + '</div></div>';
+}
+function gsdRulVaelg(rid, k) { GSD_FILTER[String(rid)] = k; gsdHjemTegnEt(rid); }
+function gsdFliseHtml(r) {
+  const rid = String(r.id), ridA = esc(rid), d = gsdListe(r);
+  const mik = (function () { try { return taleMikHtml("gsdNy_" + ridA) || ""; } catch (e) { return ""; } })();
+  const felt = sendFeltHtml({ id: "gsdNy_" + ridA, ph: "Tilføj til " + String(r.navn || "listen") + " …", fn: "gsdPunktNy('" + ridA + "')", aria: "Tilføj", klasse: "bs-sendfelt hjt-felt" + (mik ? " hjt-med-mik" : "") }).replace('<button type="button" class="mq-tap sendfelt-knap"', mik + '<button type="button" class="mq-tap sendfelt-knap"');   /* den grå mikrofon bliver (20/11) — kun »Tilføj to-do« er uden (Ida 8/12) */
+  return '<div class="bs3-ver hjt-ver"><span>' + esc(String(r.navn || "")) + (d.n ? ' · ' + d.n : '') + '</span></div>' + gsdRulHtml(rid) + '<div class="bs3-fl hjt-fl">' + felt + '<div class="hjt-liste">' + d.rk + '</div></div>';
+}
+function gsdHjemTegnEt(rid) {
+  const el = document.querySelector('[data-doer="gsd-' + String(rid).replace(/"/g, "") + '"]'); const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rid); });
+  if (!el || !r) return;
+  const felt = el.querySelector(".sendfelt-felt"), tekst = felt ? felt.value : "", fokus = felt && document.activeElement === felt;
+  el.innerHTML = gsdFliseHtml(r);
+  const nf = el.querySelector(".sendfelt-felt"); if (nf && tekst) nf.value = tekst; if (nf && fokus) { try { nf.focus({ preventScroll: true }); } catch (e) {} }
+  try { hjNyKalender(); } catch (e) {}
+}
+async function gsdPunktNy(rid) {
+  const f = document.getElementById("gsdNy_" + rid); const t = ((f && f.value) || "").trim(); if (!t) { if (f) f.focus(); return; }
+  if (!sb) { try { husBesked("Ingen forbindelse til basen."); } catch (e) {} return; }
+  try {
+    const r = await sb.from("mr_rum_noter").insert({ rum_id: rid, tekst: t, slags: "tjekliste" }).select();
+    if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("0 rækker");
+    MR_NOTER = [r.data[0]].concat(MR_NOTER || []);
+    if (f) f.value = "";
+    gsdHjemTegnEt(rid); try { const nf = document.getElementById("gsdNy_" + rid); if (nf) nf.focus({ preventScroll: true }); } catch (e) {}
+  } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (x) {} }
+}
+/* klaret (og fortryd): fluebenet i basen + hvornår, til »Lavet« (de sidste 14 dage); kvitteringen har Fortryd */
+async function gsdPunktKlar(rid, nid, saet, knap) {
+  const n = (MR_NOTER || []).find(function (x) { return String(x.id) === String(nid); }); if (!n || !sb) return;
+  if (knap) { knap.classList.toggle("set", !!saet); const rk = knap.closest(".hjt-rk"); if (rk && saet) rk.classList.add("hjt-done"); }
+  try {
+    const u = await sb.from("mr_rum_noter").update({ klaret: !!saet }).eq("id", nid).select("id");
+    if (u.error || !u.data || !u.data.length) throw new Error("0 rækker");
+    n.klaret = !!saet;
+    try { await gsdFelterGem(rid, function (f) { f.klaret = f.klaret || {}; if (saet) f.klaret[String(nid)] = new Date().toISOString(); else delete f.klaret[String(nid)]; }); } catch (e) {}
+  } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (x) {} gsdHjemTegnEt(rid); return; }
+  setTimeout(function () { gsdHjemTegnEt(rid); }, saet ? 450 : 0);
+  if (saet) { try { husKvit("Markeret som lavet.", function () { gsdPunktKlar(rid, nid, false); }); } catch (e) {} }
+}
+/* punktets ark = to-do'ens ark: teksten + »Vælg dato« og tid (husDatoTidHtml). Med en frist kan den lægges i kalenderen fra kvitteringen (husets kalenderfil) */
+function gsdPunktRet(rid, nid) {
+  const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rid); }); const n = (MR_NOTER || []).find(function (x) { return String(x.id) === String(nid); }); if (!r || !n) return;
+  const fr = gsdFrist(r, nid) || {};
+  arkAabn({ titel: String(r.navn || "Punkt"), ph: "Hvad skal du?", tekst: n.tekst || "", chips: [], send: "Gem", klasse: "ark-todo", udenMik: true,
+    ekstraAf: function () { return '<div class="ark-todo-rk">' + husDatoTidHtml("gsdFristDato", "gsdFristTid", fr.dato || "", fr.tid || "", false, false, "Vælg dato") + '</div>'; },
+    gem: async function (tekst) {
+      const t = String(tekst || "").trim(); if (!t) return false;
+      const dato = (document.getElementById("gsdFristDato") || {}).value || "", tid = (document.getElementById("gsdFristTid") || {}).value || "";
+      if (t !== n.tekst) { const u = await sb.from("mr_rum_noter").update({ tekst: t }).eq("id", nid).select("id"); if (u.error || !u.data || !u.data.length) throw new Error("!Det blev ikke gemt. Prøv igen."); n.tekst = t; }
+      await gsdFelterGem(rid, function (f) { f.frister = f.frister || {}; if (dato) f.frister[String(nid)] = { dato: dato, tid: tid || null }; else delete f.frister[String(nid)]; });
+      gsdHjemTegnEt(rid);
+      if (dato) window.__KVIT_HANDLING = { tekst: "Tilføj til kalender", klik: function () { gsdIcs(rid, nid); } };
+      return "Gemt.";
+    } });
+  try { bf3ArkDropOp(); } catch (e) {}
+}
+/* kalenderfilen = haengIcs' egen form (samme felter), så punktet kan ligge i hendes egen kalender */
+function gsdIcs(rid, nid) {
+  const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rid); }); const n = (MR_NOTER || []).find(function (x) { return String(x.id) === String(nid); }); const fr = r && gsdFrist(r, nid); if (!n || !fr) return;
+  const id = "gsd" + nid, glH = HAENG; HAENG = [{ id: id, t: (r.navn ? r.navn + ": " : "") + (n.tekst || ""), dato: fr.dato, tid: fr.tid || null, varighed: 60 }];
+  try { haengIcs(id); } finally { HAENG = glH; }
+}
+/* punkter med frist står på Hjem som husets rækker: i dag i det røde »I dag«, senere under »Kommende aftaler« (som to-do'er med dato) */
+function hjNyKalender() {
+  const c = document.querySelector(".bs-hjem-c.hj-ny-c"); if (!c) return;
+  c.querySelectorAll("[data-gsdkal]").forEach(function (x) { x.remove(); });
+  const idag = bf3Idag(), iDag = [], senere = [];
+  gsdHjemRum().forEach(function (r) { gsdPunkter(r.id).forEach(function (n) { if (n.klaret) return; const fr = gsdFrist(r, n.id); if (!fr) return; const d = String(fr.dato).slice(0, 10); (d <= idag ? iDag : senere).push([d, fr, n, r]); }); });
+  const rk = function (t, idagR) { const fn = "gsdPunktRet('" + esc(String(t[3].id)) + "','" + esc(String(t[2].id)) + "')"; return bf3Rk(idagR ? bf3Tidb(t[1].tid ? String(t[1].tid).slice(0, 5).replace(":", ".") : "I dag") : bf3Datob(t[0]), esc(storStart(t[2].tekst || "")), esc(String(t[3].navn || "")), fn).replace('<div class="bs3-fl', '<div data-gsdkal="1" class="bs3-fl'); };
+  const roed = c.querySelector('[data-doer="hjafd-idag"]'); if (roed && iDag.length) roed.insertAdjacentHTML("beforeend", iDag.sort(function (a, b) { return String(a[1].tid || "99") < String(b[1].tid || "99") ? -1 : 1; }).map(function (t) { return rk(t, true); }).join(""));
+  const aft = c.querySelector('[data-doer="hjafd-aftaler"]');
+  if (aft && senere.length) { const tom = aft.querySelector(".bs3-tom"); if (tom) tom.style.display = "none"; aft.insertAdjacentHTML("beforeend", senere.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; }).slice(0, 6).map(function (t) { return rk(t, false); }).join("")); }
+}
+function hjNyByg(el, tlf) {
+  const c = el.querySelector(".bs-hjem-c"); if (!c || c.classList.contains("hj-ny-c")) return;
+  c.classList.add("hj-ny-c");
+  const g = document.createElement("div"); g.className = "hj-ny"; g.id = "hjNy";
+  const saet = function (node, key) { if (node) { node.dataset.doer = key; g.appendChild(node); } };
+  const rammer = Array.prototype.slice.call(c.querySelectorAll(".hj-ramme"));
+  const ramMed = function (t) { return rammer.find(function (r) { const v = r.querySelector(":scope > .bs3-ver"); return v && v.textContent.trim().indexOf(t) === 0; }); };
+  const roed = rammer.find(function (r) { return r.querySelector(":scope > .bs3-roed"); });
+  const gv = c.querySelector(".hj-gv"), tabel = c.querySelector("#bsTabel");
+  const hero = c.querySelector(".bs-hero");
+  saet(roed, "hjafd-idag");
+  saet(c.querySelector("#bsTodoHjem"), "hjafd-todo");
+  saet(c.querySelector("#bsInde"), "hjafd-inde");
+  saet(gv, "hjafd-genveje");
+  saet(ramMed("Kommende aftaler"), "hjafd-aftaler");
+  /* TAL OG DET, HUN KUN KIGGER PÅ, STÅR UNDER (Le Chef 12/12): egen række af fliser, der også kan flyttes; på computeren i fuld bredde, så tallene ikke presses */
+  const g2 = document.createElement("div"); g2.className = "hj-ny hj-ny-tal"; g2.id = "hjNyTal";
+  const saet2 = function (node, key) { if (node) { node.dataset.doer = key; g2.appendChild(node); } };
+  saet2(c.querySelector("#bsLive"), "hjafd-koeb");
+  saet2(c.querySelector("#bsNuRes"), "hjafd-ygt");
+  saet2(c.querySelector("#bsKap"), "hjafd-kap");
+  saet2(ramMed("Forretningen"), "hjafd-forr");
+  if (hero) hero.after(g); else c.prepend(g);
+  g.after(g2);
+  if (tabel) g2.after(tabel);
+  c.querySelectorAll(".hj-to, .bs3-to").forEach(function (x) { if (!x.querySelector(".bs3-blok:not(:empty), .hj-ramme")) x.remove(); });
+  try { bsOrdenAnvend(g, "hjem"); } catch (e) {} try { bsOrdenAnvend(g2, "hjemtal"); } catch (e) {}
+  gsdHjemHent();
+}
+async function gsdHjemHent() {
+  try { await mrRumHent(); } catch (e) {} try { await mrNoterHent(); } catch (e) {}
+  const g = document.getElementById("hjNy"); if (!g) return;
+  const gv = g.querySelector('[data-doer="hjafd-genveje"]') || g.querySelector('[data-doer="hjafd-inde"]');
+  let efter = gv;
+  gsdHjemRum().forEach(function (r) {
+    const k = "gsd-" + String(r.id); let el = g.querySelector('[data-doer="' + k.replace(/"/g, "") + '"]');
+    if (!el) { el = document.createElement("div"); el.className = "hj-ramme hj-gsd"; el.dataset.doer = k; if (efter) efter.after(el); else g.appendChild(el); }
+    el.innerHTML = gsdFliseHtml(r); efter = el;
+  });
+  try { bsOrdenAnvend(g, "hjem"); } catch (e) {}
+  try { hjNyKalender(); } catch (e) {}
 }
 /* ÉN TO-DO TIL I DAG: Enter (eller ↵ / pilen) sætter punktet øverst på listen med dagens dato; feltet tømmes og har fokus til den næste */
 /* HJEM EFTER FORMÅLET (Ida 9/12: »kig på siden - formålet! primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet der skal plaveres!«).
@@ -106331,7 +106507,7 @@ function bf3NytRumArk(side) {
     const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(MR_RUM_AABEN); });
     if (!r) { const k = { produkter: "produkter", tekster: "salg_tekster" }[typeof SALG_AABEN !== "undefined" ? SALG_AABEN : ""]; if (k && BS_DOER_DEF[k]) bf3ValgArk(BS_DOER_DEF[k].n, [[BS_SKRALD_SVG, "bsFlytLuk();bsDoerSletSpoerg('" + k + "','salg')", "bs3-skrald-rk", "Slet siden"]]); return; }
     const id = esc(String(r.id)); const pin = mrErPinnet(r.id);
-    bf3ValgArk(String(r.navn || ""), [["Omdøb siden", "mrOmdoebStart()"], ["Flyt til et andet rum eller en side", "bf3RumFlytArk('" + id + "')"], [pin ? "Fjern genvejen" : "Fastgør som genvej", "mrSidePin('" + id + "'," + (pin ? "false" : "true") + ")"], [BS_SKRALD_SVG, "bf3RumSletSpoerg('" + id + "')", "bs3-skrald-rk", "Slet rummet"]]);
+    bf3ValgArk(String(r.navn || ""), [["Omdøb siden", "mrOmdoebStart()"], ["Flyt til et andet rum eller en side", "bf3RumFlytArk('" + id + "')"], [pin ? "Fjern genvejen" : "Fastgør som genvej", "mrSidePin('" + id + "'," + (pin ? "false" : "true") + ")"]].concat(hjNyTil() && MR_FELTER_KLAR ? [[gsdPaaHjem(r) ? "Fjern fra Hjem" : "Fastgør til Hjem", "gsdHjemSaet('" + id + "'," + (gsdPaaHjem(r) ? "false" : "true") + ")"]] : []).concat([[BS_SKRALD_SVG, "bf3RumSletSpoerg('" + id + "')", "bs3-skrald-rk", "Slet rummet"]]));
   };
 })();
 /* RUMMETS ⋯ STAAR I BAANDET som Energida Studios (samme plads), og der staar en ordentlig Tilbage-knap nederst paa siden (Ida 21/9 kl. 12.30:
@@ -113111,20 +113287,20 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3).lek-mb #lekNotePanel .lk-note-gemt:empty::before { content:"\00a0"; }
 /* TO-DO UNDER DAGENS TJEK (Ida 22/11) — én hvid flise med skygge, rækker med cirklen, feltet nederst i samme flise */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c .hj-to #bsTodoHjem { order:0 !important; margin:0 0 32px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-fl { display:flex !important; flex-direction:column !important; gap:4px !important; margin:0 !important; padding:12px 16px 16px !important; border:0 !important; border-radius:20px !important; background:#FFFFFF !important; box-shadow:var(--mb-skygge) !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-rk { display:flex !important; align-items:center !important; gap:12px !important; min-height:44px !important; padding:0 !important; margin:0 !important; cursor:pointer !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-cirk { margin:0 -10px 0 -10px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-cirk svg { opacity:0 !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-cirk.set svg { opacity:1 !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-t { flex:1 1 auto !important; min-width:0 !important; padding:6px 0 !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-n { font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; overflow-wrap:anywhere !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-s { font:400 12px/18px Poppins,sans-serif !important; color:var(--gray2) !important; margin:0 !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-done .hjt-n { text-decoration:line-through !important; color:var(--gray3) !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-felt { margin:8px 0 0 !important; width:100% !important; flex:0 0 auto !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-rk + .hjt-felt { margin-top:12px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-fl > .hjt-felt:first-child { margin-top:4px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-med-mik .sendfelt-felt { padding-right:88px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-felt .brief-mik { position:absolute !important; right:42px !important; bottom:0 !important; top:0 !important; height:44px !important; min-height:44px !important; margin:0 !important; }   /* v3437: mikrofonens trykfelt er feltets fulde højde (44) — porten målte 36 */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-fl { display:flex !important; flex-direction:column !important; gap:4px !important; margin:0 !important; padding:12px 16px 16px !important; border:0 !important; border-radius:20px !important; background:#FFFFFF !important; box-shadow:var(--mb-skygge) !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-rk { display:flex !important; align-items:center !important; gap:12px !important; min-height:44px !important; padding:0 !important; margin:0 !important; cursor:pointer !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-cirk { margin:0 -10px 0 -10px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-cirk svg { opacity:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-cirk.set svg { opacity:1 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-t { flex:1 1 auto !important; min-width:0 !important; padding:6px 0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-n { font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; overflow-wrap:anywhere !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-s { font:400 12px/18px Poppins,sans-serif !important; color:var(--gray2) !important; margin:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-done .hjt-n { text-decoration:line-through !important; color:var(--gray3) !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-felt { margin:8px 0 0 !important; width:100% !important; flex:0 0 auto !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-rk + .hjt-felt { margin-top:12px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-fl > .hjt-felt:first-child { margin-top:4px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-med-mik .sendfelt-felt { padding-right:88px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-felt .brief-mik { position:absolute !important; right:42px !important; bottom:0 !important; top:0 !important; height:44px !important; min-height:44px !important; margin:0 !important; }   /* v3437: mikrofonens trykfelt er feltets fulde højde (44) — porten målte 36 */
 @media (min-width:1100px) { html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c .hj-to .hj-side { padding:0 24px 44px !important; margin:0 -22px !important; } }   /* spalten ruller selv — luften her gør, at to-do-flisens skygge ikke klippes */
 /* v3439 (kunderejsen punkt 3, Ida 22/11): MODULET, DER VENTER PÅ INTRODUKTIONEN OG SPØRGESKEMAET (.ftl2-krav). På computer står sætningen til højre som »Åbner om N dage«, men den er lang: den må brydes i to linjer, så modulets navn beholder sin plads (målt: uden reglen blev navnet klemt til 3 linjer). Telefonen er urørt (teksten står under navnet). */
 @media (min-width:900px) { html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #forloebTidslinje .ftl2 .ftl2-rk.laast.ftl2-krav > .ftl2-h { flex:0 0 250px !important; max-width:250px; white-space:normal !important; text-align:right; justify-content:flex-end; } }
@@ -113272,15 +113448,15 @@ html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q
 @media (min-width:900px) { html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #mailsHost .bs3-rumgrid { grid-template-columns:repeat(3, minmax(0,1fr)) !important; max-width:818px; } }
 /* v3459 · HVER TO-DO I SIN EGEN FLISE (Ida 24/11 med billede af listen på Backstages Hjem, hvor alle punkter stod i én hvid flise: »mine to-dos skal selvfølgelig have individuelle fliser«).
    Den fælles flise er væk; hver to-do er en hvid flise med husets skygge (som de andre fliser på Hjem), lige brede, 12 imellem. »Tilføj to-do …« med mikrofonen står nederst som før, 12 under den sidste. VÆLTER én samlet flise fra v3437. */
-html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-fl { gap:12px !important; padding:0 !important; background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; }
-html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-rk { box-sizing:border-box !important; width:100% !important; min-height:56px !important; padding:8px 16px !important; background:#FFFFFF !important; border:0 !important; border-radius:20px !important; box-shadow:var(--mb-skygge, 0 1px 3px rgba(26,26,26,.14), 0 10px 28px rgba(26,26,26,.16)) !important; }
-html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-rk + .hjt-felt, html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-fl > .hjt-felt:first-child { margin-top:0 !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-fl { gap:12px !important; padding:0 !important; background:transparent !important; box-shadow:none !important; border:0 !important; border-radius:0 !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-rk { box-sizing:border-box !important; width:100% !important; min-height:56px !important; padding:8px 16px !important; background:#FFFFFF !important; border:0 !important; border-radius:20px !important; box-shadow:var(--mb-skygge, 0 1px 3px rgba(26,26,26,.14), 0 10px 28px rgba(26,26,26,.16)) !important; }
+html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-rk + .hjt-felt, html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-fl > .hjt-felt:first-child { margin-top:0 !important; }
 /* v3494 · TO-DO ØVERST PÅ BACKSTAGES FORSIDE (Ida 1/12: »på forsiden af mit administrator dashboard kan se min to-do … hurtigt tilføje to-do, jeg skal lave i dag, så jeg kan vinge det af«): feltet øverst og altid klar, dagens to-dos som egne fliser under det */
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-ver { display:flex !important; align-items:center !important; justify-content:space-between !important; min-height:16px !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-se { flex:0 0 auto !important; height:44px !important; margin:-14px -8px -14px 0 !important; padding:0 8px !important; border:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; font:400 10px/16px Poppins,sans-serif !important; letter-spacing:1.5px !important; text-transform:uppercase !important; color:#686868 !important; cursor:pointer !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-liste { display:flex !important; flex-direction:column !important; gap:12px !important; margin:0 !important; padding:0 !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-liste:empty { display:none !important; }
-html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsTodoHjem .hjt-fl { gap:12px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-ver { display:flex !important; align-items:center !important; justify-content:space-between !important; min-height:16px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-se { flex:0 0 auto !important; height:44px !important; margin:-14px -8px -14px 0 !important; padding:0 8px !important; border:0 !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; font:400 10px/16px Poppins,sans-serif !important; letter-spacing:1.5px !important; text-transform:uppercase !important; color:#686868 !important; cursor:pointer !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-liste { display:flex !important; flex-direction:column !important; gap:12px !important; margin:0 !important; padding:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-liste:empty { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-fl { gap:12px !important; }
 /* v3461 · INDE LIGE NU på Backstages Hjem: husets etiket med tallet til højre, én hvid flise med en række pr. person (streg kun mellem tekst) */
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c .hj-to #bsInde { margin:0 0 32px !important; }
 html body.dash-mode:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .bs-hjem-c #bsInde .ind-ver { display:flex !important; height:16px !important; box-sizing:border-box !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; }
@@ -113993,8 +114169,8 @@ html body .kok-fl.kok-klar3 .kok-ramme { background:transparent; border:0; box-s
   .kok-vaelg { top:70px; right:4px; width:calc(100% - 8px); padding:14px; }
 }
 /* v3514 · to-do i højre spalte på Backstages Hjem med rullemenuen I dag / Alle (Ida 3/12) */
-html body .bs-hjem-c #bsTodoHjem .hjt-ddw { margin:12px 0 !important; }
-html body .bs-hjem-c #bsTodoHjem .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
+html body .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-ddw { margin:12px 0 !important; }
+html body .bs-hjem-c :is(#bsTodoHjem, .hj-gsd) .hjt-tom { font:400 14px/20px Poppins,sans-serif; color:#686868; padding:4px 2px; }
 
 /* KUNDETESTEN AF MODUL 2 (9/12): rettelser af målte fejl */
 html body #lekVis #lekOevPlads.rd-plads.lk-flise.lk-skema.lk-skema-intro, html body #lekOevPlads.rd-plads.lk-flise.lk-skema.lk-skema-intro { aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }   /* ingen kasse at rulle i (som kalenderen, Ida 3/12): på computer lå opgaven i et rullevindue på 453 px */
@@ -114306,6 +114482,23 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c :is(.lv-foer, #bsNu:not(:empty), #bsNuRes:not(:empty), .lv-rest .lv-afd, #bsKap:not(:empty), #bsTabel:not(:empty), #bsInde:not(:empty), #bsTodoHjem:not(:empty), .hj-ramme) :is(.lv-stor, .bs3-fl:not(.bs3-roed)) > .bs3-et { position:static !important; margin:0 0 16px !important; }   /* navnet står INDE i afdelingen, ikke oven på kanten */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c :is(.lv-foer, #bsNu:not(:empty), #bsNuRes:not(:empty), .lv-rest .lv-afd, #bsKap:not(:empty), #bsTabel:not(:empty), #bsInde:not(:empty), #bsTodoHjem:not(:empty), .hj-ramme) :is(th, thead, thead *, .dt-th) { text-transform:none !important; letter-spacing:0 !important; }   /* tabellens kolonnenavne uden versaler (låst 11/12) */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c :is(.lv-foer, #bsNu:not(:empty), #bsNuRes:not(:empty), .lv-rest .lv-afd, #bsKap:not(:empty), #bsTabel:not(:empty), #bsInde:not(:empty), #bsTodoHjem:not(:empty), .hj-ramme) .dt-tal:is(.dt-tal-roed, .on) { background:#FC2404 !important; border:1px solid #FC2404 !important; border-radius:14px !important; box-shadow:none !important; margin:0 !important; }   /* den røde talflise (fx »Gået i stå«) beholder sin røde flade og hvide tekst */
+</style>
+<style id="hjemNy">
+/* DET NYE HJEM (Ida 12/12, slukket bag HJ_NY_TIL / ?hjemny=1): én kolonne på telefonen i handle-rækkefølgen; på computeren to spalter, der læses i samme rækkefølge. Hver afdeling er stadig én hvid flise (#hjemAfdelinger). */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny { display:flex !important; flex-direction:column !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny > .hj-gv { margin:0 0 32px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny > :empty { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny > .bs-loeftet { position:relative; z-index:5; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; }
+@media (min-width:900px) {
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny { display:block !important; column-count:2; column-gap:32px; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny > * { break-inside:avoid; -webkit-column-break-inside:avoid; display:block; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny > .hj-gv { display:flex !important; }
+}
+@media (min-width:900px) {
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny.hj-ny-tal { display:flex !important; flex-direction:column !important; column-count:auto; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-ny.hj-ny-tal > [data-doer="hjafd-koeb"] { grid-column:1 / -1; }
+}
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .bs3-tidb.d i, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .bs3-tidb.d b { text-transform:none !important; letter-spacing:0 !important; }   /* datoboksen uden versaler (låst 11/12) */
 </style>
 </body>
 </html>
