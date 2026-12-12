@@ -199,7 +199,9 @@ def fordel(afsnit):
             grupper["karantaene"].append(a)
         elif slags(a) in ("nedbrud", "gem-og-sikkerhed"):
             grupper[slags(a)].append(a)
-        else:   # design og rigtig-tid fordeles efter vægt (rigtig-tid siger »IKKE MAALT« paa Node 20 og maales igen efter udgivelsen)
+        elif slags(a) == "rigtig-tid":
+            pass    # hak, mellemtilstande, briefen i rigtig tid: maales KUN efter udgivelsen (planen, Idas ja 11/12) — ikke i porten
+        else:
             i = last.index(min(last)); design[i].append(a); last[i] += a["vaegt"]
     for i, d in enumerate(design):
         grupper["design-%d" % (i + 1)] = d
@@ -209,8 +211,9 @@ def fordel(afsnit):
         g.sort(key=lambda a: orden[a["noegle"]])  # koer.sh's rækkefølge bevares inde i gruppen
     if not grupper["karantaene"]:
         del grupper["karantaene"]
-    # dækningen: hver prøve i præcis én blokerende gruppe eller karantænen
-    blok = [a["noegle"] for n, g in grupper.items() if n != "efter-udgivelsen" for a in g]
+    # dækningen: hver prøve i præcis én blokerende gruppe eller karantænen — rigtig-tid-prøverne i målingen efter udgivelsen
+    blok = [a["noegle"] for n, g in grupper.items() if n != "efter-udgivelsen" for a in g] + \
+           [a["noegle"] for a in grupper["efter-udgivelsen"] if slags(a) == "rigtig-tid" and a["noegle"] not in kar]
     if sorted(blok) != sorted(a["noegle"] for a in afsnit):
         fejl("dækningen passer ikke: %d prøver i grupperne, %d i koer.sh" % (len(blok), len(afsnit)))
     return grupper
