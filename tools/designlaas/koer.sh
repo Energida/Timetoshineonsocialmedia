@@ -1198,6 +1198,15 @@ for KBBB in "390 844" "1440 940"; do
   echo "${UDKBB:-SELE KOEBBELOEB FEJL $1: ingen maaling}"
   echo "$UDKBB" | grep -q "SELE KOEBBELOEB OK $1" || HERO_OK=0
 done
+# INGEN VERSALER PAA BACKSTAGES HJEM (laast 11/12; Ida 12/12 med billede fra telefonen): probe-versalhjem.js, Backstage 390 og 1440.
+KVSH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-versalhjem.js")
+for VSHB in "390 844" "1440 940"; do
+  set -- $VSHB
+  RAAVSH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 --screenshot="$MAAL/versalhjem-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KVSH" 2>&1)
+  UDVSH=$(echo "$RAAVSH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VERSALHJEM')
+  echo "${UDVSH:-SELE VERSALHJEM FEJL $1: ingen maaling}"
+  echo "$UDVSH" | grep -q "SELE VERSALHJEM OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
