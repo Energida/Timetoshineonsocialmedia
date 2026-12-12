@@ -138,4 +138,6 @@ if __name__ == "__main__":
                 else:
                     for r in kalender(repo, b, s, fm): print(f"{r.tilstand:<11} · {r.navn}" + (f" · {r.detalje}" if r.detalje else ""))
         sys.exit(0)
-    for r in [x for b in (390, 1440) for x in jaeger(repo, b)]: print(f"{r.tilstand:<11} · {r.navn}" + (f" · {r.detalje}" if r.detalje else ""))
+    bb = (int(a[a.index("--bredde") + 1]),) if "--bredde" in a else (390, 1440)   # hakket 12/12: porten maaler 1440 med CPU'en 8 gange ned (som GitHub) og 390 med 4
+    repo = next((x for i, x in enumerate(a) if not x.startswith("--") and (i == 0 or a[i - 1] != "--bredde")), REPO)
+    for r in [x for b in bb for x in jaeger(repo, b)]: print(f"{r.tilstand:<11} · {r.navn}" + (f" · {r.detalje}" if r.detalje else ""))

@@ -204,10 +204,11 @@ done
 # efterlignes på Macen FØR udgivelsen. Modprøvet: på 3644 frøs »Kalenderen → brief« 382–551 ms (2 fund på 390, 3 på 1440); efter rettelsen (ensretteren læser før den skriver og
 # venter på holdet, briefen åbner i to ture, felterne måles samlet) består alle 13 scener i begge bredder. Kører kun på Macen — på GitHub står rigtig tid i målingen efter udgivelsen.
 if [ -z "${GITHUB_ACTIONS:-}" ]; then
-  UDHS=$(python3 "$ROD/tools/sikkerhedschefen/tjek_hak.py" "$ROD" --strup 4 2>&1)
+  # v2 (12/12): GitHub svarer til CPU'en sat 8 gange ned paa 1440 (3647 var groen med 4, men roed hos GitHub: 536–587 ms). Modproevet: 1440 x8 faldt paa 3647 (437/570/346 ms), bestaar med v3.
+  UDHS=$(python3 "$ROD/tools/sikkerhedschefen/tjek_hak.py" "$ROD" --strup 8 --bredde 1440 2>&1; python3 "$ROD/tools/sikkerhedschefen/tjek_hak.py" "$ROD" --strup 4 --bredde 390 2>&1)
   # kun frys taeller her: med CPU'en sat ned varer holdet naturligt over 900 ms, saa markbilledet kan komme kort — blink maales i normal fart (maalingen efter udgivelsen)
   echo "$UDHS" | grep -a "fryser i\|IKKE_TESTET\|IKKE TESTET" | sed "s/^/SELE HAKSTRUP FEJL: /"
-  if echo "$UDHS" | grep -aq "fryser i\|IKKE_TESTET\|IKKE TESTET"; then BS_OK=0; else echo "SELE HAKSTRUP OK: $(echo "$UDHS" | grep -ac BESTÅET) scener uden frys med CPU'en sat 4 gange ned"; fi
+  if echo "$UDHS" | grep -aq "fryser i\|IKKE_TESTET\|IKKE TESTET"; then BS_OK=0; else echo "SELE HAKSTRUP OK: $(echo "$UDHS" | grep -ac BESTÅET) scener uden frys med CPU'en sat 8 gange ned paa 1440 og 4 paa 390"; fi
 fi
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
