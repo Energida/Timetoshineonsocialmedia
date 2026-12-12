@@ -463,5 +463,23 @@ class TestAiFunktionerKraeverLogin(unittest.TestCase):
         rod = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
         r = kilde(rod); self.assertEqual(r.tilstand, BESTAAET, r.detalje)
 
+# 12/12 (rapporten 10.04, løfte 50 »erPersonNavn findes ikke«): funktionen bruger SYSTEM_NAVNE fra linjen over; prøven skal tage konstanten med og stadig fange en for venlig funktion
+class TestPersonNavnKonstant(unittest.TestCase):
+    def _repo(self, krop):
+        d = tempfile.mkdtemp(); open(os.path.join(d, "index.html"), "w").write('x\nconst SYSTEM_NAVNE = ["delt", "config"];   /* note */\nfunction erPersonNavn(n) { n = String(n || "").trim(); ' + krop + ' }\n'); return d
+    def _funk(self, d):
+        import sikkerhedschefen.tjek_dbregler as db
+        gl = db.sql; db.sql = lambda q: (_ for _ in ()).throw(RuntimeError("ingen base i prøven"))
+        try:
+            from sikkerhedschefen.tjek_personer import koer
+            return [r for r in koer(d) if r.navn.startswith("erPersonNavn")]
+        finally: db.sql = gl
+    def test_konstanten_kommer_med(self):
+        r = self._funk(self._repo('return !!n && SYSTEM_NAVNE.indexOf(n.toLowerCase()) < 0 && n.indexOf("@") === -1 && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(n) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(n);'))
+        self.assertEqual([x.tilstand for x in r], [BESTAAET])
+    def test_for_venlig_funktion_fanges(self):
+        r = self._funk(self._repo('return !!n || SYSTEM_NAVNE.length > 0;'))
+        self.assertEqual([x.tilstand for x in r], [FEJLET])
+
 if __name__ == "__main__":
     unittest.main()

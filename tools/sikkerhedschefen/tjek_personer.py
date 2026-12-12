@@ -9,7 +9,11 @@ from sikkerhedschefen.lag2 import REPO
 NODE = r'''
 const src=require("fs").readFileSync(process.argv[1],"utf8");
 const a=src.indexOf("function erPersonNavn("); if(a<0){console.log("null");process.exit(0);}
-const b=src.indexOf("\n",a); eval(src.slice(a,b)); 
+const b=src.indexOf("\n",a); const fn=src.slice(a,b);
+/* 12/12 (rapporten 10.04: »erPersonNavn findes ikke«): funktionen bruger SYSTEM_NAVNE fra linjen over; uden den gav kaldet ReferenceError, og prøven kaldte det »findes ikke«.
+   Hver konstant med STORE BOGSTAVER, funktionen nævner, hentes fra sin egen linje »const NAVN = …;« og sættes ind først. */
+(fn.match(/\b[A-Z][A-Z0-9_]{3,}\b/g)||[]).filter((v,i,x)=>x.indexOf(v)===i).forEach(function(k){ const m=src.match(new RegExp("\\nconst "+k+" = ([^\\n]*?);")); if(m) eval("globalThis."+k+" = "+m[1]+";"); });
+eval(fn); 
 const navne=JSON.parse(process.argv[2]||"[]");
 const ikke=["622a4038-1987-40c3-b7a7-eebf4526fc67","app_fejl","app_puls","kunde@butik.dk","config","delt",""], ja=["Annette","Ida","Per Hansen"];
 const fejl=[]; ikke.forEach(n=>{ if(erPersonNavn(n)) fejl.push("godtog "+JSON.stringify(n)); }); ja.forEach(n=>{ if(!erPersonNavn(n)) fejl.push("afviste "+n); });
@@ -26,7 +30,7 @@ def koer(repo=REPO):
     try:
         p = subprocess.run(["node", "-e", NODE, fil, json.dumps(navne or [])], capture_output=True, text=True, timeout=60)
         r = json.loads(p.stdout.strip() or "null")
-        if r is None: raise ValueError("erPersonNavn findes ikke · " + p.stderr[-160:])
+        if r is None: raise ValueError(("erPersonNavn findes ikke" if "function erPersonNavn(" not in open(fil, encoding="utf-8").read() else "erPersonNavn kunne ikke køres") + " · " + p.stderr.strip().splitlines()[-1][:160] if p.stderr.strip() else "erPersonNavn findes ikke")
         ud.append(Resultat(50, "erPersonNavn afviser id, e-mail og tekniske navne", FEJLET if r["fejl"] else BESTAAET, " · ".join(r["fejl"])))
         if navne is not None:
             ud.append(Resultat(50, "Ingen navne i basen, som appen ville vise som en person, ligner et id (kun læsning)", FEJLET if r["mistaenkt"] else BESTAAET, (str(len(navne)) + " navne læst") + ((" · " + ", ".join(r["mistaenkt"][:5])) if r["mistaenkt"] else "")))
