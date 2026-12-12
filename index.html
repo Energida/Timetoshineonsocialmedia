@@ -27397,7 +27397,7 @@ function mbCoverKnapperStil() {
   } catch (e) {}
 }
 window.addEventListener("resize", function () { try { mbCoverKnapperStil(); } catch (e) {} });
-function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun dem og deres indhold (ensNye); uden liste hele den aktive side, som før */
+function ensTegn(roedder, liste) {   /* v3435: med en liste af nye elementer måles kun dem og deres indhold (ensNye); uden liste hele den aktive side, som før */
   try {
     if (!document.body.classList.contains("mb")) return;
     const sk = document.querySelector(".screen.active"); if (!sk) return;
@@ -27456,7 +27456,8 @@ function ensTegn(roedder) {   /* v3435: med en liste af nye elementer måles kun
         add(e, "mb-flise");
       }
     };
-    if (roedder && roedder.length) roedder.forEach(function (r) { if (!r || !r.isConnected || !sk.contains(r)) return; en(r); r.querySelectorAll("*").forEach(en); });
+    if (liste) liste.forEach(function (x) { if (x && x.isConnected && sk.contains(x)) en(x); });   /* en bid af køen (ensKoeKoer, hakket 12/12) */
+    else if (roedder && roedder.length) roedder.forEach(function (r) { if (!r || !r.isConnected || !sk.contains(r)) return; en(r); r.querySelectorAll("*").forEach(en); });
     else sk.querySelectorAll("*").forEach(en);
     for (let i = 0; i < ops.length; i++) { const o = ops[i]; if (typeof o === "function") o(); else o[0].classList.add(o[1]); }
   } catch (e) {}
@@ -27485,7 +27486,7 @@ function luftVagt(roedder) {   /* v3435: med en liste af nye elementer måles ku
   if (!document.body.classList.contains("mb")) return;
   const sk = document.querySelector(".screen.active"); if (!sk) return;
   const LUFT_SEL = "button, a.dbtn, a.row-btn, .dbtn, .row-btn";
-  let knapper = null;
+  let knapper = null; const skriv = [];
   if (roedder && roedder.length) { knapper = []; roedder.forEach(function (r) { if (!r || !r.isConnected || !sk.contains(r)) return; if (r.matches(LUFT_SEL)) knapper.push(r); [].push.apply(knapper, r.querySelectorAll(LUFT_SEL)); }); }
   (knapper || sk.querySelectorAll(LUFT_SEL)).forEach(function (k) {
     if (k.dataset.luft) return;
@@ -27501,8 +27502,9 @@ function luftVagt(roedder) {   /* v3435: med en liste af nye elementer måles ku
     if (rk.top < rf.bottom - 2) return;                                   /* staar ved siden af, ikke under */
     const luft = rk.top - rf.bottom;
     if (luft >= 12) return;
-    k.dataset.luft = "1"; k.style.marginTop = "16px";
+    skriv.push(k);   /* hakket 12/12: skrives samlet efter løkken — før tvang hver margen en omregning, før næste knap blev målt */
   });
+  skriv.forEach(function (k) { k.dataset.luft = "1"; k.style.marginTop = "16px"; });
 }
 /* v3435 (mellemtilstande 22/11): HUSETS KLASSER SÆTTES I SAMME BILLEDE SOM INDHOLDET. MÅLT i rigtig tid på v3433: ensretteren kom 120 ms efter hver tegning, så knapper og chips skiftede form, efter de var vist
    (Forsiden 1440: »Tilføj opgave« 188 → 193 bred og 5 px mod venstre 115–620 ms efter; Kalenderen 1440: »Arkiv« 60×32 → 68×44 og filterknappen 8 px mod venstre 130 ms efter; flisen med fordelingen 2 px op; »I dag« 28 → 32 høj).
@@ -27510,8 +27512,15 @@ function luftVagt(roedder) {   /* v3435: med en liste af nye elementer måles ku
    3) timeren på 120 ms står tilbage som sikkerhedsnet og finder intet at ændre. Tekst, der skrives i et felt, vækker kun timeren (som før), og tager et gennemløb over 30 ms, springes lag 1 og 2 over i 400 ms, så en tung side aldrig hakker. */
 let ENS_RAF = 0, ENS_TUNG = 0;
 function ensTidTjek(t0) { try { if (performance.now() - t0 > 30) ENS_TUNG = performance.now() + 400; } catch (e) {} }
+/* KØEN UNDER HOLDET (hakket 12/12, MÅLT på GitHub og med CPU'en sat 8 gange ned: én samlet kørsel, når holdet slap, tog 384–486 ms). Mens holdet viser den gamle side,
+   lægges de nye elementer i en kø og afgøres i bidder på højst 8 ms; når holdet slipper, tages kun det, der er tilbage. */
+let ENS_KOE = [], ENS_KOE_T = 0;
+function ensKoeTilfoej(roedder) { try { roedder.forEach(function (r) { if (r && r.nodeType === 1) { ENS_KOE.push(r); [].push.apply(ENS_KOE, r.querySelectorAll("*")); } }); } catch (e) {} if (!ENS_KOE_T && ENS_KOE.length) ENS_KOE_T = setTimeout(ensKoeKoer, 0); }
+function ensKoeKoer(alt) { ENS_KOE_T = 0; let t0 = 0; try { t0 = performance.now(); } catch (e) {}
+  while (ENS_KOE.length && (alt === true || performance.now() - t0 < 8)) { const bid = ENS_KOE.splice(0, 40); try { ensTegn(null, bid); } catch (e) {} }
+  if (ENS_KOE.length && alt !== true) ENS_KOE_T = setTimeout(ensKoeKoer, 0); }
 function ensNye(roedder) {
-  if (typeof SK_HOLD !== "undefined" && SK_HOLD) return;   /* hakket 12/12: mens holdet viser den gamle side, kan den nye ikke ses — ensretteren kører én gang, når holdet slipper (skHoldSlip) */
+  if (typeof SK_HOLD !== "undefined" && SK_HOLD) { ensKoeTilfoej(roedder); return; }   /* hakket 12/12: mens holdet viser den gamle side, kan den nye ikke ses — ensretteren kører én gang, når holdet slipper (skHoldSlip) */
   try { if (performance.now() < ENS_TUNG) return; } catch (e) {}
   let t0 = 0; try { t0 = performance.now(); } catch (e) {}
   const r = roedder.length > 40 ? null : roedder.filter(function (n) { return !roedder.some(function (m) { return m !== n && m.contains(n); }); });   /* mange løse stumper = hele siden */
@@ -30775,7 +30784,10 @@ let SK_DAEK_TID = null;
 function skDaekSaet(til) {
   try {
     let d = document.getElementById("skDaek");
-    if (!til) { clearTimeout(SK_DAEK_TID); SK_DAEK_TID = null; if (d) { d.classList.remove("vis"); d.style.display = "none"; } return; }
+    if (!til) { clearTimeout(SK_DAEK_TID); SK_DAEK_TID = null; if (d && d.style.display === "flex") { const rest = 450 - (Date.now() - (window.__SK_DAEK_T0 || 0)); clearTimeout(window.__SK_DAEK_SLUK);
+      if (rest > 0) { window.__SK_DAEK_SLUK = setTimeout(function () { if (SK_HOLD || (typeof BS_HOLD !== "undefined" && BS_HOLD)) return; d.classList.remove("vis"); d.style.display = "none"; }, rest); return; }   /* MARKBILLEDET BLINKER ALDRIG (hakket 12/12, GitHub: 217–287 ms): er det først vist, bliver det i mindst 450 ms (hakjægeren kalder under 400 ms et blink) */
+      d.classList.remove("vis"); d.style.display = "none"; } return; }
+    clearTimeout(window.__SK_DAEK_SLUK);
     if ((d && d.style.display === "flex") || SK_DAEK_TID) return;
     SK_DAEK_TID = setTimeout(function () { SK_DAEK_TID = null; skDaekVis(); }, 900);
   } catch (e) {}
@@ -30790,7 +30802,7 @@ function skDaekVis() {
     const r = ref ? ref.getBoundingClientRect() : { left: 0, top: 0 };
     const bn = document.getElementById("bottomNav"); const bh = (bn && getComputedStyle(bn).display !== "none") ? bn.getBoundingClientRect().height : 0;
     d.style.left = Math.max(0, Math.round(r.left)) + "px"; d.style.top = (adm ? Math.max(0, Math.round(r.top)) : 0) + "px"; d.style.bottom = Math.round(bh) + "px";
-    d.classList.remove("vis"); d.style.display = "flex"; void d.offsetWidth; d.classList.add("vis");
+    d.classList.remove("vis"); d.style.display = "flex"; void d.offsetWidth; d.classList.add("vis"); window.__SK_DAEK_T0 = Date.now();
   } catch (e) {}
 }
 function holdFrysTjek() { try { const til = !!(SK_HOLD || (typeof BS_HOLD !== "undefined" && BS_HOLD)); document.body.classList.toggle("sk-holder", til); skDaekSaet(til); clearTimeout(window.__holdVagt); if (til) window.__holdVagt = setTimeout(function () { document.body.classList.remove("sk-holder"); }, 12000); } catch (e) {} }   /* sikring: frysningen kan aldrig blive stående længere end holdets egne lofter (højst 10 s) */
@@ -30909,7 +30921,7 @@ function skHoldSlip(tvang) {
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
-  try { ensTegn(); luftVagt(); skyggeVagt(); } catch (e) {}   /* hakket 12/12: husets klasser sættes én gang, før den nye side vises */
+  try { clearTimeout(ENS_KOE_T); ensKoeKoer(true); luftVagt(); skyggeVagt(); } catch (e) {}   /* hakket 12/12: kun det, køen ikke nåede under holdet, afgøres her, før den nye side vises */
   const n = h.ny; if (n) { n.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { n.style.removeProperty(k); }); }
   if (h.gammel && h.gammel !== n) h.gammel.style.display = "";
   try { window.scrollTo(0, 0); document.querySelectorAll(".content").forEach(c => { c.scrollTop = 0; }); } catch (e) {}
