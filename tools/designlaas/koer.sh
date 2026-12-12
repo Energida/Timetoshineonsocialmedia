@@ -1188,6 +1188,7 @@ for KIDB in "390 844" "1440 940"; do
   UDKID=$(echo "$RAAKID" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KOEBIDAG')
   echo "${UDKID:-SELE KOEBIDAG FEJL $1: ingen maaling}"
   echo "$UDKID" | grep -q "SELE KOEBIDAG OK $1" || HERO_OK=0
+done
 # BELOEBET I »KOEB I DAG« BLIVER I FLISEN (fundet 12/12: »14.985 kr.« loeb ud over flisen paa telefonen): probe-koebbeloeb.js, Backstage 390 og 1440.
 KKBB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-koebbeloeb.js")
 for KBBB in "390 844" "1440 940"; do
