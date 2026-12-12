@@ -107677,6 +107677,203 @@ async function b2ImpFortryd(prefix) {
     return r;
   };
 })();
+/* ===== STUDIO-ENS (Ida 12/12: »mine undersider i Energida Studio, altså i mit bibliotek … ikke så mange gamle knapper … ikke et plus på skillelinjen på coveret … ikke 3 prikker uden funktioner
+   … meget lettere, ligesom Notion … giga ADHD … så visuelt overskueligt som overhovedet muligt«). SLUKKET bag STUDIO_ENS_TIL, til Ida har klikket ja til det byggede.
+   ÉT MØNSTER på Bibliotekets sider (forside · dør · emne · tomt emne · åben række · underrum) og Energida Studios sider:
+   1) Ét plus pr. side, ét fast sted: sidens top, højre side, 44 px under coverets kant (aldrig på skillelinjen). Telefon: bundmenuens plus er sidens plus.
+   2) Oprettelse som i Notion: en tom række nederst i listen (»Nyt underemne« · »Ny note« · »Ny dropdown«) — skriv, Enter, så er det oprettet, og rækken er klar igen.
+   3) Plusset tilbyder kun det, siden kan: dør = »Nyt underemne« direkte; forside = »Nyt underemne« · »Note«; emne = »Ny note« · »Ny dropdown«; underrum = »Nyt underemne« · »Nyt afsnit«.
+   4) ⋯ kun Omdøb · Flyt · Slet (Slet med Fortryd). 5) Hvide fliser har den låste dybe skygge + 1 px #DEDEDE; ingen versaler — Poppins-overskrifter som »I dag«.
+   Spærre: tools/designlaas/probe-studioens.js (STUDIOENS). Ingen databaseændring. */
+var STUDIO_ENS_TIL = false;
+function seTil() { try { return STUDIO_ENS_TIL === true; } catch (e) { return false; } }
+const SE_SKYGGE = "0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07)";
+function seStil() {
+  if (document.getElementById("seStil")) return;
+  const s = document.createElement("style"); s.id = "seStil";
+  s.textContent =
+    "html body.se-ens #dashMain .se-fl{box-shadow:" + SE_SKYGGE + "!important;border:1px solid #DEDEDE!important;}" +
+    "html body.se-ens #dashMain .se-ov{font-family:Poppins,sans-serif!important;font-weight:400!important;font-size:28px!important;line-height:36px!important;letter-spacing:-0.3px!important;text-transform:none!important;color:#1A1A1A!important;}" +
+    "html body.se-ens #dashMain .se-et{font-family:Poppins,sans-serif!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important;color:#686868!important;}" +
+    "body.se-ens .se-top{display:block;width:100%;pointer-events:none;}" +
+    "body.se-ens .bib2 .bb-tilfoej,body.se-ens .se-skjul{display:none!important;}" +
+    "body.se-ens .se-nyrk{display:flex;align-items:center;gap:12px;min-height:52px;margin:16px 0 10px;padding:0 16px;box-sizing:border-box;background:#FFFFFF;border:1px solid #DEDEDE;border-radius:20px;box-shadow:" + SE_SKYGGE + ";}" +
+    "body.se-ens .se-nyrk i{flex:0 0 auto;width:20px;height:20px;background:no-repeat center/20px url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686868' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\");}" +
+    "body.se-ens .se-nyrk input{flex:1;min-width:0;height:50px;border:0;outline:0;background:transparent;font:400 15px/22px Poppins,sans-serif;color:#1A1A1A;}" +
+    "body.se-ens .se-nyrk input::placeholder{color:#686868;}" +
+    "body.se-ens .se-nyrk:focus-within{border-color:#686868;}" +
+    "@media (max-width:760px){html body.se-ens #dashMain .se-ov{font-size:24px!important;line-height:32px!important;}}";
+  document.head.appendChild(s);
+}
+/* hvilken side står vi på — kun Bibliotekets og Energida Studios sider er med */
+function seOmfang() {
+  try {
+    const synl = function (e) { return !!(e && e.getClientRects().length); };
+    if (typeof bib2Aktiv === "function" && bib2Aktiv() && synl(b2Lag()) && !BIB2.vis.importer && !BIB2.vis.papirkurv) return "bib";
+    const rum = (MR_RUM || []).find(function (x) { return String(x.id) === String(MR_RUM_AABEN); });
+    if (rum && typeof bibErI === "function" && bibErI(rum) && synl(document.getElementById("mrRumSideHost"))) return "rum";
+    if (synl(document.getElementById("dside-klip"))) return "studio";
+  } catch (e) {}
+  return "";
+}
+function seRod() { let rod = null; try { [].forEach.call(document.getElementById("dashMain").children, function (d) { if (!rod && d.id && d.id.indexOf("dside-") === 0 && d.getClientRects().length) rod = d; }); } catch (e) {} return rod; }
+let SE_I_GANG = false;
+function seAnvend() {
+  if (SE_I_GANG) return;
+  const omf = seTil() ? seOmfang() : "";
+  document.body.classList.toggle("se-ens", !!omf);
+  const rod = seRod();
+  if (!omf) { [].forEach.call(document.querySelectorAll(".se-top"), function (x) { x.remove(); }); return; }
+  try { seVagtStart(); } catch (e) {}
+  SE_I_GANG = true;
+  try {
+    seStil();
+    const b = document.querySelector("#dashMain > .bs-baand"); if (!b || !rod) return;
+    /* 1 · sidens top: en række i flowet, plusset og ⋯ står i den — 44 px under coverets kant */
+    let top = rod.querySelector(":scope > .se-top");
+    if (!top) { top = document.createElement("div"); top.className = "se-top"; top.setAttribute("data-luft-0", "1"); rod.insertBefore(top, rod.firstChild); }
+    /* Energida Studios forside: sidens plus er »Nyt produkt« (før havde siden intet plus, kun ⋯) */
+    if (omf === "studio") { const pk = document.getElementById("bf3RumKnap"); if ((!pk || !pk.getClientRects().length || pk.classList.contains("bs-plus-i-bund") && !pk.dataset.egen) && typeof bf3NytProduktArk === "function" && !BF3_PROD_VALGT && !KLIP_KORT_ID) { try { bf3BaandKnapVis("prodnyt"); bsCoverKnapperStil(b); } catch (x) {} } }
+    const bb = b.getBoundingClientRect().bottom;
+    top.style.height = "0px";
+    const iRaekken = ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl"].some(function (id) { const k = document.getElementById(id); return !!(k && k.getClientRects().length && getComputedStyle(k).display !== "none"); });
+    const t0 = top.getBoundingClientRect().top;
+    const knapTop = bb + 16;
+    top.style.height = iRaekken ? Math.max(0, Math.round(knapTop + 44 + 16 - t0)) + "px" : "0px";
+    /* knapperne har nu deres egen række: indholdet får hele bredden igen (motoren holdt 120 px fri til højre) */
+    [].forEach.call(rod.querySelectorAll("*"), function (e) { const mr = parseFloat(getComputedStyle(e).marginRight) || 0; if (mr >= 50 && mr <= 140 && e.getBoundingClientRect().top < knapTop + 160) e.style.setProperty("margin-right", "0px", "important"); });
+    ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl", "bibSoegTgl"].forEach(function (id) {
+      const k = document.getElementById(id); if (!k || !k.getClientRects().length) return;
+      const op = k.offsetParent || k.parentElement; if (!op) return;
+      const nu = k.getBoundingClientRect().top; const ny = Math.round(parseFloat(getComputedStyle(k).top) + (knapTop - nu));
+      if (Math.abs(knapTop - nu) > 0.5 && isFinite(ny)) k.style.setProperty("top", ny + "px", "important");
+    });
+    /* søgesymbolet i båndet er et ekstra knappested — søgefeltet står på Bibliotekets forside */
+    const sg = document.getElementById("bibSoegTgl"); if (sg) sg.style.display = "none";
+    /* 2 · fliser og overskrifter */
+    const MENU = ".dash-sidebar, #dashSidebar, #bundNav, .bund-nav, .bottom-nav, #versionsFod, .bs-baand";
+    [].forEach.call(rod.querySelectorAll("*"), function (e) {
+      if (e.closest(MENU)) return; const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return;
+      const c = getComputedStyle(e);
+      if (c.backgroundColor === "rgb(255, 255, 255)" && parseFloat(c.borderTopLeftRadius) >= 8 && q.width > 120 && q.height > 40 && !(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.tagName) && q.height < 60)) e.classList.add("se-fl");
+      const egen = [].some.call(e.childNodes, function (n) { return n.nodeType === 3 && /[A-Za-zÆØÅæøå]{2}/.test(n.textContent); });
+      if (egen && (c.textTransform === "uppercase" || parseFloat(c.letterSpacing) > 0.6)) {
+        const iFlise = !!(e.parentElement && e.parentElement.closest(".se-fl, .bs3-fl, .bs3-doer, button, label"));
+        e.classList.add(iFlise ? "se-et" : "se-ov");
+      }
+    });
+    /* sektionsoverskrifter, der er knapper (dropdownens hoved), er også overskrifter */
+    [].forEach.call(rod.querySelectorAll(".bb-sekh > span, .bb-sek, .bs3-ver"), function (e) { e.classList.remove("se-et"); e.classList.add("se-ov"); });
+    /* en etiket skrevet med store bogstaver i selve teksten får almindeligt stort begyndelsesbogstav */
+    [].forEach.call(rod.querySelectorAll(".se-ov, .se-et"), function (e) { [].forEach.call(e.childNodes, function (n) { if (n.nodeType !== 3) return; const t = n.textContent; if (/[A-ZÆØÅ]{3}/.test(t) && !/[a-zæøå]/.test(t)) { const l = t.toLowerCase(); const i = l.search(/[a-zæøå]/); n.textContent = i < 0 ? l : l.slice(0, i) + l.charAt(i).toUpperCase() + l.slice(i + 1); } }); });
+    /* 3 · Energida Studio: »+ Nyt modul« på siden gør det samme som sidens plus */
+    if (omf === "studio") {
+      const pk = document.querySelector("#bf3RumKnap button"); const pt = pk ? (pk.getAttribute("aria-label") || pk.title || "") : "";
+      [].forEach.call(rod.querySelectorAll("button, [role=button]"), function (e) { const t = (e.innerText || "").trim(); if (/^\+\s?\S/.test(t) && document.getElementById("bf3RumKnap") && document.getElementById("bf3RumKnap").getClientRects().length) e.classList.add("se-skjul"); else if (/^\+\s?\S/.test(t) && erTlfBred()) e.classList.add("se-skjul"); });
+      void pt;
+    }
+  } catch (e) {} finally { SE_I_GANG = false; }
+}
+/* motoren stiller knapperne — derefter lægges mønstret ovenpå, også når en side tegnes om */
+(function () {
+  const g = window.bsCoverKnapperStil; if (typeof g === "function") window.bsCoverKnapperStil = function () { const r = g.apply(this, arguments); try { if (seTil()) seAnvend(); } catch (e) {} return r; };
+  const gt = window.b2Tegn; if (typeof gt === "function") window.b2Tegn = function () { const r = gt.apply(this, arguments); try { if (seTil()) { seBibRaekker(); seAnvend(); } } catch (e) {} return r; };
+  let T = null;
+  const obs = new MutationObserver(function () { if (!seTil() || SE_I_GANG) return; clearTimeout(T); T = setTimeout(seAnvend, 120); });
+  /* vagten startes først, når kontakten er tændt og en af siderne tegnes — slukket koster den intet */
+  window.seVagtStart = function () { if (window.__seVagt) return; const dm = document.getElementById("dashMain"); if (dm) { obs.observe(dm, { childList: true, subtree: true }); window.__seVagt = true; } };
+  window.addEventListener("resize", function () { if (seTil()) { clearTimeout(T); T = setTimeout(seAnvend, 120); } });
+})();
+
+/* ---------- NOTION-RÆKKEN: en tom række nederst i listen; skriv, Enter, så er det oprettet ---------- */
+function seNyRk(art, ph, data) { return '<div class="se-nyrk" data-se-ny="' + art + '"' + (data ? ' data-se-afs="' + esc(data) + '"' : "") + '><i aria-hidden="true"></i><input type="text" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" enterkeyhint="done" autocomplete="off"></div>'; }
+function seBibRaekker() {
+  const host = b2Lag(); if (!host) return; const v = BIB2.vis; const rod = host.querySelector(".bib2"); if (!rod || v.importer || v.papirkurv || String(v.q || "").trim()) return;
+  const e = v.emne ? b2Emne(v.emne) : null, d = v.dor ? b2Emne(v.dor) : null;
+  if (e) {
+    [].forEach.call(rod.querySelectorAll(".bb-sg .bb-sgk"), function (k) { const sg = k.closest(".bb-sg"); if (!k.querySelector(".se-nyrk")) { const nk = k.querySelector(".bb-tilfoej"); const h = seNyRk("note", "Ny note", sg.dataset.afsnit || ""); if (nk) nk.insertAdjacentHTML("beforebegin", h); else k.insertAdjacentHTML("beforeend", h); } });
+    if (!rod.querySelector('[data-se-ny="dropdown"]')) rod.insertAdjacentHTML("beforeend", seNyRk("dropdown", "Ny dropdown"));
+  } else {
+    if (!rod.querySelector('[data-se-ny="emne"]')) rod.insertAdjacentHTML("beforeend", seNyRk("emne", "Nyt underemne"));
+  }
+  if (!host.__seNy) {
+    host.__seNy = true;
+    host.addEventListener("keydown", function (ev) {
+      const inp = ev.target; const rk = inp && inp.closest ? inp.closest(".se-nyrk") : null; if (!rk) return;
+      if (ev.key === "Escape") { inp.value = ""; inp.blur(); return; }
+      if (ev.key !== "Enter") return; ev.preventDefault(); const navn = inp.value.trim(); if (!navn || inp.disabled) return;
+      inp.disabled = true; seOpret(rk.dataset.seNy, navn, rk.dataset.seAfs || "").then(function (ok) { inp.disabled = false; if (ok) { inp.value = ""; } setTimeout(function () { const ny = b2Lag() && b2Lag().querySelector('.se-nyrk[data-se-ny="' + rk.dataset.seNy + '"]' + (rk.dataset.seAfs !== undefined ? '[data-se-afs="' + String(rk.dataset.seAfs).replace(/"/g, '\\"') + '"]' : "")); if (ny) { const i = ny.querySelector("input"); if (i) i.focus(); } }, 60); });
+    });
+  }
+}
+async function seOpret(art, navn, afs) {
+  const v = BIB2.vis;
+  try {
+    if (art === "emne") {
+      if (v.dor) {
+        const d = b2Emne(v.dor); if (!d) return false; const grp = b2Boern(d.id).filter(function (k) { return k.niveau === "gruppe"; }); const mor = grp.length ? grp[grp.length - 1] : d;
+        await b2NyEmne(mor.id, "emne", navn, b2Boern(mor.id).length);
+      } else {
+        let s = b2Boern(null).filter(function (x) { return x.niveau === "sektion" && x.navn !== "Andet"; }).pop() || b2Boern(null).find(function (x) { return x.niveau === "sektion"; });
+        if (!s) s = await b2NyEmne(null, "sektion", "Andet", 99);
+        await b2NyEmne(s.id, "doer", navn, b2Boern(s.id).length);
+      }
+      b2Selects.c = null; v.holdScroll = true; b2Tegn(); try { husKvit("»" + navn + "« er oprettet"); } catch (x) {} return true;
+    }
+    if (art === "note") { const t = await b2NyTing(v.emne, afs, navn); BIB2.aabne[v.emne + "|" + afs] = true; v.holdScroll = true; b2Tegn(); void t; return true; }
+    if (art === "dropdown") {
+      const e = b2Emne(v.emne); if (!e) return false;
+      if (b2Afsnit(e.id).some(function (g) { return g.navn.toLowerCase() === navn.toLowerCase(); })) { try { husBesked("Den dropdown findes allerede."); } catch (x) {} return false; }
+      (BIB2.tomme[e.id] = BIB2.tomme[e.id] || []).push(navn); BIB2.aabne[e.id + "|" + navn] = true; v.holdScroll = true; b2Tegn();
+      setTimeout(function () { const r = b2Lag().querySelector('.se-nyrk[data-se-ny="note"][data-se-afs="' + navn.replace(/"/g, '\\"') + '"] input'); if (r) r.focus(); }, 80);
+      return true;
+    }
+  } catch (x) { return false; }
+  return false;
+}
+function seFokus(art, afs) { const host = b2Lag(); if (!host) return; let r = host.querySelector('.se-nyrk[data-se-ny="' + art + '"]' + (afs !== undefined ? '[data-se-afs="' + String(afs).replace(/"/g, '\\"') + '"]' : "")); if (!r && art === "note") r = host.querySelector('.se-nyrk[data-se-ny="note"]'); if (!r) return; const i = r.querySelector("input"); try { r.scrollIntoView({ block: "center" }); } catch (x) {} if (i) i.focus(); }
+/* ---------- PLUSSET: kun det, siden kan, med tydelige ord ---------- */
+(function () {
+  const g = window.bib2Plus;
+  window.bib2Plus = function () {
+    if (!seTil()) return g.apply(this, arguments);
+    const v = BIB2.vis; if (v.papirkurv || v.importer) return;
+    try { bsFlytLuk(); } catch (x) {}
+    if (v.emne) {
+      const e = b2Emne(v.emne); const gr = e ? b2Afsnit(e.id) : [];
+      if (!gr.length) { seFokus("dropdown"); return; }
+      const aab = gr.find(function (x, i) { const k = e.id + "|" + x.navn; return (k in BIB2.aabne) ? BIB2.aabne[k] : i === 0; }) || gr[0];
+      window.__SE_AFS = aab.navn;
+      bf3ValgArk("Tilføj", [["Ny note i " + (aab.navn || "Andet"), "bsFlytLuk&&bsFlytLuk();seNoteI(window.__SE_AFS)"], ["Ny dropdown", "bsFlytLuk&&bsFlytLuk();seFokus('dropdown')"]]);
+      return;
+    }
+    if (v.dor) { seFokus("emne"); return; }
+    bf3ValgArk("Tilføj", [["Nyt underemne", "bsFlytLuk&&bsFlytLuk();seFokus('emne')"], ["Note", "bsFlytLuk&&bsFlytLuk();seNoteForside()"]]);
+  };
+})();
+function seNoteI(afs) { const e = BIB2.vis.emne; BIB2.aabne[e + "|" + afs] = true; BIB2.vis.holdScroll = true; b2Tegn(); setTimeout(function () { seFokus("note", afs); }, 60); }
+function seNoteForside() { const host = b2Lag(); if (!host) return; const h = host.querySelector("#bbNy"); if (!h) return; STUDIO_ENS_TIL = false; try { bib2Plus(); } finally { STUDIO_ENS_TIL = true; } }
+/* underrum (et rum inde i Biblioteket): plusset giver kun »Nyt underemne« og »Nyt afsnit« — ikke »Note i …« for hvert afsnit */
+(function () {
+  const g = window.bibTilfoejArk;
+  if (typeof g === "function") window.bibTilfoejArk = function (rid) {
+    if (!seTil()) return g.apply(this, arguments);
+    bf3ValgArk("Tilføj", [["Nyt underemne", "bsFlytLuk&&bsFlytLuk();bibRumNyFlise('" + bibE(rid) + "')"], ["Nyt afsnit", "bsFlytLuk&&bsFlytLuk();bibAfsnitNyPaaSiden('" + bibE(rid) + "')"]]);
+  };
+  /* ⋯ på et rum: kun Omdøb · Flyt · Slet, og Slet har Fortryd */
+  const gm = window.mrSideMenuSkift;
+  if (typeof gm === "function") window.mrSideMenuSkift = function () {
+    if (!seTil()) return gm.apply(this, arguments);
+    const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(MR_RUM_AABEN); }); if (!r) return gm.apply(this, arguments);
+    const id = esc(String(r.id));
+    bf3ValgArk(String(r.navn || ""), [["Omdøb", "mrOmdoebStart()"], ["Flyt", "bf3RumFlytArk('" + id + "')"], [BS_SKRALD_SVG, "bsFlytLuk&&bsFlytLuk();seRumSlet('" + id + "')", "bs3-skrald-rk", "Slet"]]);
+  };
+})();
+async function seRumSlet(id) {
+  await mrSideSlet(id);
+  try { husKvit("Rummet er slettet", async function () { try { await sb.from("mr_rum").update({ aktiv: true }).eq("id", id).select(); await mrRumHent(true); mrRumAaben(id); husKvit("Gendannet"); } catch (e) { try { husBesked("Kunne ikke fortryde. Prøv igen."); } catch (x) {} } }); } catch (e) {}
+}
+/* ===== STUDIO-ENS SLUT ===== */
 /* ===== BIB2-SLUT ===== */
 
 /* ===== MAILS I BACKSTAGE (Idas klik 19/10 »Byg den som buddet«, artifact GXP8g2nQ6D3hTqeugCoYvX) =====

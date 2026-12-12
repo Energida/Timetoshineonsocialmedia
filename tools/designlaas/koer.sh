@@ -190,6 +190,18 @@ for IDSB in "390 1200" "1440 940"; do
   echo "$UDIDS" | sed "s/^/[$1] /"
   echo "$UDIDS" | grep -q "SELE IDAGSYNLIG OK" || BS_OK=0
 done
+# STUDIOENS (Ida 12/12: »mine undersider i Energida Studio, altså i mit bibliotek … ikke så mange gamle knapper … ikke et plus på skillelinjen på coveret … ikke 3 prikker, som ikke har funktioner«): probe-studioens.js paa Bibliotekets
+# seks sider og Energida Studios fire, 390 og 1440 — praecis 1 plus pr. side (telefonen: bundmenuens), intet plus eller ⋯ paa coverets kant, ⋯ aabner noget, der virker (rummet: kun Omdøb · Flyt · Slet),
+# hvide fliser med den laaste dybe skygge og 1 px #DEDEDE, ingen versaler, og Notion-raekken »Nyt underemne« opretter paa siden. Taender selv STUDIO_ENS_TIL. Faldt paa live (3630), bestaar paa grenen.
+KSE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioens.js")
+for SEB in "390 1200" "1440 940"; do
+  set -- $SEB
+  RAASE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSE" 2>&1)
+  UDSE=$(echo "$RAASE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOENS' | grep -v 'SELE STUDIOENS INFO')
+  [ -z "$UDSE" ] && UDSE="SELE STUDIOENS FEJL: ingen maaling fra browseren"
+  echo "$UDSE" | sed "s/^/[$1] /"
+  echo "$UDSE" | grep -q "SELE STUDIOENS OK" || BS_OK=0
+done
 # MODULSIDEN SOM IDAS VAERKTOEJ (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!« · klik »Ja, sådan«): probe-modulside.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KMS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modulside.js")
 for MSK in "390 1200" "1440 940"; do
