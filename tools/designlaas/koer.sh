@@ -200,6 +200,19 @@ for MSK in "390 1200" "1440 940"; do
   echo "$UDMS" | sed "s/^/[$1] /"
   echo "$UDMS" | grep -q "SELE MODULSIDE OK" || BS_OK=0
 done
+# TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
+# med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
+# mellemrum, punktum foran en ny saetning, ny linje efter over 4 sekunders pause, stort begyndelsesbogstav. Modproevet: faldt paa live 3630 (»atNår … resultatat«), bestaar efter rettelsen.
+KTL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-taleled.js")
+for TLV in dash kunde; do for TLB in "390 1200" "1440 940"; do
+  set -- $TLB
+  if [ "$TLV" = dash ]; then TLU="sele.html?vis=dash&side=overblik&fil=index-sele.html"; else TLU="sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAATL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/$TLU&bred=$1&hoej=$2&kode=$KTL" 2>&1)
+  UDTL=$(echo "$RAATL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TALELED')
+  [ -z "$UDTL" ] && UDTL="SELE TALELED FEJL: ingen maaling fra browseren"
+  echo "$UDTL" | sed "s/^/[$TLV $1] /"
+  echo "$UDTL" | grep -q "SELE TALELED OK" || BS_OK=0
+done; done
 # INDBAKKEN SOM IDEBANKEN (Ida 9/12: »overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«): probe-indbakke-ovs.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KIO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke-ovs.js")
 for IOK in "390 1200" "1440 940"; do

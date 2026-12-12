@@ -50843,9 +50843,11 @@ function lekNoteTale() {
   if (!maal || maal.tagName === "H3") { maal = document.createElement("div"); f.appendChild(maal); }
   if (maal.lastChild && maal.lastChild.tagName === "BR") maal.removeChild(maal.lastChild);
   const foer = (maal.textContent || ""), tn = document.createTextNode(""); maal.appendChild(tn);
-  rec.onresult = function (ev) { let talt = ""; for (let i = 0; i < ev.results.length; i++) talt += ev.results[i][0].transcript; talt = taleTegn(talt.replace(/\s+/g, " ").trim()); if (!talt) return;
-    if (!foer.trim() || /[.?!]\s*$/.test(foer)) talt = talt.charAt(0).toUpperCase() + talt.slice(1);
-    tn.data = (foer.trim() && !/\s$/.test(foer) && !/^[.,?!:;]/.test(talt) ? " " : "") + talt; lekNoteSnart(); };
+  const tider = [];
+  rec.onresult = function (ev) { taleTider(ev, tider); const talt = taleSaml(ev, 0, tider); if (!talt) return;
+    const hel = taleLim(foer, talt, false); const ren = foer.replace(/\s+$/, "");
+    let ny = hel.indexOf(foer) === 0 ? hel.slice(foer.length) : hel.slice(ren.length); if (/\s$/.test(foer)) ny = ny.replace(/^ /, "");
+    tn.data = ny; lekNoteSnart(); };
   rec.onend = function () { LEK_NOTE_REC = null; if (kn) kn.classList.remove("optager"); lekNoteSnart(); };
   rec.onerror = function () { try { rec.stop(); } catch (e) {} };
   LEK_NOTE_REC = rec; if (kn) kn.classList.add("optager");
@@ -89534,6 +89536,37 @@ function taleMikHtml(feltId) {
 }
 /* DE SAGTE TEGN (Ida 24/9: »når jeg siger punktum, så skal den lave tegn. ikke skrive det. ligesom komma og spørgsmålstegn og ny linje«):
    ordet erstattes af tegnet, mellemrummet foran fjernes, og efter . ? ! og ny linje starter ordet med stort */
+/* TALE SÆTTES SAMMEN MED MELLEMRUM, PUNKTUM OG AFSNIT (Ida 12/12, Tøm hovedet › »Hvad skal tilføjes til manus?«: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …«
+   · »Hver gang jeg indtaler noget, så laver den ligesom ikke afsnit, og så skriver den 2 ord sammen. Laver ikke tegnsætning.«). Fundet: appens mikrofon lagde
+   talegenkendelsens bidder direkte efter hinanden (talt += transcript) — på iPhone kommer hver bid uden mellemrum foran og med stort begyndelsesbogstav.
+   Nu limes hver ny bid på efter tre regler: 1) to ord klæber aldrig sammen (ét mellemrum, medmindre der allerede står mellemrum eller linjeskift);
+   2) begynder bidden med stort bogstav, og slutter teksten før uden . ! ? eller :, sættes punktum; tegn fra talegenkendelsen bevares;
+   3) er der gået mere end 4 sekunder, siden forrige bid sluttede, begynder den nye bid på en ny linje. Første bid i et tomt felt får stort begyndelsesbogstav.
+   Porten måler det i alle felter med mikrofonen (probe-taleled.js). */
+const TALE_PAUSE_MS = 4000;
+function taleStort(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function taleLim(foer, ny, afsnit) {
+  foer = String(foer || ""); ny = String(ny || "").replace(/^[ \t]+/, ""); if (!ny) return foer;
+  if (!foer.trim()) return taleStort(ny.replace(/^\s+/, ""));
+  if (/^[.,?!:;]/.test(ny)) return foer.replace(/\s+$/, "") + ny;
+  if (/^\n/.test(ny) || /\n[ \t]*$/.test(foer)) return foer.replace(/[ \t]+$/, "") + taleStort(ny);
+  let f = foer.replace(/\s+$/, "");
+  const slutTegn = /[.!?:]$/.test(f);
+  if (afsnit) return f + (slutTegn || /[,;]$/.test(f) ? "" : ".") + "\n" + taleStort(ny);
+  if (/^[A-ZÆØÅ]/.test(ny) && !slutTegn) f += ".";
+  return f + " " + (/[.!?]$/.test(f) ? taleStort(ny) : ny);
+}
+/* tider: en liste pr. optagelse, hvor hver bid husker, hvornår den kom første gang (s) og sidst blev rettet (e) */
+function taleTider(ev, tider) { const nu = Date.now(); for (let i = ev.resultIndex || 0; i < ev.results.length; i++) { if (!tider[i]) tider[i] = { s: nu, e: nu }; else tider[i].e = nu; } }
+function taleSaml(ev, fra, tider) {
+  let acc = "";
+  for (let i = fra; i < ev.results.length; i++) {
+    const t = taleTegn(String(ev.results[i][0].transcript || "").replace(/[ \t]+/g, " ").trim()); if (!t) continue;
+    const pause = !!(acc && tider[i] && tider[i - 1] && tider[i].s - tider[i - 1].e > TALE_PAUSE_MS);
+    acc = acc ? taleLim(acc, t, pause) : t;
+  }
+  return acc;
+}
 function taleTegn(t) {
   const G = [[/\s*\b(nyt afsnit)\b\s*/gi, "\n\n"], [/\s*\b(ny linje|linjeskift)\b\s*/gi, "\n"], [/\s*\bspørgsmålstegn\b/gi, "?"], [/\s*\budråbstegn\b/gi, "!"],
     [/\s*\bsemikolon\b/gi, ";"], [/\s*\bkolon\b/gi, ":"], [/\s*\bkomma\b/gi, ","], [/\s*\bpunktum\b/gi, "."]];
@@ -89546,7 +89579,7 @@ function taleTegn(t) {
 /* STREGEN FOELGER STEMMEN (Ida 24/9: »når jeg indtaler på desktop kan jeg ikke se på mikrofonen at den optager … hvis farven i stregen
    bevægede sig i tonerne«): kun paa computeren — en roed streg i feltets bund, hvis bredde og styrke foelger lydniveauet.
    Telefonen beholder den aandende mikrofon: iOS deler ikke mikrofonen mellem talegenkendelse og lydmaaling. */
-let TALE_NIV = null;
+let TALE_NIV = null; let TALE_TIDER = [];
 function taleNiveauStart(felt) {
   taleNiveauStop();
   if (!(window.matchMedia && window.matchMedia("(min-width:900px)").matches)) return;
@@ -89611,7 +89644,7 @@ function taleToggle(feltId) {
   rec.lang = "da-DK"; rec.continuous = true; rec.interimResults = true;
   /* Teksten, der stod i feltet FOER man trykkede. Alt det talte laegges efter den,
      saa en indtaling aldrig kan slette noget, kunden allerede havde skrevet. */
-  TALE_BASE = felt.value || ""; TALE_FRA = 0; TALE_ANTAL = 0; TALE_SIDST = TALE_BASE;
+  TALE_BASE = felt.value || ""; TALE_FRA = 0; TALE_ANTAL = 0; TALE_SIDST = TALE_BASE; TALE_TIDER = [];
   try { if (TALE_LYT) TALE_LYT.el.removeEventListener("input", TALE_LYT.fn); } catch (e) {}
   const retLyt = function (e) { if (!e.isTrusted || !TALE_REC) return; TALE_BASE = felt.value; TALE_SIDST = felt.value; TALE_FRA = TALE_ANTAL; };   /* kun kundens egne tastetryk — appens egen skrivning er ikke »trusted« */
   felt.addEventListener("input", retLyt); TALE_LYT = { el: felt, fn: retLyt };
@@ -89624,12 +89657,13 @@ function taleToggle(feltId) {
     /* ev.results er KUMULATIV, naar continuous er sat: hele sessionen ligger i den.
        Derfor bygges feltet op forfra hver gang — saa retter en uafsluttet stump sig
        selv, naar motoren bliver sikker, i stedet for at blive staaende dobbelt. */
-    for (let i = TALE_FRA; i < ev.results.length; i++) talt += ev.results[i][0].transcript;
-    talt = taleTegn(talt.replace(/\s+/g, " ").trim());
+    taleTider(ev, TALE_TIDER);
+    talt = taleSaml(ev, TALE_FRA, TALE_TIDER);
     if (!talt) return;
-    const base = TALE_BASE ? TALE_BASE.replace(/\s+$/, "") + (/^[.,?!:;\n]/.test(talt) ? "" : " ") : "";
-    if (!TALE_BASE.trim() || /[.?!\n]\s*$/.test(TALE_BASE)) talt = talt.charAt(0).toUpperCase() + talt.slice(1);   /* stort begyndelsesbogstav kun ved en ny saetning */
-    f.value = base + talt; TALE_SIDST = f.value;
+    const t0 = TALE_TIDER[TALE_FRA], forrige = window.__TALE_SLUT;
+    const afsnit = !!(TALE_BASE.trim() && t0 && forrige && forrige.felt === TALE_FELT && forrige.v === TALE_BASE && t0.s - forrige.t > TALE_PAUSE_MS);
+    f.value = taleLim(TALE_BASE, talt, afsnit); TALE_SIDST = f.value;
+    window.__TALE_SLUT = { felt: TALE_FELT, v: f.value, t: Date.now() };
     try { f.dispatchEvent(new Event("input", { bubbles: true })); } catch(e) {}
   };
   rec.onend = () => { TALE_REC = null; try { if (TALE_LYT) TALE_LYT.el.removeEventListener("input", TALE_LYT.fn); TALE_LYT = null; } catch (e) {} try { taleNiveauStop(); } catch (e) {} taleKnapVis(feltId, false); if (window.__TALE_TAST === feltId) { window.__TALE_TAST = ""; taleTastatur(feltId, true); return; } taleFejlVis(feltId); };
