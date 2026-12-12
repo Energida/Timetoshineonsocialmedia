@@ -63266,7 +63266,10 @@ function huTodoHtml() {
     + (fem.length ? fem.map(raekke).join("")
        : '<div class="hu-tom"><div class="hu-tom-q">Er der noget, du skal huske?</div></div>');
 }
-function hjemUgeDone(id, knap) { try { haengSideKlaret(id, knap); } catch (e) {} setTimeout(hjemUgeTegn, 450); }
+function hjemUgeDone(id, knap) {
+  if (hfLavetTil()) { try { const o = (OPGAVER || []).find(function (y) { return String(y.id) === String(id); }); if (o && !o.done) { const m = hfLavetOpgStempler(); m[String(id)] = new Date().toISOString(); localStorage.setItem(nsKey("hf_lavet_opg"), JSON.stringify(m)); } } catch (e) {} }   /* hvornår opgaven blev klaret, til »Lavet« (selve klaret står i basen) */
+  try { haengSideKlaret(id, knap); } catch (e) {} setTimeout(hjemUgeTegn, 450);
+}
 /* SWIPE PAA DATORAEKKEN (Idas ord 2/11): venstre = naeste uge, hoejre = forrige; kun telefonens beholdere. Dag/Uge og pilene er vaek paa telefonen. */
 function huSwipeBind(rod) {
   if (!rod) return; const s = rod.querySelector(".hu-strib, .hf-strib"); if (!s || s.__swipe) return; s.__swipe = true;
@@ -63286,6 +63289,10 @@ let HF_FILTER = null, HF_PERSON = null;
 let FORSIDE_FLISER_TIL = true;   /* forsiden (telefon og computer): hver ting som egen flise inde i afdelingsfladen (Idas ord/klik 9/12) */
 let KAL_NY_TLF = true;           /* telefonens Content kalender i ny form: uden cover, ugen med swipe, én flade pr. dag (Idas ord/klik 9/12) */
 function forsideFliser() { try { return FORSIDE_FLISER_TIL || /[?&]forsidefliser=1/.test(location.search); } catch (e) { return FORSIDE_FLISER_TIL; } }
+/* »LAVET« I »DET SKAL GØRES« (Le Chef 12/12): rullemenuen får et fjerde valg, »Lavet«, med det, der er markeret som lavet de sidste 14 dage (fyldt cirkel); et tryk på cirklen fortryder, og opslaget får sin gamle status tilbage — gemt i basen (briefens »lavet«: tid + fra), ikke kun i browseren. Kvitteringen »Markeret som lavet.« får Fortryd.
+   SLUKKET, til Ida har klikket ja til det byggede: ?hflavet=1 tænder den kun i testkopien. */
+let HF_LAVET_TIL = true;   /* TÆNDT 12/12 — kundeport-klik følger */
+function hfLavetTil() { try { return HF_LAVET_TIL || /[?&]hflavet=1/.test(location.search); } catch (e) { return HF_LAVET_TIL; } }
 function kalNyTlf() { try { return KAL_NY_TLF || /[?&]kalnytlf=1/.test(location.search); } catch (e) { return KAL_NY_TLF; } }
 let HF_FL_FORCE = false;   /* sættes, mens telefonens kalender tegner sine dele (de bruger forsidens komponenter i flisform) */
 /* CIRKLEN VED ET OPSLAG BETYDER »DET ER LAVET« (Ida 7/12: »når jeg klikker i cirklen for at sige jeg har gjort det... så kommer jeg ind på opsalget???« og 10/12: »jeg har tidligere sagt at når man klikker i cirklen her skal de fjernes men kommer stadig ind på briefen!!!«).
@@ -63293,10 +63300,57 @@ let HF_FL_FORCE = false;   /* sættes, mens telefonens kalender tegner sine dele
 async function hfOpslagLavet(id) {
   const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) return;
   const st = (typeof harGodkendelse === "function" && harGodkendelse()) ? "Klar til godkendelse" : "Materiale uploadet", gl = x.status;
+  if (hfLavetTil()) {
+    /* med kontakten tændt: status og »lavet« (tid + den gamle status) gemmes i ÉN skrivning, så Fortryd altid kan finde vejen tilbage */
+    const glB = x.brief, nb = Object.assign({}, (x.brief && typeof x.brief === "object") ? x.brief : {}, { lavet: { tid: new Date().toISOString(), fra: gl } });
+    x.status = st; x.brief = nb; try { hjemUgeTegn(); } catch (e) {}
+    let ok2 = false; try { ok2 = await ideUpdate(id, { status: st, brief: nb }); } catch (e) { ok2 = false; }
+    if (ok2 === false || ok2 == null) { x.status = gl; x.brief = glB; try { hjemUgeTegn(); } catch (e) {} try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+    try { husKvit("Markeret som udført.", function () { hfLavetFortryd(id); }); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
+    return;
+  }
   x.status = st; try { hjemUgeTegn(); } catch (e) {}
   let ok = false; try { ok = await ideaStatusSet(id, st); } catch (e) { ok = false; }
   if (ok === false || ok == null) { x.status = gl; try { hjemUgeTegn(); } catch (e) {} return; }
-  try { husKvit("Markeret som lavet."); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
+  try { husKvit("Markeret som udført."); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
+}
+/* FORTRYD »LAVET«: opslaget får sin gamle status tilbage, og »lavet« fjernes fra briefen — én skrivning til basen (ingen automatik fra ideaStatusSet, fx ingen ny story ved »Planlagt«). En opgave vendes tilbage med toggleOpgave (basen). */
+async function hfLavetFortryd(id, opg) {
+  if (opg) {
+    const o = (OPGAVER || []).find(function (y) { return String(y.id) === String(id); }); if (!o || !o.done) return;
+    try { await toggleOpgave(id); } catch (e) {}
+    try { const m = hfLavetOpgStempler(); delete m[String(id)]; localStorage.setItem(nsKey("hf_lavet_opg"), JSON.stringify(m)); } catch (e) {}
+    try { hjemUgeTegn(); } catch (e) {} return;
+  }
+  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) return;
+  const lv = x.brief && x.brief.lavet, fra = (lv && lv.fra) || "Planlagt", glS = x.status, glB = x.brief;
+  const nb = Object.assign({}, x.brief || {}); delete nb.lavet;
+  x.status = fra; x.brief = nb; try { hjemUgeTegn(); } catch (e) {}
+  let ok = false; try { ok = await ideUpdate(id, { status: fra, brief: nb }); } catch (e) { ok = false; }
+  if (ok === false || ok == null) { x.status = glS; x.brief = glB; try { hjemUgeTegn(); } catch (e) {} try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+  try { hjemUgeTegn(); } catch (e) {}
+}
+function hfLavetOpgStempler() { try { return JSON.parse(localStorage.getItem(nsKey("hf_lavet_opg")) || "{}") || {}; } catch (e) { return {}; } }
+/* »Lavet«: opslag med briefens »lavet« og klarede opgaver, de sidste 14 dage, nyeste først; cirklen er fyldt og fortryder */
+function hfLavetListe() {
+  const graense = Date.now() - 14 * 864e5, rk = [], fl = hfFl();
+  const dagT = function (ms) { const d = new Date(ms); return '<i class="hf-sttl">' + HF_DAG3[d.getDay()] + ". " + d.getDate() + ". " + HF_MDRL[d.getMonth()] + '</i>'; };
+  const cir = function (klik) { return '<span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k hf-cir-lavet" aria-label="Fortryd udført" onclick="event.stopPropagation();' + klik + '">' + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#686868" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></span>'; };   /* INGEN RØDE CIRKLER (låst 10/12): husets grå cirkel med et gråt flueben */
+  (IDEER || []).forEach(function (x) {
+    const lv = x && x.brief && x.brief.lavet; if (!lv || !lv.tid) return; const t = Date.parse(lv.tid); if (!(t >= graense)) return;
+    if (["Planlagt", "Brief i gang"].indexOf(String(x.status || "")) > -1) return;
+    const idA = esc(String(x.id));
+    rk.push({ t: t, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + idA + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + idA + '\')}">' + cir("hfLavetFortryd(\'" + idA + "\')") + '<div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(t) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* samme punkt som i »I dag« og »Denne uge« (låst 2/12 og 9/12) — kun cirklen er markeret (Ida 12/12) */
+  });
+  const st = hfLavetOpgStempler();
+  (OPGAVER || []).forEach(function (o) {
+    if (!o || !o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
+    const t = Date.parse(st[String(o.id)] || o.updated_at || ""); if (!(t >= graense)) return;
+    const idA = esc(String(o.id));
+    rk.push({ t: t, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="haengRetAabn(\'' + idA + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();haengRetAabn(\'' + idA + '\')}">' + cir("hfLavetFortryd(\'" + idA + "\', true)") + '<div class="hf-rt"><b>' + esc(o.titel || "Uden titel") + '</b><span class="hf-chs">' + (fl ? dagT(t) : '') + '</span></div></div>' });
+  });
+  rk.sort(function (a, b) { return b.t - a.t; });
+  return rk.map(function (r) { return r.h; }).join("");
 }
 function hfFl() { return HF_FL_FORCE || forsideFliser(); }
 const HF_MDRL = ["januar", "februar", "marts", "april", "maj", "juni", "juli", "august", "september", "oktober", "november", "december"];
@@ -63341,6 +63395,7 @@ function hfMig(pl) { const mig = String((typeof godkMig === "function" && godkMi
 function hfPersonValgt(pl) { if (!pl.length) return ""; if (HF_PERSON && (HF_PERSON === "*" || pl.indexOf(HF_PERSON) > -1)) return HF_PERSON; return hfMig(pl) || "*"; }
 function hfUgeLabel() { const m = hfMandag(), s = new Date(m); s.setDate(s.getDate() + 6); return HU_OFF === 0 ? "Denne uge" : "Uge " + ugeNr(m) + " · " + m.getDate() + "." + (m.getMonth() === s.getMonth() ? "" : " " + HF_MDRK[m.getMonth()]) + "–" + s.getDate() + ". " + HF_MDRK[s.getMonth()]; }
 function hfOpgaver(tlf) {
+  if (hfFilter() === "lavet") return hfLavetListe();
   const f = hfFilter(), pl = hfPersoner(), pv = hfPersonValgt(pl), man = hfMandag(), son = new Date(man); son.setDate(son.getDate() + 6);
   const idag = huIso(new Date()), tre = new Date(); tre.setDate(tre.getDate() + 3); const iTre = huIso(tre), fra = huIso(man), til = huIso(son);
   const iVindue = function (iso, ingenDato) { if (f === "alle") return true; if (!iso) return false; return f === "idag" ? iso <= (ingenDato ? idag : iTre) : (iso >= fra && iso <= til); };
@@ -63350,7 +63405,7 @@ function hfOpgaver(tlf) {
     if (!x || !x.dato || String(x.type || "") === "Story" || ["Planlagt", "Brief i gang"].indexOf(String(x.status || "")) === -1) return;
     if (!iVindue(x.dato)) return;
     if (pv && pv !== "*") { const l = huHvemListe(x).map(function (n) { return n.toLowerCase(); }); if (l.length && l.indexOf("alle") < 0 && l.indexOf(pv.toLowerCase()) < 0) return; }
-    rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som lavet" onclick="event.stopPropagation();hfOpslagLavet(\'' + esc(String(x.id)) + '\')"></button></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
+    rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som udført" onclick="event.stopPropagation();hfOpslagLavet(\'' + esc(String(x.id)) + '\')"></button></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
   });
   if (!pv || pv === "*" || pv === hfMig(pl)) { (OPGAVER || []).forEach(function (o) {
     if (!o || o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
@@ -63364,13 +63419,13 @@ function hfRulSkift(e) { try { if (e) e.stopPropagation(); } catch (x) {} let w 
 function hfRulVaelg(k) { HF_FILTER = k; hjemUgeTegn(); }
 function hfPersonVaelg(n) { HF_PERSON = n; hjemUgeTegn(); }
 function hfDsgHtml(tlf) {
-  const f = hfFilter(), lab = { idag: "I dag", uge: hfUgeLabel(), alle: "Alle" }, pl = hfPersoner(), pv = hfPersonValgt(pl);
+  const f = hfFilter(), lab = { idag: "I dag", uge: hfUgeLabel(), alle: "Alle", lavet: "Udført" }   /* Ida 12/12: »lavet skal være udført« */, pl = hfPersoner(), pv = hfPersonValgt(pl);
   const vinkel = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  const valg = ["idag", "uge", "alle"].map(function (k) { return '<button type="button" role="option" class="hf-rul-v' + (k === f ? ' on' : '') + '" aria-selected="' + (k === f ? 'true' : 'false') + '" onclick="hfRulVaelg(\'' + k + '\')">' + esc(lab[k]) + '</button>'; }).join("");
+  const valg = ["idag", "uge", "alle"].concat(hfLavetTil() ? ["lavet"] : []).map(function (k) { return '<button type="button" role="option" class="hf-rul-v' + (k === f ? ' on' : '') + '" aria-selected="' + (k === f ? 'true' : 'false') + '" onclick="hfRulVaelg(\'' + k + '\')">' + esc(lab[k]) + '</button>'; }).join("");
   const chips = pl.length ? '<div class="hf-pchips">' + pl.map(function (n) { return '<button type="button" class="hf-pchip' + (n === pv ? ' on' : '') + '" onclick="hfPersonVaelg(\'' + esc(n).replace(/'/g, "") + '\')">' + esc(navnStor(n)) + '</button>'; }).join("") + '<button type="button" class="hf-pchip' + (pv === "*" ? ' on' : '') + '" onclick="hfPersonVaelg(\'*\')">' + (pl.length === 2 ? "Begge" : "Alle") + '</button></div>' : '';
   const liste = hfOpgaver(tlf);
   return '<section class="hf-blok hf-dsg"><div class="hf-top"><h2 class="hf-dh">Det skal gøres</h2></div><div class="hf-ddw"><button type="button" class="hf-dd" aria-haspopup="listbox" aria-expanded="false" onclick="hfRulSkift(event)"><span>' + esc(lab[f]) + '</span>' + vinkel + '</button><div class="hf-rul" role="listbox">' + valg + '</div></div>' + chips
-    + (liste ? '<div class="hf-liste">' + liste + '</div>' : '<div class="hf-tom">Intet at gøre lige nu.</div>') + '</section>';
+    + (liste ? '<div class="hf-liste">' + liste + '</div>' : '<div class="hf-tom">' + (f === "lavet" ? 'Intet udført de sidste 14 dage.' : 'Intet at gøre lige nu.') + '</div>') + '</section>';
 }
 function hfHtml(tlf) {
   const man = hfMandag(), idagIso = huIso(new Date()), dage = [];
@@ -74585,7 +74640,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3645";
+const APP_VERSION = "3646";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103965,6 +104020,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "Forsiden, »Det skal gøres«: valget »Udført« (Idas kundeport-ja 12/12)", b: "Kunden." },
   { n: "Den dybe skygge på alle hvide fliser på hvid — Forsiden og kalenderen (DEN STØRSTE REGEL, Idas kundeport-ja 12/12)", b: "Kunden." },
   { n: "STJERNE: versal-vælgerne på Backstages Hjem skrevet ud (rød hos GitHub på 3642–3643)", b: "Fejl." },
   { n: "Backstages Hjem: »Godt nyt« er væk (Hjem 6, Ida 9/12)", b: "Studio." },
@@ -113682,6 +113738,7 @@ html body .hf-dato .hf-ugd { display:none; font-style:normal; font-size:13px; li
 html body .hf-cirp { width:44px; height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:center; margin:-2px 0; }
 html body .hf-cir { width:24px; height:24px; flex:0 0 24px; border-radius:50%; border:1.5px solid #DEDEDE; background:#fff; padding:0; display:block; }
 html body .hf-cir-k { cursor:pointer; }
+html body .hf-cir.hf-cir-lavet { background:#fff; border:1.5px solid #DEDEDE; display:flex; align-items:center; justify-content:center; }   /* »Lavet«: samme grå cirkel som punkterne, med gråt flueben — ingen røde cirkler (låst 10/12, Ida 12/12) */
 html body .hf-rt { flex:1; min-width:0; }
 html body .hf-rt b { display:block; font-weight:400; font-size:15px; line-height:20px; color:#1A1A1A; }
 html body .hf-sto { display:block; font-style:normal; font-size:12.5px; line-height:17px; color:#6F6B66; margin-bottom:2px; }
@@ -114068,7 +114125,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3645</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3646</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

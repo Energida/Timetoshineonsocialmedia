@@ -1001,6 +1001,15 @@ for CI in "390 844" "1440 940"; do
   echo "${UDCI:-SELE CIRKEL FEJL $1: ingen maaling}"
   echo "$UDCI" | grep -q "SELE CIRKEL OK $1" || HERO_OK=0
 done
+# »LAVET« I »DET SKAL GØRES« (Le Chef 12/12, bygget SLUKKET bag HF_LAVET_TIL; proben tænder den selv): markér, »Lavet« med fyldt cirkel efter genindlæsning, fortryd i basen, også fra kvitteringen og for en opgave.
+KHFL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hflavet.js")
+for HFL in "390 844" "1440 940"; do
+  set -- $HFL
+  RAAHFL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/hflavet-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHFL" 2>&1)
+  UDHFL=$(echo "$RAAHFL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HFLAVET')
+  echo "${UDHFL:-SELE HFLAVET FEJL $1: ingen maaling}"
+  echo "$UDHFL" | grep -q "SELE HFLAVET OK $1" || HERO_OK=0
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do
