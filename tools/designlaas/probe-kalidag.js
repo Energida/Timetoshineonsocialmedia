@@ -10,7 +10,7 @@
     else if(dage[0].id!=="kd-"+iso) fund.push("første dag er "+dage[0].id.slice(3)+", ikke i dag "+iso);
     dage.forEach(function(e){ if(e.id.slice(3)<iso) fund.push("dagen "+e.id.slice(3)+" før i dag står i listen"); });
     var sd=document.querySelector(".kn .kn-sd"); if(!sd) fund.push("ingen datofliser"); else if(sd.getBoundingClientRect().height>70) fund.push("datoflisen er "+Math.round(sd.getBoundingClientRect().height)+" px høj (højst 70)");
-    var b=document.querySelector("#screen8 > .mb-baand"); if(b&&b.getClientRects().length&&parseFloat(getComputedStyle(b).paddingBottom)>20) fund.push("luften under titlen er "+getComputedStyle(b).paddingBottom+" (højst 20 px)");
+    var b=document.querySelector("#screen8 > .mb-baand"); if(b&&b.getClientRects().length&&parseFloat(getComputedStyle(b).paddingBottom)!==40) fund.push("luften under titlen er "+getComputedStyle(b).paddingBottom+" (HERO-låsen 26/9: 40 px)");   /* 12/12: 16 px stred mod HERO (rød hos GitHub på 3635-3639); tilbage til 40 til Idas klik */
   }
   console.log("SELE KALIDAG "+(fund.length?"FEJL "+W+": "+fund.length+" fund":"OK "+W+": "+(W<900?"telefonens kalender starter i dag":"computeren uændret")));
   fund.slice(0,8).forEach(function(f){ console.log("SELE KALIDAG FEJL "+W+": "+f); });
