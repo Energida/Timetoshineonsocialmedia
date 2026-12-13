@@ -51,6 +51,9 @@ setTimeout(async function () {
       /* Le Chef 12/12: hilsenen øverst på telefonen · To-do-tallet følger rullemenuen · Kapløbet har »Se alle« under de 3 */
       var hl = document.querySelector(".hj-hilsen"); n++;
       if (TLF && (!hl || !hl.getClientRects().length || !/^God(morgen|dag|aften), Ida$/.test(hl.textContent.trim()) || (hl.compareDocumentPosition(g) & 2))) fejl.push("hilsenen står ikke øverst på telefonen (" + (hl ? "fundet, synlig " + !!hl.getClientRects().length + " display " + getComputedStyle(hl).display + " »" + hl.textContent.trim() + "« før g " + !(hl.compareDocumentPosition(g) & 2) : "ikke fundet") + ")");
+      /* 13/12 (byggetråden: BACKSTAGE faldt med kontakten tændt): hilsenen er ingen stor hero under båndet — under 30 px og uden .bs-hero, som »I dag« (24/32) */
+      n++; if (hl && hl.getClientRects().length && (parseFloat(getComputedStyle(hl).fontSize) >= 30 || hl.matches(".bs-hero"))) fejl.push("hilsenen er en stor hero under båndet (" + getComputedStyle(hl).fontSize + ", " + hl.className + ")");
+      [].forEach.call(document.querySelectorAll("#dside-overblik .bs-hero"), function (h) { var q = h.getBoundingClientRect(); if (q.height > 0 && q.width > 0 && parseFloat(getComputedStyle(h).fontSize) >= 30) fejl.push("en stor hero står under båndet på Hjem (" + h.className + ")"); });
       var tv = document.getElementById("hjtVer"), tr = [].filter.call(document.querySelectorAll("#bsTodoHjem .hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
       if (tv && tr && !new RegExp("To-do · " + tr + "(\\D|$)").test(tv.textContent)) fejl.push("tallet ved To-do (" + tv.textContent.trim() + ") følger ikke rullemenuen (" + tr + " vist)");
       if (TLF) { n++; if (!/Se alle/.test((document.querySelector("#bsKap .kap-alle") || {}).textContent || "") || !document.querySelector("#bsKap .kap-alle").getClientRects().length) fejl.push("Kapløbet har ikke »Se alle« under de 3"); }
