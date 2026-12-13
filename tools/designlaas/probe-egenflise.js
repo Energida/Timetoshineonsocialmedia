@@ -61,7 +61,7 @@ setTimeout(async function () {
     pkt.forEach(function (p) { var c = getComputedStyle(p), t = p.textContent.trim().slice(0, 26); n++;
       if (c.backgroundColor !== "rgb(255, 255, 255)" || ["Top", "Right", "Bottom", "Left"].some(function (s) { return c["border" + s + "Width"] !== "1px" || c["border" + s + "Color"] !== "rgb(222, 222, 222)"; }) && p.getAttribute("data-aaben") !== "1" || !DYB.test(c.boxShadow) || parseFloat(c.borderTopLeftRadius) < 12)
         fejl.push("punktet »" + t + "« er ikke sin egen hvide flise med 1 px #DEDEDE og dyb skygge (" + c.backgroundColor + " · " + c.borderTopWidth + " " + c.borderTopColor + " · " + (DYB.test(c.boxShadow) ? "skygge" : "ingen dyb skygge") + ")");
-      for (var a = p.parentElement; a && a !== r; a = a.parentElement) { var ac = getComputedStyle(a); if (ac.borderTopWidth === "1px" && ac.boxShadow !== "none" && ac.backgroundColor === "rgb(255, 255, 255)") { fejl.push("punktet »" + t + "« står inde i en anden flise (" + String(a.className).slice(0, 30) + ")"); break; } }
+      var ydre = p.parentElement && p.parentElement.closest(".ib3-pkt"); if (ydre) fejl.push("punktet »" + t + "« står inde i et andet punkts flise");   /* afsnittet om fliserne er en ramme (9/12), ikke et punkts flise */
       [].forEach.call(p.querySelectorAll(".bs3-n, .ib3-top, .bs3-s"), function (x) { var xc = getComputedStyle(x); if (xc.borderTopWidth !== "0px" && xc.borderTopStyle !== "none") fejl.push("der står en streg inde i punktet »" + t + "«"); });
     });
     /* luft mellem fliserne */
@@ -94,7 +94,7 @@ setTimeout(async function () {
       }
     } else {
       pkt.forEach(function (p) { n++; if (sletSynlig(p).length) fejl.push("»Slet« står fast på flisen »" + p.textContent.trim().slice(0, 24) + "« uden hover"); });
-      var no2 = note(), mp = no2 && no2.querySelector(".ib3-knap"); if (mp) { mp.focus(); await V(250); n++; if (!sletSynlig(no2).length) fejl.push("»Slet« kommer ikke frem, når flisen har fokus"); }
+      var no2 = note(), mp = no2 && no2.querySelector(".ib3-knap"); if (mp) { for (var fi = 0; fi < 4 && !sletSynlig(no2).length; fi++) { mp.focus(); await V(300); try { document.getAnimations().forEach(function (x) { try { x.finish(); } catch (e) {} }); } catch (e) {} if (document.activeElement !== mp) mp.focus(); }   /* siden kan tage fokus efter tegningen; overgangen er 120 ms */ n++; if (!sletSynlig(no2).length) fejl.push("»Slet« kommer ikke frem, når flisen har fokus"); }
       var sk = no2 && [].filter.call(no2.querySelectorAll("button"), function (x) { return x.textContent.trim() === "Slet" || x.getAttribute("aria-label") === "Slet"; })[0];
       if (!sk) fejl.push("noten har ingen »Slet« i flisen");
       else { sk.click(); await V(500); r = ib(); n++; if (note()) fejl.push("»Slet« fjernede ikke noten"); n++; var fo2 = kvitFortryd(); if (!fo2) fejl.push("kvitteringen har ikke »Fortryd«");

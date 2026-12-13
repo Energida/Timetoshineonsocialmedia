@@ -58,10 +58,9 @@ setTimeout(async function () {
     if (navne.join("|") !== "Beskeder til kunder|Feedback på lektioner|Jeg skal bare lige have skrevet det ned") fejl.push("afdelingerne er ikke de tre: " + navne.join(" · "));
     n++; if (/Opgaver fra kunder|Mangler et produkt/.test(r.textContent)) fejl.push("»Opgaver fra kunder« eller »Mangler et produkt« står stadig i Indbakken");
     rammer.forEach(function (a) { var c = getComputedStyle(a), h = a.querySelector(".ib2-ovs"), hc = h && getComputedStyle(h); n++;
-      /* VÆLTET 13/12 (»hver besked i sin egen flise«): afdelingen er ikke længere én flise — punkterne er fliserne, og EGENFLISE måler dem */
-      if (c.boxShadow !== "none" || c.borderTopWidth !== "0px") fejl.push("afdelingen »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« står stadig som én flise om punkterne (" + c.borderTopWidth + " · " + c.boxShadow.slice(0, 30) + ")");
+      if (c.backgroundColor !== "rgb(255, 255, 255)" || c.borderTopWidth !== "1px" || c.borderTopColor !== "rgb(222, 222, 222)" || !DYB.test(c.boxShadow)) fejl.push("afdelingen »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« er ikke et hvidt afsnit med 1 px #DEDEDE og dyb skygge (" + c.backgroundColor + ", " + c.borderTopWidth + " " + c.borderTopColor + ")");
       if (!hc || hc.fontSize !== (W < 900 ? "24px" : "28px") || hc.fontWeight !== "400" || !/Poppins/.test(hc.fontFamily) || hc.textTransform === "uppercase" || hc.color !== "rgb(26, 26, 26)") fejl.push("overskriften »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« står ikke som »I dag« (" + (hc ? hc.fontSize + " " + hc.fontWeight : "ingen") + ")");
-    });
+      var ar = a.getBoundingClientRect(); if (h && h.getBoundingClientRect().top < ar.top + 12) fejl.push("overskriften står på kanten af afdelingen"); });
     /* 2 · hvert punkt har »Slet« direkte på punktet; noterne har »Mangler placering«; intet »Vælg« */
     var pkt = [].filter.call(r.querySelectorAll(".ib3-pkt"), function (p) { return p.getClientRects().length; }); n++;
     if (pkt.length < 5) fejl.push("kun " + pkt.length + " punkter i Indbakken");
@@ -125,5 +124,5 @@ setTimeout(async function () {
     n++; var andet = skrevet.filter(function (s) { return s[0] !== "skema_svar"; }); if (andet.length) fejl.push("der blev skrevet i " + andet.map(function (s) { return s[0]; }).join(", "));
   } catch (e) { if (e) fejl.push("proben fejlede: " + (e.message || e)); }
   fejl.forEach(function (f) { console.log("SELE INDBAKKE3 FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE INDBAKKE3 FEJL " + W + ": " + fejl.length + " fund" : "SELE INDBAKKE3 OK " + W + ": tre afdelinger med overskrift og hvert punkt i sin flise; samtalen åbner, sender og står i rækkefølge; besked, samtale (annulleret møde), feedback og noter slettes direkte fra punktet; " + n + " målinger");
+  console.log(fejl.length ? "SELE INDBAKKE3 FEJL " + W + ": " + fejl.length + " fund" : "SELE INDBAKKE3 OK " + W + ": tre hvide afdelinger med dyb skygge og hvert punkt i sin flise; samtalen åbner, sender og står i rækkefølge; besked, samtale (annulleret møde), feedback og noter slettes direkte fra punktet; " + n + " målinger");
 }, 3500);
