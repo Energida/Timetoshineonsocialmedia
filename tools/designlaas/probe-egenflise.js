@@ -101,8 +101,46 @@ setTimeout(async function () {
         n++; if (!(RODEBUTIK || []).some(function (x) { return x.id === "prv-note1"; })) fejl.push("noten blev slettet, før »Fortryd« kunne nås");
         if (fo2) { fo2.click(); await V(6000); r = ib(); n++; if (!note()) fejl.push("»Fortryd« bragte ikke noten tilbage"); } }
     }
-    n++; var andet = skrevet.filter(function (s) { return s[0] !== "skema_svar"; }); if (andet.length) fejl.push("der blev skrevet i " + andet.map(function (s) { return s[0]; }).join(", "));
+    /* HJEM (Le Chef for Ida 13/12, efter 3652): hvert to-do-punkt, hvert punkt i en fastgjort liste (fx Udvikling) og hver række i Kapløbet er sin egen hvide flise med 1 px #DEDEDE,
+       dyb skygge og luft imellem — ingen streger mellem punkterne inde i én flise. Telefonen: to-do og listepunkter swipes væk med »Fortryd«, og først når kvitteringen er væk, slettes de. */
+    try { HJ_NY_TIL = true; } catch (e) {}
+    DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: { hjem: { tid: "2026-12-12T08:00:00Z" } } }];
+    DB.mr_rum_noter = ["PRØVE Facebook", "PRØVE Medlemsportalen", "PRØVE Nyhedsbreve"].map(function (x, i) { return { id: "prv-g" + i, rum_id: "prv-udv", tekst: x, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
+    stub("mrRumHent", async function () {}); stub("mrNoterHent", async function () { MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter)); }); stub("haengHent", async function () {}); stub("haengGemAlle", function () {}); stub("papirkurvLaeg", async function () {});
+    try { MR_FELTER_KLAR = true; } catch (e) {} MR_RUM = JSON.parse(JSON.stringify(DB.mr_rum)); MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter));
+    var isoH = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
+    HAENG = [{ id: "prv-t1", t: "PRØVE ring til revisor", dato: isoH(0), sfaere: "energida" }, { id: "prv-t2", t: "PRØVE send faktura", dato: isoH(0), sfaere: "energida" }, { id: "prv-t3", t: "PRØVE bestil papir", dato: isoH(-1), sfaere: "energida" }]; window.__HAENG_HENTET = true;
+    try { DT.kunder = ["Prøve Blomster", "Prøve Optik", "Prøve Smykker"].map(function (f, i) { return { k: "PRV" + i, firma: f, navn: f, status: "spor", aabne: 20, setAabne: 10 - i, uge7: 2, sidstDage: 0, laengst: "2." + (6 - i), laengstN: 2006 - i, laengstP: 0.5 - i / 10 }; }); DT.hentet = Date.now(); } catch (e) {}
+    try { visDashSide("overblik"); } catch (e) {} await V(600); try { await dashForsideTegn(); } catch (e) {} await V(1500); try { kapTegn(); } catch (e) {} await V(300);
+    var hj = function () { return document.querySelector(".bs-hjem-c") || document.getElementById("hjNy"); };   /* på 1440 står Kapløbet i Hjems tal-afdeling uden for #hjNy */
+    var hjPkt = function (sel) { var g = hj(); return g ? [].filter.call(g.querySelectorAll(sel), function (p) { return p.getClientRects().length && p.getBoundingClientRect().height > 0; }) : []; };
+    var GR = { "to-do": "#bsTodoHjem .hjt-liste .hjt-rk", "Udvikling": ".hj-gsd .hjt-liste .hjt-rk", "Kapløbet": "#bsKap .kap-bane" };
+    if (!hj()) fejl.push("Hjem blev ikke tegnet");
+    Object.keys(GR).forEach(function (gn) { var L = hjPkt(GR[gn]); n++; if (L.length < 2) { fejl.push("Hjem: kun " + L.length + " punkter i " + gn + " at måle"); return; }
+      L.forEach(function (p) { var c = getComputedStyle(p), tx = p.textContent.trim().slice(0, 24); n++;
+        if (c.backgroundColor !== "rgb(255, 255, 255)" || ["Top", "Right", "Bottom", "Left"].some(function (s) { return c["border" + s + "Width"] !== "1px" || c["border" + s + "Color"] !== "rgb(222, 222, 222)"; }) || !DYB.test(c.boxShadow))
+          fejl.push("Hjem · " + gn + ": »" + tx + "« er ikke sin egen hvide flise med 1 px #DEDEDE og dyb skygge (" + c.backgroundColor + " · " + c.borderTopWidth + " " + c.borderTopColor + " / " + c.borderBottomWidth + " · " + (DYB.test(c.boxShadow) ? "skygge" : "ingen dyb skygge") + ")"); });
+      for (var hi = 1; hi < L.length; hi++) { var h1 = L[hi - 1].getBoundingClientRect(), h2 = L[hi].getBoundingClientRect(); if (h2.top > h1.top) { n++; if (h2.top - h1.bottom < 8) fejl.push("Hjem · " + gn + ": ingen luft mellem »" + L[hi - 1].textContent.trim().slice(0, 16) + "« og »" + L[hi].textContent.trim().slice(0, 16) + "« (" + Math.round(h2.top - h1.bottom) + " px)"); } }
+    });
+    if (bf3Tlf()) {
+      ["to-do", "Udvikling"].forEach(function (gn) { hjPkt(GR[gn]).forEach(function (p) { n++; if (sletSynlig(p).length) fejl.push("Hjem · " + gn + ": skraldespand eller »Slet« på flisen på telefonen");
+        if (!p.getAttribute("data-slet") || !p.parentElement.classList.contains("bs3-swipe")) fejl.push("Hjem · " + gn + ": »" + p.textContent.trim().slice(0, 22) + "« kan ikke swipes væk"); }); });
+      var tdo = function () { return hjPkt(GR["to-do"]).filter(function (p) { return /PRØVE ring til revisor/.test(p.textContent); })[0]; };
+      var harT = function () { return (HAENG || []).some(function (x) { return x.id === "prv-t1"; }); };
+      if (tdo() && tdo().getAttribute("data-slet")) {
+        await swipe(tdo()); n++; if (tdo()) fejl.push("Hjem: swipe mod venstre fjernede ikke to-do-punktet");
+        n++; var hf = kvitFortryd(); if (!hf) fejl.push("Hjem: kvitteringen efter swipe har ikke »Fortryd«");
+        n++; if (!harT()) fejl.push("Hjem: to-do-punktet blev slettet, før »Fortryd« kunne nås");
+        if (hf) { hf.click(); await V(6000); n++; if (!tdo() || !harT()) fejl.push("Hjem: »Fortryd« bragte ikke to-do-punktet tilbage"); }
+        if (tdo()) { await swipe(tdo()); await V(6000); n++; if (harT() || tdo()) fejl.push("Hjem: to-do-punktet blev ikke slettet, da kvitteringen var væk"); }
+      }
+      var gp = function () { return hjPkt(GR["Udvikling"]).filter(function (p) { return /PRØVE Facebook/.test(p.textContent); })[0]; };
+      if (gp() && gp().getAttribute("data-slet")) { await swipe(gp()); n++; if (gp()) fejl.push("Hjem: swipe fjernede ikke punktet i Udvikling");
+        n++; if (!DB.mr_rum_noter.some(function (x) { return x.id === "prv-g0"; })) fejl.push("Hjem: punktet i Udvikling blev slettet, før »Fortryd« kunne nås");
+        await V(6000); n++; if (DB.mr_rum_noter.some(function (x) { return x.id === "prv-g0"; })) fejl.push("Hjem: punktet i Udvikling blev ikke slettet, da kvitteringen var væk"); }
+    }
+    n++; var andet = skrevet.filter(function (s) { return s[0] !== "skema_svar" && s[0] !== "mr_rum_noter"; }); if (andet.length) fejl.push("der blev skrevet i " + andet.map(function (s) { return s[0]; }).join(", "));
   } catch (e) { if (e) fejl.push("proben fejlede: " + (e.message || e)); }
   fejl.slice(0, 16).forEach(function (f) { console.log("SELE EGENFLISE FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE EGENFLISE FEJL " + W + ": " + fejl.length + " fund" : "SELE EGENFLISE OK " + W + ": " + n + " målinger — hvert punkt i sin egen hvide flise med skygge og kant og luft imellem, knapperne på datoens linje, " + (W < 1000 ? "ingen skraldespand, swipe mod venstre sletter med Fortryd" : "»Slet« kun ved hover/fokus, med Fortryd"));
+  console.log(fejl.length ? "SELE EGENFLISE FEJL " + W + ": " + fejl.length + " fund" : "SELE EGENFLISE OK " + W + ": " + n + " målinger — hvert punkt i Indbakken og på Hjem (to-do, Udvikling, Kapløbet) i sin egen hvide flise med skygge og kant og luft imellem, knapperne på datoens linje, " + (W < 1000 ? "ingen skraldespand, swipe mod venstre sletter med Fortryd" : "»Slet« kun ved hover/fokus, med Fortryd"));
 }, 3500);

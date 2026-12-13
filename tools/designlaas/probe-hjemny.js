@@ -75,7 +75,7 @@ setTimeout(async function () {
         var synl = [].filter.call(u.querySelectorAll(".hjt-rk"), function (x) { return x.getClientRects().length; }).length; n++;
         if (u.querySelectorAll(".hjt-rk").length !== 4 || synl !== 3) fejl.push("flisen viser ikke rummets punkter rigtigt (" + u.querySelectorAll(".hjt-rk").length + " i alt, " + synl + " synlige)");
         n++; var sa = u.querySelector(".gsd-alle-k"); if (!sa || !sa.getClientRects().length || !/Se alle/.test(sa.textContent)) fejl.push("Udvikling har ikke »Se alle« under de 3 punkter (Le Chef 13/12: højst 3 på alle bredder)");
-        var r0 = u.querySelector(".hjt-rk"), rc = r0 && getComputedStyle(r0); n++; if (rc && (rc.boxShadow !== "none" || parseFloat(rc.borderTopLeftRadius) > 0)) fejl.push("punkterne står som egne fliser med skygge (flise i flise)");
+        var r0 = u.querySelector(".hjt-rk"), rc = r0 && getComputedStyle(r0); n++; if (rc && (rc.boxShadow === "none" || rc.borderTopWidth !== "1px" || rc.borderTopColor !== "rgb(222, 222, 222)")) fejl.push("punkterne står ikke som hver sin hvide flise med kant og skygge (låsen 13/12: hver besked i egen flise)");
         n++; if (!u.querySelector(".brief-mik")) fejl.push("tilføj-feltet har ikke den grå mikrofon");
         var rk0 = u.querySelector(".hjt-rk"), rr = rk0 && rk0.getBoundingClientRect(), ur = u.getBoundingClientRect(); n++;
         if (rr && (rr.left < ur.left + 12 || rr.right > ur.right - 12)) fejl.push("punkterne står ikke inde i flisen");

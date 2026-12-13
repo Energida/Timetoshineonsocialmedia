@@ -1291,7 +1291,7 @@ done
 KEF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-egenflise.js")
 for EFB in "390 844" "1440 940"; do
   set -- $EFB
-  RAAEF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/egenflise-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KEF" 2>&1)
+  RAAEF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 --screenshot="$MAAL/egenflise-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KEF" 2>&1)
   UDEF=$(echo "$RAAEF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EGENFLISE')
   echo "${UDEF:-SELE EGENFLISE FEJL $1: ingen maaling}"
   echo "$UDEF" | grep -q "SELE EGENFLISE OK $1" || HERO_OK=0

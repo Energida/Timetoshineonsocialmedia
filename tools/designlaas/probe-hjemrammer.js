@@ -1,6 +1,7 @@
 /* v____ · HVERT AFSNIT PÅ BACKSTAGES HJEM STÅR I EN RAMME (spærre for fejlen 8/12: Hjem blev bygget før låsen 25/11 og aldrig fejet; Ida 7/12: »lav tydelige baggrundsfliser
    på mit admin dashboard så tingene der hænger sammen er rammet ind!«). Hver synlig flise på Hjem (hvid flade med runde hjørner og kant eller skygge) skal have en forælder,
    der er husets afsnitsramme: #F8F8F8, kant #DEDEDE, hjørne 20. Og feltet »Tilføj to-do« på Hjem har ingen mikrofon (Idas klik 8/12). Køres af koer.sh på 390 og 1440. */
+/* 13/12: rækkerne i Kapløbet, to-do og de fastgjorte lister er hver sin flise inde i afdelingen (låsen »hver besked i egen flise«) — EGENFLISE måler dem; alt andet må stadig ikke have egen skygge i en afdeling */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], fliser = 0, rammer = [];
   try {
@@ -35,7 +36,7 @@ setTimeout(async function () {
         if (!e.getClientRects().length) return; var q = e.getBoundingClientRect(); if (q.width < 60 || q.height < 30) return;
         if (!erFlise(e) || erRamme(e)) return; if (e.closest(".bs3-grid4")) return;   /* genvejene står ved coveret (4/10), ikke i et afsnit */
         fliser++; var r = null; for (var p = e.parentElement; p && p !== rod.parentElement; p = p.parentElement) { if (erRamme(p)) { r = p; break; } }
-        if (!r) { if (fejl.length < 12) fejl.push("flisen »" + (e.textContent || "").trim().slice(0, 30) + "« (" + String(e.className).slice(0, 30) + ") står ikke i en afsnitsramme"); } else { if (rammer.indexOf(r) < 0) rammer.push(r); if (getComputedStyle(e).boxShadow !== "none" && !e.matches(".dt-tal, .lv-tre > *") && fejl.length < 12) fejl.push("flisen »" + (e.textContent || "").trim().slice(0, 30) + "« har egen skygge inde i afdelingen (flise i flise)"); } });
+        if (!r) { if (fejl.length < 12) fejl.push("flisen »" + (e.textContent || "").trim().slice(0, 30) + "« (" + String(e.className).slice(0, 30) + ") står ikke i en afsnitsramme"); } else { if (rammer.indexOf(r) < 0) rammer.push(r); if (getComputedStyle(e).boxShadow !== "none" && !e.matches(".dt-tal, .lv-tre > *, .kap-bane, .hjt-rk") && fejl.length < 12) fejl.push("flisen »" + (e.textContent || "").trim().slice(0, 30) + "« har egen skygge inde i afdelingen (flise i flise)"); } });
       if (fliser < 3) fejl.push("kun " + fliser + " fliser fundet på Hjem — prøven måler ikke det, den skal");
       if (!fejl.length && rammer.length < 2) fejl.push("kun " + rammer.length + " afsnitsramme på Hjem");
       var felt = [].filter.call(rod.querySelectorAll("input, textarea"), function (i) { return /tilføj to-do/i.test(i.getAttribute("placeholder") || "") && i.getClientRects().length; })[0];
