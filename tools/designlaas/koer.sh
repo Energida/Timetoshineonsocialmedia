@@ -853,6 +853,16 @@ for KTTASTB in "390 844" "1440 940"; do
   echo "${UDKTTAST:-SELE KTTAST FEJL $1: ingen maaling}"
   echo "$UDKTTAST" | grep -q "SELE KTTAST OK $1" || HERO_OK=0
 done
+# ÉN FARVEKILDE I MODUL 2 (Ida 13/12 kl. ca. 16.15, gentesten punkt 4: »QA MODUL 2 – Gåtur« grøn i 2.4 og Dine svar, rød i 2.5 og i tællingen): probe-farvekilde.js som kunde paa 390 og 1440 —
+# en gammel 2.5-justering maa ikke vinde; valget i 2.4, taellingen, de roede i 2.5 og Dine svar viser samme farve efter hvert skift (roed, gul, groen) og efter genindlaesning. Faldt paa 3656 (20 fund), bestaar efter.
+KFARVEK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-farvekilde.js")
+for FKB in "390 844" "1440 940"; do
+  set -- $FKB
+  RAAFK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFARVEK" 2>&1)
+  UDFK=$(echo "$RAAFK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FARVEKILDE')
+  echo "${UDFK:-SELE FARVEKILDE FEJL $1: ingen maaling}"
+  echo "$UDFK" | grep -q "SELE FARVEKILDE OK $1" || HERO_OK=0
+done
 # SVARET SENDES TIL SERVEREN MED DET SAMME I 2.3-2.8 (gennemgangen 11/12, fund 3): Videre sender inden 400 ms. Faldt paa 3620, bestaar efter.
 KSTRAKS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-straks.js")
 for STRAKSB in "390 844" "1440 940"; do
