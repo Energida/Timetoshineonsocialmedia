@@ -816,6 +816,16 @@ for KIB in "390 844" "1440 940"; do
   echo "$UDKI" | grep -q "SELE KALIDAG OK $1" || HERO_OK=0
 done
 # EN SKREVET TANKE I 2.5 GAAR ALDRIG TABT (gennemgangen 11/12, fund 1): tanke uden farve + »Jeg goer det senere« staar der igen. Faldt paa 3620, bestaar efter.
+# IDAS TEKST I 2.3 OG 2.4 VINDER OVER DE GAMLE STUDIO-RETTELSER (Ida 13/12 kl. ca. 16.15, gentesten af Modul 2: »Introduktionen til 2.3 viser stadig den gamle tekst … Kunden skal se Idas tekst ordret«):
+# probe-m2ret.js som kunde paa 390 og 1440 — basens to gamle rettelser (3-3 ret_ind, 3-4 ret_spm) laegges ind, og Idas nye tekst skal staa ordret; en NY Studio-rettelse vinder stadig. Faldt paa 3656 (7 fund), bestaar efter.
+KM2RET=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2ret.js")
+for M2RB in "390 844" "1440 940"; do
+  set -- $M2RB
+  RAAM2RET=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2RET" 2>&1)
+  UDM2RET=$(echo "$RAAM2RET" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2RET')
+  echo "${UDM2RET:-SELE M2RET FEJL $1: ingen maaling}"
+  echo "$UDM2RET" | grep -q "SELE M2RET OK $1" || HERO_OK=0
+done
 KUSYNTANKE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-usyntanke.js")
 for USYNTANKEB in "390 844" "1440 940"; do
   set -- $USYNTANKEB

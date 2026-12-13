@@ -38833,17 +38833,22 @@ const RD_TEKST = {
   kontrol: [["ind", "Indledningen"], ["spm_tanke", "Spørgsmål", "Se på situationen bag din tanke fra forrige opgave"], ["ph_tanke", "Skrivefeltet", "Skriv tanken"], ["spm_kontrol", "Spørgsmål", "Hvad kan du selv kontrollere?"], ["ph_kontrol", "Skrivefeltet", "Dine handlinger, dit ja og dit nej"], ["spm_paavirk", "Spørgsmål", "Hvad kan du delvist påvirke?"], ["ph_paavirk", "Skrivefeltet", "En samtale, men ikke den andens reaktion"], ["spm_uden", "Spørgsmål", "Hvad ligger uden for din kontrol?"], ["spm_ansvar", "Spørgsmål", "Hvad er faktisk dit ansvar?"], ["spm_handling", "Spørgsmål", "Vælg ét konkret næste skridt, hvis der er noget, du kan handle på."], ["slut", "Afslutningen"]]
 };
 function rdOvMedRet(t, gl) { const o = Object.assign({}, REDSKAB_OV[t]); try { const x = (Array.isArray(gl) ? gl : []).find(function (y) { return y && typeof y === "object" && y.type === t; }) || {};
-  Object.keys(x).forEach(function (k) { if (/^ret_/.test(k) && String(x[k] || "").trim()) o[k] = String(x[k]); }); if (!o.ret_spm && String(x.retSpm || "").trim()) o.ret_spm = String(x.retSpm); if (!o.ret_ind && String(x.retInd || "").trim()) o.ret_ind = String(x.retInd);   /* 3563 gemte retSpm/retInd */ if (o.ret_spm) o.spm = String(o.ret_spm).trim(); } catch (e) {} return o; }
+  Object.keys(x).forEach(function (k) { if (/^ret_/.test(k) && String(x[k] || "").trim()) o[k] = String(x[k]); }); if (!o.ret_spm && String(x.retSpm || "").trim()) o.ret_spm = String(x.retSpm); if (!o.ret_ind && String(x.retInd || "").trim()) o.ret_ind = String(x.retInd);   /* 3563 gemte retSpm/retInd */ try { Object.keys(o).forEach(function (k) { if (/^ret_/.test(k) && !rdRetV(o, t, k.slice(4))) delete o[k]; }); } catch (e) {}   /* de gamle Studio-tekster før kundetesten tæller ikke (13/12) */ if (o.ret_spm) o.spm = String(o.ret_spm).trim(); } catch (e) {} return o; }
 function rdItem(type) { try { const l = rdLek(type); return (l && (l.ovelse || []).find(function (x) { return x && x.type === type; })) || null; } catch (e) { return null; } }
 function rdStdLinjer(type, key) { if (key === "ind") return type === "synlig" ? KT_BESK.slice(1) : (RD_IND[type] || []); if (key === "slut") return RD_IND[type + "Slut"] || []; return null; }
 function rdLinjeVis(x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? m[2] : x; }
 function rdTStd(type, key) { if (key === "spm") return String((REDSKAB_OV[type] || {}).spm || ""); const l = rdStdLinjer(type, key); if (l) return l.map(rdLinjeVis).join("\n"); const e = (RD_TEKST[type] || []).find(function (x) { return x[0] === key; }); return e && e[2] != null ? e[2] : ""; }
 let RD_STUDIO = false;   /* 9/12 · Studio 1:1: mens Studio tegner kundens opgave, er hver tekst fra kilden et mærke, Studio gør til et felt på samme sted */
 function rdMaerke(type, key) { return "\u2058" + type + "|" + key + "\u2058"; }
-function rdT(type, key) { if (RD_STUDIO) return rdMaerke(type, key); const it = rdItem(type), v = it ? String(it["ret_" + key] || "").trim() : ""; return v || rdTStd(type, key); }   /* ÉN tekst, som kunden og Studio læser den */
+/* DE GAMLE STUDIO-TEKSTER VINDER IKKE OVER MODUL 2 EFTER KUNDETESTEN (Ida 13/12 kl. ca. 16.15, gentesten: »Introduktionen til 2.3 viser stadig den gamle tekst … Kunden skal se Idas
+   tekst ordret«). Basen havde to Studio-rettelser fra før kundetesten (3-3 · ret_ind og 3-4 · ret_spm), og de vandt over de nye tekster (regel 9/12: Studio vinder over koden).
+   Med M2T tæller netop de to gamle tekster ikke som rettelse; retter Ida teksten igen i Studio, vinder hendes nye ord som før. Basen røres ikke. */
+const M2T_GL_RET = { synlig: { ind: "Du skal nu lave dit eget kontoudtog for dit synlige energiforbrug, altså det du brugte din tid på. Det skal give dig en bevidsthed og konkret fakta at arbejde ud fra i forløbet - så dit grundlag er tættest på virkeligheden og ikke på hvordan du tror dit forbrug fordeler sig.\nDu skal derfor kigge tilbage på de seneste dage og udvælge 3 dage som du udfylder i skemaet nedenfor. Sæt alt ind du brugte tid på, også alt det der ikke stod i din kalender. Kig på eksemplet på næste side for inspiration. Hvis det er for svært at huske tilbage, så tag de kommende dage og udfyld dagen hver aften.\n\nJeg kan ikke understrege nok hvordan denne opgave er vigtig og altid er en øjenåbner - ligesom det var for mig selv :)\n\n\nGOD FORNØJELSE!" }, farve: { spm: "Hvordan påvirkede det du brugte din tid på mon din energi?" } };
+function rdRetV(it, type, key) { const v = it ? String(it["ret_" + key] || "").trim() : ""; try { if (v && m2tTil() && M2T_GL_RET[type] && M2T_GL_RET[type][key] === v) return ""; } catch (e) {} return v; }
+function rdT(type, key) { if (RD_STUDIO) return rdMaerke(type, key); const it = rdItem(type), v = rdRetV(it, type, key); return v || rdTStd(type, key); }   /* ÉN tekst, som kunden og Studio læser den */
 function rdLinjer(type, key) {
-  if (RD_STUDIO) return (rdTStd(type, key) || (rdItem(type) || {})["ret_" + key]) ? [rdMaerke(type, key)] : [];
-  const it = rdItem(type), v = it ? String(it["ret_" + key] || "").trim() : "";
+  if (RD_STUDIO) return (rdTStd(type, key) || rdRetV(rdItem(type), type, key)) ? [rdMaerke(type, key)] : [];
+  const it = rdItem(type), v = rdRetV(it, type, key);
   if (!v) return rdStdLinjer(type, key) || [];
   return v.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { const m = /^(Rød|Gul|Grøn):/.exec(x); return m ? "@" + { "Rød": "r", "Gul": "y", "Grøn": "g" }[m[1]] + " " + x : x; });
 }
@@ -56549,7 +56554,7 @@ function kbuOpgTegn() {
       const flere = sd.length > 1, sideNavn = flere ? v(liste[sd[0]], "side") : "";
       const rdIt = (!flere && typeof ovErRedskab === "function" && ovErRedskab(liste[sd[0]])) ? liste[sd[0]] : null;   /* 9/12 · ÉN KILDE: Modul 2's opgaver står i Studio med ALLE de tekster, kunden ser, og hver rettes her */
       if (rdIt) {
-        const ty = rdIt.type, rv = function (key) { const x = String(rdIt["ret_" + key] || "").trim(); return x || rdTStd(ty, key); };
+        const ty = rdIt.type, rv = function (key) { const x = rdRetV(rdIt, ty, key); return x || rdTStd(ty, key); };
         const navnK = (function () { try { const lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }); return storStart(oevOrd(KBU.lekId)) + " " + lekVisNr(lk.id); } catch (e) { return kbuOpgOrd(); } })();
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
         try { KURSUS_SVAR = kbuRdEksempel(); RD_AABEN = "e1"; const kop = Object.assign({}, rdIt, { spm: rdMaerke(ty, "spm") }), lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }) || { id: KBU.lekId, ovelse: [kop] };
