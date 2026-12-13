@@ -18,6 +18,8 @@
   function F(t) { if (!set[t]) { set[t] = 1; fund.push(t); } }
   function maal(navn, rod) {
     if (!rod) { F(navn + ": ingen side"); return; } sider++;
+    /* 13/12 (billedet af Backstages Hjem): rammen og skyggen må kun sidde på en FLISE — en gennemsigtig indpakning (to-do-feltets .hjt-fl) fik ellers en firkantet grå kasse uden hjørner og luft */
+    [].forEach.call(rod.querySelectorAll("*"), function (e) { if (!e.getClientRects().length) return; var c = getComputedStyle(e); if (/56px/.test(c.boxShadow) && parseFloat(c.borderTopWidth) > 0 && /rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) && parseFloat(c.borderTopLeftRadius) < 2) F(navn + ": ramme og skygge om en gennemsigtig indpakning uden hjørner (" + e.tagName.toLowerCase() + "." + String(e.className || "").split(" ").slice(0, 2).join(".") + ")"); });
     var alle = rod.querySelectorAll("*"), n = 0;
     for (var i = 0; i < alle.length && n < 800; i++) {
       var el = alle[i]; if (!el.getClientRects().length) continue; var cs = getComputedStyle(el);
