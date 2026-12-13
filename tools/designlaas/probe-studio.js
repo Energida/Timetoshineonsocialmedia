@@ -44,8 +44,15 @@
     await V(3600);
     T(PR_KOERER === true && !document.getElementById("prompterNed").classList.contains("on"), "prompteren startede ikke efter nedtællingen");
     var bak = document.getElementById("prompterBack"); await V(500);
+    /* UDEN BEVÆGELSE INGEN TOP (fejlloggen 12/12: prøven faldt i første forsøg på GitHub, run 49009335140): Chrome sender selv en »mousemove« uden bevægelse, når siden ændrer sig, og står musen
+       øverst, hentede den toppen frem i 2,5 sek. En sådan hændelse må ikke hente toppen; en rigtig bevægelse ved kanten skal stadig. */
+    document.dispatchEvent(new MouseEvent("mousemove", { clientX: 5, clientY: 5, movementX: 0, movementY: 0, bubbles: true })); await V(50);
+    T(!bak.classList.contains("top-vis"), "en »mousemove« uden bevægelse hentede toppen frem");
     for (var vt = 0; vt < 30 && !(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1); vt++) await V(100);   /* toppen skal være gledet HELT væk; venter til overgangen er færdig i stedet for at aflæse midt i den (GitHub 10/12 og 11/12: faldt på en travl maskine) */
     T(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1, "toppen glider ikke væk, mens teksten ruller");
+    document.dispatchEvent(new MouseEvent("mousemove", { clientX: 5, clientY: 5, movementX: 0, movementY: 4, bubbles: true })); await V(50);
+    T(bak.classList.contains("top-vis"), "en rigtig bevægelse ved kanten henter ikke toppen frem");
+    bak.classList.remove("top-vis"); clearTimeout(window.PR_TOPT);
     prompterToggle(); top.style.transition = "none"; await V(500);
     T(!bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) > 0.9, "toppen kommer ikke frem ved pause (klasser: " + bak.className + ", opacity " + getComputedStyle(top).opacity + ", kører " + PR_KOERER + ")");
     /* 1 · videre til næste */
