@@ -38915,7 +38915,7 @@ function rdFeltHtml(key, v, ph, kort, rk) {
   const fid = "rd_" + key;
   return '<div class="lk-felt-ramme sbm-felt-ramme"><textarea id="' + fid + '" class="rd-felt' + (kort ? ' rd-kortfelt' : '') + '" rows="' + (rk || 3) + '" placeholder="' + esc(ph || "") + '" oninput="rdFelt(\'' + key + '\', this.value)">' + esc(v || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>';
 }
-function rdNyFelt(fid, ph) { return '<div class="lk-felt-ramme sbm-felt-ramme rd-ny"><textarea id="' + fid + '" class="rd-input" rows="1" maxlength="160" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>'; }
+function rdNyFelt(fid, ph, vaerdi) { return '<div class="lk-felt-ramme sbm-felt-ramme rd-ny"><textarea id="' + fid + '" class="rd-input" rows="1" maxlength="160" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">' + esc(vaerdi || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>'; }
 function rdSpmHtml(q, key, d, hjaelp, ph) { return '<div class="rd-fl"><div class="rd-spm">' + esc(q) + '</div>' + (hjaelp ? '<p class="rd-hj">' + esc(hjaelp) + '</p>' : '') + rdFeltHtml(key, d[key], ph) + '</div>'; }
 function rdDagVaelg(dage, dag, fn) { return '<label class="rd-dd"><select aria-label="Dag" onchange="' + fn + '(this.value)">' + dage.map(function (x) { return '<option value="' + x + '"' + (x === dag ? ' selected' : '') + '>' + esc(rdDagNavn(x)) + '</option>'; }).join("") + '</select></label>'; }
 function rdAktivDag(dage) { return dage.indexOf(RD_DAG) > -1 ? RD_DAG : dage[0]; }
@@ -39274,10 +39274,11 @@ function usynligHtml(it, v) {
     if (RD_AABEN === x.id) return '<div class="rd-post aaben"' + rdPostStil(x.f) + '><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button><div class="rd-ret">' + rdVaelg("usynligFarve", x.f, x.id) + '<button type="button" class="rd-slet" aria-label="Slet tanken" onclick="usynligSlet(\'' + x.id + '\')">' + RD_SLET + '</button></div></div>';
     return '<button type="button" class="rd-post' + (x.f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(x.f) + ' onclick="rdAaben(\'' + x.id + '\')">' + tekst + '</button>';
   }).join("");
+  const kl = m2tTil() && d.ny && typeof d.ny === "object" ? d.ny : {}; if (kl.f && !RD_NY_F && KONTO_F[kl.f]) RD_NY_F = kl.f;   /* kladden fra sidst står i felterne */
   if (m2tTil()) return '<div class="rd">' + rdInd(rdIndFor("usynlig"))   /* 13/12: én tanke ad gangen, farverne forklaret, og en særskilt knap »Tilføj tanke« — en farve vælger kun farven */
     + '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
     + '<p class="rd-hj rd-over">' + esc(rdT("usynlig", "over")) + '</p>'
-    + '<div class="rd-et">' + esc(rdT("usynlig", "et_hvad")) + '</div>' + rdNyFelt("rdNyHvad", rdT("usynlig", "ph_hvad")) + '<div class="rd-et">' + esc(rdT("usynlig", "et_naar")) + '</div>' + rdNyFelt("rdNySam", rdT("usynlig", "ph_naar"))
+    + '<div class="rd-et">' + esc(rdT("usynlig", "et_hvad")) + '</div>' + rdNyFelt("rdNyHvad", rdT("usynlig", "ph_hvad"), kl.t) + '<div class="rd-et">' + esc(rdT("usynlig", "et_naar")) + '</div>' + rdNyFelt("rdNySam", rdT("usynlig", "ph_naar"), kl.sam)
     + rdFarveLinjer(rdT("usynlig", "farver")) + rdVaelg("usynligVaelgF", RD_NY_F)
     + '<div class="rd-tilfoej-rk"><button type="button" class="kok-tilfoej roed rd-tilfoej" onclick="usynligTilfoejKnap()">' + esc(rdT("usynlig", "knap")) + '</button></div>'
     + (rk ? '<div class="rd-poster">' + rk + '</div>' : '') + '</div></section>'
@@ -39298,7 +39299,7 @@ function usynligTilfoejKnap() {
   if (!t) { if (a) try { a.focus(); } catch (e) {} return; }
   const f = KONTO_F[RD_NY_F] ? RD_NY_F : ""; if (a) a.value = ""; if (s) s.value = ""; RD_AABEN = ""; RD_NY_F = "";
   const dag = rdAktivDag(kontoHent().dage); RD_DAG = dag;
-  rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); }, true);
+  rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); delete d.ny; }, true);
   try { husKvit("Tanken er tilføjet"); } catch (e) {}
 }
 function usynligTilfoej(f) {
@@ -39312,6 +39313,13 @@ function usynligTilfoej(f) {
    der står i [Skriv tanken] uden farve, som tanke uden farve. Før blev den kun gemt ved et tryk på en farve, mens appen sagde »Dit svar er gemt«. */
 function usynligGemAaben() {
   const a = document.getElementById("rdNyHvad"); if (!a || !OVELSE) return;
+  if (m2tTil()) {   /* 13/12 (kontrolpunkt 6): en tanke tilføjes KUN ved »Tilføj tanke«. Det skrevne gemmes som kladde i feltet — ikke i listen, og følger ikke med til 2.7 */
+    const kt = String(a.value || "").trim(), ks = document.getElementById("rdNySam"), ksam = ks ? String(ks.value || "").trim() : "", kf = KONTO_F[RD_NY_F] ? RD_NY_F : "";
+    const gl = (rdSvar("usynlig") || {}).ny;
+    if (!kt && !ksam && !gl) return;
+    rdRet(function (d) { if (kt || ksam) d.ny = { t: kt.slice(0, 160), sam: ksam.slice(0, 200), f: kf }; else delete d.ny; }, false);
+    return;
+  }
   const t = String(a.value || "").trim(); if (!t) return;
   const s = document.getElementById("rdNySam"), sam = s ? String(s.value || "").trim() : "";
   a.value = ""; if (s) s.value = "";

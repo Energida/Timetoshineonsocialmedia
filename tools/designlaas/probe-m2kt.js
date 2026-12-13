@@ -150,6 +150,14 @@
     tp = rdSvar('usynlig').p || []; tjek(tp.length === 2 && tp[1].f === 'u', 'K8 en tanke kan ikke gemmes med »Usikker«');
     dk = doneKn(); tjek(!!dk && !dk.classList.contains('ov-tom'), 'K8 2.6 kan ikke afsluttes med tanker');
     rul('2.6');
+    /* K6 · en skrevet tanke uden klik på »Tilføj tanke« er en kladde i feltet: den står ikke i listen, gemmes ikke som tanke og følger ikke med til 2.7 (Le Chef for Ida 13/12) */
+    document.getElementById('rdNyHvad').value = 'Kladde om bilen'; try { ovelseGem(); } catch (e) {} await V(400);
+    tjek(antal() === 2, 'K6 en skrevet tanke gemmes, når kunden går uden at trykke »Tilføj tanke« (' + antal() + ')');
+    p = await aabn('usynlig'); var kf = document.getElementById('rdNyHvad');
+    tjek(!!kf && kf.value === 'Kladde om bilen', 'K6 den skrevne tekst står ikke tilbage i feltet som kladde (' + (kf && kf.value) + ')');
+    tjek(![].some.call(p.querySelectorAll('.rd-poster .rd-post'), function (x) { return /Kladde om bilen/.test(tekst(x)); }), 'K6 kladden står i listen over tanker');
+    var p7 = await aabn('vedantager'); tjek(!/Kladde om bilen/.test(tekst(p7)), 'K6 kladden følger med til 2.7');
+    p = await aabn('usynlig'); kf = document.getElementById('rdNyHvad'); if (kf) kf.value = ''; try { ovelseGem(); } catch (e) {} await V(300);
 
     /* K7 · tanken fra 2.6 i 2.7 og 2.8 */
     p = await aabn('vedantager');
