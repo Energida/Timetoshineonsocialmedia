@@ -72964,7 +72964,7 @@ async function bsPlacerNu(id, k) {
 function bsRodeSlet(id) { RODEBUTIK = RODEBUTIK.filter(function (x) { return String(x.id) !== String(id); }); rodebutikGem(); try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} }
 function bsIndbakkeBadge() {
   try {
-    const n = (RODEBUTIK || []).length + ((window.__VENTER || []).length || 0);
+    const n = (typeof ib3Til === "function" && ib3Til()) ? ib3Antal() : (RODEBUTIK || []).length + ((window.__VENTER || []).length || 0);   /* i den nye Indbakke tæller det, der står der (13/12) */
     document.querySelectorAll("[data-doer-m=indbakke] .dsb-badge, #dsbIndKnap .dsb-badge").forEach(function (b) { b.textContent = n; b.style.display = n ? "inline-flex" : "none"; });
   } catch (e) {}
 }
@@ -100877,6 +100877,7 @@ async function ib2Send() {
   try { await indbakkeTegn(); } catch (e) {}
 }
 async function ib2Tegn() {
+  if (typeof ib3Til === "function" && ib3Til()) return ib3Tegn();   /* Indbakken, så Ida kan arbejde i den (Ida 13/12), slukket bag IB3_TAENDT */
   const el = document.getElementById("bsIndbakke"); if (!el) return;
   try { await rodebutikHent(); } catch (e) {}
   let venter = []; try { venter = await venterHent(); } catch (e) { venter = []; }
@@ -100915,6 +100916,154 @@ async function ib2Tegn() {
     + '</div>';
   if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
   try { bf3BaandKnapVis(""); } catch (e) {}   /* intet plus: beskeden skrives i feltet på siden, og to-do står under Get shit done */
+  bf3Swipe(el);
+  try { navstiBackstage("indbakke"); } catch (e) {}
+  try { bsIndbakkeBadge(); } catch (e) {}
+  try { bsBaandPlanlaeg(); } catch (e) {}
+}
+/* ===== INDBAKKEN, SÅ IDA KAN ARBEJDE I DEN (Ida 13/12 via Le Chef: »Jeg kan ikkke arbejde i det. jeg kan ikke slette - jeg kan ikke sende en besked til en kunde via inbakken som outlook som jeg bad om? søg nu for at jeg kan arbejde i tingene!«).
+   SLUKKET bag IB3_TAENDT (?ib3=1), til Ida har klikket ja til det byggede. Tre afdelinger, hver én hvid flise (DEN STØRSTE REGEL):
+   1 · Beskeder til kunder som Outlook: samtalerne (én pr. kunde, nyeste øverst), den åbne samtale med begges beskeder under hinanden, og feltet, hvor der skrives og sendes.
+   2 · Feedback på lektioner: lektionens nummer og navn, stjernerne, kunden og teksten.
+   3 · Jeg skal bare lige have skrevet det ned: noterne og det, der mangler en placering (før »Mangler et produkt«).
+   »Opgaver fra kunder« er væk. Hvert punkt har sine valg som husets små knapper direkte på punktet, og »Slet« står altid sidst.
+   INGEN NY TABEL OG INGEN NY ADGANG: beskederne ligger, hvor de lå (skema_svar · config · beskeder, admin-skrivning som ib2BeskedSletNu og bf3BeskedGem),
+   »slettet« feedback huskes i Idas egen række (dagens_tjek · set, som Dagens tjek), noterne i RODEBUTIK. Ingen mail sendes herfra. */
+let IB3_TAENDT = false;
+function ib3Til() { try { return IB3_TAENDT || /[?&]ib3=1/.test(location.search); } catch (e) { return IB3_TAENDT; } }
+let IB3_TRAAD = "";
+function ib3Kq(k) { return esc(String(k == null ? "" : k)).replace(/'/g, ""); }
+function ib3Knap(t, fn) { return '<button type="button" class="bs3-lil mq-tap ib3-knap" onclick="event.stopPropagation();' + String(fn).replace(/"/g, "&quot;") + '">' + esc(t) + '</button>'; }
+function ib3Pkt(et, n, s, knapper, attr) { return '<div class="ib3-pkt"' + (attr || '') + '><div class="bs3-et">' + esc(et) + '</div><div class="bs3-n">' + n + '</div>' + (s ? '<div class="bs3-s">' + s + '</div>' : '') + (knapper ? '<div class="ib3-knapper">' + knapper + '</div>' : '') + '</div>'; }
+function ib3Ramme(id, titel, n, indhold) { return '<section class="ib2-ramme ib3-ramme" id="' + id + '"><h2 class="ib2-ovs"><span>' + esc(titel) + '</span>' + (n ? '<span class="ib2-antal">' + n + '</span>' : '') + '</h2>' + indhold + '</section>'; }
+function ib3IdTal(b) { const m = String((b && b.id) || "").match(/\d+/); return m ? Number(m[0].slice(0, 15)) : 0; }
+function ib3Tid(a, b) { return String(a.dato || "").localeCompare(String(b.dato || "")) || (ib3IdTal(a) - ib3IdTal(b)); }
+/* én samtale pr. kunde: beskederne i den rækkefølge, de er skrevet, og samtalen med den nyeste besked øverst */
+function ib3Samtaler(beskeder) {
+  const T = {};
+  (beskeder || []).forEach(function (b) { if (!b || !b.kode) return; (T[b.kode] = T[b.kode] || []).push(b); });
+  return Object.keys(T).map(function (k) { const l = T[k].slice().sort(ib3Tid); return { kode: k, l: l, sidst: l[l.length - 1] }; })
+    .sort(function (a, b) { return ib3Tid(b.sidst, a.sidst); });
+}
+function ib3Venter(s) { return !!(s && s.sidst && s.sidst.fra === "kunde"); }   /* kunden skrev sidst: Ida skylder et svar */
+function ib3Hvem(b, kode) { return b.fra === "kunde" ? venterKundeNavn(kode) : "Ida"; }
+function ib3SkrivHtml(navn) {
+  const valg = BF3_BESKED_TIL.filter(function (c) { return c[0] !== "en"; }).map(function (c) { return { k: "til:" + c[0], n: c[1] }; }).concat(bf3BeskedKunder());
+  const mik = (typeof taleMikHtml === "function") ? taleMikHtml("ib2Tekst") : "";   /* den grå mikrofon i fritekstfeltet (20/11) */
+  const felt = sendFeltHtml({ id: "ib2Tekst", ph: navn ? "Skriv til " + navn : "Skriv en besked", fn: "ib2Send()", textarea: true, aria: "Send", klasse: "ib3-felt" + (mik ? " ib3-med-mik" : "") })
+    .replace('<button type="button" class="mq-tap sendfelt-knap"', mik + '<button type="button" class="mq-tap sendfelt-knap"');
+  return '<div class="ib3-skriv" id="ib2Skriv">' + bf3DropHtml("ib2Kunde", "Vælg kunde", valg, BF3_DROP_VALG.ib2Kunde || "") + felt
+    + (IB2_VEDHAEFT ? '<div id="ib2FilRk">' + ib2FilHtml() + '</div>' : '') + '</div>';
+}
+function ib3TraadHtml(s) {
+  if (!s) return '';
+  return '<div class="ib3-traad" id="ib3Traad">' + s.l.map(function (b) {
+    const fil = (b.fil && b.fil.sti) ? ib3Knap(String(b.fil.navn || "Fil"), "ib2FilHent('" + ib3Kq(b.fil.sti) + "','" + ib3Kq(b.fil.navn) + "')") : "";
+    const slet = b.id ? ib3Knap("Slet", "ib2BeskedSlet('" + ib3Kq(s.kode) + "','" + ib3Kq(b.id) + "')") : "";
+    return ib3Pkt(ib3Hvem(b, s.kode) + (b.dato ? " · " + dkDatoKort(String(b.dato)) : ""), esc(String(b.t || "")).replace(/\n/g, "<br>"), "", fil + slet, ' data-ib3="besked" data-fra="' + (b.fra === "kunde" ? "kunde" : "ida") + '"');
+  }).join('') + '</div>';
+}
+function ib3SamtaleListe(S) {
+  if (!S.length) return bf3Tom("Ingen beskeder endnu.");
+  return '<div class="ib3-samtaler">' + S.map(function (s) {
+    const k = ib3Kq(s.kode), b = s.sidst, aaben = String(IB3_TRAAD) === String(s.kode);
+    return ib3Pkt(venterKundeNavn(s.kode) + (b.dato ? " · " + dkDatoKort(String(b.dato)) : ""), esc((b.fra === "kunde" ? "" : "Dig: ") + String(b.t || (b.fil ? (b.fil.navn || "Fil") : "")).slice(0, 140)),
+      ib3Venter(s) ? "Venter på dit svar" : "", (aaben ? "" : ib3Knap("Åbn", "ib3Aabn('" + k + "')")) + ib3Knap("Slet", "ib3SamtaleSlet('" + k + "')"),
+      ' data-ib3="samtale" data-kode="' + k + '"' + (aaben ? ' data-aaben="1"' : '') + ' role="button" tabindex="0" onclick="ib3Aabn(\'' + k + '\')"');
+  }).join('') + '</div>';
+}
+function ib3Aabn(kode) {
+  IB3_TRAAD = String(kode || ""); BF3_DROP_VALG.ib2Kunde = IB3_TRAAD;
+  Promise.resolve(indbakkeTegn()).then(function () { try { const t = document.getElementById("ib3Traad") || document.getElementById("ib2Skriv"); if (t) t.scrollIntoView({ block: "nearest" }); } catch (e) {} });
+}
+function ib3Luk() { IB3_TRAAD = ""; BF3_DROP_VALG.ib2Kunde = ""; try { indbakkeTegn(); } catch (e) {} }
+/* når kunden vælges i rullemenuen, åbner samtalen med hende (en gruppe har ingen samtale) */
+window.bf3Drop_ib2Kunde = function (k) { if (!ib3Til()) return; if (/^til:/.test(String(k))) { IB3_TRAAD = ""; } else { IB3_TRAAD = String(k || ""); } try { indbakkeTegn(); } catch (e) {} };
+/* hele samtalen slettes i samme række, den står i — teamets interne beskeder bliver stående; de forsvinder også hos kunden (som ib2BeskedSletNu) */
+async function ib3SamtaleSletNu(kode) {
+  if (!sb || !kode) return;
+  let ok = false;
+  try {
+    const r = await sb.from("skema_svar").select("svar").eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
+    if (!r.error && r.data && r.data.svar && Array.isArray(r.data.svar.liste)) {
+      const liste = r.data.svar.liste.filter(function (b) { return b && b.fra === "team"; });
+      if (liste.length === r.data.svar.liste.length) ok = true;
+      else { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").select(); ok = !!(u.data && u.data.length); }
+    }
+  } catch (e) { ok = false; }
+  if (!ok) { try { husBesked("Samtalen kunne ikke slettes. Prøv igen."); } catch (e) {} return; }
+  if (String(IB3_TRAAD) === String(kode)) { IB3_TRAAD = ""; BF3_DROP_VALG.ib2Kunde = ""; }
+  BF3_BESKEDER = null; husKvit("Slettet"); try { await indbakkeTegn(); } catch (e) {}
+}
+function ib3SamtaleSlet(kode) {
+  try { arkSpoerg({ titel: "Slet samtalen med " + venterKundeNavn(kode) + "?", jaTekst: "Ja, slet", nejTekst: "Nej", ja: function () { ib3SamtaleSletNu(kode); } }); } catch (e) { ib3SamtaleSletNu(kode); }
+}
+/* FEEDBACK PÅ LEKTIONER: hver kommentar med lektionens nummer og navn; »Slet« huskes i Idas egen række, som »Set« i Dagens tjek */
+function ib3FbId(f) { return "fb:" + f.kode + ":" + f.skema + ":" + f.navn; }
+function ib3FbListe() { const set = (typeof DT !== "undefined" && DT.log && DT.log.set) || {}; return ((typeof DT !== "undefined" && DT.feedback) || []).filter(function (f) { return f && !set[ib3FbId(f)] && String((f.svar || {}).kommentar || "").trim(); }); }
+function ib3LekNavn(id) { try { for (const m of (KURSUS_MODULER || [])) { for (const l of (m.lektioner || [])) { if (String(l.id) === String(id)) return String(l.titel || "").trim(); } } } catch (e) {} return ""; }
+function ib3FbHtml(L) {
+  if (!L.length) return bf3Tom("Ingen ny feedback.");
+  return L.map(function (f) {
+    const lid = String(f.skema || "").slice(17), v = f.svar || {}, st = Number(v.stjerner) || 0, navn = ib3LekNavn(lid), K = ib3Kq(f.kode);
+    const dato = f.created_at ? dkDatoKort(String(f.created_at).slice(0, 10)) : "";
+    return ib3Pkt(lekVisNr(lid) + (navn ? " " + navn : ""), (st ? bf3StjerneRk(st) : "") + '<span class="ib3-fb-t">»' + esc(String(v.kommentar || "").trim()) + '«</span>',
+      esc(venterKundeNavn(f.kode) + (dato ? " · " + dato : "")), ib3Knap("Svar", "ib3Aabn('" + K + "')") + ib3Knap("Slet", "ib3FbSlet('" + ib3Kq(ib3FbId(f)) + "')"), ' data-ib3="fb"');
+  }).join('');
+}
+async function ib3FbSlet(id) {
+  let ok = false; try { ok = await dtLogGem(function (l) { l.set[id] = new Date().toISOString(); }); } catch (e) { ok = false; }
+  if (!ok) { try { husBesked("Kunne ikke slette. Prøv igen."); } catch (e) {} return; }
+  husKvit("Slettet", function () { dtLogGem(function (l) { delete l.set[id]; }).then(function () { try { indbakkeTegn(); } catch (e) {} }); });
+  try { await indbakkeTegn(); } catch (e) {}
+}
+/* JEG SKAL BARE LIGE HAVE SKREVET DET NED: noterne og det, der mangler en placering, i én afdeling — »Mangler placering« placerer punktet, »Slet« sletter det */
+function ib3NoterHtml(noter, udenProd) {
+  const a = noter.map(function (r) {
+    const dato = r.dato ? (/^\d{4}-\d{2}-\d{2}/.test(String(r.dato)) ? dkDatoKort(String(r.dato).slice(0, 10)) : String(r.dato)) : "";
+    const id = ib3Kq(r.id);
+    return ib3Pkt((dato || "Skrevet ned") + (r.tid ? " · kl. " + String(r.tid).slice(0, 5) : ""), esc(String(r.t || r.tekst || "")), "",
+      ib3Knap("Mangler placering", "bf3FlytAabn('" + id + "')") + ib3Knap("Slet", "ib2NoteSlet('" + id + "')"), ' data-ib3="note" data-slet="ib2NoteSlet(\'' + id + '\')"');
+  });
+  const b = udenProd.map(function (u) {
+    const id = ib3Kq(u.r.id);
+    return ib3Pkt(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), esc(String(u.r.t || "")), "",
+      ib3Knap("Mangler placering", "bf3UdenProdArk('" + u.type + "','" + id + "')") + ib3Knap("Slet", "ib2UdenProdSlet('" + u.type + "','" + id + "')"), ' data-ib3="placering"');
+  });
+  return (a.length || b.length) ? a.concat(b).join('') : bf3Tom("Ingenting at placere.");
+}
+function ib3Antal() {
+  let n = (RODEBUTIK || []).length;
+  try { if (Array.isArray(BF3_BESKEDER)) n += ib3Samtaler(BF3_BESKEDER).filter(ib3Venter).length; } catch (e) {}
+  try { n += ib3FbListe().length; } catch (e) {}
+  return n;
+}
+async function ib3Tegn() {
+  const el = document.getElementById("bsIndbakke"); if (!el) return;
+  try { await rodebutikHent(); } catch (e) {}
+  let beskeder = []; try { beskeder = await bf3BeskederHent(); } catch (e) { beskeder = []; }
+  const noter = (RODEBUTIK || []).slice();
+  try { await bf3ProdSikr(); } catch (e) {}
+  try { await miSikrHentet(); } catch (e) {}
+  for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } }
+  let udenProd = []; try { udenProd = bf3UdenProdListe(); } catch (e) { udenProd = []; }
+  try { if (typeof DT !== "undefined" && !DT.feedback.length && !DT.hentet) await dtHent(); } catch (e) {}
+  try { if (typeof DT !== "undefined" && !DT.log) await dtLogHent(); } catch (e) {}
+  const skrevet = (function () { const f = document.getElementById("ib2Tekst"); return f ? f.value : ""; })();
+  const S = ib3Samtaler(beskeder);
+  const aaben = IB3_TRAAD ? (S.find(function (s) { return String(s.kode) === String(IB3_TRAAD); }) || { kode: IB3_TRAAD, l: [], sidst: null }) : null;
+  if (aaben) BF3_DROP_VALG.ib2Kunde = aaben.kode;
+  const navn = aaben ? venterKundeNavn(aaben.kode) : "";
+  const traad = '<div class="ib3-hoved">' + (aaben ? '<div class="ib3-traad-top"><span>' + esc(navn) + '</span>' + ib3Knap("Luk", "ib3Luk()") + '</div>' : '')
+    + ib3TraadHtml(aaben && aaben.l.length ? aaben : null) + ib3SkrivHtml(navn) + '</div>';
+  const venter = S.filter(ib3Venter).length;
+  const rBesk = ib3Ramme("ib3Beskeder", "Beskeder til kunder", venter, '<div class="ib3-outlook">' + traad + '<div class="ib3-liste"><div class="ib3-under">Samtaler</div>' + ib3SamtaleListe(S) + '</div></div>');
+  const fb = ib3FbListe();
+  const rFb = ib3Ramme("ib3Feedback", "Feedback på lektioner", fb.length, ib3FbHtml(fb));
+  const rNoter = ib3Ramme("ib3Noter", "Jeg skal bare lige have skrevet det ned", noter.length + udenProd.length, ib3NoterHtml(noter, udenProd));
+  el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2 ib3">' + rBesk + '<div class="ib3-to">' + rFb + rNoter + '</div></div>';
+  if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
+  try { bf3BaandKnapVis(""); } catch (e) {}
   bf3Swipe(el);
   try { navstiBackstage("indbakke"); } catch (e) {}
   try { bsIndbakkeBadge(); } catch (e) {}
@@ -114579,6 +114728,43 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c .hj-hilsen { display:block !important; font:400 24px/32px Poppins,sans-serif !important; letter-spacing:-0.3px !important; color:#1A1A1A !important; margin:0 0 24px !important; }   /* hilsenen som »I dag« (24/32), ingen stor hero under båndet (låsen · byggetråden 13/12) */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c #hjNy + #hjNyTal { margin-top:32px !important; }   /* 32 mellem handlingerne og tallene (designeksperterne 12/12) */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c #bsNu > .bs3-ver:first-child { display:flex !important; justify-content:space-between !important; align-items:baseline !important; flex-wrap:nowrap !important; }
+</style>
+<style id="indbakke3">
+/* INDBAKKEN, SÅ IDA KAN ARBEJDE I DEN (Ida 13/12, slukket bag IB3_TAENDT / ?ib3=1): hver afdeling er ÉN hvid flise med 1 px #DEDEDE og den dybe skygge (DEN STØRSTE REGEL 11/12),
+   overskriften i Poppins som »I dag« (24/32 · 28/36), antallet som lille grå etiket til højre, ingen versaler. Punkterne står uden egen flise, adskilt af en streg; valgene er husets små knapper. */
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib2-ramme { background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:20px !important; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; padding:24px 20px !important; margin:0 0 32px !important; box-sizing:border-box !important; min-width:0 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib2-ramme > .ib2-ovs { display:flex !important; align-items:baseline !important; justify-content:space-between !important; gap:12px !important; flex-wrap:wrap !important; margin:0 0 16px !important; padding:0 !important; border:0 !important; font:400 24px/32px Poppins,sans-serif !important; letter-spacing:-0.3px !important; text-transform:none !important; color:#1A1A1A !important; text-wrap:balance; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib2-ramme > .ib2-ovs .ib2-antal { font:400 13px/18px Poppins,sans-serif !important; letter-spacing:0 !important; color:#686868 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt { padding:16px 0 !important; border-top:1px solid #DEDEDE !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; min-width:0 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt:first-child { border-top:0 !important; padding-top:0 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt[role="button"] { cursor:pointer; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt[data-aaben="1"] { box-shadow:inset 3px 0 0 #FC2404 !important; padding-left:12px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt > .bs3-et { position:static !important; display:block !important; border:0 !important; padding:0 !important; margin:0 0 4px !important; font:400 12px/16px Poppins,sans-serif !important; letter-spacing:0 !important; text-transform:none !important; color:#686868 !important; white-space:normal !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt > .bs3-n { font:400 16px/24px Poppins,sans-serif !important; color:#1A1A1A !important; overflow-wrap:anywhere; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt > .bs3-s { margin-top:4px !important; font:400 13px/18px Poppins,sans-serif !important; color:#686868 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-knapper { display:flex !important; flex-wrap:wrap !important; gap:8px !important; margin-top:12px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-knap { min-height:44px !important; height:auto !important; padding:0 16px !important; font-size:13px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-pkt .bs3-stjerner { display:flex !important; gap:2px !important; margin:0 0 6px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-fb-t { display:block !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-under { font:400 13px/18px Poppins,sans-serif !important; color:#686868 !important; margin:0 0 12px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-traad-top { display:flex !important; align-items:center !important; justify-content:space-between !important; gap:12px !important; margin:0 0 12px !important; font:500 16px/24px Poppins,sans-serif !important; color:#1A1A1A !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-traad { margin:0 0 16px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-traad .ib3-pkt[data-fra="ida"] > .bs3-et { color:#1A1A1A !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-skriv { display:flex !important; flex-direction:column !important; gap:12px !important; margin:0 0 24px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-skriv .bs3-drop-w { max-width:100% !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-med-mik .sendfelt-felt { padding-right:88px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-med-mik .brief-mik { position:absolute !important; right:48px !important; bottom:8px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-felt { position:relative !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-to > .ib2-ramme:last-child { margin-bottom:0 !important; }
+@media (min-width:900px) {
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib2-ramme > .ib2-ovs { font:400 28px/36px Poppins,sans-serif !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib2-ramme { padding:28px 28px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-outlook { display:grid !important; grid-template-columns:minmax(0,3fr) minmax(0,2fr) !important; gap:32px !important; align-items:start !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-outlook > .ib3-liste { border-left:1px solid #DEDEDE !important; padding-left:32px !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-skriv { margin-bottom:0 !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-to { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:32px !important; align-items:start !important; }
+html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-to > .ib2-ramme { margin-bottom:0 !important; }
+}
 </style>
 </body>
 </html>

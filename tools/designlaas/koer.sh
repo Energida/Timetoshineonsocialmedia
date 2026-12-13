@@ -1260,6 +1260,16 @@ for ALB in "390 844" "1440 940"; do
   UDAL=$(echo "$RAAAL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE ADMINLINKS')
   echo "${UDAL:-SELE ADMINLINKS FEJL $1: ingen maaling}"
   echo "$UDAL" | grep -q "SELE ADMINLINKS OK $1" || HERO_OK=0
+# INDBAKKEN, SAA IDA KAN ARBEJDE I DEN (Ida 13/12 via Le Chef, SLUKKET bag IB3_TAENDT; proben taender den selv): tre hvide afdelinger med dyb skygge (Beskeder til kunder · Feedback paa lektioner ·
+# Jeg skal bare lige have skrevet det ned), »Opgaver fra kunder« og »Mangler et produkt« er vaek, hvert punkt slettes direkte, samtalen aabner/sender/staar i raekkefoelge, det annullerede moede slettes.
+# Basen stubbes (skema_svar config/beskeder og dagens_tjek): intet skrives, ingen mail. Modproevet: faldt paa cf042c09 (ingen ny Indbakke) og paa den foerste udgave (»Slet« blev skraldespanden), bestaar nu. probe-indbakke3.js, 390 og 1440.
+KIB3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke3.js")
+for IB3B in "390 844" "1440 940"; do
+  set -- $IB3B
+  RAAIB3=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/indbakke3-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIB3" 2>&1)
+  UDIB3=$(echo "$RAAIB3" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE INDBAKKE3')
+  echo "${UDIB3:-SELE INDBAKKE3 FEJL $1: ingen maaling}"
+  echo "$UDIB3" | grep -q "SELE INDBAKKE3 OK" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
