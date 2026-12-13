@@ -10,6 +10,12 @@ HER = os.path.dirname(os.path.abspath(__file__))
 KODE = "SPOEGELSE2026"
 DEF = {"virksomhed": "Opdigtet butik", "type": "contentplanner", "funktioner": ["indbakke", "content", "strategi", "resultat"]}
 
+def _sele_genstart(sele):
+    p = os.path.join(sele, "sele.html"); t = open(p, encoding="utf-8").read()
+    i = t.rfind("tick();")
+    if i < 0: return
+    open(p, "w", encoding="utf-8").write(t[:i] + "let __ld = 0; f.addEventListener('load', () => { if (++__ld > 1) { console.log('SELE: appen hentede siden forfra, driveren startes igen'); n = 0; tick(); } });\n" + t[i:])
+
 def jaeger(repo=REPO, bred=390):
     navn = f"{bred} px · hakjægeren"
     c = chromium()
@@ -17,6 +23,9 @@ def jaeger(repo=REPO, bred=390):
     sele = tempfile.mkdtemp(prefix="sc-hak-")
     subprocess.run(["python3", os.path.join(repo, "tools/designlaas/byg-sele.py"), sele], capture_output=True)
     shutil.copy(os.path.join(HER, "lag2", "husk-stub.js"), os.path.join(sele, "sb-stub.js"))
+    # GENINDLAESNINGEN (13/12, maalt med CPU'en sat 12 gange ned): appens startvagt henter siden forfra (?frisk=), naar der efter 9 sek. ingen flade er.
+    # Saa forsvandt driveren med den gamle side, og hakjaegeren gav »ingen måling« i hver anden koersel. Nu saetter selen driveren i gang igen i den nye side.
+    _sele_genstart(sele)
     idag = datetime.date.today().isoformat()
     cover = {"format": "Reel", "beskrivelse": "En kunde viser sin yndlingsvare frem.", "captionFoerste": "Kender du den?", "medier": {"cover": [{"sti": "hak/cover.jpg", "navn": "cover.jpg"}]}}
     db = {"skema_svar": [{"id": "kd1", "kode": KODE, "navn": "config", "skema": "kunde_def", "svar": DEF}],
@@ -30,7 +39,7 @@ def jaeger(repo=REPO, bred=390):
     fil = urllib.parse.quote("index-sele.html?selekode=" + KODE, safe="")
     url = f"http://127.0.0.1:{port}/sele.html?vis=kunde&fil={fil}&bred={bred}&hoej=900&kode={kode}"
     # RIGTIG TID (19/11): med --virtual-time-budget saas hakket aldrig — et frys i appen var ikke et frys i maalingen. realtid.mjs koerer Chrome i rigtig tid.
-    url = url.replace("&kode=", "&kode=" + urllib.parse.quote("window.__HAK_REALTID=1;"), 1)
+    url = url.replace("&kode=", "&kode=" + urllib.parse.quote("if (window.__HAK_REALTID) throw new Error('driveren koerer allerede'); window.__HAK_REALTID=1;"), 1)   # aldrig to drivere i samme side
     try:
         p = subprocess.run(["node", os.path.join(HER, "lag2", "realtid.mjs"), c, url, str(bred), "900", "180"], capture_output=True, text=True, timeout=260)   # 180 s: scenen »valg i Lyd« (7/12) kom til
         t = p.stdout; i = t.find("@@"); j = t.rfind("@@")
