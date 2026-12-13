@@ -49,7 +49,11 @@
     document.dispatchEvent(new MouseEvent("mousemove", { clientX: 5, clientY: 5, movementX: 0, movementY: 0, bubbles: true })); await V(50);
     T(!bak.classList.contains("top-vis"), "en »mousemove« uden bevægelse hentede toppen frem");
     for (var vt = 0; vt < 30 && !(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1); vt++) await V(100);   /* toppen skal være gledet HELT væk; venter til overgangen er færdig i stedet for at aflæse midt i den (GitHub 10/12 og 11/12: faldt på en travl maskine) */
-    T(bak.classList.contains("koerer") && parseFloat(getComputedStyle(top).opacity) < 0.1, "toppen glider ikke væk, mens teksten ruller");
+    /* 13/12 (GitHub rød i begge forsøg på 3658, run 49133522716; lokalt grøn også med alle kerner belastet): på GitHubs langsomme maskine med virtuel tid nåede toppens overgang (.25 s)
+       ikke at blive færdig i tide. Overgangen spoles nu færdig før aflæsningen — kravet er det samme: toppen ENDER helt væk (opacity under 0,1), mens teksten ruller. Fejler den, siges hvorfor. */
+    try { top.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} }); } catch (e) {}
+    var topCs = getComputedStyle(top);
+    T(bak.classList.contains("koerer") && parseFloat(topCs.opacity) < 0.1, "toppen glider ikke væk, mens teksten ruller (koerer " + bak.classList.contains("koerer") + " · top-vis " + bak.classList.contains("top-vis") + " · opacity " + topCs.opacity + " · transform " + topCs.transform + " · PR_KOERER " + (typeof PR_KOERER !== "undefined" ? PR_KOERER : "?") + " · overgange " + (top.getAnimations ? top.getAnimations().length : "?") + ")");
     document.dispatchEvent(new MouseEvent("mousemove", { clientX: 5, clientY: 5, movementX: 0, movementY: 4, bubbles: true })); await V(50);
     T(bak.classList.contains("top-vis"), "en rigtig bevægelse ved kanten henter ikke toppen frem");
     bak.classList.remove("top-vis"); clearTimeout(window.PR_TOPT);
