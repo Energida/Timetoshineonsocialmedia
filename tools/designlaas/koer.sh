@@ -1260,6 +1260,7 @@ for ALB in "390 844" "1440 940"; do
   UDAL=$(echo "$RAAAL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE ADMINLINKS')
   echo "${UDAL:-SELE ADMINLINKS FEJL $1: ingen maaling}"
   echo "$UDAL" | grep -q "SELE ADMINLINKS OK $1" || HERO_OK=0
+done
 # INDBAKKEN, SAA IDA KAN ARBEJDE I DEN (Ida 13/12 via Le Chef, SLUKKET bag IB3_TAENDT; proben taender den selv): tre hvide afdelinger med dyb skygge (Beskeder til kunder · Feedback paa lektioner ·
 # Jeg skal bare lige have skrevet det ned), »Opgaver fra kunder« og »Mangler et produkt« er vaek, hvert punkt slettes direkte, samtalen aabner/sender/staar i raekkefoelge, det annullerede moede slettes.
 # Basen stubbes (skema_svar config/beskeder og dagens_tjek): intet skrives, ingen mail. Modproevet: faldt paa cf042c09 (ingen ny Indbakke) og paa den foerste udgave (»Slet« blev skraldespanden), bestaar nu. probe-indbakke3.js, 390 og 1440.
