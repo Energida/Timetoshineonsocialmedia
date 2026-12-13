@@ -100428,16 +100428,16 @@ async function udvFroe() {
       if (i.error || !i.data || !i.data.length) return false;   /* uden mærke: prøves igen næste gang */
       lagt++;
     }
-    try { if (!(rum.felter && rum.felter.hjem)) await gsdHjemSaet(rum.id, true); } catch (e) {}
+    if (!(rum.felter && rum.felter.hjem)) { let hj = true; try { hj = await gsdHjemSaet(rum.id, true, true); } catch (e) { hj = false; } if (hj === false) return false; }   /* tavs: fejler det, sættes intet mærke, og det prøves igen næste gang Backstage åbnes */
     const ok = await vaneGemRow("udvikling_lagt_ind", { tid: new Date().toISOString(), rum: rum.id, lagt: lagt });
     try { await mrRumHent(true); } catch (e) {} try { await mrNoterHent(true); } catch (e) {}
     return ok !== false;
   } catch (e) { return false; } finally { UDV_FROE_KOERER = false; }
 }
-async function gsdHjemSaet(rid, saet) {
+async function gsdHjemSaet(rid, saet, stille) {   /* stille: kaldt i baggrunden (udvFroe), ikke af Ida — ingen bjælke, ingen kvittering */
   try { await gsdFelterGem(rid, function (f) { if (saet) f.hjem = { tid: new Date().toISOString() }; else delete f.hjem; }); }
-  catch (e) { try { husBesked(String((e && e.message) || "Det blev ikke gemt.").replace(/^!/, "")); } catch (x) {} return; }
-  try { husKvit(saet ? "Fastgjort til Hjem." : "Fjernet fra Hjem."); } catch (e) {}
+  catch (e) { if (stille) { try { console.warn("udvFroe: Hjem-mærket blev ikke gemt", e); } catch (x) {} return false; } try { husBesked(String((e && e.message) || "Det blev ikke gemt.").replace(/^!/, "")); } catch (x) {} return; }
+  if (!stille) try { husKvit(saet ? "Fastgjort til Hjem." : "Fjernet fra Hjem."); } catch (e) {}
   try { mrRumSideTegn(); } catch (e) {}
 }
 function gsdPunkter(rid) { return (MR_NOTER || []).filter(function (n) { return String(n.rum_id) === String(rid) && (n.slags === "tjekliste" || n.slags === "note" || !n.slags); }); }
