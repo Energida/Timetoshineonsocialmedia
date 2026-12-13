@@ -1,6 +1,6 @@
 /* FREMDRIFTEN BLIVER STÅENDE EFTER GENINDLÆSNING (Ida 13/12 kl. ca. 16.15, gentesten af Modul 2 på IDALIVETEST2026: »alle 8 lektioner markeret gennemført … 8/8 og 100 % …
    efter genindlæsning 0/8 og 0 %«). Som kunde, med en huskende stub af skema_svar (intet rigtigt gemmes): Modul 2's lektioner markeres gennemført ad kundens vej (lektionSet),
-   så læses alt igen som ved genindlæsning (kursusHent), og hver lektion skal stadig stå gennemført. Køres som almindelig kunde OG som Ida, der ser som kunden (SOM_KUNDE). */
+   så tømmes hukommelsen og enhedens lager, og alt læses forfra som ved genindlæsning (kursusHent), og hver lektion skal stadig stå gennemført. Køres som almindelig kunde OG som Ida, der ser som kunden (SOM_KUNDE). */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], B = innerWidth;
   try {
@@ -39,6 +39,8 @@
       for (var i = 0; i < ll.length; i++) { try { await lektionSet(ll[i].id); } catch (e) {} }
       var foer = taeller();
       if (foer !== ll.length) fejl.push(navn + ": kun " + foer + "/" + ll.length + " lektioner stod gennemført, før siden blev genindlæst");
+      /* STRENG GENINDLÆSNING (Le Chef 13/12, skærpelse): hukommelsen og enhedens lager tømmes, så fremdriften KUN kan komme tilbage fra det, der er gemt — for den almindelige kunde basen, for Ida som kunden hendes egen nøgle */
+      Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); try { localStorage.removeItem(kursusLocalKey()); } catch (e) {}
       await kursusHent(); await V(500);
       var efter = taeller();
       if (efter !== ll.length) fejl.push(navn + ": fremdriften forsvandt ved genindlæsning (" + foer + "/" + ll.length + " → " + efter + "/" + ll.length + ")");
