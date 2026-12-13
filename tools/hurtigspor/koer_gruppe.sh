@@ -33,13 +33,48 @@ tider() {
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && grep -a "^HURTIGSPOR TID\|^HURTIGSPOR GRUPPE" "$1" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
   return 0
 }
+udfald() {  # KUN efter-udgivelsen (Ida 12/12: »det er virkelig vigtigt vi fanger alle fejl som hak efter så!!!«) — $@ = logfilerne
+  # De tre maalinger i rigtig tid faar ét fast sted: kørslens resumé med GROEN/ROED/IKKE MAALT, og hver roed/ikke maalt er en ::error.
+  # Et hak, der ikke staar i tools/hurtigspor/kendte-hak.txt, er NYT og faar sin egen ::error. Kendte hak er stadig roede — de er bare ikke nye.
+  [ "$G" = "efter-udgivelsen" ] || return 0
+  local V; V=$(tr -d '[:space:]' < "$ROD/version.txt" 2>/dev/null)
+  local K="$ROD/tools/hurtigspor/kendte-hak.txt" alle; alle=$(cat "$@")
+  rm -f "$ARB/nye-hak.md"
+  { echo "## Maalingen efter udgivelsen · v$V"; echo "| Maaling | Udfald |"; echo "|---|---|"; } > "$ARB/udfald.md"
+  local navn tag u fund
+  for par in "HAK:Hakjaegeren" "MELLEMTILSTANDE:Mellemtilstandene" "BRIEFRT:Briefen i rigtig tid"; do
+    tag=${par%%:*}; navn=${par#*:}
+    fund=$(echo "$alle" | grep -a "SELE $tag FEJL" | grep -v "FEJL: [0-9]* fund" | awk '!s[$0]++')
+    if echo "$alle" | grep -aq "SELE $tag FEJL"; then u="ROED ($(echo "$fund" | grep -c .) fund)"
+    elif echo "$alle" | grep -aq "SELE $tag IKKE MAALT"; then u="IKKE MAALT"
+    elif echo "$alle" | grep -aq "SELE $tag IKKE TESTET"; then u="IKKE TESTET ($(echo "$alle" | grep -a "SELE $tag IKKE TESTET" | awk '!s[$0]++' | grep -c .) klik fandt ikke deres knap)"
+    elif echo "$alle" | grep -aq "SELE $tag OK"; then u="GROEN"
+    else u="IKKE MAALT (ingen linje)"; fi
+    echo "| $navn | $u |" >> "$ARB/udfald.md"
+    case "$u" in GROEN) ;; *) echo "::error title=EFTER UDGIVELSEN v$V: $navn er $u::se fundene i jobbet efter-udgivelsen — skal rettes (FEJL OG SPÆRRER.md), tærsklen lempes ikke";; esac
+    if [ "$tag" = HAK ] && [ -n "$fund" ]; then
+      echo "$fund" | while IFS= read -r l; do
+        k=$(echo "$l" | sed -E 's/^.*SELE HAK FEJL: ([0-9]+ px · [^·]+) ·.*$/\1/' | sed 's/ *$//')
+        if ! grep -qxF "$k" "$K" 2>/dev/null; then
+          echo "::error title=NYT HAK efter udgivelsen v$V (fandtes ikke før)::$k"
+          echo "- **NYT HAK:** $k" >> "$ARB/nye-hak.md"
+        fi
+      done
+    fi
+  done
+  [ -f "$ARB/nye-hak.md" ] && { echo; cat "$ARB/nye-hak.md"; } >> "$ARB/udfald.md"
+  cat "$ARB/udfald.md"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$ARB/udfald.md" >> "$GITHUB_STEP_SUMMARY"
+  return 0
+}
 L1="$ARB/forsoeg1.log"; L2="$ARB/forsoeg2.log"
 bash "$S" 2>&1 | tee "$L1"; R=${PIPESTATUS[0]}
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "### $OVS" >> "$GITHUB_STEP_SUMMARY"
-if [ "$R" = 0 ]; then tider "$L1"; exit 0; fi
+if [ "$R" = 0 ]; then tider "$L1"; udfald "$L1"; exit 0; fi
 echo "Foerste forsoeg i $G fejlede - proever gruppen igen om 20 sekunder"; sleep 20
 bash "$S" 2>&1 | tee "$L2"; R=${PIPESTATUS[0]}
 tider "$L2"
+udfald "$L1" "$L2"   # begge forsoeg: et hak i foerste forsoeg staar aldrig uset
 if [ "$R" = 0 ]; then
   noter "$L1" warning
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && { echo "**Ustabil: groen i andet forsoeg.** Foerste forsoeg fandt:"; grep -a FEJL "$L1" | head -8 | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
