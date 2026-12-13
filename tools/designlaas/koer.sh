@@ -210,6 +210,14 @@ if [ -z "${GITHUB_ACTIONS:-}" ]; then
   echo "$UDHS" | grep -a "fryser i\|IKKE_TESTET\|IKKE TESTET" | sed "s/^/SELE HAKSTRUP FEJL: /"
   if echo "$UDHS" | grep -aq "fryser i\|IKKE_TESTET\|IKKE TESTET"; then BS_OK=0; else echo "SELE HAKSTRUP OK: $(echo "$UDHS" | grep -ac BESTÅET) scener uden frys med CPU'en sat 8 gange ned paa 1440 og 4 paa 390"; fi
 fi
+# MELLEMSTRUP (Hurtigsporet 12/12: mellemtilstandene roede efter 3647 — briefen hoppede 8–22 px paa 390): briefens scener i rigtig tid med CPU'en sat 8 gange ned, som GitHub.
+# Aarsag MAALT: pladsholderens hoejde (phPlads) og tom-maerket (briefTomCirkel) kom et billede for sent. Modproevet: faldt paa 3647 og 3646 (Næste 10 px, Næste igen 8, et forslag vælges 22),
+# bestaar med rettelsen. Kun briefens scener taeller her; markbilledets egen indtoning og mødesiden staar i fejlloggen for sig. Kører kun på Macen.
+if [ -z "${GITHUB_ACTIONS:-}" ]; then
+  UDMS=$(HAK_STRUP=8 python3 "$ROD/tools/sikkerhedschefen/tjek_mellemtilstande.py" "$ROD" --bredde 390 --gruppe kunde2 2>&1)
+  echo "$UDMS" | grep -a "^FEJLET.*· Briefen\|IKKE_TESTET.*· Briefen" | cut -c1-300 | sed "s/^/SELE MELLEMSTRUP FEJL: /"
+  if echo "$UDMS" | grep -aq "^FEJLET.*· Briefen\|IKKE_TESTET.*· Briefen"; then BS_OK=0; elif ! echo "$UDMS" | grep -aq "· Briefen"; then echo "SELE MELLEMSTRUP FEJL: ingen af briefens scener blev maalt"; BS_OK=0; else echo "SELE MELLEMSTRUP OK: $(echo "$UDMS" | grep -a "· Briefen" | grep -ac BESTÅET) af briefens scener uden hop med CPU'en sat 8 gange ned"; fi
+fi
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
 # mellemrum, punktum foran en ny saetning, ny linje efter over 4 sekunders pause, stort begyndelsesbogstav. Modproevet: faldt paa live 3630 (»atNår … resultatat«), bestaar efter rettelsen.
