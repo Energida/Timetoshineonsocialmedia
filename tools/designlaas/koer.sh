@@ -242,6 +242,19 @@ for IBV in HINGES2026 ACORNS2026; do for IBB in "390 1200" "1440 940"; do
   echo "$UDIB" | sed "s/^/[$IBV $1] /"
   echo "$UDIB" | grep -q "SELE INDBESKED OK" || BS_OK=0
 done; done
+# HVIDFLISE (Ida 13/12 på live 3648: »jeg mangler grå rammer om alle fliser på b2b og admin og kan stadig ikke se skyggerne på hver enkel flise når en hvid flise er på hvid baggrund«):
+# probe-hvidflise.js går alle sider igennem på b2b (Forsiden, Content kalenderen i uge · 14 dage · dag · måned med opslag og story, hver side i menuen) og admin (19 sider), 390 og 1440.
+# HVER hvid flise på hvid skal have den grå ramme (1 px #DEDEDE) OG den dybe skygge (blur >= 20 px). Modprøvet: faldt på 3648 (b2b 1440 7 fund, admin 36), består med rettelsen.
+KHVF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvidflise.js")
+for HVV in kunde dash; do for HVB in "390 844" "1440 940"; do
+  set -- $HVB
+  if [ "$HVV" = dash ]; then HVU="sele.html?vis=dash&side=overblik&fil=index-sele.html"; else HVU="sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAAHV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/$HVU&bred=$1&hoej=$2&kode=$KHVF" 2>&1)
+  UDHV=$(echo "$RAAHV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HVIDFLISE')
+  [ -z "$UDHV" ] && UDHV="SELE HVIDFLISE FEJL: ingen maaling fra browseren ($HVV $1)"
+  echo "$UDHV" | sed "s/^/[$HVV $1] /"
+  echo "$UDHV" | grep -q "SELE HVIDFLISE OK" || BS_OK=0
+done; done
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
 # mellemrum, punktum foran en ny saetning, ny linje efter over 4 sekunders pause, stort begyndelsesbogstav. Modproevet: faldt paa live 3630 (»atNår … resultatat«), bestaar efter rettelsen.
