@@ -73168,13 +73168,49 @@ function dsbDoereTegn(aktivSide) {
   const vink = '<svg class="dsb-vink" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   el.innerHTML = BS_MENU_DOERE.filter(function (d) { return BS_MENU_SKJUL.indexOf(d.id) < 0; }).map(function (d) {
     const under = bsMenuUnder(d.id); const aab = BS_MENU_AABEN === d.id;
-    return '<button type="button" class="dsb-doer' + (aab ? ' on aab' : '') + '" data-doer-m="' + d.id + '" title="' + esc(d.n) + '" aria-label="' + esc(d.n) + '" onclick="dsbDoerKlik(\'' + d.id + '\')">' + bsMenuIkon(d) + '<span class="dsb-doer-t">' + esc(d.n) + '</span>' + (d.id === "indbakke" ? '<span class="dsb-badge" style="display:none;background:var(--red);color:#fff;font-size:9px;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;flex-shrink:0;margin-left:8px;"></span>' : '') + (under.length ? vink : '') + '</button>'
-      + '<div class="dsb-under-liste">' + under.map(function (u) { return '<button type="button" class="dsb-under" onclick="' + u.k.replace(/"/g, "&quot;") + '">' + esc(u.n) + '</button>'; }).join("") + '</div>';
+    return '<a class="dsb-doer' + (aab ? ' on aab' : '') + '" href="' + esc(bsMenuAdr(d.id)) + '" data-doer-m="' + d.id + '" title="' + esc(d.n) + '" aria-label="' + esc(d.n) + '" onclick="if(bsLnk(event))return;dsbDoerKlik(\'' + d.id + '\')">' + bsMenuIkon(d) + '<span class="dsb-doer-t">' + esc(d.n) + '</span>' + (d.id === "indbakke" ? '<span class="dsb-badge" style="display:none;background:var(--red);color:#fff;font-size:9px;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;flex-shrink:0;margin-left:8px;"></span>' : '') + (under.length ? vink : '') + '</a>'
+      + '<div class="dsb-under-liste">' + under.map(function (u) { return '<a class="dsb-under" href="' + esc(bsMenuAdr(d.id, u.n)) + '" onclick="if(bsLnk(event))return;' + u.k.replace(/"/g, "&quot;") + '">' + esc(u.n) + '</a>'; }).join("") + '</div>';
   }).join("");
   /* Menuen tegnes EEN gang til, naar placeringer, rum og naale er i hus — ellers staar den med boot-tidens tomme data. */
   if (!window.__MENU_DATA_KLAR) { window.__MENU_DATA_KLAR = true; Promise.all([bsFlytHent(), mrRumHent(), kundePinsHent()]).then(function () { dsbDoereTegn(); }).catch(function () {}); }
   try { bsIndbakkeBadge(); if (!window.__RODE_TIL_BADGE) { window.__RODE_TIL_BADGE = true; rodebutikHent().then(bsIndbakkeBadge).catch(function () {}); } } catch (e) {}
 }
+/* HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«)
+   Chips på Hjem, menuens punkter og kunderne i CRM er rigtige links med en dyb adresse (#admin&menu=… / &under=… / &side=… / &crm=…, kundernes genvej #somkunde=…).
+   Et almindeligt klik gør præcis som før uden genindlæsning: linkets egen handling stoppes, og klikket går videre som i dag. Ctrl/cmd/skift-klik, midterklik og højreklik › »Åbn i ny fane«
+   åbner adressen i en ny fane på samme enhed, hvor login er husket. Adressen bærer kun en nøgle, aldrig kode: den nye fane slår nøglen op i appens egne lister og gør det, et klik ville have gjort. */
+function bsAdr(par) { return location.pathname + location.search + "#admin&" + Object.keys(par).map(function (k) { return k + "=" + encodeURIComponent(par[k]); }).join("&"); }
+function bsNyFane(e) { return !!(e && (e.ctrlKey || e.metaKey || e.shiftKey || (e.button != null && e.button !== 0))); }
+function bsLnk(e) { if (bsNyFane(e)) { e.stopPropagation(); return true; } e.preventDefault(); return false; }
+function bsDybLaes() {
+  const h = String(location.hash || ""); if (!/^#admin&/.test(h)) return null; const p = {};
+  h.slice(7).split("&").forEach(function (x) { const i = x.indexOf("="); if (i > 0) { try { p[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) {} } });
+  return p;
+}
+async function bsDybKoer() {
+  const p = bsDybLaes(); if (!p) return false;
+  try { history.replaceState(null, "", location.pathname + location.search + (DEPLOY === "crm" ? "" : "#admin")); } catch (e) {}   /* tilbage til den almindelige adresse: en genindlæsning lander på Hjem som før */
+  const vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  try {
+    if (p.menu) {
+      const d = BS_MENU_DOERE.find(function (x) { return x.id === p.menu; }); if (!d) return false;
+      if (p.under) {
+        try { await Promise.all([bsFlytHent(), mrRumHent(), kundePinsHent()]); } catch (e) {}
+        const u = bsMenuUnder(d.id).find(function (x) { return x.n === p.under; }); if (!u) { dsbDoerKlik(d.id); return true; }
+        BS_MENU_AABEN = d.id; (new Function(u.k))(); try { dsbDoereTegn(); } catch (e) {} return true;
+      }
+      dsbDoerKlik(d.id); return true;
+    }
+    if (p.side && /^[a-z0-9_-]+$/i.test(p.side) && document.getElementById("dside-" + p.side)) { visDashSide(p.side); return true; }
+    if (p.crm) {
+      visDashSide("crm");
+      for (let i = 0; i < 60 && !(typeof CRM_RK !== "undefined" && CRM_RK && CRM_RK[p.crm]); i++) await vent(150);
+      if (typeof CRM_RK !== "undefined" && CRM_RK && CRM_RK[p.crm]) { crmAabnRaekke(p.crm); return true; }
+    }
+  } catch (e) {}
+  return false;
+}
+function bsMenuAdr(id, under) { return bsAdr(under ? { menu: id, under: under } : { menu: id }); }
 function dsbDoerKlik(id) {
   const d = BS_MENU_DOERE.find(function (x) { return x.id === id; }); if (!d) return;
   if (BS_MENU_AABEN === id && bsMenuUnder(id).length) { BS_MENU_AABEN = "__lukket"; dsbDoereTegn(); return; }   /* et tryk paa en aaben fane ruller den op (Ida 5/10: »jeg kan heller ikke rulle faner op?«) */
@@ -79693,11 +79729,12 @@ let SOM_KUNDE = (function () {
 })();
 /* PINNEDE KUNDER ER GENVEJEN TIL DERES CONTENT STUDIO (Ida 30/9 kl. ~10: »via genvejen lande direkte i deres content studio«). Samme fane,
    saa telefonens hjemmeskaerms-app ikke springer ud i Safari; »Tilbage« (somKundeLuk) fører hjem til Backstage. Kundekortet naas stadig via Kunder. */
+function kundeStudioAdr(kode) { return location.pathname + "#somkunde=" + encodeURIComponent(String(kode || "").toUpperCase()) + (function () { try { const d = (typeof VIRKSOMHEDSKODER !== "undefined" && VIRKSOMHEDSKODER[String(kode || "").toUpperCase()]) || {}; return /GOT THIS/i.test(String(d.forloeb || "")) ? "" : "&fane=8"; } catch (e) { return "&fane=8"; } })(); }   /* adressen bag genvejen, så den også kan åbnes i en ny fane (13/12) */
 function kundeStudioAabn(kode) {
   try { closeModal(); } catch (e) {}
   /* MAALT 14/10 (Ida: »Nu kan jeg ikke komme ind på Acorns kunden via min genvej på hjem«): efter en opdatering hedder adressen /?frisk=NNNN.
      Saa er skiftet til /#somkunde= IKKE et hash-skift, men en ny side — og reload() lige efter genindlaeste den GAMLE adresse. Kun ved et rent hash-skift skal der genindlaeses. */
-  try { const ny = location.pathname + "#somkunde=" + encodeURIComponent(String(kode || "").toUpperCase()) + (function () { try { const d = (typeof VIRKSOMHEDSKODER !== "undefined" && VIRKSOMHEDSKODER[String(kode || "").toUpperCase()]) || {}; return /GOT THIS/i.test(String(d.forloeb || "")) ? "" : "&fane=8"; } catch (e) { return "&fane=8"; } })();   /* YOU GOT THIS LANDER PÅ KUNDENS FORSIDE (Ida 17/11, genvejen til »Ida live-test« + »når jeg klikker på se kundens version … lander på kundens forside«): kalenderen er låst for kursisterne — uden fane åbner appen, hvor kunden selv starter (målt: »Din første lektion«) */   /* DIREKTE I KUNDENS CONTENT KALENDER (Ida 15/10: »sender mig direkte ind til kundens contentkalender og ikke ind først på tøm hovedet og så deres hjem«) */ if (location.search) location.href = ny; else { location.href = ny; location.reload(); } } catch (e) { aabnKundensSide(kode); }
+  try { const ny = kundeStudioAdr(kode);   /* YOU GOT THIS LANDER PÅ KUNDENS FORSIDE (Ida 17/11, genvejen til »Ida live-test« + »når jeg klikker på se kundens version … lander på kundens forside«): kalenderen er låst for kursisterne — uden fane åbner appen, hvor kunden selv starter (målt: »Din første lektion«) */   /* DIREKTE I KUNDENS CONTENT KALENDER (Ida 15/10: »sender mig direkte ind til kundens contentkalender og ikke ind først på tøm hovedet og så deres hjem«) */ if (location.search) location.href = ny; else { location.href = ny; location.reload(); } } catch (e) { aabnKundensSide(kode); }
 }
 function aabnKundensSide(kode) {
   window.open(location.pathname + "#somkunde=" + encodeURIComponent(kode), "_blank");
@@ -79848,7 +79885,7 @@ function route() {
   }
   if (DEPLOY === "app") { document.body.classList.remove("dash-mode"); return; }   // altid kunde-app
   if (DEPLOY === "crm") { document.body.classList.add("dash-mode"); renderDash(); return; }  // altid dashboard
-  if (location.hash === "#admin") { document.body.classList.add("dash-mode"); renderDash(); }
+  if (location.hash === "#admin" || /^#admin&/.test(location.hash)) { document.body.classList.add("dash-mode"); renderDash(); }   /* #admin&… er en dyb adresse fra »Åbn i ny fane« (13/12) */
   else { document.body.classList.remove("dash-mode"); }
 }
 window.addEventListener("hashchange", route);
@@ -82657,6 +82694,7 @@ async function renderDash() {
     const bn = document.getElementById("dashBundnav");
     if (bn && !bn.innerHTML) { try { dashBundnavTegn("overblik"); } catch (e) {} }
   }, 400);
+  try { bsDybKoer(); } catch (e) {}   /* en dyb adresse (#admin&…) åbner siden eller kunden direkte (13/12) */
 }
 
 /* ÉN loader til hele appen (Ida 31/7): Content Studio stod som en TOM side, mens
@@ -100131,8 +100169,8 @@ async function dashForsideTegn() {
     .concat(sidePin.map(function (x) { return bf3Doer(x.navn, "visDashSide('" + esc(x.id) + "')", { lav: true, naal: true, naalFn: "sidePinSkift('" + esc(x.id) + "','" + esc(x.navn).replace(/'/g, "\'") + "').then(function(){ try { dashForsideTegn(); } catch (e) {} })" }); }));
   /* v3445 · PÅ TELEFONEN ER GENVEJENE CHIPS (Ida 23/11 med billede fra telefonen: »Kan du gøre så mine genveje på mobilen bare er chips?«): husets chip (32 høj · 12,5 px · trykfelt 44), navnet helt ud, ombrudt på flere linjer.
      Et tryk gør det samme som flisen. Ingen nål på chippen: en kunde fastgøres på kundelisten, en side i sidens bånd, som før. Computeren har fliserne som før. */
-  const gvChips = pin.map(function (k) { return [venterKundeNavn(k), "kundeStudioAabn('" + esc(k) + "')"]; }).concat(sidePin.map(function (x) { return [x.navn, "visDashSide('" + esc(x.id) + "')"]; }))
-    .map(function (x) { return '<button type="button" class="hj-gv-chip" onclick="' + String(x[1]).replace(/"/g, "&quot;") + '">' + esc(x[0]) + '</button>'; });
+  const gvChips = pin.map(function (k) { return [venterKundeNavn(k), "kundeStudioAabn('" + esc(k) + "')", kundeStudioAdr(k)]; }).concat(sidePin.map(function (x) { return [x.navn, "visDashSide('" + esc(x.id) + "')", bsAdr({ side: x.id })]; }))
+    .map(function (x) { return '<a class="hj-gv-chip" href="' + esc(x[2]) + '" onclick="if(bsLnk(event))return;' + String(x[1]).replace(/"/g, "&quot;") + '">' + esc(x[0]) + '</a>'; });   /* rigtige links: højreklik › »Åbn i ny fane« (Ida 13/12) */
   /* OGSÅ CHIPS PÅ COMPUTEREN (Ida 9/12: »Vil du ikke også gøre de fastgjorte chips genveje mindre på computeren, så det også bare er almindelige chips på computeren, så de fylder mindre og rykker resten af siden op nemlig?«): samme chip-række på alle bredder; fliserne med nål er væk fra Hjem. Nålen sættes og fjernes på kundelisten og i sidens bånd, som på telefonen. */
   const pinHtml = doere.length ? '<div class="bs3-blok hj-gv" role="group" aria-label="Genveje">' + gvChips.join('') + '</div>' : '';
   /* venter paa dig: fliser m. kundens navn som etiket */
@@ -101396,7 +101434,7 @@ function crmPinsHtml(alle) {
   const pins = (KUNDE_PINS || []); const set = {}; alle.forEach(function (r) { set[r.pinKey] = r; });
   const ch = pins.map(function (p) { return set[p]; }).filter(Boolean);
   if (!ch.length) return '<div class="crm2-pins" id="crmPins" hidden></div>';
-  return '<div class="crm2-pins" id="crmPins">' + ch.map(function (r) { return '<span class="crm2-pin" role="button" tabindex="0" data-rk="' + esc(r.key) + '" onclick="' + (r.erKode ? "kundeStudioAabn(\'" + esc(r.kode).replace(/'/g, "") + "\')" : "crmAabnRaekke(\'" + esc(r.key) + "\')") + '"><b>' + esc(r.erKode ? r.kunde : navnHvisSmaat(r.kunde)) + '</b><button type="button" class="crm2-pin-i" aria-label="Fjern nålen" onclick="event.stopPropagation();crmPinSkift(\'' + esc(r.key) + '\')">' + CRM_IK.pinR + '</button></span>'; }).join("") + '</div>';
+  return '<div class="crm2-pins" id="crmPins">' + ch.map(function (r) { return '<span class="crm2-pin" role="button" tabindex="0" data-rk="' + esc(r.key) + '" onclick="' + (r.erKode ? "kundeStudioAabn(\'" + esc(r.kode).replace(/'/g, "") + "\')" : "crmAabnRaekke(\'" + esc(r.key) + "\')") + '"><a class="bs-lnk" href="' + esc(r.erKode ? kundeStudioAdr(r.kode) : bsAdr({ crm: r.key })) + '" onclick="bsLnk(event)" tabindex="-1"><b>' + esc(r.erKode ? r.kunde : navnHvisSmaat(r.kunde)) + '</b></a><button type="button" class="crm2-pin-i" aria-label="Fjern nålen" onclick="event.stopPropagation();crmPinSkift(\'' + esc(r.key) + '\')">' + CRM_IK.pinR + '</button></span>'; }).join("") + '</div>';
 }
 function crmFaneDeling(aktiv, tlf) {
   const alle = crmFaneListe(); let vis = alle.slice(), rest = [];
@@ -101440,7 +101478,7 @@ function crmTabelHtml(rk, alleRk) {
     else if (c.k === "naaet" || c.k === "faerdige" || c.k === "aktiv") ind = r.dt ? dtCelle(r.dt, c.k === "naaet" ? "naaet" : c.k === "faerdige" ? "set" : "sidst") : "";
     else if (c.k === "feedback") ind = (r.dt && r.dt.fbN) ? (r.dt.fbSnit ? kkStjerne(true) : '') + '<span>' + (r.dt.fbSnit ? String(r.dt.fbSnit.toFixed(1)).replace(".", ",") + ' · ' : '') + r.dt.fbN + (r.dt.fbN === 1 ? ' lektion' : ' lektioner') + '</span>' : "";
     else if (c.k === "tags") ind = (r.tags || []).map(function (t) { return crmChip(t, "gra"); }).join("");
-    else if (c.k === "kunde") ind = esc(r.erKode ? r.kunde : navnHvisSmaat(r.kunde));
+    else if (c.k === "kunde") ind = '<a class="bs-lnk" href="' + esc(bsAdr({ crm: r.key })) + '" onclick="bsLnk(event)" tabindex="-1">' + esc(r.erKode ? r.kunde : navnHvisSmaat(r.kunde)) + '</a>';   /* navnet er et rigtigt link til kundekortet: højreklik › »Åbn i ny fane« (Ida 13/12) */
     else if (c.k === "kontakt") ind = r.kontakt ? '<span class="crm2-kom">' + esc(personNavn(r.kontakt)) + '</span>' : "";   /* personnavne med stort (Ida 16/11) */
     else ind = r[c.k] ? '<span class="crm2-kom">' + esc(r[c.k]) + '</span>' : "";
     if (!ind) cls += " tom";
@@ -114241,6 +114279,15 @@ html body:not(#kb1):not(#kb2):not(#kb3) .lv-tal-rk .lv-tal { font-size:min(72px,
 html body.dash-mode.bs-mb:not(#hv1):not(#hv2):not(#hv3) .bs-baand .mb-dato { text-transform:none !important; letter-spacing:0 !important; font:400 13px/18px Poppins,sans-serif !important; }
 html body.dash-mode:not(#hv1):not(#hv2):not(#hv3) #dside-overblik .bs-eye, html body.dash-mode:not(#hv1):not(#hv2):not(#hv3) #dside-overblik .mb-dato, html body.dash-mode:not(#hv1):not(#hv2):not(#hv3) #dside-overblik .dt-tlf-h span { text-transform:none !important; letter-spacing:0 !important; }
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) #dside-overblik .bs3-ver, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) #dside-overblik .lv-ver, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) #dside-overblik .bs3-et, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) #dside-overblik .dt-th, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) #dside-overblik th { text-transform:none !important; letter-spacing:0 !important; }   /* afdelingernes navne og tabellens kolonnenavne (uden #hjemAfdelinger) */
+</style>
+<style id="adminlinks">
+/* HØJREKLIK › »ÅBN I NY FANE« (Ida 13/12): chips, menupunkter og kundenavne er nu <a>. De skal se ud præcis som før: ingen understregning, ingen linkfarve, husets egen skrift. */
+html body.dash-mode a.dsb-doer, html body.dash-mode a.dsb-under, html body.dash-mode a.hj-gv-chip { text-decoration:none; -webkit-tap-highlight-color:transparent; }
+html body.dash-mode a.dsb-doer, html body.dash-mode a.dsb-under { white-space:nowrap; }   /* som knappen: menupunktet brydes aldrig (målt på 390 før/efter) */
+html body.dash-mode a.hj-gv-chip { text-align:center; }   /* som knappen */
+:where(html body.dash-mode) a.dsb-under { display:inline-block; cursor:default; }   /* knappens egen visning, uden vægt: husets regler for underpunkterne vinder stadig */
+html body.dash-mode a.bs-lnk, html body.dash-mode a.bs-lnk:hover, html body.dash-mode a.bs-lnk:visited { color:inherit; text-decoration:none; font:inherit; letter-spacing:inherit; -webkit-tap-highlight-color:transparent; }
+html body.dash-mode a.bs-lnk { display:inline; padding:12px 0; }   /* trykfeltet på 44: usynlig lodret luft om navnet — inline, så linjen og udseendet er de samme */
 </style>
 </body>
 </html>

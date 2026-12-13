@@ -1240,6 +1240,18 @@ for VSHB in "390 844" "1440 940"; do
   echo "${UDVSH:-SELE VERSALHJEM FEJL $1: ingen maaling}"
   echo "$UDVSH" | grep -q "SELE VERSALHJEM OK $1" || HERO_OK=0
 done
+# HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«).
+# Chips på Hjem, menuens punkter og underpunkter og kunderne i CRM (listen og genvejene øverst) er <a> med en dyb adresse, der åbner siden eller kunden direkte; et almindeligt klik virker som før
+# uden genindlæsning, ctrl-/cmd-klik lader browseren åbne en ny fane, og kode i adressen køres aldrig. Intet skrives. Modprøvet: faldt på 6d17c446 (21 fund: chips og menu var <button>), består nu.
+# Udseendet målt ens før/efter på 79 elementer (ramme, farve, skrift, kant, markør) på 390 og 1440. probe-adminlinks.js, 390 og 1440.
+KAL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-adminlinks.js")
+for ALB in "390 844" "1440 940"; do
+  set -- $ALB
+  RAAAL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/adminlinks-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KAL" 2>&1)
+  UDAL=$(echo "$RAAAL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE ADMINLINKS')
+  echo "${UDAL:-SELE ADMINLINKS FEJL $1: ingen maaling}"
+  echo "$UDAL" | grep -q "SELE ADMINLINKS OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
