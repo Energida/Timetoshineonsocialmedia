@@ -1266,10 +1266,22 @@ for ALB in "390 844" "1440 940"; do
 KIB3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke3.js")
 for IB3B in "390 844" "1440 940"; do
   set -- $IB3B
-  RAAIB3=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/indbakke3-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIB3" 2>&1)
+  RAAIB3=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 --screenshot="$MAAL/indbakke3-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIB3" 2>&1)
   UDIB3=$(echo "$RAAIB3" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE INDBAKKE3')
   echo "${UDIB3:-SELE INDBAKKE3 FEJL $1: ingen maaling}"
   echo "$UDIB3" | grep -q "SELE INDBAKKE3 OK" || HERO_OK=0
+done
+# HVER BESKED I SIN EGEN FLISE · SWIPE FOR AT SLETTE PÅ TELEFONEN · MINDRE SPILDPLADS (LÅST 13/12, Ida: »ALT af sådan noget her med forskellige beskeder skal have deres egen flise … slettes ved at swipe fra højre mod venstre på telefonen - så skraldespanden skal slettes … mindre spildplads«).
+# I Indbakken er hver besked, samtale, feedback og note sin egen hvide flise med 1 px #DEDEDE og dyb skygge og luft imellem; knapperne står på datoens linje (trykfelt 44), ingen tom luft under teksten;
+# telefonen: ingen skraldespand, swipe mod venstre fjerner flisen, »Fortryd« bringer den tilbage, sletningen sker først, når kvitteringen er væk; computeren: »Slet« kun ved hover/fokus. Basen stubbes: intet skrives.
+# Modprøvet: faldt på 62ae7385 (37 fund: punkterne stod med streger i én flise), består nu. probe-egenflise.js, 390 og 1440.
+KEF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-egenflise.js")
+for EFB in "390 844" "1440 940"; do
+  set -- $EFB
+  RAAEF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/egenflise-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KEF" 2>&1)
+  UDEF=$(echo "$RAAEF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EGENFLISE')
+  echo "${UDEF:-SELE EGENFLISE FEJL $1: ingen maaling}"
+  echo "$UDEF" | grep -q "SELE EGENFLISE OK $1" || HERO_OK=0
 done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")

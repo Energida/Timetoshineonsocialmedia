@@ -58,16 +58,18 @@ setTimeout(async function () {
     if (navne.join("|") !== "Beskeder til kunder|Feedback på lektioner|Jeg skal bare lige have skrevet det ned") fejl.push("afdelingerne er ikke de tre: " + navne.join(" · "));
     n++; if (/Opgaver fra kunder|Mangler et produkt/.test(r.textContent)) fejl.push("»Opgaver fra kunder« eller »Mangler et produkt« står stadig i Indbakken");
     rammer.forEach(function (a) { var c = getComputedStyle(a), h = a.querySelector(".ib2-ovs"), hc = h && getComputedStyle(h); n++;
-      if (c.backgroundColor !== "rgb(255, 255, 255)" || c.borderTopWidth !== "1px" || c.borderTopColor !== "rgb(222, 222, 222)" || !DYB.test(c.boxShadow)) fejl.push("afdelingen »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« er ikke én hvid flise med 1 px #DEDEDE og dyb skygge (" + c.backgroundColor + ", " + c.borderTopWidth + " " + c.borderTopColor + ")");
+      /* VÆLTET 13/12 (»hver besked i sin egen flise«): afdelingen er ikke længere én flise — punkterne er fliserne, og EGENFLISE måler dem */
+      if (c.boxShadow !== "none" || c.borderTopWidth !== "0px") fejl.push("afdelingen »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« står stadig som én flise om punkterne (" + c.borderTopWidth + " · " + c.boxShadow.slice(0, 30) + ")");
       if (!hc || hc.fontSize !== (W < 900 ? "24px" : "28px") || hc.fontWeight !== "400" || !/Poppins/.test(hc.fontFamily) || hc.textTransform === "uppercase" || hc.color !== "rgb(26, 26, 26)") fejl.push("overskriften »" + (h ? h.textContent.trim().slice(0, 24) : "") + "« står ikke som »I dag« (" + (hc ? hc.fontSize + " " + hc.fontWeight : "ingen") + ")");
-      var ar = a.getBoundingClientRect(); if (h && h.getBoundingClientRect().top < ar.top + 12) fejl.push("overskriften står på kanten af afdelingen"); });
+    });
     /* 2 · hvert punkt har »Slet« direkte på punktet; noterne har »Mangler placering«; intet »Vælg« */
     var pkt = [].filter.call(r.querySelectorAll(".ib3-pkt"), function (p) { return p.getClientRects().length; }); n++;
     if (pkt.length < 5) fejl.push("kun " + pkt.length + " punkter i Indbakken");
-    pkt.forEach(function (p) { if (!knap(p, "Slet").length) fejl.push("punktet »" + p.textContent.trim().slice(0, 30) + "« kan ikke slettes direkte"); });
+    pkt.forEach(function (p) { if (bf3Tlf() ? !(p.getAttribute("data-slet") && p.parentElement.classList.contains("bs3-swipe")) : !knap(p, "Slet").length) fejl.push("punktet »" + p.textContent.trim().slice(0, 30) + "« kan ikke slettes direkte (" + (bf3Tlf() ? "swipe" : "»Slet«") + ")"); });
     [].forEach.call(r.querySelectorAll('[data-ib3="note"], [data-ib3="placering"]'), function (p) { n++; if (!knap(p, "Mangler placering").length) fejl.push("punktet »" + p.textContent.trim().slice(0, 30) + "« har ikke »Mangler placering«"); });
     n++; if (knap(r, "Vælg").length || /Vælg produkt/.test(r.textContent)) fejl.push("der står stadig »Vælg« eller »Vælg produkt« i Indbakken");
-    [].forEach.call(r.querySelectorAll(".ib3-knap"), function (b) { if (b.getClientRects().length && b.getBoundingClientRect().height < 44) { n++; fejl.push("knappen »" + b.textContent.trim() + "« er under 44 høj"); } });
+    [].forEach.call(r.querySelectorAll(".ib3-knap"), function (b) { if (!b.getClientRects().length || Number(getComputedStyle(b).opacity) < 0.05) return; try { b.scrollIntoView({ block: "center" }); } catch (e) {} var q = b.getBoundingClientRect(); if (q.height >= 44) return; n++;
+      var op = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2 - 21), ned = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2 + 21); if (!(op && b.contains(op) && ned && b.contains(ned))) fejl.push("knappen »" + b.textContent.trim() + "« har ikke et trykfelt på 44"); });
     n++; if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push("siden ruller sidelæns (" + document.documentElement.scrollWidth + " > " + innerWidth + ")");
     /* 3 · feedback: lektionens nummer og navn, stjernerne, kunden og teksten */
     var fb = r.querySelector('[data-ib3="fb"]'); n++;
@@ -97,26 +99,31 @@ setTimeout(async function () {
     if (l1.length !== 5 || l1[4].t !== "PRØVE svar fra Indbakken" || l1[4].fra === "kunde") fejl.push("beskeden blev ikke sendt til kunden (" + l1.length + " i listen)");
     tr = [].map.call(r.querySelectorAll('#ib3Traad [data-ib3="besked"] .bs3-n'), function (x) { return x.textContent.trim(); }); n++;
     if (tr[tr.length - 1] !== "PRØVE svar fra Indbakken") fejl.push("den sendte besked står ikke nederst i samtalen");
+    /* sletning som Ida gør det (LÅST 13/12): swipe mod venstre på telefonen, »Slet« i flisen på computeren — og sletningen sker, når kvitteringen med »Fortryd« er væk */
+    var swipe = async function (p) { var b = p.getBoundingClientRect(), y = b.top + Math.min(b.height / 2, 20), x0 = b.right - 24;
+      var T = function (typ, x) { var tt = new Touch({ identifier: 7, target: p, clientX: x, clientY: y }); p.dispatchEvent(new TouchEvent(typ, { bubbles: true, cancelable: true, touches: typ === "touchend" ? [] : [tt], changedTouches: [tt] })); };
+      T("touchstart", x0); await V(30); T("touchmove", x0 - 12); await V(30); T("touchmove", x0 - 120); await V(30); T("touchmove", x0 - 240); await V(30); T("touchend", x0 - 240); await V(400); };
+    var slet = async function (p) { if (!p) return false; if (bf3Tlf()) await swipe(p); else { var k = knap(p, "Slet")[0] || [].filter.call(p.querySelectorAll("button"), function (x) { return x.getAttribute("aria-label") === "Slet" || x.textContent.trim() === "Slet"; })[0]; if (!k) return false; k.click(); } await V(6200); r = ib(); return true; };
     /* 5 · slet én besked og en hel samtale (det annullerede møde); teamets interne bliver stående */
-    var forste = r.querySelector('#ib3Traad [data-ib3="besked"]'); var sk = forste && knap(forste, "Slet")[0]; n++;
-    if (!sk) fejl.push("beskeden i samtalen har ikke »Slet«"); else { sk.click(); await V(900); r = ib(); }
+    var forste = r.querySelector('#ib3Traad [data-ib3="besked"]'); n++;
+    if (!(await slet(forste))) fejl.push("beskeden i samtalen kan ikke slettes");
     n++; if (liste("PRVKOB").some(function (b) { return b.id === "b1765500000001"; })) fejl.push("beskeden blev ikke slettet");
     n++; if (!liste("PRVKOB").some(function (b) { return b.fra === "team"; })) fejl.push("teamets interne besked blev slettet med");
-    var aco = r.querySelector('[data-ib3="samtale"][data-kode="PRVACO"]'); var sa = aco && knap(aco, "Slet")[0]; n++;
-    if (!sa) fejl.push("samtalen med det annullerede møde har ikke »Slet«"); else { sa.click(); await V(900); r = ib(); }
+    var aco = r.querySelector('[data-ib3="samtale"][data-kode="PRVACO"]'); n++;
+    if (!(await slet(aco))) fejl.push("samtalen med det annullerede møde kan ikke slettes");
     var la = liste("PRVACO"); n++;
     if (la.some(function (b) { return /annulleret/.test(b.t); }) || la.length !== 1 || la[0].fra !== "team") fejl.push("det annullerede møde blev ikke slettet, eller teamets besked forsvandt (" + JSON.stringify(la.map(function (b) { return b.fra || "ida"; })) + ")");
     n++; if (r.querySelector('[data-ib3="samtale"][data-kode="PRVACO"]')) fejl.push("den slettede samtale står stadig");
     /* 6 · slet feedbacken og noterne */
-    fb = r.querySelector('[data-ib3="fb"]'); var sf = fb && knap(fb, "Slet")[0]; if (sf) { sf.click(); await V(900); r = ib(); }
+    await slet(r.querySelector('[data-ib3="fb"]'));
     n++; if (!log.set["fb:PRVKOB:lektion_feedback_2-3:prv"] || r.querySelector('[data-ib3="fb"]')) fejl.push("feedbacken blev ikke slettet (huskes i dagens_tjek)");
-    var no = r.querySelector('[data-ib3="note"]'); var sn = no && knap(no, "Slet")[0]; if (sn) { sn.click(); await V(900); r = ib(); }
+    await slet(r.querySelector('[data-ib3="note"]'));
     n++; if ((RODEBUTIK || []).some(function (x) { return x.id === "prv-note1"; })) fejl.push("noten blev ikke slettet");
-    var ip = r.querySelector('[data-ib3="placering"]'); var si = ip && knap(ip, "Slet")[0]; if (si) { si.click(); await V(900); r = ib(); }
+    await slet(r.querySelector('[data-ib3="placering"]'));
     n++; if (window.__ib3Uden.length) fejl.push("punktet uden placering blev ikke slettet");
     /* 7 · intet andet end beskeder og stubben blev skrevet */
     n++; var andet = skrevet.filter(function (s) { return s[0] !== "skema_svar"; }); if (andet.length) fejl.push("der blev skrevet i " + andet.map(function (s) { return s[0]; }).join(", "));
   } catch (e) { if (e) fejl.push("proben fejlede: " + (e.message || e)); }
   fejl.forEach(function (f) { console.log("SELE INDBAKKE3 FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE INDBAKKE3 FEJL " + W + ": " + fejl.length + " fund" : "SELE INDBAKKE3 OK " + W + ": tre hvide afdelinger med dyb skygge; samtalen åbner, sender og står i rækkefølge; besked, samtale (annulleret møde), feedback og noter slettes direkte fra punktet; " + n + " målinger");
+  console.log(fejl.length ? "SELE INDBAKKE3 FEJL " + W + ": " + fejl.length + " fund" : "SELE INDBAKKE3 OK " + W + ": tre afdelinger med overskrift og hvert punkt i sin flise; samtalen åbner, sender og står i rækkefølge; besked, samtale (annulleret møde), feedback og noter slettes direkte fra punktet; " + n + " målinger");
 }, 3500);
