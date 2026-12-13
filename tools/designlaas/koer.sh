@@ -834,6 +834,16 @@ for USYNTANKEB in "390 844" "1440 940"; do
   echo "${UDUSYNTANKE:-SELE USYNTANKE FEJL $1: ingen maaling}"
   echo "$UDUSYNTANKE" | grep -q "SELE USYNTANKE OK $1" || HERO_OK=0
 done
+# »DINE SVAR« VISER KUN DE AKTUELLE SPOERGSMAAL I MODUL 2 (Ida 13/12 kl. ca. 16.15, gentesten punkt 3): probe-dinesvarm2.js som kunde paa 390 og 1440 — svar med nye og gamle felter i 2.5, 2.7 og 2.8;
+# kun de nye vises, de gamle ligger urørt i kundens data, og »Jeg har ingen røde aktiviteter« staar uden gamle aktivitetssvar. Faldt paa 3656 (7 fund), bestaar efter.
+KDSM2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-dinesvarm2.js")
+for DSB in "390 844" "1440 940"; do
+  set -- $DSB
+  RAADS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KDSM2" 2>&1)
+  UDDS=$(echo "$RAADS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE DINESVARM2')
+  echo "${UDDS:-SELE DINESVARM2 FEJL $1: ingen maaling}"
+  echo "$UDDS" | grep -q "SELE DINESVARM2 OK $1" || HERO_OK=0
+done
 # ET AABENT FELT I KALENDEREN I 2.3 GAAR ALDRIG TABT (gennemgangen 11/12, fund 2): skrevet uden Enter + Forrige med tastaturet. Faldt paa 3620, bestaar efter.
 KKTTAST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kttast.js")
 for KTTASTB in "390 844" "1440 940"; do
