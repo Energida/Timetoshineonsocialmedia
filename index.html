@@ -49630,7 +49630,13 @@ function kursusLocalKey() { return "kursus_" + (currentKode || "X") + "_" + (CUR
 let KURSUS_VIS = {};   // antal gange hver lektion er åbnet — så Ida kan se, hvad der ses igen
 let KURSUS_VISDAGE = {};   // { lektion-id: ["2026-11-16", …] } — DE DAGE, lektionen er åbnet (Ida 16/11): højst én visning pr. dag, aldrig når Ida kigger med
 let KURSUS_VIS_TID = {};   // HVORNÅR lektionen sidst blev åbnet (Ida 15/11: »kan jeg der få klokkeslet på«) — kun tidspunktet, intet indhold
-function kursusGemLocal() { if (!currentKode) return; try { localStorage.setItem(kursusLocalKey(), JSON.stringify({ set: KURSUS_SET, svar: KURSUS_SVAR, noter: KURSUS_NOTER, pref: KURSUS_PREF, udsat: KURSUS_UDSAT, gjort: KURSUS_GJORT, svarGl: KURSUS_SVAR_GL })); } catch(e) {} }
+/* FREMDRIFTEN SOM KUNDE BLIVER STÅENDE (Ida 13/12 kl. ca. 16.15, gentesten på IDALIVETEST2026: »8/8 og 100 % … efter genindlæsning 0/8 og 0 %«): når Ida ser som kunden, skrives
+   intet i kundens lektioner (tryghedskontrollen 20/11), og enhedens fælles »set« læses ikke (Idas klik 11/12 »Intet skal stå færdigt«). Det, hun selv gennemfører som kunden,
+   gemmes derfor under sin EGEN nøgle pr. kunde på hendes enhed og læses igen ved genindlæsning — kundens egne rækker i basen tæller som før. Spærre: FREMDRIFT. */
+function somKundeSetKey() { return "somkunde_set_" + (currentKode || "X") + "_" + (CURRENT_NAVN || "X"); }
+function somKundeSetLaes() { try { const v = JSON.parse(localStorage.getItem(somKundeSetKey()) || "{}"); return (v && typeof v === "object") ? v : {}; } catch (e) { return {}; } }
+function somKundeSetGem() { if (!currentKode || !somKundeKigger()) return; try { const v = somKundeSetLaes(); Object.keys(KURSUS_SET).forEach(function (id) { if (KURSUS_SET[id]) v[id] = true; }); localStorage.setItem(somKundeSetKey(), JSON.stringify(v)); } catch (e) {} }
+function kursusGemLocal() { try { somKundeSetGem(); } catch (e) {} if (!currentKode) return; try { localStorage.setItem(kursusLocalKey(), JSON.stringify({ set: KURSUS_SET, svar: KURSUS_SVAR, noter: KURSUS_NOTER, pref: KURSUS_PREF, udsat: KURSUS_UDSAT, gjort: KURSUS_GJORT, svarGl: KURSUS_SVAR_GL })); } catch(e) {} }
 async function kursusHent() {
   KURSUS_SET = {}; KURSUS_SVAR = {}; KURSUS_NOTER = {}; KURSUS_PREF = {}; KURSUS_UDSAT = {}; KURSUS_GJORT = {}; KURSUS_SVAR_GL = {}; MODUL_SET = {};
   KURSUS_VIS = {}; KURSUS_VIS_TID = {}; KURSUS_VISDAGE = {};   /* VISNINGERNE NULSTILLES OGSÅ (Ida 16/11: »jeg tror ikke på den statistik«) — før arvede næste kunde tallene, når appen skiftede kode */   /* frisk start pr. kunde — ingen arv fra cachen (Ida 27/7 nat) */
@@ -49701,6 +49707,7 @@ async function kursusHent() {
       }
     } catch(e) {}
   }
+  try { if (somKundeKigger()) Object.assign(KURSUS_SET, somKundeSetLaes()); } catch (e) {}   /* Idas egen fremdrift som kunden (13/12) */
   modulForsiderInit();
   try { modulAfslEfterHent(modAfslLokal); } catch (e) {}
   renderKursusHjem();

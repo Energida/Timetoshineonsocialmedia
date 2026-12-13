@@ -703,6 +703,16 @@ for TFB in "390 844" "1440 940"; do
   echo "${UDTF:-SELE TESTERFAERDIG FEJL $1: ingen maaling}"
   echo "$UDTF" | grep -q "SELE TESTERFAERDIG OK $1" || HERO_OK=0
 done
+# FREMDRIFTEN BLIVER STAAENDE EFTER GENINDLAESNING (Ida 13/12 kl. ca. 16.15, gentesten af Modul 2 paa IDALIVETEST2026: »8/8 og 100 % … efter genindlaesning 0/8 og 0 %«): probe-fremdrift.js
+# paa 390 og 1440 — Modul 2's lektioner gennemfoeres ad kundens vej og laeses igen (kursusHent), som almindelig kunde OG som Ida, der ser som kunden. Huskende stub, intet gemmes. Faldt paa 3656 (b966be33), bestaar efter.
+KFR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-fremdrift.js")
+for FRB in "390 844" "1440 940"; do
+  set -- $FRB
+  RAAFR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFR" 2>&1)
+  UDFR=$(echo "$RAAFR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FREMDRIFT')
+  echo "${UDFR:-SELE FREMDRIFT FEJL $1: ingen maaling}"
+  echo "$UDFR" | grep -q "SELE FREMDRIFT OK $1" || HERO_OK=0
+done
 # »GEM SOM FAVORIT« SOM KNAP (Ida 11/12 · klik »Ja, læg det ud«): probe-favchip.js paa 390 og 1440 — paa computeren har favoritknappen samme hoejde, kant, baggrund, skrift og farve som »Forrige«,
 # og teksten staar i chippen; telefonen beholder hjertet. Faldt slukket (4 fund paa 1440), bestaar taendt.
 KFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-favchip.js")
