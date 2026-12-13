@@ -46,8 +46,13 @@ setTimeout(async function () {
     } finally { window.venterHent = gemV; }
   } catch (e) { fejl.push("proben fejlede i Indbakken: " + (e && e.message)); }
   try {
+    /* 13/12: »I dag« er kun rød, når der er aftaler i dag (Le Chef for Ida 12/12: »en tom I dag råber ikke«) — prøven giver Hjem én aftale i dag i hukommelsen, så det røde kort står og måles */
+    var gemA = window.bsNaesteAftaler, iDagA = new Date(); var isoA = iDagA.getFullYear() + "-" + String(iDagA.getMonth() + 1).padStart(2, "0") + "-" + String(iDagA.getDate()).padStart(2, "0");
+    window.bsNaesteAftaler = function () { var l = []; try { l = gemA.apply(this, arguments) || []; } catch (e) {} return [{ dato: isoA, tid: "10:00", titel: "PRØVE møde", kode: "" }].concat(l); };
     visDashSide("overblik");
+    try { dashForsideTegn(); } catch (e) {}
     await new Promise(function (r) { setTimeout(r, 800); });
+    window.bsNaesteAftaler = gemA;
     var r2 = maal(document.getElementById("dside-overblik") || document.body, "Hjem");
     if (r2 < 1) fejl.push("Hjem: ingen tekst på rød målt (det røde »I dag«-kort skulle stå der)");
   } catch (e) { fejl.push("proben fejlede på Hjem: " + (e && e.message)); }
