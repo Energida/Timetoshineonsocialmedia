@@ -1,6 +1,6 @@
 /* DET NYE HJEM I BACKSTAGE (Ida 12/12 via Le Chef) — bygget SLUKKET bag HJ_NY_TIL; proben tænder kontakten selv.
    Rækkefølgen: I dag (rød) · To-do · Aktive kunder · genveje · fastgjorte lister fra Get shit done · Kommende aftaler, og tallene under. Hver afdeling er én hvid flise med kant #DEDEDE og dyb skygge.
-   Rummets ⋯ har »Fastgør til Hjem« · listen »Udvikling« står som egen flise med tilføj (grå mikrofon) · et punkt kan klares (basen: klaret + tid) og ses under »Lavet« · en frist lægger punktet i »Kommende aftaler« ·
+   Rummets bånd har »Fastgør til Hjem« (nålen ved navnet; ⋯ er kun Omdøb · Flyt · Slet) · listen »Udvikling« står som egen flise med tilføj (grå mikrofon) · et punkt kan klares (basen: klaret + tid) og ses under »Lavet« · en frist lægger punktet i »Kommende aftaler« ·
    hold og træk flytter en flise, og rækkefølgen gemmes (doer_orden, side »hjem«). Basen stubbes i hukommelsen; intet gemmes. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, W = innerWidth;
@@ -25,18 +25,24 @@ setTimeout(async function () {
     window.haengHent = async function () {}; window.dtHent = async function () {}; window.haengGemAlle = function () {};
     var iso = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
     HAENG = [{ id: "pt1", t: "PRØVE to-do", dato: iso(0), sfaere: "energida" }, { id: "pt2", t: "PRØVE senere", dato: iso(2), sfaere: "energida" }]; window.__HAENG_HENTET = true;
-    DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: {} }];
+    DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: {} }, { id: "prv-rum2", navn: "Prøverummet", aktiv: true, felter: {} }];
     DB.mr_rum_noter = ["Energida på Facebook", "Medlemsportalen", "Nyhedsbreve hver måned", "Time to Shine som ét menupunkt"].map(function (t, i) { return { id: "prv-p" + i, rum_id: "prv-udv", tekst: t, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
     try { DT.kunder = ["Prøve Blomster", "Prøve Optik", "Prøve Smykker", "Prøve Sko"].map(function (f, i) { return { k: "PRV" + i, firma: f, navn: f, status: "spor", aabne: 20, setAabne: 10 - i, uge7: 2, sidstDage: 0, laengst: "2." + (6 - i), laengstN: 2006 - i, laengstP: 0.5 - i / 10 }; }); DT.hentet = Date.now(); } catch (e) {}
     MR_FELTER_KLAR = true; MR_RUM = JSON.parse(JSON.stringify(DB.mr_rum)); MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter));
-    /* 1 · »Fastgør til Hjem« i rummets ⋯ og skrivningen i rummets felter */
-    MR_RUM_AABEN = "prv-udv"; window.bf3ValgArk = function (titel, valg) { arkValg = valg; }; try { bf3ValgArk = window.bf3ValgArk; } catch (e) {}
-    try { mrSideMenuSkift(); } catch (e) { fejl.push("rummets ⋯ fejlede: " + e.message); }
-    var fv = (arkValg || []).find(function (v) { return v[0] === "Fastgør til Hjem"; }); n++;
-    if (!fv) fejl.push("rummets ⋯ har ikke »Fastgør til Hjem« (" + (arkValg || []).map(function (v) { return v[3] || v[0]; }).join(" · ") + ")");
-    await gsdHjemSaet("prv-udv", true); n++;
-    if (!DB.mr_rum[0].felter.hjem) fejl.push("»Fastgør til Hjem« blev ikke gemt i rummets felter");
-    window.bf3ValgArk = gl.ark; try { bf3ValgArk = gl.ark; } catch (e) {}
+    /* 1 · »Fastgør til Hjem« i rummets BÅND (Le Chef 13/12: låsen 9/12 »en side fastgøres i sidens bånd«; ⋯ har kun Omdøb · Flyt · Slet — STUDIOENS)
+       Et rum (ikke Udvikling, som udvFroe fastgør af sig selv) åbnes som Ida åbner det, nålen ved rummets navn i båndet trykkes, og skrivningen i rummets felter måles. Fejler, hvis rummet ikke kan fastgøres. */
+    try { await mrRumAaben("prv-rum2"); } catch (e) { fejl.push("rummet kunne ikke åbnes: " + e.message); } await V(1500); try { bsBaandTegn(); } catch (e) {} await V(300);
+    var naal = document.querySelector("#dashMain > .bs-baand .bs-side-naal"); n++;
+    if (!naal || !naal.getClientRects().length) fejl.push("rummets bånd har ingen synlig nål til »Fastgør til Hjem«");
+    else {
+      if ((naal.getAttribute("aria-label") || "") !== "Fastgør til Hjem") fejl.push("nålen i rummets bånd siger »" + naal.getAttribute("aria-label") + "«, ikke »Fastgør til Hjem«");
+      naal.click(); await V(900); n++;
+      if (!DB.mr_rum[1].felter.hjem) fejl.push("nålen i rummets bånd gemte ikke »Fastgør til Hjem« i rummets felter");
+      var naal2 = document.querySelector("#dashMain > .bs-baand .bs-side-naal"); n++;
+      if (!naal2 || !naal2.classList.contains("on") || naal2.getAttribute("aria-label") !== "Fjern fra Hjem") fejl.push("nålen i rummets bånd er ikke fyldt (»Fjern fra Hjem«) efter tryk");
+      else { naal2.click(); await V(900); n++; if (DB.mr_rum[1].felter.hjem) fejl.push("nålen i rummets bånd fjernede ikke rummet fra Hjem igen"); }
+    }
+    if (!DB.mr_rum[0].felter.hjem) await gsdHjemSaet("prv-udv", true);   /* resten af prøven måler Hjem med listen fastgjort */
     /* 2 · Hjem i den nye rækkefølge */
     try { visDashSide("overblik"); } catch (e) {} await V(600); try { await dashForsideTegn(); } catch (e) {} await V(1500);
     var g = document.getElementById("hjNy"); n++;
