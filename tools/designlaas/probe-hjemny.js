@@ -109,6 +109,20 @@ setTimeout(async function () {
         if (efter.indexOf("hjafd-todo") < efter.indexOf("hjafd-inde")) fejl.push("hold og træk flyttede ikke To-do efter Aktive kunder (" + efter.join(" ") + " · a " + Math.round(y0) + " inde " + Math.round(y1) + " vh " + innerHeight + " under " + ((document.elementFromPoint(x1, y1) || {}).className || "") + ")");
         var ok = gemtOrden && gemtOrden[TLF ? "hjemtlf" : "hjem"]; n++; if (!ok || ok.indexOf("hjafd-todo") < ok.indexOf("hjafd-inde")) fejl.push("den nye rækkefølge blev ikke gemt pr. bruger (doer_orden.hjem)");
       }
+      /* 7 · Idas udviklingsliste (Le Chef 13/12): de otte punkter lægges ind én gang i »Udvikling« uden frister, et punkt der står der i forvejen lægges ikke ind igen, og anden gang sker intet */
+      var vr = window.vaneRow, vg = window.vaneGemRow, maerke = null;
+      window.vaneRow = async function (k) { return k === "udvikling_lagt_ind" ? maerke : null; }; window.vaneGemRow = async function (k, v) { if (k === "udvikling_lagt_ind") maerke = JSON.parse(JSON.stringify(v)); return true; };
+      try { vaneRow = window.vaneRow; vaneGemRow = window.vaneGemRow; } catch (e) {}
+      for (var w = 0; w < 40 && typeof UDV_FROE_KOERER !== "undefined" && UDV_FROE_KOERER; w++) await V(250);   /* appens egen kørsel ved sidestart skal være færdig */
+      var LST0 = ["Biblioteket som komplet vidensbank", "Find opskrifterne fra Notion", "Time to Shine som ét menupunkt", "YGT-videoerne til Time to Shine", "Nyhedsbreve", "Energida på Facebook", "Medlemsportalen", "Færdiggøre kostvejlederuddannelsen"];
+      var stod = DB.mr_rum_noter.filter(function (x) { return x.rum_id === "prv-udv" && LST0.indexOf(x.tekst) > -1; }).length;   /* prøvens rum har allerede to af punkterne: de lægges ikke ind igen */
+      var foer = DB.mr_rum_noter.length, r1 = false, r2 = true; try { r1 = await udvFroe(); r2 = await udvFroe(); } catch (e) { fejl.push("udviklingslisten kunne ikke lægges ind: " + e.message); } n++;
+      var iUdv = DB.mr_rum_noter.filter(function (x) { return x.rum_id === "prv-udv"; }).map(function (x) { return x.tekst; });
+      var LST = ["Biblioteket som komplet vidensbank", "Find opskrifterne fra Notion", "Time to Shine som ét menupunkt", "YGT-videoerne til Time to Shine", "Nyhedsbreve", "Energida på Facebook", "Medlemsportalen", "Færdiggøre kostvejlederuddannelsen"];
+      var mangler = LST.filter(function (x) { return iUdv.filter(function (y) { return y === x; }).length !== 1; });
+      if (!r1 || mangler.length || DB.mr_rum_noter.length - foer !== 8 - stod || !stod || r2) fejl.push("udviklingslisten blev ikke lagt ind én gang i »Udvikling« (mangler eller dobbelt: " + mangler.join(", ") + "; nye " + (DB.mr_rum_noter.length - foer) + ")");
+      n++; var fr = (DB.mr_rum[0].felter || {}).frister || {}; if (DB.mr_rum_noter.some(function (x) { return x.rum_id === "prv-udv" && /^ny/.test(String(x.id)) && fr[x.id]; })) fejl.push("udviklingslistens punkter fik en frist");
+      window.vaneRow = vr; window.vaneGemRow = vg; try { vaneRow = vr; vaneGemRow = vg; } catch (e) {}
       /* 6 · ingen versaler, intet vandret rul */
       [].forEach.call(document.querySelectorAll("#hjNy *, #hjNyTal *"), function (e) { if (!e.getClientRects().length || !e.childNodes.length) return; var tx = [].filter.call(e.childNodes, function (c) { return c.nodeType === 3 && c.textContent.trim(); }).length; if (!tx) return; var cs = getComputedStyle(e); if (cs.textTransform === "uppercase" && fejl.length < 20) fejl.push("»" + e.textContent.trim().slice(0, 20) + "« står i versaler"); });
       n++; if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push("vandret rul");

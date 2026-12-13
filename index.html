@@ -82680,6 +82680,7 @@ async function renderDash() {
   }
   showMain();
   await refresh();
+  setTimeout(function () { try { udvFroe(); } catch (e) {} }, 4000);   /* Idas udviklingsliste i »Udvikling«, én gang (13/12) */
   /* BUNDNAVET SKAL OGSAA TEGNES PAA FORSIDEN (Idas fund 2/9: "min bundnavigation er helt
      vaek paa mobilen").
      MAALT: #dashBundnav findes, og CSS'en viser den (display:flex i dash-mode under
@@ -100402,6 +100403,36 @@ async function gsdFelterGem(rid, aendr) {
   if (!u.data || !u.data.length) throw new Error("!Skrivningen ramte 0 rækker.");
   const lok = (MR_RUM || []).find(function (x) { return String(x.id) === String(rid); }); if (lok) lok.felter = u.data[0].felter;
   return true;
+}
+/* IDAS UDVIKLINGSLISTE I RUMMET »UDVIKLING« (Ida 13/12 via Le Chef: »men du skulle jo ikke vente med at oprette funktionen?« · listen fra 12/12, udviklingslisten-ida.md):
+   de otte punkter lægges ind ÉN gang som Idas egne punkter uden frister, så hun selv sætter datoerne. Appens egen gemme-vej, når Ida er logget ind i Backstage: mr_rum og mr_rum_noter (kun admin, RLS),
+   .select() og rækketælling på hver skrivning. Findes rummet ikke, oprettes det; står et punkt der i forvejen, lægges det ikke ind igen; rummet fastgøres til Hjem, hvis det ikke er det.
+   Mærket i Idas egen række (udvikling_lagt_ind) gør, at det kun sker én gang — også hvis hun bagefter sletter et punkt. Ingen ny tabel, ingen nøgler. */
+const UDV_LISTE = ["Biblioteket som komplet vidensbank", "Find opskrifterne fra Notion", "Time to Shine som ét menupunkt", "YGT-videoerne til Time to Shine", "Nyhedsbreve", "Energida på Facebook", "Medlemsportalen", "Færdiggøre kostvejlederuddannelsen"];
+let UDV_FROE_KOERER = false;
+async function udvFroe() {
+  if (UDV_FROE_KOERER || !sb) return false; UDV_FROE_KOERER = true;
+  try {
+    const m = await vaneRow("udvikling_lagt_ind"); if (m && m.tid) return false;
+    const r = await sb.from("mr_rum").select("id,navn,aktiv,felter").eq("navn", "Udvikling");
+    if (r.error) return false;
+    let rum = (r.data || []).find(function (x) { return x && x.aktiv !== false; });
+    if (!rum) { const ny = await sb.from("mr_rum").insert({ navn: "Udvikling", aktiv: true }).select(); if (ny.error || !ny.data || !ny.data.length) return false; rum = ny.data[0]; }
+    const n = await sb.from("mr_rum_noter").select("id,tekst").eq("rum_id", rum.id);
+    if (n.error) return false;
+    const har = {}; (n.data || []).forEach(function (x) { har[String((x && x.tekst) || "").trim().toLowerCase()] = 1; });
+    let lagt = 0;
+    for (const t of UDV_LISTE) {
+      if (har[t.toLowerCase()]) continue;
+      const i = await sb.from("mr_rum_noter").insert({ rum_id: rum.id, tekst: t, slags: "tjekliste" }).select();
+      if (i.error || !i.data || !i.data.length) return false;   /* uden mærke: prøves igen næste gang */
+      lagt++;
+    }
+    try { if (!(rum.felter && rum.felter.hjem)) await gsdHjemSaet(rum.id, true); } catch (e) {}
+    const ok = await vaneGemRow("udvikling_lagt_ind", { tid: new Date().toISOString(), rum: rum.id, lagt: lagt });
+    try { await mrRumHent(true); } catch (e) {} try { await mrNoterHent(true); } catch (e) {}
+    return ok !== false;
+  } catch (e) { return false; } finally { UDV_FROE_KOERER = false; }
 }
 async function gsdHjemSaet(rid, saet) {
   try { await gsdFelterGem(rid, function (f) { if (saet) f.hjem = { tid: new Date().toISOString() }; else delete f.hjem; }); }
