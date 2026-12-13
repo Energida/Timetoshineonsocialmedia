@@ -53,8 +53,7 @@ udfald() {  # KUN efter-udgivelsen (Ida 12/12: »det er virkelig vigtigt vi fang
     echo "| $navn | $u |" >> "$ARB/udfald.md"
     case "$u" in GROEN) ;; *) echo "::error title=EFTER UDGIVELSEN v$V: $navn er $u::se fundene i jobbet efter-udgivelsen — skal rettes (FEJL OG SPÆRRER.md), tærsklen lempes ikke";; esac
     if [ "$tag" = HAK ] && [ -n "$fund" ]; then
-      echo "$fund" | while IFS= read -r l; do
-        k=$(echo "$l" | sed -E 's/^.*SELE HAK FEJL: ([0-9]+ px · [^·]+) ·.*$/\1/' | sed 's/ *$//')
+      echo "$fund" | sed -E 's/^.*SELE HAK FEJL: ([0-9]+ px · [^·]+) ·.*$/\1/; s/ *$//' | awk '!s[$0]++' | while IFS= read -r k; do   # ét NYT HAK pr. sideskift, selv om begge forsoeg fandt det
         if ! grep -qxF "$k" "$K" 2>/dev/null; then
           echo "::error title=NYT HAK efter udgivelsen v$V (fandtes ikke før)::$k"
           echo "- **NYT HAK:** $k" >> "$ARB/nye-hak.md"
