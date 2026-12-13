@@ -41,6 +41,9 @@
          Kun dér tages tekstens længde og en lille sum med; alle andre steder er aftrykket som før. */
       var n = nr(e), pv = [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)];
       if (e.matches && e.matches(".tfl, .tfl-x, #lekNoteFelt")) { var tx = (e.textContent || ""), hs = 0; for (var ti = 0; ti < tx.length && ti < 400; ti++) hs = (hs * 31 + tx.charCodeAt(ti)) % 9973; pv.push(tx.length, hs); }
+      /* VALG-CIRKLEN SKIFTER KUN FARVE (13/12, byggetråden: »Briefen: et forslag vælges · klikket gav intet synligt skift« i 2 af 16 kørsler på 390, lokalt med CPU'en sat 8 gange ned i 4 af 4):
+         forslagets cirkel bliver rød (valgt) eller hvid (fravalgt) uden at flytte sig — farven tages med i aftrykket, kun dér */
+      if (e.matches && e.matches("button[onclick^='briefForslagVaelg']")) pv.push(getComputedStyle(e).backgroundColor.replace(/\s/g, ""));
       pos.set(n, pv); antal++;
       var a = b.width * b.height; if (a > AREAL[n]) AREAL[n] = a;
     }

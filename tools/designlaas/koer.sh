@@ -227,8 +227,8 @@ fi
 # bestaar med rettelsen. Kun briefens scener taeller her; markbilledets egen indtoning og mødesiden staar i fejlloggen for sig. Kører kun på Macen.
 if [ -z "${GITHUB_ACTIONS:-}" ]; then
   UDMS=$(HAK_STRUP=8 python3 "$ROD/tools/sikkerhedschefen/tjek_mellemtilstande.py" "$ROD" --bredde 390 --gruppe kunde2 2>&1)
-  echo "$UDMS" | grep -a "^FEJLET.*· Briefen\|IKKE_TESTET.*· Briefen" | cut -c1-300 | sed "s/^/SELE MELLEMSTRUP FEJL: /"
-  if echo "$UDMS" | grep -aq "^FEJLET.*· Briefen\|IKKE_TESTET.*· Briefen"; then BS_OK=0; elif ! echo "$UDMS" | grep -aq "· Briefen"; then echo "SELE MELLEMSTRUP FEJL: ingen af briefens scener blev maalt"; BS_OK=0; else echo "SELE MELLEMSTRUP OK: $(echo "$UDMS" | grep -a "· Briefen" | grep -ac BESTÅET) af briefens scener uden hop med CPU'en sat 8 gange ned"; fi
+  echo "$UDMS" | grep -a "^FEJLET.*· Briefen\|IKKE[_ ]TESTET.*· Briefen" | cut -c1-300 | sed "s/^/SELE MELLEMSTRUP FEJL: /"
+  if echo "$UDMS" | grep -aq "^FEJLET.*· Briefen\|IKKE[_ ]TESTET.*· Briefen"; then BS_OK=0; elif ! echo "$UDMS" | grep -aq "· Briefen"; then echo "SELE MELLEMSTRUP FEJL: ingen af briefens scener blev maalt"; BS_OK=0; else echo "SELE MELLEMSTRUP OK: $(echo "$UDMS" | grep -a "· Briefen" | grep -ac BESTÅET) af briefens scener uden hop med CPU'en sat 8 gange ned"; fi
 fi
 # TALELED (Ida 12/12 fra telefonen: »Jeg kunne godt tænke mig atNår vi kommer til resultatAt der …« · »laver ikke afsnit … skriver 2 ord sammen … laver ikke tegnsætning«): probe-taleled.js
 # med en falsk talegenkendelse i alle felter med mikrofonen — Backstage (Tøm hovedet · manus · to-do) og kundesiden (idé · ny idé · to-do · Idébanken · briefen) paa 390 og 1440:
