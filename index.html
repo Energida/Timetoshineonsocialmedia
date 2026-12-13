@@ -39045,12 +39045,61 @@ function ktKalHtml(d, laes) {
   let vaelg = '';
   /* Ida 9/12: »lav dette kalender design til det design vi bruger alle steder« — dagen vælges i husets dato-ark (datoArkVis). Trykker man på en dag, man har, står »Skift dato« og »Fjern dagen« i en lille boks. */
   if (!laes && KT_VAELG && KT_VAELG !== "ny") vaelg = '<div class="kok-vaelg kok-vaelg2" onclick="event.stopPropagation()"><button type="button" class="kok-fjern" onclick="ktDatoArk(\'' + KT_VAELG + '\',event)">Skift dato</button><button type="button" class="kok-fjern" onclick="ktFjernDag(\'' + KT_VAELG + '\')">Fjern dagen</button></div>';
-  const arkFelt = laes ? '' : '<input type="hidden" id="ktDatoInp" data-kun-fortid="1" data-optaget="' + dage.join(",") + '" onchange="ktDatoArkValgt(this)">';
+  const arkFelt = laes ? '' : '<input type="hidden" id="ktDatoInp" ' + (m2tTil() ? 'data-kun-nye="1"' : 'data-kun-fortid="1"') + ' data-optaget="' + dage.join(",") + '" onchange="ktDatoArkValgt(this)">';
   if (!laes && !dage.length) return '<div class="kok-kal kok-ingen" data-n="0"><div class="kok-start">' + plus + '</div>' + arkFelt + '</div>';
   return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + krop + '</div>' + vaelg + arkFelt + '</div>';
 }
+/* MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md): målrettede rettelser i 2.3–2.8, intet redesign, videoerne urørt.
+   SLUKKET bag M2T_TAENDT (?m2t=1), til Ida har klikket ja til det byggede. Teksterne i anførselstegn er Idas og står ordret; de lægges i den ene kilde (RD_TEKST/RD_IND), så Studio kan rette dem som de andre.
+   Kundens svar skrives aldrig om: 2.5 gemmer »ingen« i samme felt som før, og de gamle svar i spørgsmålene bliver liggende (vises bare ikke som aktuelle). */
+let M2T_TAENDT = false, M2T_ANVENDT = false;
+function m2tTil() { try { return M2T_TAENDT || /[?&]m2t=1/.test(location.search); } catch (e) { return M2T_TAENDT; } }
+function m2tAnvend() {
+  if (M2T_ANVENDT) return; M2T_ANVENDT = true;
+  const til = function (type, key, navn, tekst) { const l = RD_TEKST[type]; const i = l.findIndex(function (x) { return x[0] === key; }); if (i > -1) l[i] = [key, navn, tekst]; else { const j = l.findIndex(function (x) { return x[0] === "slut"; }); l.splice(j > -1 ? j : l.length, 0, [key, navn, tekst]); } };
+  /* 2.3 */
+  REDSKAB_OV.synlig.spm = "Hvad brugte du tiden på?";
+  KT_BESK.splice(0, KT_BESK.length, "Hvad brugte du tiden på?",
+    "Vælg tre af de seneste dage, som giver et rimeligt billede af din hverdag. Skriv både arbejde, praktiske opgaver, pauser og fritid ind – også det, der ikke stod i kalenderen.",
+    "Brug cirka-tider. Du behøver ikke huske hvert minut. Del dagen op, når du skifter aktivitet. Hvis en lang blok som ‘I butikken’ dækker over meget forskellige ting, så del den fx op i kunder, varebestilling og bogføring. Små opgaver må gerne samles.",
+    "Har du svært ved at huske tilbage, kan du registrere de kommende tre dage og udfylde lidt hver aften. Du kan begynde med én dag og vende tilbage til resten.",
+    "Formålet er at få et brugbart billede af din hverdag. Du skal ikke gøre skemaet perfekt.");
+  til("synlig", "brug", "Brugsvejledningen ved skemaet", M2T_BRUG.join("\n"));
+  /* 2.4 */
+  REDSKAB_OV.farve.spm = "Hvordan påvirkede aktiviteterne din energi den dag?";
+  RD_IND.farve = ["@g Grøn: Aktiviteten gav dig energi.", "@y Gul: Aktiviteten tog energi, men var en nødvendig del af din hverdag.", "@r Rød: Aktiviteten var særligt krævende eller drænende for dig – også hvis den var nødvendig eller noget, du glædede dig til.",
+    "En nødvendig aktivitet kan altså godt være rød. Farven skal vise, hvordan du oplevede den den dag.", "Er du i tvivl, så vælg ‘Usikker’. Hvis én aktivitet rummer meget forskellige oplevelser, kan du dele den op i kontoudtoget."];
+  /* 2.5 */
+  RD_IND.aendre = ["Behold farven på den oprindelige aktivitet. Den viser, hvordan du oplevede den den dag. Nu undersøger du, hvad du kan prøve anderledes næste gang."];
+  til("aendre", "ingen_tekst", "Teksten uden røde aktiviteter", "Så behøver du ikke vælge en aktivitet nu. Du kan vende tilbage, hvis du senere får øje på noget, der dræner dig.");
+  /* 2.6 */
+  til("usynlig", "over", "Teksten over felterne", "Skriv én tanke eller bekymring ad gangen, gerne med de ord, du brugte inde i hovedet. Du behøver ikke huske et præcist tidspunkt.");
+  til("usynlig", "farver", "Farverne for tanker", "Grøn: Tanken gav dig ro eller energi.\nGul: Tanken tog energi som del af nødvendig planlægning eller en beslutning.\nRød: Tanken drænede dig eller blev ved med at køre i ring.\nUsikker: Du ved endnu ikke, hvordan den påvirkede dig.");
+  til("usynlig", "knap", "Knappen", "Tilføj tanke");
+  (function () { const l = RD_TEKST.usynlig, i = l.findIndex(function (x) { return x[0] === "et_farve"; }); if (i > -1) l.splice(i, 1); })();   /* »Vælg en farve for at tilføje tanken« passer ikke længere: farverne forklares, og knappen tilføjer */
+  /* 2.7 */
+  til("vedantager", "hj_tanke", "Hjælpeteksten ved valg af tanke", "Vælg én tanke om én bestemt situation. Hvis tanken er meget bred, fx ‘jeg er bagud med det hele’, så begynd med én ting: Hvad er det konkret, du er bagud med?");
+  til("vedantager", "hj_fair", "Hjælpeteksten ved forventningen", "Du må gerne opdage, at noget faktisk er svært, eller at der er et reelt problem. Opgaven er at skelne mellem det, du ved, og det, du forestiller dig.");
+  /* 2.8 */
+  RD_IND.kontrol = ["Nu ser du på situationen bag din tanke. Også hvis noget af tanken viste sig at være en antagelse, kan du undersøge, hvad du faktisk kan gøre herfra.", "En situation kan indeholde dele, du selv kan kontrollere, dele du kan påvirke og dele, der ligger uden for din kontrol."];
+  til("kontrol", "hj_kontrol", "Hjælpeteksten ved kontrollere", "Det, du selv kan beslutte eller gøre.");
+  til("kontrol", "hj_paavirk", "Hjælpeteksten ved delvist påvirke", "Det, du kan bidrage til, men hvor udfaldet også afhænger af andre.");
+  til("kontrol", "hj_uden", "Hjælpeteksten ved uden for kontrol", "Det, du ikke kan bestemme eller ændre. Du må gerne skrive, at der ikke er noget relevant her.");
+  til("kontrol", "hj_ansvar", "Hjælpeteksten ved ansvar", "Hvad har du ansvar for i situationen? At du kan hjælpe, betyder ikke automatisk, at du skal løse det hele.");
+  til("kontrol", "hj_handling", "Hjælpeteksten ved sidste trin", "Vælg ét lille næste skridt, hvis der er noget, du kan handle på. Skriv gerne, hvad du vil gøre og hvornår. Det behøver ikke løse hele situationen.");
+}
+/* brugsvejledningen ved skemaet (Idas ordre 13/12: »skrevet ud fra, hvordan det faktisk virker«) — én linje pr. handling, som kalenderen gør det */
+const M2T_BRUG = ["Tilføj en dag: Tryk på »Tilføj dag«, og vælg datoen.", "Opret en aktivitet: Tryk på klokkeslættet i dagen, og skriv, hvad du lavede.", "Ændr tiden: Træk i aktivitetens øverste eller nederste kant. Træk i midten for at flytte den.", "Gem: Tryk på »Gem ændringer«."];
+function ktBrugHtml() { if (!m2tTil()) return ""; return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
+/* en kort reference til det, kunden har valgt (aktiviteten i 2.5, tanken i 2.7 og 2.8): husets post med sin farve, over spørgsmålet */
+function rdRef(t, f) { t = String(t || "").trim(); if (!t) return ""; return '<div class="rd-ref"><div class="rd-post rd-ref-post' + (KONTO_F[f] && KONTO_F[f].farve ? ' farvet' : ' rd-pu') + '"' + rdPostStil(f) + '>' + esc(t) + '</div></div>'; }
+function rdTankeF(t) { t = String(t || "").trim(); const p = kontoHent().p.find(function (x) { return x.s === "tanke" && String(x.t || "").trim() === t; }); return p ? p.f : ""; }
+function rdHjLinje(type, key) { if (!m2tTil()) return ""; return String(rdT(type, key) || ""); }
+function rdFarveLinjer(tekst) { const F = { "Grøn": "g", "Gul": "y", "Rød": "r" }; return '<div class="rd-ind rd-ind-tanke">' + String(tekst || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { const m = /^(Grøn|Gul|Rød|Usikker):/.exec(x); return m ? '<p class="rd-ind-f"><i' + (F[m[1]] ? ' style="background:' + KONTO_F[F[m[1]]].farve + '"' : ' class="rd-ind-u"') + '></i>' + esc(x) + '</p>' : '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
+if (m2tTil()) m2tAnvend();
 /* eksemplet (Ida 3/12 punkt 12: »et eksempel … hvor du fylder endnu mere ind af det synlige forbrug«) */
 function ktEksempel() {
+  if (m2tTil()) return ktEksempel2();
   const dg = ["2026-11-30", "2026-12-01", "2026-12-02"], r = [];
   const til = function (d, a, b, t) { r.push({ id: "e" + r.length, d: d, t: t, fra: a * 60, til: b * 60 }); };
   [[6, 7, "Gjorde børnene klar"], [7, 8, "Madpakker og aflevering"], [8, 9, "Kørte på arbejde"], [9, 12, "Åbnede og stod i butikken"], [12, 13, "Frokost ved computeren"], [13, 14, "Kundemøde med Hanne"], [14, 16, "Varebestilling og mails"], [16, 17, "Hentede børn"], [17, 18, "Forældresamtale"], [18, 19, "Indkøb og aftensmad"], [19, 20, "Vasketøj"], [20, 21, "Opslag til Instagram"], [21, 22, "Serie på sofaen"]].forEach(function (x) { til(dg[0], x[0], x[1], x[2]); });
@@ -39171,6 +39220,15 @@ function ktOp(e) {
   const dag = (t.el.parentElement && t.el.parentElement.dataset.d) || "";
   rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === t.id) { p.fra = fra; p.til = til; p.tid = ktTidTekst(fra, til); if (dag) p.d = dag; } }); }, true);
 }
+/* 13/12 · eksemplet i samme detaljeniveau som Idas nye introduktion: den lange blok »I butikken« er delt op i kunder, varebestilling og bogføring */
+function ktEksempel2() {
+  const dg = ["2026-11-30", "2026-12-01", "2026-12-02"], r = [];
+  const til = function (d, a, b, t) { r.push({ id: "e" + r.length, d: d, t: t, fra: a * 60, til: b * 60 }); };
+  [[6, 7, "Gjorde børnene klar"], [7, 8, "Madpakker og aflevering"], [8, 9, "Kørte på arbejde"], [9, 10, "Åbnede butikken"], [10, 12, "Kunder i butikken"], [12, 13, "Frokost ved computeren"], [13, 14, "Kundemøde med Hanne"], [14, 15, "Varebestilling"], [15, 16, "Mails"], [16, 17, "Hentede børn"], [17, 18, "Forældresamtale"], [18, 19, "Indkøb og aftensmad"], [19, 20, "Vasketøj"], [20, 21, "Opslag til Instagram"], [21, 22, "Serie på sofaen"]].forEach(function (x) { til(dg[0], x[0], x[1], x[2]); });
+  [[6, 7, "Løbetur"], [7, 8, "Morgenmad og aflevering"], [8, 9, "Kørte på arbejde"], [9, 11, "Kunder i butikken"], [11, 12, "Varebestilling"], [12, 13, "Frokost i baglokalet"], [13, 15, "Kunder og telefon"], [15, 16, "Bogføring"], [16, 17, "Hentede børn"], [17, 18, "Kørte til fodbold"], [18, 19, "Aftensmad"], [19, 20, "Ryddede op"], [20, 21, "Svarede kunder på mail"], [21, 22, "Ringede til min mor"]].forEach(function (x) { til(dg[1], x[0], x[1], x[2]); });
+  [[7, 8, "Morgenmad og aflevering"], [8, 9, "Tandlæge"], [9, 11, "Varebestilling"], [11, 12, "Kunder i butikken"], [12, 13, "Frokost"], [13, 14, "Bogføring"], [14, 15, "Møde med banken"], [15, 17, "Pakkede webordrer"], [17, 18, "Indkøb"], [18, 20, "Middag med venner"], [20, 21, "Gik en tur"], [21, 22, "Læste"]].forEach(function (x) { til(dg[2], x[0], x[1], x[2]); });
+  return { dage: dg, p: r };
+}
 /* ---- de tre trin i lektionens opgaveflise ---- */
 function ktTrin(l) { const id = String(l.id); if (KT_TRIN[id]) return KT_TRIN[id]; let d = {}; try { d = rdSvar("synlig"); } catch (e) {} return (ktRk(d).length || ktDage(d).length) ? 3 : 1; }
 function ktTil(id, n) { try { ovelseGem(); } catch (e) {} KT_TRIN[String(id)] = n; KT_RET = ""; KT_NY = null; KT_VAELG = ""; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
@@ -39187,7 +39245,8 @@ function ktOpgaveFlise(l, o, item, navn, hvem) {
   if (trin === 2 && KT_EKS2) return { ind: '<div class="lsi-e lsi-e-rk kok-eks-rk">' + hvem + '</div><div class="kok-flise kok-flise-eks"><div class="kok-eks-baand">Eksempel</div><div class="kok-eks-ind">' + (function () { KT_EKS_H = 24; try { return ktKalHtml(ktEksempel(), true); } finally { KT_EKS_H = 0; } })() + '</div></div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads kok-plads-eks" };
   if (trin === 2) return { ind: '<div class="lsi-e lsi-e-rk"><span>Eksempel</span>' + hvem + '</div><div class="kok-flise">' + ktKalHtml(ktEksempel(), true) + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads" };
   const naeste = oevAfslutOrd(l.id);
-  return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="kok-flise"><div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div></div>',
+  const brug = ktBrugHtml();   /* 13/12: kort, synlig brugsvejledning ved skemaet */
+  return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div>' + brug + '<div class="kok-flise"><div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div></div>',
     kn: tilb + senere + '<button type="button" class="lk-pil" onclick="ktGemAendringer()">Gem ændringer</button><button type="button" class="lk-pil roed" data-ov="done" onclick="ktGemAaben(true);ovelseNaeste()">' + naeste + '</button>', kl: " kok-plads" };
 }
 /* ---- 2.4 · farvelæg det synlige forbrug ---- */
@@ -39215,6 +39274,15 @@ function usynligHtml(it, v) {
     if (RD_AABEN === x.id) return '<div class="rd-post aaben"' + rdPostStil(x.f) + '><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button><div class="rd-ret">' + rdVaelg("usynligFarve", x.f, x.id) + '<button type="button" class="rd-slet" aria-label="Slet tanken" onclick="usynligSlet(\'' + x.id + '\')">' + RD_SLET + '</button></div></div>';
     return '<button type="button" class="rd-post' + (x.f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(x.f) + ' onclick="rdAaben(\'' + x.id + '\')">' + tekst + '</button>';
   }).join("");
+  if (m2tTil()) return '<div class="rd">' + rdInd(rdIndFor("usynlig"))   /* 13/12: én tanke ad gangen, farverne forklaret, og en særskilt knap »Tilføj tanke« — en farve vælger kun farven */
+    + '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
+    + '<p class="rd-hj rd-over">' + esc(rdT("usynlig", "over")) + '</p>'
+    + '<div class="rd-et">' + esc(rdT("usynlig", "et_hvad")) + '</div>' + rdNyFelt("rdNyHvad", rdT("usynlig", "ph_hvad")) + '<div class="rd-et">' + esc(rdT("usynlig", "et_naar")) + '</div>' + rdNyFelt("rdNySam", rdT("usynlig", "ph_naar"))
+    + rdFarveLinjer(rdT("usynlig", "farver")) + rdVaelg("usynligVaelgF", RD_NY_F)
+    + '<div class="rd-tilfoej-rk"><button type="button" class="kok-tilfoej roed rd-tilfoej" onclick="usynligTilfoejKnap()">' + esc(rdT("usynlig", "knap")) + '</button></div>'
+    + (rk ? '<div class="rd-poster">' + rk + '</div>' : '') + '</div></section>'
+    + rdSlut("usynlig")
+    + '</div>';
   return '<div class="rd">' + rdInd(rdIndFor("usynlig"))
     + '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">' + rdDagVaelg(dage, dag, "rdDag")
     + '<div class="rd-et">' + esc(rdT("usynlig", "et_hvad")) + '</div>' + rdNyFelt("rdNyHvad", rdT("usynlig", "ph_hvad")) + '<div class="rd-et">' + esc(rdT("usynlig", "et_naar")) + '</div>' + rdNyFelt("rdNySam", rdT("usynlig", "ph_naar"))
@@ -39222,6 +39290,16 @@ function usynligHtml(it, v) {
     + (rk ? '<div class="rd-poster">' + rk + '</div>' : '') + '</div></section>'
     + rdSlut("usynlig")
     + '</div>';
+}
+let RD_NY_F = "";   /* 13/12: farven til den tanke, der skrives — gemmes først ved »Tilføj tanke« */
+function usynligVaelgF(f) { RD_NY_F = RD_NY_F === f ? "" : f; try { document.querySelectorAll("#ovelseKonto .rd-ramme > .rd-fl > .rd-vaelg .rd-vk").forEach(function (b) { const on = b.classList.contains("rd-v" + RD_NY_F); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); } catch (e) {} }
+function usynligTilfoejKnap() {
+  const a = document.getElementById("rdNyHvad"), s = document.getElementById("rdNySam"), t = a ? a.value.trim() : "", sam = s ? s.value.trim() : "";
+  if (!t) { if (a) try { a.focus(); } catch (e) {} return; }
+  const f = KONTO_F[RD_NY_F] ? RD_NY_F : ""; if (a) a.value = ""; if (s) s.value = ""; RD_AABEN = ""; RD_NY_F = "";
+  const dag = rdAktivDag(kontoHent().dage); RD_DAG = dag;
+  rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); }, true);
+  try { husKvit("Tanken er tilføjet"); } catch (e) {}
 }
 function usynligTilfoej(f) {
   const a = document.getElementById("rdNyHvad"), s = document.getElementById("rdNySam"), t = a ? a.value.trim() : "", sam = s ? s.value.trim() : "";
@@ -39238,7 +39316,8 @@ function usynligGemAaben() {
   const s = document.getElementById("rdNySam"), sam = s ? String(s.value || "").trim() : "";
   a.value = ""; if (s) s.value = "";
   const dag = rdAktivDag(kontoHent().dage);
-  rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: "", sam: sam.slice(0, 200) }); }, false);
+  const f = m2tTil() && KONTO_F[RD_NY_F] ? RD_NY_F : ""; RD_NY_F = "";
+  rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); }, false);
 }
 function usynligFarve(id, f) { RD_AABEN = ""; rdRet(function (d) { (d.p || []).forEach(function (p) { if (p.id === id) p.f = f; }); }, true); }
 function usynligSlet(id) { RD_AABEN = ""; rdRet(function (d) { d.p = (d.p || []).filter(function (p) { return p.id !== id; }); }, true); }
@@ -39252,14 +39331,26 @@ function aendreHtml(it, v) {
     + (kandidater.length ? '<div class="rd-chips">' + kandidater.map(function (p) { return '<button type="button" class="rd-chip' + (d.valgt === p.id ? ' on' : '') + '" aria-pressed="' + (d.valgt === p.id) + '" onclick="aendreVaelg(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '')
     + '<button type="button" class="rd-chip' + (d.ingen ? ' on' : '') + '" aria-pressed="' + !!d.ingen + '" onclick="aendreIngen()">' + esc(rdT("aendre", "chip_ingen")) + '</button>'
     + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2) + '</div>';
+  if (m2tTil()) {   /* 13/12: »ingen røde« springer de to spørgsmål over; med en rød aktivitet står den over begge spørgsmål */
+    const vp = syn.find(function (p) { return p.id === d.valgt; }), ref = rdRef(String(d.akt || "").trim() || (vp ? vp.t : ""), vp ? vp.f : "r");
+    const valg2 = '<div class="rd-fl">'
+      + (kandidater.length ? '<div class="rd-chips">' + kandidater.map(function (p) { return '<button type="button" class="rd-chip' + (d.valgt === p.id ? ' on' : '') + '" aria-pressed="' + (d.valgt === p.id) + '" onclick="aendreVaelg(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '')
+      + '<button type="button" class="rd-chip' + (d.ingen ? ' on' : '') + '" aria-pressed="' + !!d.ingen + '" onclick="aendreIngen()">' + esc(rdT("aendre", "chip_ingen")) + '</button>'
+      + (d.ingen ? '<p class="rd-hj rd-ingen">' + esc(rdT("aendre", "ingen_tekst")) + '</p>' : (RD_STUDIO ? '<p class="rd-hj rd-ingen">' + esc(rdT("aendre", "ingen_tekst")) + '</p>' : '') + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2)) + '</div>';   /* Studio viser også teksten, kunden ser efter »ingen røde« */
+    if (d.ingen) return '<div class="rd">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg2]) + '</div>';
+    return '<div class="rd">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg2,
+      ref + rdSpmHtml(rdT("aendre", "spm_hvad"), "hvad", d, "", rdT("aendre", "ph_hvad")),
+      ref + rdSpmHtml(rdT("aendre", "spm_aendring"), "aendring", d, "", rdT("aendre", "ph_aendring")) + rdSlut("aendre")]) + '</div>';
+  }
   return '<div class="rd">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg,
     rdSpmHtml(rdT("aendre", "spm_hvad"), "hvad", d, "", rdT("aendre", "ph_hvad")),
     rdSpmHtml(rdT("aendre", "spm_aendring"), "aendring", d, "", rdT("aendre", "ph_aendring")) + rdSlut("aendre")])
     + '</div>';
 }
 function aendreJuster(id, f) { RD_AABEN = ""; rdRet(function (d) { d.just = d.just || {}; d.just[id] = f; }, true); }
-function aendreVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); rdRet(function (d) { d.valgt = id; d.ingen = false; if (p) d.akt = p.t; }, true); }
-function aendreIngen() { const p = kontoHent().p; rdRet(function (d) { d.ingen = !d.ingen; if (d.ingen) { const v = p.find(function (x) { return x.id === d.valgt; }); if (v && String(d.akt || "").trim() === v.t) d.akt = ""; d.valgt = ""; } }, true); }   /* kundetesten 9/12: den valgte aktivitet blev stående i feltet */
+function aendreVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); let varIngen = false; try { varIngen = !!rdJson(ovSvarFor(OVELSE, KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }), OVELSE.i)).ingen; } catch (e) {} rdRet(function (d) { d.valgt = id; d.ingen = false; if (p) d.akt = p.t; }, true); if (varIngen) aendreSiderOm(); }
+function aendreSiderOm() { if (!m2tTil()) return; try { if (rdPager()) lekOevTegn(); } catch (e) {} }   /* 13/12: »ingen røde« ændrer antallet af sider — knapperne under opgaven tegnes med */
+function aendreIngen() { const p = kontoHent().p; rdRet(function (d) { d.ingen = !d.ingen; if (d.ingen) { const v = p.find(function (x) { return x.id === d.valgt; }); if (v && String(d.akt || "").trim() === v.t) d.akt = ""; d.valgt = ""; } }, true); aendreSiderOm(); }   /* kundetesten 9/12: den valgte aktivitet blev stående i feltet */
 function aendreOpf(f) { rdRet(function (d) { d.opf_f = d.opf_f === f ? "" : f; }, true); }
 /* ---- 2.7 · hvad ved du, og hvad antager du? (refleksion) ---- */
 function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg, inde i kortet (uden bjælke: kortets etiket siger det) */
@@ -39269,6 +39360,12 @@ function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg
 }
 function vedantagerHtml(it, v) {
   const d = rdJson(v);   /* felterne minder og uklart vises ikke længere (står ikke i Idas tekst); svar i dem ligger urørt og ses i »Dine svar« */
+  if (m2tTil()) { const ref = rdRef(d.tanke, rdTankeF(d.tanke));   /* 13/12: afgræns tanken; den valgte tanke står som reference over spørgsmålene */
+    return '<div class="rd">' + rdSiderUd("vedantager", [rdInd(rdIndFor("vedantager"))
+      + '<div class="rd-fl"><div class="rd-spm">' + esc(rdT("vedantager", "spm_tanke")) + '</div><p class="rd-hj">' + esc(rdT("vedantager", "hj_tanke")) + '</p>' + rdTankeValg(d, "rdTankeVaelg") + rdFeltHtml("tanke", d.tanke || "", rdT("vedantager", "ph_tanke"), false, 2) + '</div>',
+      ref + rdSpmHtml(rdT("vedantager", "spm_ved"), "ved", d, "", rdT("vedantager", "ph_ved")),
+      ref + rdSpmHtml(rdT("vedantager", "spm_antager"), "antager", d, "", rdT("vedantager", "ph_antager")),
+      ref + rdSpmHtml(rdT("vedantager", "spm_fair"), "fair", d, rdT("vedantager", "hj_fair")) + rdSlut("vedantager")]) + '</div>'; }
   return '<div class="rd">' + rdSiderUd("vedantager", [rdInd(rdIndFor("vedantager"))
     + '<div class="rd-fl"><div class="rd-spm">' + esc(rdT("vedantager", "spm_tanke")) + '</div>' + rdTankeValg(d, "rdTankeVaelg") + rdFeltHtml("tanke", d.tanke || "", rdT("vedantager", "ph_tanke"), false, 2) + '</div>',
     rdSpmHtml(rdT("vedantager", "spm_ved"), "ved", d, "", rdT("vedantager", "ph_ved")),
@@ -39291,6 +39388,16 @@ function kontrolHtml(it, v) {
   const d = rdJson(v), fra = String(rdSvar("vedantager").tanke || "").trim(), tanke = String(d.tanke || "").trim() || fra;
   const cs = function (ring, q, key, ph) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
   const pg = rdPager(), ck = pg ? RD_CIRKLER : '';   /* i siderne står cirklen ved hvert af de tre cirkelspørgsmål; samlet står den én gang som før */
+  if (m2tTil()) { const ref = rdRef(tanke, rdTankeF(tanke));   /* 13/12: den valgte tanke som reference gennem trinene, og Idas hjælpetekster under spørgsmålene */
+    const cs2 = function (ring, q, key, ph, hj) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div><p class="rd-hj">' + esc(hj) + '</p>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
+    return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(rdIndFor("kontrol"))
+      + '<div class="rd-fl"><div class="rd-spm">' + esc(rdT("kontrol", "spm_tanke")) + '</div>' + (tanke ? '' : rdTankeValg({ tanke: tanke }, "rdTankeVaelg")) + rdFeltHtml("tanke", tanke, rdT("kontrol", "ph_tanke"), false, 2) + '</div>',
+      ref + RD_CIRKLER + cs2(1, rdT("kontrol", "spm_kontrol"), "kontrol", rdT("kontrol", "ph_kontrol"), rdT("kontrol", "hj_kontrol")),
+      ref + ck + cs2(2, rdT("kontrol", "spm_paavirk"), "paavirk", rdT("kontrol", "ph_paavirk"), rdT("kontrol", "hj_paavirk")),
+      ref + ck + cs2(3, rdT("kontrol", "spm_uden"), "uden", "", rdT("kontrol", "hj_uden")),
+      ref + rdSpmHtml(rdT("kontrol", "spm_ansvar"), "ansvar", d, rdT("kontrol", "hj_ansvar")),
+      ref + rdSpmHtml(rdT("kontrol", "spm_handling"), "handling", d, rdT("kontrol", "hj_handling"))
+      + rdSlut("kontrol")]) + '</div>'; }
   return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(rdIndFor("kontrol"))
     + '<div class="rd-fl"><div class="rd-spm">' + esc(rdT("kontrol", "spm_tanke")) + '</div>' + (tanke ? '' : rdTankeValg({ tanke: tanke }, "rdTankeVaelg")) + rdFeltHtml("tanke", tanke, rdT("kontrol", "ph_tanke"), false, 2) + '</div>',
     RD_CIRKLER + cs(1, rdT("kontrol", "spm_kontrol"), "kontrol", rdT("kontrol", "ph_kontrol")),
@@ -39328,6 +39435,7 @@ function ovSvarTekst(it, a) {
   const ord = { akt: "Aktiviteten", hvad: "Det, der krævede energi", aendring: "Ændringen, jeg vil afprøve", foerefter: "Før eller efter", plan: "Plan for afprøvning", opf_maerke: "Det, jeg lagde mærke til", opf_videre: "Videre",
     tanke: "Tanken", ved: "Det, jeg ved", antager: "Det, jeg antager", fair: "Forventningen til mig selv", minder: "Det minder mig om", uklart: "Det, jeg kan undersøge",
     kontrol: "Det, jeg kan kontrollere", paavirk: "Det, jeg kan påvirke", uden: "Uden for min kontrol", ansvar: "Min del af ansvaret", handling: "Min handling", vende: "Det, der hjælper mig tilbage" };
+  if (d.ingen && it.type === "aendre" && m2tTil()) return "Jeg har ingen røde aktiviteter";   /* 13/12: de gamle svar ligger urørt, men vises ikke som aktuelle */
   return (d.ingen ? "Jeg har ingen røde aktiviteter\n" : "") + Object.keys(ord).filter(function (k) { return String(d[k] || "").trim(); }).map(function (k) { return ord[k] + ": " + String(d[k]).trim(); }).join("\n");
 }
 
@@ -43189,14 +43297,14 @@ function datoArkTegn() {
   const foerste = new Date(S.y, S.m, 1); const start = (foerste.getDay() + 6) % 7; const dage = new Date(S.y, S.m + 1, 0).getDate();
   const iDag = new Date(); const idagIso = iDag.getFullYear() + "-" + String(iDag.getMonth() + 1).padStart(2, "0") + "-" + String(iDag.getDate()).padStart(2, "0");
   const kunFremtid = ["pmDato", "ftfDato", "bf_optagedag"].indexOf(String(inp.id || "")) > -1 || (inp.dataset && inp.dataset.kunFremtid === "1");   /* møde, nyt opslag og optagedag kan ikke ligge i fortiden */
-  const kunFortid = !!(inp.dataset && inp.dataset.kunFortid === "1"), optaget = String((inp.dataset && inp.dataset.optaget) || "").split(",");   /* Modul 2's kontoudtog (Ida 9/12): kun dage, der har været, og ikke en dag, der allerede står der */
+  const kunFortid = !!(inp.dataset && inp.dataset.kunFortid === "1"), kunNye = kunFortid || !!(inp.dataset && inp.dataset.kunNye === "1"), optaget = String((inp.dataset && inp.dataset.optaget) || "").split(",");   /* Modul 2's kontoudtog (Ida 9/12): kun dage, der har været, og ikke en dag, der allerede står der */
   let celler = ""; for (let i = 0; i < start; i++) celler += '<span></span>';
-  for (let d = 1; d <= dage; d++) { const iso = S.y + "-" + String(S.m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); const forbi = (kunFremtid && iso < idagIso && iso !== val) || (kunFortid && (iso > idagIso || (optaget.indexOf(iso) > -1 && iso !== val))); celler += '<button type="button" class="dato-dag' + (iso === val ? ' on' : '') + (iso === idagIso ? ' idag' : '') + (forbi ? ' forbi' : '') + '"' + (forbi ? ' disabled aria-disabled="true"' : '') + ' onclick="datoArkVaelg(\'' + iso + '\')">' + d + '</button>'; }
+  for (let d = 1; d <= dage; d++) { const iso = S.y + "-" + String(S.m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); const forbi = (kunFremtid && iso < idagIso && iso !== val) || (kunFortid && iso > idagIso) || (kunNye && optaget.indexOf(iso) > -1 && iso !== val); celler += '<button type="button" class="dato-dag' + (iso === val ? ' on' : '') + (iso === idagIso ? ' idag' : '') + (forbi ? ' forbi' : '') + '"' + (forbi ? ' disabled aria-disabled="true"' : '') + ' onclick="datoArkVaelg(\'' + iso + '\')">' + d + '</button>'; }
   const datoTitel = inp.id === "bf_optagedag" ? "Hvornår optager du?" : (inp.id === "bf_dato" ? "Hvornår skal det postes?" : (inp.id === "moSidenDato" ? "Hvornår var sidste møde?" : "Vælg dato"));   /* overskrift (Hans-testen fund 10, 20/9) */
   /* ingen overskrift, naar den bare siger »Vælg dato« (Ida 22/9) — kalenderen siger det selv; de specifikke spoergsmaal bliver */
   m.innerHTML = '<div class="bs-flyt-ark brief-soejle-ark dato-ark">' + (datoTitel === "Vælg dato" ? '' : '<div class="ark-t dato-titel" style="text-align:center;margin:0 0 12px;">' + datoTitel + '</div>') + '<div class="dato-hoved"><button type="button" class="dato-pil" aria-label="Forrige måned" onclick="datoArkSkift(-1)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><span class="ark-t">' + /* STORT BEGYNDELSESBOGSTAV (Ida/revision 6/10; HAARD 6/10): »oktober 2026« → »Oktober 2026« */ htbStor(DATO_MDR[S.m]) + ' ' + S.y + '</span><button type="button" class="dato-pil" aria-label="Næste måned" onclick="datoArkSkift(1)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>'
     + '<div class="dato-uge">' + ["M", "T", "O", "T", "F", "L", "S"].map(x => '<span>' + x + '</span>').join("") + '</div><div class="dato-grid">' + celler + '</div>'
-    + ((val && !kunFremtid && !kunFortid) ? '<button type="button" class="ark-knap" onclick="datoArkVaelg(\'\')">Fjern datoen</button>' : '') + '<button type="button" class="ark-luk" onclick="datoArkLuk()">Annullér</button></div>';
+    + ((val && !kunFremtid && !kunNye) ? '<button type="button" class="ark-knap" onclick="datoArkVaelg(\'\')">Fjern datoen</button>' : '') + '<button type="button" class="ark-luk" onclick="datoArkLuk()">Annullér</button></div>';
   m.style.display = "flex"; m.onclick = function (e) { if (e.target === m) datoArkLuk(); };
   try { m.style.zIndex = (inp.closest && inp.closest(".modal-back, .modal, #kundeSide")) ? "10070" : ""; } catch (e) {}   /* over Backstages gamle modaler, saa kalenderen aldrig ligger bagved */
 }
@@ -50790,7 +50898,7 @@ function lekOevTegn() {
   }
   let ktKlasse = "";
   try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } else if (ovErRedskab(it2)) { ktKlasse = " rd-plads"; const tS = it2.type, nS = RD_SIDE_N[tS] || 1, iS = RD_SIDE[tS] || 0;
-      if (nS > 1) { ind = ind.replace('<span>' + esc(navn) + '</span>', '<span>' + esc(navn) + ' · ' + (iS + 1) + ' af ' + nS + '</span>');
+      if (nS > 1 || (tS === "aendre" && m2tTil())) { if (nS > 1) ind = ind.replace('<span>' + esc(navn) + '</span>', '<span>' + esc(navn) + ' · ' + (iS + 1) + ' af ' + nS + '</span>');   /* 13/12: 2.5 uden røde er én side med de samme knapper som de andre sider */
         kn = (iS > 0 ? '<button type="button" class="lk-pil lsi-forrige" onclick="rdSideGaa(\'' + tS + '\',-1)">Forrige</button>' : '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Forrige</button>')
           + '<button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>'
           + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + oevAfslutOrd(l.id) + '</button>'); } } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
@@ -56414,7 +56522,7 @@ function kbuOpgTegn() {
         const navnK = (function () { try { const lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }); return storStart(oevOrd(KBU.lekId)) + " " + lekVisNr(lk.id); } catch (e) { return kbuOpgOrd(); } })();
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
         try { KURSUS_SVAR = kbuRdEksempel(); RD_AABEN = "e1"; const kop = Object.assign({}, rdIt, { spm: rdMaerke(ty, "spm") }), lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }) || { id: KBU.lekId, ovelse: [kop] };
-          if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = 1; const ff = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); vis = (ff && ff.ind) || ""; /* EKSEMPLET STÅR OGSÅ I STUDIO (Ida 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«): kundens side 2 (eksemplet) tegnes mellem beskrivelsen og kalenderen, præcis som kunden ser den */ try { KT_TRIN[String(lk.id)] = 2; const f2 = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); if (f2 && f2.ind) vis += '<div class="kw-1til1-side">' + f2.ind + '</div>'; } catch (e) {} KT_TRIN[String(lk.id)] = 1; if (vis.indexOf(rdMaerke("synlig", "ph_akt")) < 0) vis += '<div class="kw-1til1-kal">' + ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false) + '</div>'; }
+          if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = 1; const ff = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); vis = (ff && ff.ind) || ""; /* EKSEMPLET STÅR OGSÅ I STUDIO (Ida 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«): kundens side 2 (eksemplet) tegnes mellem beskrivelsen og kalenderen, præcis som kunden ser den */ try { KT_TRIN[String(lk.id)] = 2; const f2 = ktOpgaveFlise(Object.assign({}, lk, { ovelse: [kop] }), { i: 0 }, kop, navnK, ""); if (f2 && f2.ind) vis += '<div class="kw-1til1-side">' + f2.ind + '</div>'; } catch (e) {} KT_TRIN[String(lk.id)] = 1; if (vis.indexOf(rdMaerke("synlig", "ph_akt")) < 0) vis += '<div class="kw-1til1-kal">' + ktBrugHtml() + ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false) + '</div>'; }
           else vis = '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + '</span></div><div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div><div id="lekOvFlise"><div class="kw-1til1-rd">' + redskabHtml(kop, (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), sd[0]) + '</div></div>';   /* eksemplets eget svar (fx tanken i 2.5) står også i Studio */
         } catch (e) { vis = ""; } finally { RD_STUDIO = false; KURSUS_SVAR = glSv; RD_AABEN = glAab; if (glTr) KT_TRIN = glTr; }
         KBU_RD_1TIL1 = { ty: ty, i: sd[0], rv: rv };
@@ -112802,6 +112910,11 @@ html body .rd-dage { display:grid; grid-template-columns:repeat(7,minmax(0,1fr))
 html body .rd-dagsum { display:flex; flex-direction:column; align-items:center; gap:4px; font:400 11px/14px Poppins,sans-serif; color:#686868; }
 html body .rd-stak { display:flex; flex-direction:column; gap:2px; width:100%; } html body .rd-stak i { display:block; height:6px; border-radius:3px; } html body .rd-stak.tom i { background:#EFEFEF; }
 html body .rd-ind { display:flex; flex-direction:column; gap:10px; } html body .rd .rd-ind p, html body .rd-ind p { margin:0; font:400 15px/23px Poppins,sans-serif; color:#1A1A1A; text-align:left !important; }   /* opgavens indledning står FRIT på siden: ingen kasse, kant eller skygge (Ida 8/12 »hvorfor feltet??«) */
+html body .rd .rd-ind p.rd-ind-f i.rd-ind-u { background:#FFFFFF; border:1px solid #DEDEDE; box-sizing:border-box; }   /* 13/12: »Usikker« for tanker — hvid med husets grå kant, som knappen */
+html body .rd .rd-ref { margin:0 0 12px; } html body .rd .rd-ref-post { cursor:default; min-height:0; }   /* 13/12: den valgte aktivitet/tanke som reference over spørgsmålet */
+html body .rd .rd-over { margin:4px 0 12px; } html body .rd .rd-ingen { margin:12px 0 0; } html body .rd .rd-ind-tanke { margin:16px 0 8px; }
+html body .rd .rd-tilfoej-rk { display:flex; justify-content:flex-start; margin:16px 0 4px; } html body .rd .rd-tilfoej { margin:0; }
+html body .kt-brug { margin:0 0 16px; } html body .kt-brug p { margin:0 0 4px; font:400 14px/21px Poppins,sans-serif; color:#1A1A1A; }
 html body .rd .rd-ind p.rd-ind-f { padding-left:22px; position:relative; } html body .rd-ind p.rd-ind-f i { position:absolute; left:2px; top:6px; width:11px; height:11px; border-radius:50%; }
 html body .rd .rd-tom p, html body .rd-tom p { margin:0; font:400 15px/23px Poppins,sans-serif; color:#1A1A1A; text-align:left !important; }
 html body .rd .rd-refl p, html body .rd-refl p { margin:0; font:400 15px/23px Poppins,sans-serif; color:#1A1A1A; text-align:left !important; }

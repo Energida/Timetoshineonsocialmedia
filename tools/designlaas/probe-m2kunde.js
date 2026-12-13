@@ -25,7 +25,7 @@
     tjek(!!done && done.classList.contains('ov-tom'), 'K2 »Færdig« står ikke grå i en tom opgave (2.4 uden kontoudtog)');
     if (pl && pl.querySelector('.rd-handle')) { pl.querySelector('.rd-handle').click(); await V(1300);
       var pl2 = document.getElementById('lekOevPlads'), gl = [].filter.call(document.querySelectorAll('button'), function (b) { return /Gem mine svar/.test(b.textContent) && b.getBoundingClientRect().height > 0; });
-      tjek(!!pl2 && pl2.getBoundingClientRect().height > 40 && /Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på/.test(pl2.innerText), 'K1 »Gå til dit kontoudtog« åbner ikke opgaven i lektionens flise');
+      tjek(!!pl2 && pl2.getBoundingClientRect().height > 40 && ((typeof m2tTil === 'function' && m2tTil()) ? /Hvad brugte du tiden på\?/ : /Vælg tre af de seneste dage, og kig tilbage på, hvad du brugte din tid på/).test(pl2.innerText), 'K1 »Gå til dit kontoudtog« åbner ikke opgaven i lektionens flise');
       tjek(!gl.length, 'K1 »Gå til dit kontoudtog« åbner den gamle helside med »Gem mine svar«'); try { if (gl.length && typeof ovelseLuk === 'function') ovelseLuk(); } catch (e) {} }
     pl = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(700); pl = document.getElementById('lekOevPlads'); var tb = pl && pl.querySelector('.kok-tilfoej');   /* opgaven åbner på første side (låsen; Ida 11/12) — K9 går selv til kalendertrinnet */
     /* Ida 9/12: »det skal være en knap der hedder tilføj dag« · »rød knap … først når dagen er valgt via kalender, så kommer dagen op« · »lav dette kalender design til det design vi bruger alle steder« */
@@ -33,7 +33,7 @@
     tjek(!pl.querySelector('.kok-plus') && !pl.querySelector('.kok-krop'), 'K9 en tom kalender viser plusset eller et tomt gitter før dagen er valgt');
     if (tb) { tb.click(); await V(500); var ark = document.querySelector('#bsFlytMenu .dato-ark'); tjek(!!ark && ark.getBoundingClientRect().height > 100, 'K9 »Tilføj dag« åbner ikke husets dato-ark');
       var fr = ark ? [].filter.call(ark.querySelectorAll('.dato-dag'), function (b) { return !b.disabled; }) : []; tjek(fr.length > 0, 'K9 dato-arket har ingen dage at vælge');
-      if (ark) { var iD = rdIdag(); var fremtid = [].some.call(ark.querySelectorAll('.dato-dag:not([disabled])'), function (b) { var m = /'(\d{4}-\d{2}-\d{2})'/.exec(b.getAttribute('onclick') || ''); return m && m[1] > iD; }); tjek(!fremtid, 'K9 dato-arket lader kunden vælge en dag, der ikke har været'); }
+      if (ark) { var iD = rdIdag(); var fremtid = [].some.call(ark.querySelectorAll('.dato-dag:not([disabled])'), function (b) { var m = /'(\d{4}-\d{2}-\d{2})'/.exec(b.getAttribute('onclick') || ''); return m && m[1] > iD; }); if (!(typeof m2tTil === 'function' && m2tTil())) tjek(!fremtid, 'K9 dato-arket lader kunden vælge en dag, der ikke har været');   /* 13/12: med M2T må kommende dage vælges (Idas nye introduktion); M2KT måler det */ }
       datoArkVaelg(d1); await V(600); pl = document.getElementById('lekOevPlads'); tjek(!!pl.querySelector('.kok-dag[data-d="' + d1 + '"]') && !!pl.querySelector('.kok-klar textarea'), 'K9 den valgte dag kommer ikke frem med feltet »Hvad lavede du her?«');
       try { datoArkLuk(); } catch (e) {} }
 
@@ -57,7 +57,7 @@
     var ch = [].map.call(pl.querySelectorAll('.rd-chip'), function (b) { return b.textContent; });
     tjek(ch.length === 1 && /ingen røde/.test(ch[0]), 'K7 2.5 uden røde aktiviteter viser andre valg under »Vælg én rød aktivitet«: ' + ch.join(' | '));
     ryd(); konto({ a1: { f: 'r' }, a2: { f: 'y' } }); pl = await aabn('aendre'); aendreVaelg('a1'); await V(400); aendreIngen(); await V(400);
-    var akt = document.getElementById('rd_akt'); tjek(!!akt && !String(akt.value).trim(), 'K7 »Jeg har ingen røde aktiviteter« lader den valgte aktivitet stå i feltet: ' + (akt ? akt.value : 'intet felt'));
+    var akt = document.getElementById('rd_akt'); tjek((typeof m2tTil === 'function' && m2tTil()) ? (!akt || !String(akt.value).trim()) : (!!akt && !String(akt.value).trim()), 'K7 »Jeg har ingen røde aktiviteter« lader den valgte aktivitet stå i feltet: ' + (akt ? akt.value : 'intet felt'));
 
     /* K3 + K6 · 2.8 med en lang tanke */
     brug('farve', 'vedantager', 'kontrol'); ryd(); konto(); sat('vedantager', { tanke: LANG }); pl = await aabn('kontrol'); await V(300);

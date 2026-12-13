@@ -1287,6 +1287,17 @@ for EFB in "390 844" "1440 940"; do
   echo "${UDEF:-SELE EGENFLISE FEJL $1: ingen maaling}"
   echo "$UDEF" | grep -q "SELE EGENFLISE OK $1" || HERO_OK=0
 done
+# MODUL 2 EFTER IDAS KUNDETEST (Ida 13/12, SLUKKET bag M2T_TAENDT; proben taender den selv): 2.3 med Idas egen indledning, brugsvejledning ved skemaet, et detaljeret
+# eksempel og fremtidige dage; 2.4 Groen/Gul/Roed; 2.5 viser den valgte aktivitet over spoergsmaalene og en side efter »ingen roede«; 2.6 »Tilfoej tanke« gemmer en gang;
+# 2.7 og 2.8 viser tanken over hvert trin og hjaelpeteksterne. Idas ni kontrolpunkter paa 390 og 1440, hendes tekster ordret. Intet skrives.
+KM2T=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kt.js")
+for M2B in "390 844" "1440 940"; do
+  set -- $M2B
+  RAAM2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 --screenshot="$MAAL/m2kt-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2T" 2>&1)
+  UDM2=$(echo "$RAAM2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2KT')
+  echo "${UDM2:-SELE M2KT FEJL $1: ingen maaling}"
+  echo "$UDM2" | grep -q "SELE M2KT OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do

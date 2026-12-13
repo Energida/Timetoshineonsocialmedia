@@ -38,6 +38,8 @@
         saet('synlig', { dage: [d1], p: [{ id: 'a1', d: d1, t: 'Stod i butikken', fra: 540, til: 720, s: 'tid', f: 'r' }, { id: 'a2', d: d1, t: 'Bekymring', s: 'tanke', f: 'r' }] });
         RD_AABEN = 'a1'; var html = '';
         try { var glTr = KT_TRIN; KT_TRIN = {}; KT_TRIN[String(l.id)] = 1; html = t === 'synlig' ? (ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || '') + ktKalHtml({ dage: [d1], p: [] }, false) : redskabHtml(l.ovelse[0], '', 0); } catch (e) { fejl.push(t + ': kunden kunne ikke tegnes: ' + e.message); } try { KT_TRIN = glTr; } catch (e) {}
+        /* 13/12 (M2T): to tekster står kun i en bestemt tilstand hos kunden — brugsvejledningen ved skemaet (2.3 trin 3) og teksten efter »ingen røde« (2.5); de tegnes også */
+        try { if (typeof m2tTil === 'function' && m2tTil()) { if (t === 'synlig') html += ktBrugHtml(); if (t === 'aendre') html += redskabHtml(l.ovelse[0], JSON.stringify({ ingen: true }), 0); } } catch (e) { fejl.push(t + ': kundens tilstand kunne ikke tegnes: ' + e.message); }
         RD_AABEN = '';
         tjek(ovSpm(l.ovelse[0]) === 'PRØVE ' + t + ' spm', t + ': kundens overskrift følger ikke rettelsen');
         (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
