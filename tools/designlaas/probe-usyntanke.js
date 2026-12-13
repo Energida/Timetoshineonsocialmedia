@@ -1,4 +1,4 @@
-/* EN SKREVET TANKE I 2.5 GÅR ALDRIG TABT (gennemgangen af Modul 2, 11/12, fund 1): kunden skriver en tanke uden at trykke på en farve og trykker »Jeg gør det senere«.
+/* EN SKREVET TANKE I 2.5 GÅR ALDRIG TABT (med M2T: som kladde i feltet, kontrolpunkt 6 — se nederst) (gennemgangen af Modul 2, 11/12, fund 1): kunden skriver en tanke uden at trykke på en farve og trykker »Jeg gør det senere«.
    Appen siger »Dit svar er gemt«, så tanken skal stå der, når opgaven åbnes igen. Som kunde på 390 og 1440. Prøvedata, intet gemmes. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [];
@@ -23,7 +23,13 @@
     if (svar.indexOf('Skulle have ringet til mor') < 0) fejl.push('tanken står ikke i kladden efter »Jeg gør det senere« (' + svar.slice(0, 120) + ')');
     await aabn();
     var vist = [].map.call(document.querySelectorAll('#lekOevPlads .rd-post'), function (p) { return p.textContent.replace(/\s+/g, ' ').trim(); }).join(' | '), felt = (document.getElementById('rdNyHvad') || {}).value || '';
-    if (vist.indexOf('Skulle have ringet til mor') < 0) fejl.push('tanken er væk, da opgaven åbnes igen (tanker=' + (vist || 'ingen') + ' · felt=' + (felt || 'tomt') + ')');
+    /* 13/12 (Le Chef afgør efter »den seneste ordre vinder«): med Modul 2 efter kundetesten (M2T) gælder Idas kontrolpunkt 6 — en tanke tilføjes kun ved »Tilføj tanke«, så den skrevne
+       tekst står som kladde i feltet og IKKE i listen. Kernen i fund 1 holder: teksten må aldrig forsvinde. Uden M2T gælder fund 1 som før: tanken står i listen. */
+    var m2t = (function () { try { return m2tTil(); } catch (e) { return false; } })();
+    if (m2t) {
+      if (felt !== 'Skulle have ringet til mor') fejl.push('den skrevne tekst står ikke som kladde i feltet, da opgaven åbnes igen (felt=' + (felt || 'tomt') + ' · tanker=' + (vist || 'ingen') + ')');
+      if (vist.indexOf('Skulle have ringet til mor') > -1) fejl.push('kladden står som tanke i listen uden klik på »Tilføj tanke« (kontrolpunkt 6)');
+    } else if (vist.indexOf('Skulle have ringet til mor') < 0) fejl.push('tanken er væk, da opgaven åbnes igen (tanker=' + (vist || 'ingen') + ' · felt=' + (felt || 'tomt') + ')');
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE USYNTANKE FEJL ' + innerWidth + ': ' + f); });
   console.log('SELE USYNTANKE ' + (fejl.length ? 'FEJLET ' + fejl.length : 'OK') + ' ' + innerWidth);
