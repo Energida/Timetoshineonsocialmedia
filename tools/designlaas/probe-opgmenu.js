@@ -28,7 +28,17 @@
     n++;
     if (!r) fejl.push("opgaven står ikke i menuen"); else {
       r.click(); await V(1400);
-      n++; var ov = document.getElementById("lekOvFlise"); if (!ov || ov.getBoundingClientRect().height < 20) fejl.push("et tryk på opgaven i menuen åbnede den ikke i videoens flise");
+      /* 14/12 (3670): menuen kan åbne opgavens forside D (.lk-opg-forside med »Opgave N« og navnet) i stedet for #lekOvFlise direkte. Forsiden tæller som åbnet i videoens flise,
+         men prøven bliver ikke mildere: forsidens »Videre« trykkes, og bagefter SKAL #lekOvFlise stå der. */
+      var synl = function (e) { return !!e && e.getBoundingClientRect().height >= 20; };
+      var fs = [].find.call(document.querySelectorAll(".lk-opg-forside"), synl) || null, ov = document.getElementById("lekOvFlise");
+      n++; if (!synl(ov) && !fs) fejl.push("et tryk på opgaven i menuen åbnede den ikke i videoens flise");
+      if (fs && !synl(ov)) {
+        var fsNr = fs.querySelector(".lof-nr"), fsNavn = fs.querySelector(".lof-navn");
+        n++; if (!fsNr || !/^Opgave \d+$/.test(ren(fsNr.textContent)) || !fsNavn || !ren(fsNavn.textContent)) fejl.push("opgavens forside mangler »Opgave N« eller navnet (" + (fsNr ? ren(fsNr.textContent) : "intet nummer") + " · " + (fsNavn ? ren(fsNavn.textContent).slice(0, 30) : "intet navn") + ")");
+        var vid = [].find.call(fs.parentNode.querySelectorAll("button"), function (b) { return ren(b.textContent) === "Videre" && b.getBoundingClientRect().width > 0; }) || [].find.call(document.querySelectorAll("button.lk-pil.roed"), function (b) { return ren(b.textContent) === "Videre" && b.getBoundingClientRect().width > 0; });
+        n++; if (!vid) fejl.push("opgavens forside har ingen synlig »Videre«"); else { vid.click(); await V(1400); n++; if (!synl(document.getElementById("lekOvFlise"))) fejl.push("»Videre« på opgavens forside åbnede ikke opgaven i videoens flise (#lekOvFlise)"); }
+      }
       var roed = function (e) { var c = getComputedStyle(e); return [c.borderTopColor, c.outlineColor, c.boxShadow].some(function (v) { return /252,\s*36,\s*4/.test(v); }) && parseFloat(c.borderTopWidth) >= 1.5; };
       var mark = [].filter.call(document.querySelectorAll(".lks-fl.lks-lek"), function (e) { return roed(e) || e.classList.contains("opg-nu") || e.classList.contains("lek-her"); });
       n++; var opgM = mark.filter(function (e) { return e.classList.contains("lks-opg") && e.getAttribute("data-opg-id") === String(l.id); });
