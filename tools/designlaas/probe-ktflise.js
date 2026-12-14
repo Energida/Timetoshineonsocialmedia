@@ -4,6 +4,11 @@
    2) al tekst i kalenderens fliser (også »Hvad lavede du her?«) har eksemplets skrift, 12 px / 16 px — ingen skrumpning,
    3) ingen tekst er skåret over midt i en linje: hver tekst viser hele linjer inden for sin flise, og for lang tekst slutter med »…«,
    4) ingen flise er lyseblå; den tomme post er hvid med grå ramme #DEDEDE og »Hvad lavede du her?« i grå #686868.
+   5) SLET (Ida 14/12: »man kan ikke slette fliserne??« · »nu har jeg markeret n flise+?? ingen slet??«): et tryk på HVER flise åbner kortet, og »Slet aktivitet« står synligt nederst; det sletter med det samme,
+      og flisen er væk, også når kalenderen tegnes forfra; på telefonen sletter et swipe; ingen skraldespand,
+   6) SLET DAG (Ida 14/12: »slet dag er slet ikke kundevenligt - ingen kan da gætte det«): et synligt gråt × på hvert dagshoved uden hover (telefonen: den valgte dag, mindst 32 px);
+      tryk åbner »Slet [ugedag] [dato]?« med »Dagens aktiviteter slettes også.«, hvid »Fortryd« og rød »Slet dag« (fuld bredde på telefonen); den gamle »Fjern dagen« er væk; dagen er væk efter ny tegning,
+   7) BREDDERNE (Ida 14/12 ved ca. 670 px: kalenderkassen gik ud over kanten, og knaprækken var skåret over): intet går ud over siden, og knaprækken er hel — koer.sh måler 390, 600, 700, 900, 1024 og 1440.
    Faldt på 3673 (skrift 9–12,5 px, lyseblå post #F4F7FA, ingen »Gem ændringer«), består med rettelsen. Prøvedata, intet gemmes. */
 setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);
 (async function () {
@@ -15,7 +20,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
   var TEKST = ['Morgenmad', 'Morgenmad og gøre børn klar til skole og børnehave', 'Kørte på arbejde', 'I butikken med kunder, varebestilling, bogføring og telefonen der ringede hele tiden', 'Frokost', 'Kundemøde med Hanne om den nye kollektion og priserne til foråret', 'Mails', 'Hentede børn', 'Aftensmad', 'Ryddede op i køkkenet og lagde vasketøj sammen før sengetid', 'Serie', 'Opslag til Instagram om ugens tilbud'];
   var maal = async function (rod, hvor, kunde) {
     var kal = rod.querySelector('.kok-kal'); tjek(!!kal, hvor + ': kalenderen står der ikke'); if (!kal) return;
-    var fl = [].filter.call(kal.querySelectorAll('.kok-fl'), syn); if (kunde !== false || /fyldt/.test(hvor)) tjek(fl.length >= (/tomme/.test(hvor) ? 1 : 6), hvor + ': kun ' + fl.length + ' fliser i kalenderen');
+    var fl = [].filter.call(kal.querySelectorAll('.kok-fl'), syn), AK0 = false; try { AK0 = aktTil(); } catch (e) {} if ((kunde !== false || /fyldt/.test(hvor)) && !(AK0 && /tomme/.test(hvor))) tjek(fl.length >= (/tomme/.test(hvor) ? 1 : 6), hvor + ': kun ' + fl.length + ' fliser i kalenderen');
     fl.forEach(function (f) { var cf = getComputedStyle(f), fr = f.getBoundingClientRect(), bund = fr.bottom - parseFloat(cf.borderBottomWidth) - 0.5;
       var bg = cf.backgroundColor.match(/\d+/g).map(Number); tjek(!(bg[2] > bg[0] + 4), hvor + ': en flise er lyseblå (' + cf.backgroundColor + ')');
       [].forEach.call(f.querySelectorAll('.kok-t'), function (t) { if (!syn(t)) return; var c = getComputedStyle(t), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight), tr = t.getBoundingClientRect(), x = ren(t.textContent).slice(0, 24);
@@ -25,13 +30,20 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         tjek(t.scrollWidth <= t.clientWidth + 1 && tr.right <= fr.right + 0.5, hvor + ': »' + x + '« er skåret af i siden uden »…« (' + t.scrollWidth + '/' + t.clientWidth + ' px)');
         if (t.scrollHeight > t.clientHeight + 1) tjek(c.webkitLineClamp && c.webkitLineClamp !== 'none' || c.textOverflow === 'ellipsis', hvor + ': »' + x + '« er for lang og slutter ikke med »…«'); }); });
     var tom = [].filter.call(kal.querySelectorAll('.kok-klar'), syn)[0];
-    if (kunde) { tjek(!!tom, hvor + ': den tomme dag har ingen post »Hvad lavede du her?«'); }
+    var AKTV = false; try { AKTV = aktTil(); } catch (e) {}   /* med aktivitetsvalget (3674) har den tomme dag ingen post — et tryk på timen åbner kortet */
+    if (kunde && !AKTV) { tjek(!!tom, hvor + ': den tomme dag har ingen post »Hvad lavede du her?«'); }
     if (tom) { var ct = getComputedStyle(tom); tjek(ct.backgroundColor === 'rgb(255, 255, 255)' && ct.borderTopColor === 'rgb(222, 222, 222)', hvor + ': den tomme post er ' + ct.backgroundColor + ' med kant ' + ct.borderTopColor + ' (skal hvid med #DEDEDE)');
       var ta = tom.querySelector('textarea'); if (ta) { var cta = getComputedStyle(ta), cp = getComputedStyle(ta, '::placeholder');
         tjek(Math.abs(parseFloat(cta.fontSize) - FS) < 0.3, hvor + ': »Hvad lavede du her?« er ' + cta.fontSize + ' (skal ' + FS + ')'); tjek(cp.color === 'rgb(104, 104, 104)', hvor + ': »Hvad lavede du her?« er ' + cp.color + ' (skal grå #686868)');
         var ir = [].filter.call(tom.querySelectorAll('*'), syn).map(function (e) { return getComputedStyle(e).backgroundColor; }).filter(function (b) { var m = b.match(/\d+/g).map(Number); return m.length >= 3 && (m.length < 4 || m[3] > 0) && m[2] > m[0] + 4; }); tjek(!ir.length, hvor + ': der er en lyseblå flade i den tomme post (' + ir[0] + ')');
         var gl = ta.value; ta.value = ta.getAttribute('placeholder') || ''; var sh = ta.scrollHeight, ch = ta.clientHeight, rr = ta.getBoundingClientRect(), tr2 = tom.getBoundingClientRect(); ta.value = gl;
         tjek(sh <= ch + 1 && rr.bottom <= tr2.bottom + 0.5, hvor + ': »' + (ta.getAttribute('placeholder') || '') + '« er skåret over (' + sh + '/' + ch + ' px)'); } }
+    if (kunde !== undefined && !DASH) { var W = innerWidth, de = document.documentElement, kr0 = kal.getBoundingClientRect();
+      tjek(de.scrollWidth <= W + 1, hvor + ': siden er bredere end vinduet (' + de.scrollWidth + ' > ' + W + ' px)');
+      tjek(kr0.left >= -0.5 && kr0.right <= W + 0.5, hvor + ': kalenderkassen går ud over siden (' + Math.round(kr0.left) + '–' + Math.round(kr0.right) + ' af ' + W + ' px)');
+      [].forEach.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { if (!syn(b)) return; var r = b.getBoundingClientRect(), tx = ren(b.textContent);
+        tjek(r.left >= -0.5 && r.right <= W + 0.5, hvor + ': knappen »' + tx + '« går ud over siden (' + Math.round(r.right) + ' > ' + W + ' px)');
+        tjek(b.scrollWidth <= b.clientWidth + 1, hvor + ': knappen »' + tx + '« er skåret over (' + b.scrollWidth + '/' + b.clientWidth + ' px)'); }); }
     var kn = [].filter.call((rod.querySelector('.lk9-under') || rod).querySelectorAll('button'), syn), nv = kn.map(function (b) { return ren(b.textContent); });
     var gi = nv.indexOf('Gem ændringer'), si = nv.indexOf('Jeg gør det senere'), ri = nv.findIndex(function (x) { return /Marker opgave som færdig/.test(x); });
     tjek(gi > -1, hvor + ': knappen »Gem ændringer« mangler (knaprækken: ' + nv.join(' · ') + ')');
@@ -56,6 +68,46 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       rdRet(function (d) { d.dage = data.dage.slice(); d.p = data.p.slice(); }, false); KT_DAG_TLF = innerWidth < 900 ? tomDag : dage[0]; ktTil(String(l.id), 3); await V(1200);
       var rod = document.getElementById('lekMain') || document.body; await maal(rod, 'kunden, ' + (innerWidth < 900 ? 'den tomme dag' : 'syv dage'), true);
       if (innerWidth < 900) { KT_DAG_TLF = dage[1]; try { rdTegn(); } catch (e) {} await V(900); await maal(rod, 'kunden, en fyldt dag', false); }
+      /* 5 · slet en flise */
+      var TLF = innerWidth < 900, PP = function () { return document.getElementById('lekOevPlads') || document.getElementById('lekMain') || document.body; }, svar = function () { try { return rdSvar('synlig'); } catch (e) { return {}; } };
+      var har = function (i) { return (svar().p || []).some(function (q) { return String(q.id) === i; }); }, pop = function () { return document.querySelector('#aktPop .akt-pop'); };
+      var tryk = function (el) { var r = el.getBoundingClientRect(), o = { bubbles: true, clientX: r.left + 10, clientY: r.top + Math.min(8, r.height / 2), pointerId: 1, button: 0, pointerType: 'mouse' }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); };
+      var knap = function (rx) { var m = pop(); return m ? [].find.call(m.querySelectorAll('button'), function (b) { return syn(b) && rx.test(ren(b.textContent)); }) : null; };
+      var ids = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-fl[data-id]'), syn).map(function (f) { return f.dataset.id; }), set = 0;
+      tjek(ids.length >= 6, 'kunden: kun ' + ids.length + ' fliser at prøve slet på');
+      for (var k = 0; k < ids.length; k++) { var fe = PP().querySelector('.kok-fl[data-id="' + ids[k] + '"]'); if (!fe) continue; fe.scrollIntoView({ block: 'center' }); tryk(fe); await V(220);
+        var sl = knap(/^Slet aktivitet$/); if (!sl) { tjek(false, 'kunden: et tryk på »' + ren(fe.textContent).slice(0, 24) + '« viser ikke »Slet aktivitet«'); continue; }
+        var sr = sl.getBoundingClientRect(); tjek(sr.top >= 0 && sr.bottom <= innerHeight + 0.5 && sr.left >= 0 && sr.right <= innerWidth + 0.5, 'kunden: »Slet aktivitet« står uden for skærmen (' + Math.round(sr.top) + '–' + Math.round(sr.bottom) + ' af ' + innerHeight + ')');
+        tjek(!pop().querySelector('.kok-slet, svg[class*="slet"], [class*="skrald"]'), 'kunden: kortet viser en skraldespand'); set++;
+        if (k === 0) { var sid = ids[k]; sl.click(); await V(400); tjek(!pop(), 'kunden: kortet lukker ikke efter »Slet aktivitet«'); tjek(!har(sid), 'kunden: »Slet aktivitet« sletter ikke aktiviteten');
+          ktTil(String(l.id), 3); await V(700); tjek(!PP().querySelector('.kok-fl[data-id="' + sid + '"]'), 'kunden: den slettede flise er der igen, når kalenderen tegnes forfra'); }
+        else { var lx = pop() && pop().querySelector('.akt-x'); if (lx) lx.click(); await V(150); } }
+      tjek(set === ids.length, 'kunden: ' + set + ' af ' + ids.length + ' fliser viste »Slet aktivitet«');
+      if (TLF) { var sw = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-fl[data-id]'), syn)[0]; tjek(!!sw, 'kunden: ingen flise at swipe');
+        if (sw) { var wid = sw.dataset.id, r0 = sw.getBoundingClientRect(), y = r0.top + r0.height / 2, o9 = function (x) { return { bubbles: true, clientX: x, clientY: y, pointerId: 2, button: 0, pointerType: 'touch' }; };
+          sw.dispatchEvent(new PointerEvent('pointerdown', o9(r0.right - 10))); for (var q = 1; q <= 6; q++) { sw.dispatchEvent(new PointerEvent('pointermove', o9(r0.right - 10 - q * 25))); await V(16); } sw.dispatchEvent(new PointerEvent('pointerup', o9(r0.right - 160))); await V(600);
+          tjek(!har(wid), 'kunden: swipe til venstre sletter ikke flisen på telefonen'); try { aktRetLuk(); } catch (e) {} } }
+      /* 6 · slet dag med × */
+      var hov = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-dh'), syn), mx = TLF ? hov.filter(function (h) { return h.classList.contains('on'); }) : hov;
+      tjek(mx.length >= 1, 'kunden: ingen dagshoveder'); mx.forEach(function (h) { var x9 = h.querySelector('.kok-dx'), cx = x9 && getComputedStyle(x9), rx = x9 && x9.getBoundingClientRect();
+        tjek(syn(x9) && cx.opacity !== '0', 'kunden: dagshovedet »' + ren(h.textContent).slice(0, 14) + '« har intet synligt ×');
+        if (syn(x9)) { tjek(cx.borderTopColor === 'rgb(222, 222, 222)' && cx.color === 'rgb(104, 104, 104)', 'kunden: ×\'et er ' + cx.color + ' med kant ' + cx.borderTopColor + ' (skal grå #686868 med #DEDEDE)');
+          if (TLF) { var ib = -parseFloat(getComputedStyle(x9, '::before').top) || 0, tw = rx.width + 2 * ib, th = rx.height + 2 * ib; tjek(tw >= 32 && th >= 32, 'kunden: ×\'ets trykflade er ' + Math.round(tw) + '×' + Math.round(th) + ' px på telefonen (mindst 32)');
+            var dn9 = h.querySelector('.uge-dn'), dr9 = dn9 && dn9.getBoundingClientRect(); if (dr9) tjek(rx.left >= dr9.right || rx.top >= dr9.bottom || rx.bottom <= dr9.top, 'kunden: ×\'et dækker ugedagen »' + ren(dn9.textContent) + '«'); }
+          var hr = h.getBoundingClientRect(); tjek(rx.left >= hr.left - 0.5 && rx.right <= hr.right + 0.5 && rx.top >= hr.top - 0.5, 'kunden: ×\'et står uden for dagshovedet'); } });
+      var dg = TLF ? (KT_DAG_TLF || dage[1]) : dage[2], hd = [].find.call(PP().querySelectorAll('.kok-dh'), function (h) { return syn(h) && h.querySelector('.kok-dx') && /Slet/.test(h.querySelector('.kok-dx').getAttribute('aria-label') || '') && (h.getAttribute('aria-label') || '') === rdDagNavn(dg); });
+      tjek(!!hd, 'kunden: ×\'et på ' + dg + ' blev ikke fundet');
+      if (hd) { hd.querySelector('.kok-dx').click(); await V(300); var m9 = pop(), dt9 = rdDato(dg), titel = 'Slet ' + RD_UGEDAG[dt9.getDay()].toLowerCase() + ' ' + dt9.getDate() + '. ' + RD_MD[dt9.getMonth()] + '?';
+        tjek(!!m9 && ren((m9.querySelector('.akt-ti') || {}).textContent) === titel, 'kunden: kortet siger ikke »' + titel + '« (' + (m9 ? ren((m9.querySelector('.akt-ti') || {}).textContent) : 'intet kort') + ')');
+        tjek(!!m9 && /Dagens aktiviteter slettes også\./.test(m9.textContent), 'kunden: kortet mangler »Dagens aktiviteter slettes også.«');
+        var sd = knap(/^Slet dag$/), fo = knap(/^Fortryd$/); tjek(!!sd && getComputedStyle(sd).backgroundColor === 'rgb(252, 36, 4)', 'kunden: den røde »Slet dag« mangler'); tjek(!!fo && getComputedStyle(fo).backgroundColor === 'rgb(255, 255, 255)', 'kunden: den hvide »Fortryd« mangler');
+        if (sd && TLF) { var ir9 = m9.getBoundingClientRect(), pl = parseFloat(getComputedStyle(m9).paddingLeft) + parseFloat(getComputedStyle(m9).paddingRight); tjek(sd.getBoundingClientRect().width >= ir9.width - pl - 4, 'kunden: »Slet dag« er ikke fuld bredde på telefonen'); }
+        if (fo) { fo.click(); await V(250); tjek(!pop() && (svar().dage || []).indexOf(dg) > -1, 'kunden: »Fortryd« lukker ikke, eller dagen blev slettet'); }
+        hd = [].find.call(PP().querySelectorAll('.kok-dh'), function (h) { return (h.getAttribute('aria-label') || '') === rdDagNavn(dg) && h.querySelector('.kok-dx'); });
+        if (hd) { hd.querySelector('.kok-dx').click(); await V(300); var sd2 = knap(/^Slet dag$/); if (sd2) { sd2.click(); await V(500); } }
+        tjek((svar().dage || []).indexOf(dg) < 0 && !(svar().p || []).some(function (q) { return q.d === dg; }), 'kunden: »Slet dag« sletter ikke dagen og dens aktiviteter');
+        ktTil(String(l.id), 3); await V(700); tjek(![].some.call(PP().querySelectorAll('.kok-dh'), function (h) { return syn(h) && (h.getAttribute('aria-label') || '') === rdDagNavn(dg); }), 'kunden: den slettede dag er der igen, når kalenderen tegnes forfra'); }
+      var d0 = (svar().dage || [])[0]; if (d0) { try { ktVaelgAabn(d0, null); } catch (e) {} await V(300); tjek(![].some.call(PP().querySelectorAll('button'), function (b) { return syn(b) && /^Fjern dagen$/.test(ren(b.textContent)); }), 'kunden: den gamle skjulte »Fjern dagen« står der stadig'); try { KT_VAELG = ''; rdTegn(); } catch (e) {} }
     } else {
       var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px'; document.body.appendChild(box);
       try { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 3; kbuOpgTegn(); await V(900); await maal(document.getElementById('kbuOpg'), 'Studio 2.3, side 4', false); } finally { box.remove(); }

@@ -27,25 +27,28 @@
        computeren: Backspace/Delete i et tomt felt sletter; telefonen: swipe fra højre mod venstre sletter (låsen 13/12) */
     var tryk = function (el) { var r = el.getBoundingClientRect(), o = { bubbles: true, clientX: r.left + 10, clientY: r.top + 8, pointerId: 1, button: 0, pointerType: 'mouse' }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); };
     tryk(fl('k1')); await V(500);
-    var ret = P.querySelector('.kok-ret');
+    var ret = P.querySelector('.kok-ret') || document.querySelector('#aktPop .kt-kort');   /* med aktivitetsvalget åbner et tryk kortet (Ida 14/12: »man kan ikke slette fliserne??«) */
     if (!ret) fejl.push('et tryk på flisen åbner den ikke');
     else { var syn = function (e) { return e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none'; };
       if ([].some.call(ret.querySelectorAll('.tale-knap, [class*="tale"], [aria-label*="ikrofon"], [aria-label*="Indtal"]'), syn)) fejl.push('den åbne aktivitet viser mikrofonen');
       if ([].some.call(ret.querySelectorAll('.kok-tid'), syn) || /\d{2}\.\d{2}\s*[–-]\s*\d{2}\.\d{2}/.test(ret.textContent)) fejl.push('den åbne aktivitet viser tidspunktet');
       if ([].some.call(ret.querySelectorAll('.kok-slet, [aria-label*="Slet"]'), syn)) fejl.push('den åbne aktivitet viser en skraldespand'); }
     if ([].some.call(P.querySelectorAll('.kok-tid'), function (e) { return e.getBoundingClientRect().height > 0; })) fejl.push('en flise viser tidspunktet');
+    var slk = ret && [].find.call(ret.querySelectorAll('button'), function (b) { return /^Slet aktivitet$/.test(b.textContent.trim()); });
+    if (document.querySelector('#aktPop .kt-kort')) { if (!slk) fejl.push('kortet har ingen »Slet aktivitet«'); else { slk.click(); await V(500); if (har('k1')) fejl.push('»Slet aktivitet« sletter ikke aktiviteten'); } }
     var f0 = document.getElementById('ktFelt'); if (f0) { f0.value = ''; f0.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })); await V(500); if (har('k1')) fejl.push('Backspace i et tomt felt sletter ikke aktiviteten'); }
     if (tlf && fl('k3') === null) { try { ktDagTlf(d2); } catch (e) {} await V(500); }
     if (tlf) { var sw = fl('k3') || fl('k2'); if (sw) { var sid = sw.dataset.id, r0 = sw.getBoundingClientRect(), y = r0.top + r0.height / 2, o = function (x) { return { bubbles: true, clientX: x, clientY: y, pointerId: 2, button: 0, pointerType: 'touch' }; };
         sw.dispatchEvent(new PointerEvent('pointerdown', o(r0.right - 10))); for (var q = 1; q <= 6; q++) { sw.dispatchEvent(new PointerEvent('pointermove', o(r0.right - 10 - q * 25))); await V(16); } sw.dispatchEvent(new PointerEvent('pointerup', o(r0.right - 160))); await V(600);
         if (har(sid)) fejl.push('swipe til venstre sletter ikke aktiviteten på telefonen'); else if (sid === 'k3') { try { ktDagTlf(d1); } catch (e) {} await V(400); } } }
     /* 3 · tømt tekst sletter */
-    if (fl('k2') && har('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
+    if (fl('k2') && har('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt') || document.getElementById('aktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); if (document.querySelector('#aktPop .kt-kort')) aktRetLuk(); else ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
     /* 4 · en dag kan fjernes, og »Tilføj dag« findes */
     var w = window.confirm; window.confirm = function () { return true; };
-    ktVaelgAabn(d2, null); await V(500);
-    var fj = [].find.call(P.querySelectorAll('button'), function (b) { return /^Fjern dagen$/.test(b.textContent.trim()); });
-    if (!fj) fejl.push('»Fjern dagen« kommer ikke frem ved tryk på datoen'); else { fj.click(); await V(500); if ((svar().dage || []).indexOf(d2) > -1) fejl.push('dagen blev ikke fjernet'); }
+    if (tlf) { try { ktDagTlf(d2); } catch (e) {} await V(400); }   /* Ida 14/12: »slet dag er slet ikke kundevenligt« — × på dagshovedet → »Slet dag« */
+    var hx = [].find.call(document.querySelectorAll('#lekOevPlads .kok-dh'), function (h) { return (h.getAttribute('aria-label') || '') === rdDagNavn(d2) && h.querySelector('.kok-dx'); });
+    if (!hx) fejl.push('dagshovedet har intet × at slette dagen med'); else { hx.querySelector('.kok-dx').click(); await V(400); var sdg = [].find.call(document.querySelectorAll('#aktPop button'), function (b) { return /^Slet dag$/.test(b.textContent.trim()); });
+      if (!sdg) fejl.push('»Slet dag« kommer ikke frem ved tryk på ×'); else { sdg.click(); await V(500); if ((svar().dage || []).indexOf(d2) > -1) fejl.push('dagen blev ikke fjernet'); } }
     window.confirm = w;
     if (![].some.call(P.querySelectorAll('button'), function (b) { return /^Tilføj dag$/.test(b.textContent.trim()); })) fejl.push('»Tilføj dag« mangler');
     /* 5 · brugsvejledningen og den røde knap */
@@ -54,7 +57,7 @@
     var roed = document.querySelector('.lk-oev-kn .lk-pil.roed[data-ov="done"]');
     if (!roed || roed.textContent.trim().replace(/\s+/g, ' ') !== 'Marker opgave som færdig') fejl.push('den røde knap hedder »' + (roed ? roed.textContent.trim() : 'ingen') + '«');
     /* 6 · ALT GEMMES AF SIG SELV, OG KNAPRÆKKEN STÅR SOM PÅ SIDE 1 (Le Chef 14/12 efter Idas lås: »Gem automatisk, når man skriver, trækker eller sletter … fjern ›Gem ændringer‹ og linjen ›Gem: Tryk på ›Gem ændringer‹‹« · »Mål side 1 på 390, og følg den«) */
-    if ([].some.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { return /Gem ændringer/.test(b.textContent); })) fejl.push('knaprækken har stadig »Gem ændringer«');
+    /* »Gem ændringer« er tilbage efter Idas nyere ord 14/12 (»jeg mangler gem ændringer som knap!«) — KTFLISE kræver den */
     if (M2T_BRUG.some(function (x) { return /Gem ændringer/.test(x); })) fejl.push('brugsvejledningen siger stadig »Gem ændringer«');
     KT_NY = { d: d1, fra: 900 }; KT_RET = ''; rdTegn(); await V(400);
     var nf = document.getElementById('ktFelt');
