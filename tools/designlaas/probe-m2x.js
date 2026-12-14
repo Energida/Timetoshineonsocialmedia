@@ -16,6 +16,8 @@
   var naeste = async function () { var b = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (x) { return /^Videre/.test(ren(x.textContent)) && !/lektion/.test(x.textContent) && syn(x); }); if (!b) return false; b.click(); await V(700); return true; };
   var fuldRoede = function () { return [].filter.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && !b.classList.contains('m2x-akt') && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); }); };
   var ingenTitel = function (hvor) { var p2 = document.getElementById('lekOevPlads'); tjek(!titel() && !p2.querySelector('h1, .lsi-t'), hvor + ': der står en stor overskrift (»' + titel() + '«) — titlen står kun på forsiden');
+    /* SIDSTE SIDE (Ida 14/12 22.10): den røde knap, der afslutter opgaven, hedder »Marker opgave som færdig« som i 2.3 */
+    Array.from(document.querySelectorAll('.lk-pil.roed[data-ov="done"]')).filter(function (b) { return b.getBoundingClientRect().height > 0; }).forEach(function (b) { tjek(ren(b.textContent) === 'Marker opgave som færdig', hvor + ': den røde knap på sidste side hedder »' + ren(b.textContent) + '« (skal være »Marker opgave som færdig«)'); });
     /* STREG KUN MELLEM TEKST (14/12): uden titel ingen streg under »Hvem kan se dit svar« */
     var rk = p2.querySelector('.lsi-e-rk'); if (rk) { var cs = getComputedStyle(rk); tjek(!(parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none') && !(parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none'), hvor + ': streg under »Hvem kan se dit svar« over ingenting (titlen er væk)'); }
     /* LIGE LUFT (14/12): indledning, spørgsmål og hjælpetekst har samme mellemrum */
