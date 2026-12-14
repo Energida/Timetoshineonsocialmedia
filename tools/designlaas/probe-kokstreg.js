@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* STREGER OGSÅ OPPE VED DATOERNE I KONTOUDTOGETS KALENDER (Ida 11/12: »Det, der er fejlen, det er, at der ikke er opdelinger oppe ved datoerne, at der ikke er streger deroppe.«).
    Som kunde på 390 og 1440: i 2.3 (eksemplet og kundens egen kalender) har hver datocelle i hovedet samme lodrette streg til venstre som dagens kolonne under den. Prøvedata, intet gemmes. */
 (async function () {

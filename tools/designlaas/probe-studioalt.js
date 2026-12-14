@@ -11,7 +11,7 @@
     var brug = function (h) { ll.forEach(function (x, i) { x.titel = glT[i]; }); h.forEach(function (t, i) { ll[i].titel = TT[t]; }); oevelserFlet(); };
     var glSvar = JSON.stringify(KURSUS_SVAR || {}), glOv = (typeof OVELSE !== 'undefined') ? OVELSE : null, glKl = OVELSE_KLADDE, glLek = LEK_OEV, glPop = {};
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
-    var studio = function (l, side) { KBU.lekId = l.id; KBU.oev = null; KBU.pop = null; KBU.wySide = side || 0; kbuOpgTegn(); return document.getElementById('kbuOpg'); };
+    var studio = function (l, side) { KBU.lekId = l.id; KBU.oev = null; KBU.pop = null; KBU.wySide = (side || 0) + 1; kbuOpgTegn();   /* side 1 i Studio er forsiden (14/12) */ return document.getElementById('kbuOpg'); };
     /* 14/12: Studio viser kundens sider hver for sig (Ida: »ser ikke præcis hvordan kunden ser det«) — hver tekst skal kunne rettes på en af siderne, så alle opgavens sider samles her */
     var alle = function (l) { var it = (l.ovelse || []).find(function (x) { return x && typeof x === 'object' && x.type; }) || {}, P = typeof kbuRdKundeSider === 'function' ? kbuRdKundeSider(it) : 1, k = document.createElement('div');
       for (var i = 0; i < P; i++) { var e = studio(l, i), d = document.createElement('div'); d.innerHTML = e.innerHTML; k.appendChild(d); } box.appendChild(k); return k; };

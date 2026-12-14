@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* EN SKREVET TANKE I 2.5 GÅR ALDRIG TABT (med M2T: som kladde i feltet, kontrolpunkt 6 — se nederst) (gennemgangen af Modul 2, 11/12, fund 1): kunden skriver en tanke uden at trykke på en farve og trykker »Jeg gør det senere«.
    Appen siger »Dit svar er gemt«, så tanken skal stå der, når opgaven åbnes igen. Som kunde på 390 og 1440. Prøvedata, intet gemmes. */
 (async function () {

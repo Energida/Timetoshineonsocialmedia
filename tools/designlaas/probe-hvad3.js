@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* v3530+ · FELTET I EN TOM DAG: ÉT STED, UDEN MIKROFON, LYS BLÅT (Ida 8/12 om kalenderen i 2.3: »Vi låser før udgaven men fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«).
    Trin 3 i »Lav dit kontoudtog over det synlige forbrug«: 1) en tom dag har ÉT felt »Hvad lavede du her?« øverst (kl. 06), én time højt, lys blå #F4F7FA med kant #C9DBE7, ingen mikrofon. 2) Det, hun skriver, gemmes som 06.00–07.00.
    3) Når dagen har en aktivitet, er feltet væk. 4) Kalenderen er ellers som før: hvid flise med skygge, ingen vandret rul. Køres som kunde på 390 og 1440; prøvens dag og aktivitet fjernes igen. */

@@ -9,7 +9,7 @@
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
     try {
       /* 14/12: Studio viser kundens tre sider hver for sig (Side 1 af 3 …), som kunden ser dem */
-      var side = async function (i) { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = i; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 200); }); var e = document.getElementById('kbuOpg'), k = document.createElement('div'); k.innerHTML = e ? e.innerHTML : ''; return { el: k, html: k.innerHTML }; };   /* en kopi: #kbuOpg tegnes om for næste side */
+      var side = async function (i) { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = i + 1; kbuOpgTegn();   /* side 1 i Studio er forsiden (14/12) */ await new Promise(function (r) { setTimeout(r, 200); }); var e = document.getElementById('kbuOpg'), k = document.createElement('div'); k.innerHTML = e ? e.innerHTML : ''; return { el: k, html: k.innerHTML }; };   /* en kopi: #kbuOpg tegnes om for næste side */
       var s1 = await side(0), s2 = await side(1), s3 = await side(2);
       var eks = s2.el && s2.el.querySelector('.kok-flise-eks, .kok-eks-baand');
       tjek(!!eks, 'Studio viser ikke eksemplet (kundens side 2)');

@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* DEN VALGTE DAG I EKSEMPLET ER TYDELIG PÅ TELEFONEN (Ida 11/12: »eksemplet på telefonen duer ikke fordi der ligner det at alle 3 datoer står over den valgte dag«).
    Som kunde på 390: i 2.3's eksempel har den valgte datofane appens røde cirkel (som kundens egen kalender), og kun den; datoerne er faner med en streg imellem, og den valgte står i en ramme, der er åben nedad. 1440 viser kolonner og måles ikke. Prøvedata, intet gemmes. */
 (async function () {

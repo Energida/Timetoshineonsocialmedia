@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* v3552+ · KUNDETESTEN AF MODUL 2 (Ida 9/12: »Vil du sende 3 forskellige kunder igennem modul 2 og være kritiske og se om oplevelsen vissuelt og med opgaverne er 10 af 10 og at alt virker mest muligt brugervenligt«).
    Ni fejl, tre testkunder fandt på v3550, holdes lukket her: K1 »Gå til dit kontoudtog« åbner opgaven i lektionens flise (ikke den gamle helside) · K2 »Færdig« står grå i et tomt redskab · K3 ingen kasse at rulle i på computer ·
    K4 »Usikker« har luft i sin knap på telefon · K5 en åben tanke klipper ikke sin tekst, og skraldespanden står for sig · K6 felterne vokser med teksten · K7 2.5 viser kun røde som valg, og »ingen røde« tømmer den valgte aktivitet ·

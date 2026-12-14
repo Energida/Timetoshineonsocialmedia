@@ -1,3 +1,5 @@
+/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
+(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
 /* ALLE KNAPPER OG FLISER HAR KANT (Ida 9/12: »vil du være sød at få en ramme omkring forrige knappen?! ingen knapper eller fliser må ikke have kant omkring - vil du låse det i designlåsen tak!«).
    På lektionssiden og i en opgave skal hver synlig knap og flise med lys flade have en synlig kant. Røde knapper (fyldt med husets rød) er undtaget, ligesom tekstlinks uden flade. */
 (async function () {
