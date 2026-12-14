@@ -4,6 +4,7 @@
    på netop den post (f[post-id].f), flisen bliver rød, og 2.3's svar røres ikke. Kortet dækker ingen tekst uden for skemaet. Er 2.3 tomt: én flise med en knap tilbage til 2.3, ingen kalender.
    Intet gemmes: skrivning til basen er slået fra under prøven. */
 (async function () {
+  var glSpm, glInd, glS0;
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth, hvor = B + ': ', glSb;
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(hvor + t); };
   var syn = function (e) { if (!e) return false; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
@@ -21,9 +22,11 @@
     try { AKT_TAENDT = true; } catch (e) {}
     try { K24_TAENDT = true; } catch (e) { throw new Error('2.4 i samme layout som 2.3 findes ikke (K24_TAENDT)'); }
     var l3 = rdLek('synlig'), l4 = rdLek('farve'); if (!l3 || !l4) throw new Error('fandt ikke 2.3 og 2.4');
+    var IDA_SPM = 'Hvordan påvirkede aktiviteterne din energi?', IDA_IND = 'Giv aktiviteterne på dit eksisterende kontoudtog en farve.\nRød: Aktiviteten drænede dig for energi.\nGul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.\nGrøn: Aktiviteten gav dig energi.\n\nTag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben.';   /* Idas 2.4-tekst 14/12, ordret (Le Chef) — sat som hendes Studio-felter ret_spm/ret_ind */
+    var it4 = rdItem('farve'); glSpm = it4 ? it4.ret_spm : undefined; glInd = it4 ? it4.ret_ind : undefined; if (it4) { glS0 = it4.spm; it4.spm = IDA_SPM; it4.ret_spm = IDA_SPM; it4.ret_ind = IDA_IND; }   /* Studio gemmer overskriften i både spm og ret_spm (én kilde) */
     var i3 = l3.ovelse.findIndex(function (x) { return x && x.type === 'synlig'; }), i4 = l4.ovelse.findIndex(function (x) { return x && x.type === 'farve'; });
     var d1 = rdPlus(rdIdag(), -2), d2 = rdPlus(rdIdag(), -1);
-    var svar3 = JSON.stringify({ dage: [d1, d2], p: [{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', fra: 420, til: 480 }, { id: 'k2', d: d1, t: 'Kundemøde med Hanne', fra: 540, til: 600 }, { id: 'a1', d: d1, t: 'Lavede mad', fra: 1020, til: 1080, tid: '17.00–18.00', kat: 'Husholdning' }, { id: 'k4', d: d2, t: 'Varebestilling', fra: 600, til: 720 }, { id: 'k5', d: d2, t: 'Gåtur med hunden', fra: 960, til: 1020 }] });
+    var svar3 = JSON.stringify({ dage: [d1, d2], p: [{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', fra: 420, til: 480 }, { id: 'k2', d: d1, t: 'Kundemøde med Hanne', fra: 540, til: 600 }, { id: 'a1', d: d1, t: 'Lavede mad', fra: 1020, til: 1080, tid: '17.00–18.00', kat: 'Husholdning' }, { id: 'k4', d: d2, t: 'Varebestilling', fra: 600, til: 720 }, { id: 'k5', d: d2, t: 'Gåtur med hunden', fra: 960, til: 1020, f: 'u' }] });   /* et gammelt svar med »Usikker« */
     KURSUS_SVAR[l3.id] = KURSUS_SVAR[l3.id] || {}; KURSUS_SVAR[l3.id][ovNoegle(l3, i3)] = svar3;
     KURSUS_SVAR[l4.id] = KURSUS_SVAR[l4.id] || {}; KURSUS_SVAR[l4.id][ovNoegle(l4, i4)] = JSON.stringify({ f: { k4: { f: 'g' } } });   /* en gammel farve i 2.4's række (f[post-id]) skal stadig ses */
     try { delete ovelseKladdeHent()[l3.id]; delete ovelseKladdeHent()[l4.id]; localStorage.setItem(ovelseKladdeKey(), JSON.stringify(ovelseKladdeHent())); var gu = ovelseLsHent('usendt'); delete gu[l3.id]; ovelseLsGem('usendt', gu); } catch (e) {}
@@ -41,8 +44,11 @@
     tjek(!!pl.querySelector('.kok-kal'), '2.4 viser ikke kontoudtoget som 2.3\'s kalender');
     tjek(!pl.querySelector('.rd-fdag'), '2.4 viser stadig den gamle liste pr. dag');
     var hvemOk = /Kun dig/.test(ren((pl.querySelector('.lsi-e-rk, .lk-hvem, [class*="hvem"]') || pl).textContent)); tjek(hvemOk, '»Kun dig« står ikke på 2.4');
-    tjek(!pl.querySelector('.rd-ind, .kt-ind, .rd-bj'), 'side 2 har tekst eller en tæller, Ida ikke har skrevet (Le Chef: kun hendes spørgsmål og »Kun dig«)');
-    tjek(/Hvordan påvirkede/.test(ren((pl.querySelector('.lsi-t, .lsi-spm') || {}).textContent)), 'Idas spørgsmål står ikke som overskrift på side 2');
+    tjek(!pl.querySelector('.rd-ind, .rd-bj'), 'side 2 har tekst eller en tæller, Ida ikke har skrevet');
+    tjek(ren((pl.querySelector('.lsi-t, .lsi-spm') || {}).textContent) === IDA_SPM, 'Idas spørgsmål står ikke ordret som overskrift på side 2 (' + ren((pl.querySelector('.lsi-t, .lsi-spm') || {}).textContent) + ')');
+    var ki = pl.querySelector('.kt-ind-ida'); tjek(!!ki && ki.textContent === IDA_IND && getComputedStyle(ki).whiteSpace === 'pre-line', 'Idas 2.4-tekst står ikke ordret (med hendes linjeskift) under stregen');
+    var alt = ren(pl.textContent) + ' ' + ren((document.querySelector('.lk-oev-kn') || {}).textContent); tjek(!/(^|[^\d.])\d\.\d(?!\d)/.test(alt.replace(/\d{2}\.\d{2}/g, '')), 'der står et lektionsnummer ved opgaven (»' + ((/(^|[^\d.])(\d\.\d)(?!\d)/.exec(alt.replace(/\d{2}\.\d{2}/g, '')) || [])[2]) + '«)');
+    var dk = document.querySelector('.lk-oev-kn [data-ov=done]'); tjek(!dk || (!dk.classList.contains('ov-tom') && dk.getAttribute('aria-disabled') !== 'true'), 'en åben aktivitet (ingen farve) blokerer for at gå videre');
     tjek(ramme() === refRamme && !!refRamme, '2.4 har ikke samme ramme som 2.3 (' + ramme() + ' mod ' + refRamme + ')');
     var fik = {};
     for (di = 0; di < 2; di++) { dd = [d1, d2][di]; try { ktDagTlf(dd, 1); } catch (e) {} await V(400);
@@ -52,6 +58,7 @@
       tjek(!!b && a.d === b.d && a.t === b.t && a.top === b.top && a.h === b.h, 'flisen »' + a.t + '« står ikke identisk i 2.4 (' + (b ? b.d + ' ' + b.t + ' ' + b.top + '/' + b.h : 'mangler') + ' mod ' + a.d + ' ' + a.top + '/' + a.h + ')'); });
     tjek(!!fik.a1, 'posten fra aktivitetsvalget står ikke i 2.4');
     try { ktDagTlf(d2, 1); } catch (e) {} await V(400);
+    var u5 = document.querySelector('#lekOevPlads .kok-fl[data-id="k5"]'); tjek(!!u5 && !/Usikker/.test(u5.textContent) && /255,\s*255,\s*255/.test(getComputedStyle(u5).backgroundColor) && /222,\s*222,\s*222/.test(getComputedStyle(u5).borderTopColor), 'et gammelt »Usikker«-svar står ikke som åben aktivitet (hvid med grå ramme)');
     var g4 = document.querySelector('#lekOevPlads .kok-fl[data-id="k4"]'); tjek(!!g4 && /0,\s*200,\s*83/.test(getComputedStyle(g4).backgroundColor), 'en gammel farve fra 2.4\'s række (f[post-id]) ses ikke — kundens farve er gået tabt');
     try { ktDagTlf(d1, 1); } catch (e) {} await V(400);
     var a1 = document.querySelector('#lekOevPlads .kok-fl[data-id="a1"]'); if (a1) { a1.click(); await V(400); }
@@ -66,7 +73,10 @@
       while ((t = w.nextNode())) { if (!ren(t.nodeValue)) continue; var el = t.parentElement; if (!el || el.closest('#aktPop, .kok-gitter, script, style') || !syn(el)) continue;
         var rg = document.createRange(); rg.selectNodeContents(t); [].forEach.call(rg.getClientRects(), function (q) { if (q.width < 1 || q.bottom <= 0 || q.top >= innerHeight) return; if (q.left < k.right && q.right > k.left && q.top < k.bottom && q.bottom > k.top) ramt.push(ren(t.nodeValue).slice(0, 30)); }); }
       tjek(!ramt.length, 'farvevalget dækker tekst uden for skemaet: »' + ramt.slice(0, 3).join('« · »') + '«');
-      var roed = [].find.call(p.querySelectorAll('button'), function (b) { return ren(b.textContent) === 'Rød'; }); tjek(!!roed, 'farvevalget har ingen »Rød«');
+      var vk = [].map.call(p.querySelectorAll('.k24-v'), function (b) { return ren(b.textContent); });
+      tjek(vk.join(' | ') === 'Rød: Aktiviteten drænede dig for energi. | Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag. | Grøn: Aktiviteten gav dig energi.', 'farvevalget er ikke kun Rød, Gul og Grøn med Idas ord (' + vk.join(' | ') + ')');
+      tjek(!/Usikker/.test(p.textContent), 'farvevalget har stadig »Usikker«');
+      var roed = [].find.call(p.querySelectorAll('button'), function (b) { return /^Rød:/.test(ren(b.textContent)); }); tjek(!!roed, 'farvevalget har ingen »Rød«');
       if (roed) { roed.click(); await V(400); }
       var s3 = {}; try { s3 = JSON.parse(KURSUS_SVAR[l3.id][ovNoegle(l3, i3)] || '{}'); } catch (e) {}
       var pk2 = (s3.p || []).find(function (x) { return x.id === 'k2'; }) || {};
@@ -74,15 +84,12 @@
       var kl3 = {}; try { kl3 = JSON.parse((ovelseKladdeHent()[l3.id] || {})[ovNoegle(l3, i3)] || '{}'); } catch (e) {}
       tjek(((kl3.p || []).find(function (x) { return x.id === 'k2'; }) || {}).f === 'r' && !!(ovelseLsHent('usendt')[l3.id]), 'farven på posten er ikke lagt i kladden og sat til at blive sendt');
       fl = document.querySelector('#lekOevPlads .kok-fl[data-id="k2"]'); tjek(!!fl && /252,\s*36,\s*4/.test(getComputedStyle(fl).backgroundColor), 'flisen bliver ikke rød efter valget');
-      var o3 = JSON.parse(svar3); o3.p.forEach(function (x) { if (x.id === 'k2') x.f = 'r'; });
+      var o3 = JSON.parse(svar3); o3.p.forEach(function (x) { if (x.id === 'k2') x.f = 'r'; });   /* k5's gamle »u« står urørt */
       tjek(JSON.stringify(s3) === JSON.stringify(o3), '2.4 ændrede andet i 2.3\'s svar end farven på posten');
-      if (roed) { [].find.call(document.querySelectorAll('#aktPop button'), function (b) { return ren(b.textContent) === 'Rød'; }).click(); await V(300); }
+      if (roed) { [].find.call(document.querySelectorAll('#aktPop button'), function (b) { return /^Rød:/.test(ren(b.textContent)); }).click(); await V(300); }
       try { s3 = JSON.parse(KURSUS_SVAR[l3.id][ovNoegle(l3, i3)] || '{}'); } catch (e) {}
       tjek(((s3.p || []).find(function (x) { return x.id === 'k2'; }) || {}).f === '', 'et nyt tryk på den valgte farve fjerner den ikke igen');
       try { k24Luk(); } catch (e) {} await V(200); tjek(!document.querySelector('#aktPop'), 'farvevalget lukker ikke'); }
-    /* Ida skriver en beskrivelse i Studio → den står ordret */
-    var it4 = rdItem('farve'); if (it4) { it4.ret_ind = 'Idas prøvetekst · linje 1\nLinje 2'; try { lekOevTegn(); } catch (e) {} await V(500);
-      var ki = document.querySelector('#lekOevPlads .kt-ind-ida'); tjek(!!ki && ki.textContent === 'Idas prøvetekst · linje 1\nLinje 2' && getComputedStyle(ki).whiteSpace === 'pre-line', 'Idas Studio-beskrivelse står ikke ordret på side 2'); delete it4.ret_ind; }
     /* 2.3 tomt: én flise med en knap tilbage til 2.3 */
     delete KURSUS_SVAR[l3.id][ovNoegle(l3, i3)]; delete KURSUS_SVAR[l4.id][ovNoegle(l4, i4)];
     try { delete ovelseKladdeHent()[l3.id]; delete ovelseKladdeHent()[l4.id]; localStorage.setItem(ovelseKladdeKey(), JSON.stringify(ovelseKladdeHent())); var gu2 = ovelseLsHent('usendt'); delete gu2[l3.id]; ovelseLsGem('usendt', gu2); } catch (e) {}
@@ -91,6 +98,6 @@
     tjek(!pl.querySelector('.kok-kal'), 'tomt 2.3: 2.4 viser en tom kalender');
     var tom = pl.querySelectorAll('.rd-tom'); tjek(tom.length === 1 && [].some.call(tom[0].querySelectorAll('button'), function (b) { return /kontoudtog/i.test(b.textContent) && syn(b); }), 'tomt 2.3: ikke én flise med en knap tilbage til 2.3');
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
-  try { if (glSb !== undefined) sb = glSb; } catch (e) {} try { k24Luk(); } catch (e) {}
+  try { if (glSb !== undefined) sb = glSb; } catch (e) {} try { k24Luk(); } catch (e) {} try { var it9 = rdItem('farve'); if (it9) { if (glSpm === undefined) delete it9.ret_spm; else it9.ret_spm = glSpm; if (glInd === undefined) delete it9.ret_ind; else it9.ret_ind = glInd; if (glS0 !== undefined) it9.spm = glS0; } } catch (e) {}
   console.log(fejl.length ? fejl.map(function (f) { return 'SELE KT24 FEJL ' + f; }).join(' | ') : 'SELE KT24 OK ' + B + ' (' + n + ' tjek)');
 })();
