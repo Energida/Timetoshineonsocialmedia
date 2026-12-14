@@ -1,5 +1,5 @@
 /* KTVEJL (Ida 14/12 ca. 19.25 via Le Chef: »denne her tekst … det skal være vejledning. Og når de så har trykt valgt dag, så kommer de ind på næste side, hvor det kun er den dag, de har valgt, de ser, og ikke teksten over«) — kontakten KT_VEJL2 (slukket) tændes kun her i prøven.
-   Side 3: vejledningen + »Tilføj dag« frit (hvid, grå ramme, ingen flise, ingen rød). Dato valgt → side 4: kun kalenderen og knaprækken, ingen vejledning, toppen ses uden at rulle. »Forrige« → side 3. Kommer kunden igen med dage → side 4. Prøvedata kun i hukommelsen. */
+   Side 3: vejledningen og den røde »Vælg dag« inde i opgavefliserne (Ida 14/12 22.20–22.23); med dage en hvid »Videre« under flisen. Dato valgt → side 4: kun kalenderen og knaprækken, ingen vejledning, toppen ses uden at rulle. »Forrige« → side 3. Kommer kunden igen med dage → side 4. Prøvedata kun i hukommelsen. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, hvor = innerWidth + ': ';
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -18,12 +18,11 @@
     ktTil(String(l.id), 3); await V(900);
     var kb = pl().querySelector('.kt-brug'); var afs = kb ? [].map.call(kb.querySelectorAll('p'), function (p) { return p.textContent.trim(); }) : []; if (kb && !afs.length) afs = [kb.textContent.trim()]; tjek(syn(kb) && afs.join('|') === BRUG.split(/\n[ \t]*\n\s*/).map(function (x) { return x.trim(); }).join('|'), hvor + 'vejledningssiden: Studios vejledning står ikke ordret, afsnit for afsnit (' + afs.join(' | ').slice(0, 80) + ')');
     tjek(syn(pl().querySelector('.lsi-hvem')), hvor + 'vejledningssiden: »Hvem kan se dit svar« mangler');
-    var tb = [].filter.call(pl().querySelectorAll('.kok-tilfoej'), syn)[0]; tjek(!!tb && ren(tb.textContent) === 'Tilføj dag', hvor + 'vejledningssiden: »Tilføj dag« mangler');
-    if (tb) { var ct = getComputedStyle(tb); tjek(ct.backgroundColor === 'rgb(255, 255, 255)' && ct.borderTopColor === 'rgb(222, 222, 222)', hvor + 'vejledningssiden: »Tilføj dag« er ' + ct.backgroundColor + ' (skal hvid med grå ramme)');
-      tjek(kb && tb.getBoundingClientRect().top >= kb.getBoundingClientRect().bottom - 1, hvor + 'vejledningssiden: »Tilføj dag« står ikke under vejledningen'); tjek(kb && Math.abs(tb.getBoundingClientRect().left - kb.getBoundingClientRect().left) <= 1, hvor + 'vejledningssiden: »Tilføj dag« flugter ikke med vejledningens venstre kant (' + Math.round(tb.getBoundingClientRect().left) + ' mod ' + (kb ? Math.round(kb.getBoundingClientRect().left) : '-') + ')');
-      for (var an = tb.parentElement; an && an.id !== 'lekMain'; an = an.parentElement) { var ca = getComputedStyle(an); tjek(ca.boxShadow === 'none' && !(parseFloat(ca.borderTopWidth) > 0 && parseFloat(ca.borderBottomWidth) > 0 && parseFloat(ca.borderLeftWidth) > 0), hvor + 'vejledningssiden: »Tilføj dag« står i en flise (' + String(an.id || an.className).slice(0, 40) + ')'); } }
+    var tb = [].filter.call(pl().querySelectorAll('.kok-tilfoej'), syn)[0]; tjek(!!tb && ren(tb.textContent) === 'Vælg dag', hvor + 'vejledningssiden: »Vælg dag« mangler (Ida 14/12 22.20: »Knappen Tilføj dag skal være: Vælg dag«)');
+    if (tb) { var ct = getComputedStyle(tb); tjek(ct.backgroundColor === 'rgb(252, 36, 4)', hvor + 'vejledningssiden: »Vælg dag« er ' + ct.backgroundColor + ' (skal være husets røde, Ida 14/12 22.22)');
+      tjek(kb && tb.getBoundingClientRect().top >= kb.getBoundingClientRect().bottom - 1, hvor + 'vejledningssiden: »Tilføj dag« står ikke under vejledningen'); tjek(kb && Math.abs(tb.getBoundingClientRect().left - kb.getBoundingClientRect().left) <= 1, hvor + 'vejledningssiden: »Tilføj dag« flugter ikke med vejledningens venstre kant (' + Math.round(tb.getBoundingClientRect().left) + ' mod ' + (kb ? Math.round(kb.getBoundingClientRect().left) : '-') + ')'); }
     tjek(![].some.call(document.querySelectorAll('#lekMain .kok-flise, #lekMain .kok-gitter, #lekMain .kok-dag'), syn), hvor + 'vejledningssiden: kalenderen står der allerede');
-    tjek(rode().length === 0, hvor + 'vejledningssiden: rød knap »' + (rode()[0] ? ren(rode()[0].textContent) : '') + '«');
+    tjek(rode().length === 1 && rode()[0] === tb && pl().contains(tb), hvor + 'vejledningssiden: de røde knapper er »' + rode().map(function (b) { return ren(b.textContent); }).join(' · ') + '« (skal kun være »Vælg dag« inde i flisen)');
     /* datoen vælges → SIDE 4 · KALENDEREN */
     var t = new Date(Date.now() - 86400000), iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
     window.scrollTo(0, 400); KT_VAELG = 'ny'; ktVaelgDato(iso); await V(1000);
@@ -39,7 +38,11 @@
     await kalSide('kalendersiden');
     /* »Forrige« → vejledningen; ny kunde med dage → direkte på kalendersiden */
     var fo = [].filter.call(document.querySelectorAll('#lekMain .lsi-forrige'), syn)[0]; tjek(!!fo, hvor + 'kalendersiden: »Forrige« mangler');
-    if (fo) { fo.click(); await V(900); tjek(KT_TRIN[String(l.id)] === 3 && syn(pl().querySelector('.kt-brug')), hvor + '»Forrige« på kalendersiden fører ikke til vejledningen'); }
+    if (fo) { fo.click(); await V(900); tjek(KT_TRIN[String(l.id)] === 3 && syn(pl().querySelector('.kt-brug')), hvor + '»Forrige« på kalendersiden fører ikke til vejledningen');
+      /* SIDE 3 MED DAGE (Le Chef for Ida 14/12 22.22): »Vælg dag« er den eneste røde; »Videre« er husets hvide under flisen og fører til kalendersiden */
+      var rv = rode(); tjek(rv.length === 1 && ren(rv[0].textContent) === 'Vælg dag', hvor + 'vejledningssiden med dage: de røde knapper er »' + rv.map(function (b) { return ren(b.textContent); }).join(' · ') + '« (skal kun være »Vælg dag«)');
+      var hv = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil'), function (b) { return syn(b) && ren(b.textContent) === 'Videre'; })[0]; tjek(!!hv && /255,\s*255,\s*255/.test(getComputedStyle(hv).backgroundColor), hvor + 'vejledningssiden med dage: »Videre« står ikke som husets hvide knap under flisen');
+      if (hv) { hv.click(); await V(1000); window.scrollTo(0, 0); await kalSide('»Videre« fra vejledningen med dage'); } }
     LEK_OEV = null; KT_TRIN = {}; lekOevFortsaet(l.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(900);
     window.scrollTo(0, 0); try { var lv = document.getElementById('lekVis'); if (lv) lv.scrollTop = 0; } catch (e) {}
     ktTil(String(l.id), 2); await V(900); var st = [].filter.call(document.querySelectorAll('#lekMain .lk-pil'), function (b) { return syn(b) && /Start opgaven/.test(b.textContent); })[0]; tjek(!!st, hvor + 'eksemplet: »Start opgaven« mangler');

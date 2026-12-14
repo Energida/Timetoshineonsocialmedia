@@ -1442,6 +1442,24 @@ for HMIAB in "390 844" "1440 940"; do
   echo "${UDHMIA:-SELE HILSENMIA FEJL $1: ingen maaling}"
   echo "$UDHMIA" | grep -q "SELE HILSENMIA OK $1" || HERO_OK=0
 done
+# OPGAVERNE ER RAMMET IND, OG KNAPRÆKKEN STÅR UNDER FLISEN (Ida 14/12 22.20: »Knapperne UNDER Flisen!!« · 22.23: »husk altid at ramme tingene ind«): hver side i 2.3–2.8, al tekst i en flise med ramme, højst én rød i 2.3 og 2.4
+KOL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opglayout.js")
+for OLB in "390 844" "1440 940"; do
+  set -- $OLB
+  RAAOL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOL" 2>&1)
+  UDOL=$(echo "$RAAOL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGLAYOUT')
+  echo "${UDOL:-SELE OPGLAYOUT FEJL $1: ingen maaling}"
+  echo "$UDOL" | grep -q "SELE OPGLAYOUT OK $1" || HERO_OK=0
+done
+# OPGAVENS NAVN I MENUEN (Ida 14/12 22.20: »opgavenavnet … det skal jo være Lav dit kontoudtog«): basens popup.oev.navn i menuen og på forsiden, aldrig spørgsmålet
+KON=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgnavn.js")
+for ONB in "390 844" "1440 940"; do
+  set -- $ONB
+  RAAON=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KON" 2>&1)
+  UDON=$(echo "$RAAON" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNAVN')
+  echo "${UDON:-SELE OPGNAVN FEJL $1: ingen maaling}"
+  echo "$UDON" | grep -q "SELE OPGNAVN OK $1" || HERO_OK=0
+done
 # NYT AKTIVITETSFORSLAG I INDBAKKEN + »FØJ TIL FÆLLES FORSLAG« (Ida 14/12): mod en falsk base i hukommelsen — kun navn og kategori, ét skriv (dobbelttryk) KUN i akt:kontoudtog, aldrig Idas 2.3-række, forslaget i alle kunders valg, »Slet« føjer intet til. 390 og 1440.
 KAKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktfs.js")
 for AKFSB in "390 844" "1440 940"; do
