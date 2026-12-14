@@ -1308,6 +1308,15 @@ for AKTVB in "390 844" "1440 940"; do
   echo "${UDAKTV:-SELE AKTVALG FEJL $1: ingen maaling}"
   echo "$UDAKTV" | grep -q "SELE AKTVALG OK $1" || HERO_OK=0
 done
+# 2.4 I SAMME LAYOUT SOM 2.3 (Ida 14/12 via Le Chef: »kontoudtog, man laver i 2.3, selvfølgelig bliver naturligt ført over i 2.4«): 2.3's kontoudtog (også en post fra aktivitetsvalget) står identisk i 2.4 — samme dage, fliser og ramme; forside D; tryk → farvevalg → farven gemmes på posten; 2.3 urørt; tomt 2.3 = én flise tilbage. 390 og 1440.
+KKT24=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt24.js")
+for KT24B in "390 844" "1440 940"; do
+  set -- $KT24B
+  RAAKT24=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKT24" 2>&1)
+  UDKT24=$(echo "$RAAKT24" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KT24')
+  echo "${UDKT24:-SELE KT24 FEJL $1: ingen maaling}"
+  echo "$UDKT24" | grep -q "SELE KT24 OK $1" || HERO_OK=0
+done
 # NYT AKTIVITETSFORSLAG I INDBAKKEN + »FØJ TIL FÆLLES FORSLAG« (Ida 14/12): mod en falsk base i hukommelsen — kun navn og kategori, ét skriv (dobbelttryk) KUN i akt:kontoudtog, aldrig Idas 2.3-række, forslaget i alle kunders valg, »Slet« føjer intet til. 390 og 1440.
 KAKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktfs.js")
 for AKFSB in "390 844" "1440 940"; do

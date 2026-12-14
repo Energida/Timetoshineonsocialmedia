@@ -39040,6 +39040,9 @@ function ktFliseHtml(x, H, laes) {
     return '<div class="kok-fl kok-ret" data-id="' + id + '" style="' + pos + ';min-height:' + Math.max(h, 92) + 'px;z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" onkeydown="ktTast(event)" oninput="ktFeltAuto()">' + esc(x.p.t) + '</textarea></div></div>';   /* Ida 14/12: »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden« — tidsaksen viser tiden; slet = swipe på telefonen, Delete/Backspace i et tomt felt på computeren (DESIGNLÅS 14/12) */
   }
   const kort = x.til - x.fra <= 45;
+  if (laes && K24_F) { const f = (K24_F[x.p.id] && KONTO_F[K24_F[x.p.id].f]) ? K24_F[x.p.id].f : "", fv = f && KONTO_F[f].farve;   /* 2.4 (Le Chef for Ida 14/12): 2.3's flise, farvet med kundens valg; et tryk åbner farvevalget */
+    return '<button type="button" class="kok-fl kok-laes k24-fl' + (kort ? ' kok-kort' : '') + (f ? ' k24-f' + f : '') + '" data-id="' + id + '" data-f="' + f + '" style="' + pos + (fv ? ';background:' + fv + ';border-color:' + fv + ';color:#FFFFFF' : '') + '" onclick="k24Aabn(\'' + id + '\')">'
+      + '<span class="kok-t">' + esc(x.p.t) + (f === "u" ? ' · ' + esc(KONTO_F.u.ord) : '') + '</span></button>'; }
   return '<div class="kok-fl' + (kort ? ' kok-kort' : '') + (laes ? ' kok-laes' : '') + '" data-id="' + id + '" style="' + pos + '"' + (laes ? '' : ' onpointerdown="ktNed(event,this)"') + '>'
     + '<span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
 }
@@ -39221,7 +39224,7 @@ function aktTegn() {
 }
 /* computeren: kortet står midt over skemaet, det hører til (ikke over lektionslisten); telefonen: arket nedefra (CSS) */
 function aktPlacer(m) { try {   /* Le Chef 14/12: kortet dækker ALDRIG tekst — det står ud for skemaet: toppen flugter med skemaflisens top; er der ikke plads, rulles skemaet op først */
-  const k = m.querySelector(".akt-pop"), fl = document.querySelector("#lekOevPlads .kok-flise"), lm = document.getElementById("lekMain"); if (!k) return;
+  const k = m.querySelector(".akt-pop"), fl = document.querySelector("#lekOevPlads .k24-flise .kok-gitter") || document.querySelector("#lekOevPlads .kok-flise"), lm = document.getElementById("lekMain"); if (!k) return;
   if (fl) { let q = fl.getBoundingClientRect(); const hk = k.getBoundingClientRect().height, luft = innerWidth < 900 ? 8 : 20;
     if (innerWidth < 900 ? q.top < 0 || q.top > 24 : (q.top < luft || q.top + Math.min(hk, q.height) > innerHeight - luft)) { fl.scrollIntoView({ block: "start" }); q = fl.getBoundingClientRect(); if (innerWidth < 900 && q.top > 8) { try { window.scrollBy(0, q.top - 8); } catch (e) {} q = fl.getBoundingClientRect(); } } }
   if (innerWidth < 900 || !lm) { m.style.justifyContent = ""; m.style.alignItems = ""; k.style.marginLeft = ""; k.style.marginTop = ""; return; }
@@ -39453,6 +39456,7 @@ function ktOpgaveFlise(l, o, item, navn, hvem) {
 /* ---- 2.4 · farvelæg det synlige forbrug ---- */
 function farveHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), syn = k.p.filter(function (p) { return p.s === "tid"; }), fv = d.f || {};
+  if (k24Til()) return k24Html(d, syn);
   if (!syn.length) return '<div class="rd">' + rdTomKonto(RD_TOM) + '</div>';
   /* hele kontoudtoget står fremme, og hver aktivitet har de fire farveknapper direkte (Ida 1/12). Bemærkningen åbner i den række, kunden lige har farvet. */
   const dage = k.dage.filter(function (x) { return syn.some(function (p) { return p.d === x; }); });
@@ -39465,6 +39469,33 @@ function farveHtml(it, v) {
     + '<section class="rd-ramme">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + '<div class="rd-fl">' + dage.map(dagHtml).join("") + '</div></section>'
     + '</div>';
 }
+/* 2.4 I SAMME LAYOUT SOM 2.3 (Ida 14/12 via Le Chef: »kontoudtog, man laver i 2.3, selvfølgelig bliver naturligt ført over i 2.4«). SLUKKET bag K24_TAENDT (?k24=1), til Ida har klikket ja.
+   Kontoudtoget er 2.3's egen kalender med de samme dage og fliser (også poster fra aktivitetsvalget); et tryk på en flise åbner farvevalget i husets kort (som aktivitetsvalget).
+   Farven gemmes pr. post (f[post-id]) i 2.4's række som før, så tællingen, 2.5, Energibanken og Dine svar læser den uændret. 2.3's svar røres ikke. */
+let K24_TAENDT = false, K24_F = null, K24 = "";
+function k24Til() { try { return K24_TAENDT || /[?&]k24=1/.test(location.search); } catch (e) { return K24_TAENDT; } }
+function k24Html(d, syn) {
+  if (!syn.length) return '<div class="rd">' + rdInd(rdIndFor("farve")) + rdTomKonto(RD_TOM) + '</div>';
+  let kal = ""; K24_F = d.f || {}; try { kal = ktKalHtml(rdSvar("synlig"), true); } finally { K24_F = null; }
+  return '<div class="rd k24">' + rdInd(rdIndFor("farve")) + '<div class="kok-flise k24-flise">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + kal + '</div></div>';
+}
+function k24Post(id) { return kontoHent().p.find(function (p) { return p.s === "tid" && p.id === String(id); }) || null; }
+function k24Aabn(id) { K24 = String(id); k24Tegn(); }
+function k24Luk() { K24 = ""; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+function k24Tegn() {
+  const p = k24Post(K24); if (!p) { k24Luk(); return; }
+  let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) k24Luk(); }; document.body.appendChild(m); }
+  const f = p.f || "", bem = p.b || "";
+  m.innerHTML = '<div class="akt-pop k24-pop" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><h2 class="akt-ti">' + esc(p.t) + '</h2><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
+    + '<div class="rd k24-rd">' + rdVaelg("k24Farve", f, p.id)
+    + (f ? '<div class="rd-bem k24-bem">' + rdFeltHtml("b_" + p.id, bem, rdT("farve", "ph_bem"), false, 2) + '</div>' : '') + '</div>'
+    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="k24Luk()">Færdig</button></div></div>';
+  try { document.body.classList.add("akt-aaben"); } catch (e) {}
+  try { aktPlacer(m); } catch (e) {}
+}
+function k24Farve(id, f) { const gl = (rdJson(ovSvarFor(OVELSE, KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }), OVELSE.i)).f || {})[id] || {};
+  const ny = gl.f === f ? "" : f;   /* et tryk på den valgte farve fjerner den igen */
+  rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: ny }); if (!ny && !d.f[id].b) delete d.f[id]; }, true); K24 = String(id); k24Tegn(); }
 function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: f }); }, true); }
 /* ---- 2.5 · det usynlige forbrug på de samme dage, uden tid ---- */
 function usynligHtml(it, v) {
@@ -114942,6 +114973,10 @@ html body #lekVis #lekOevPlads.kt-start-flise, html body #lekOevPlads.kt-start-f
 html body #lekOevPlads.kt-start-flise .kt-start .kok-kal.kok-ingen, html body #lekOevPlads.kt-start-flise .kt-start .kok-start { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; margin:0 !important; min-height:0 !important; }   /* Idas linjeskift og tomme linjer står, som hun skrev dem i Studio */
 /* AKTIVITETSVALGET (Ida 14/12 »ja godkendt aktiviteter!«) — 1:1 efter Le Chefs HTML (aktivitetsvalg-hurtig) */
 #aktPop { position:fixed; inset:0; z-index:10080; background:transparent;   /* INGEN hinde (Le Chef 14/12, valg b): skemaet står i sine egne farver bag kortet; kortet bærer grå ramme og husets dybe skygge (ALDRIG sorte flader) */ display:flex; align-items:center; justify-content:center; padding:20px; font-family:Poppins,-apple-system,Helvetica,Arial,sans-serif; color:#1A1A1A; }
+html body .k24 .kok-fl.k24-fl { cursor:pointer; font:inherit; text-align:left; padding:6px 10px; }
+#aktPop .k24-pop .rd-vaelg { margin:0 0 14px; } #aktPop .k24-pop .k24-bem { margin:0 0 4px; } #aktPop .k24-pop .k24-rd { margin:0; padding:0; }
+html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="y"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="r"] .kok-t { color:#FFFFFF; }
+html body .k24-flise .rd-bj { margin:0 0 14px 6px; }
 @media (max-width:899px) { body.akt-aaben .lk-oev-kn { visibility:hidden; } }   /* telefonen: arket dækker aldrig tekst — knaprækken under skemaet står skjult, mens arket er åbent (Le Chef 14/12) */
 #aktPop .akt-pop { width:560px; max-width:100%; max-height:calc(100vh - 40px); overflow:auto; background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07); padding:30px 30px 26px; box-sizing:border-box; }
 #aktPop .akt-hd { margin-bottom:22px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
