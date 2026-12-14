@@ -48,7 +48,7 @@
         if (i === 0) { var ln = [].filter.call(document.querySelectorAll('.lks-ln'), syn)[0]; tjek(!!ln, 'lektionsmenuen (.lks-ln) blev ikke fundet'); if (ln) { var cl = getComputedStyle(ln); tjek(Math.abs(parseFloat(cl.fontSize) - MENU.fs) < 0.3 && Math.abs(parseFloat(cl.lineHeight) - MENU.lh) < 0.3, 'menuens tekst er ' + cl.fontSize + '/' + cl.lineHeight + ' (prøven forventer ' + MENU.fs + '/' + MENU.lh + ')'); } }
         maal(rod, hvor + ', forsiden', false);
         var vb = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil.roed'), syn).pop(); if (vb && document.querySelector('.lk-opg-forside')) { vb.click(); await V(700); maal(rod, hvor + ', beskrivelsen', true); }
-        if (ks && String(l.id) === String(ks.id)) { for (var t = 2; t <= 3; t++) { try { ktTil(String(l.id), t); } catch (e) {} await V(900); maal(rod, hvor + (t === 2 ? ', eksemplet' : ', kontoudtoget'), false); } } }
+        if (ks && String(l.id) === String(ks.id)) { for (var t = 2; t <= 3; t++) { if (t === 3) { try { rdRet(function (d) { if (!ktDage(d).length) d.dage = [rdPlus(rdIdag(), -1)]; }, false); } catch (e) {} }   /* kontoudtoget måles med én dag: uden dage er der ingen flise (Ida 14/12: »denne knap skal heller ikke være i en flise?«; KTFLISE måler den tomme start) */ try { ktTil(String(l.id), t); } catch (e) {} await V(900); maal(rod, hvor + (t === 2 ? ', eksemplet' : ', kontoudtoget'), false); } } }
     } else if (ks) {
       var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px'; document.body.appendChild(box);
       try { KBU.lekId = ks.id; KBU.oev = null;

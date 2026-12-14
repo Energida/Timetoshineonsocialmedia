@@ -1469,6 +1469,15 @@ for KTPPB in "360 780" "390 844" "1440 940"; do
   echo "${UDKTPP:-SELE KTPOP FEJL $1: ingen maaling}"
   echo "$UDKTPP" | grep -q "SELE KTPOP OK $1" || HERO_OK=0
 done
+# VEJLEDNINGEN PAA SIN EGEN SIDE I 2.3 (Ida 14/12 ca. 19.25: »hvor det kun er den dag, de har valgt, de ser, og ikke teksten over«) — kontakten KT_VEJL2 (slukket) taendes kun i proeven: side 3 vejledning + »Tilføj dag« frit (hvid, graa ramme, ingen flise, ingen roed); dato valgt → side 4 kun kalenderen, ingen vejledning, toppen ses uden at rulle; »Forrige« → side 3; »Start opgaven« med dage → side 4. 360, 390 og 1440.
+KKTVJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktvejl.js")
+for KTVJB in "360 780" "390 844" "1440 940"; do
+  set -- $KTVJB
+  RAAKTVJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTVJ" 2>&1)
+  UDKTVJ=$(echo "$RAAKTVJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTVEJL')
+  echo "${UDKTVJ:-SELE KTVEJL FEJL $1: ingen maaling}"
+  echo "$UDKTVJ" | grep -q "SELE KTVEJL OK $1" || HERO_OK=0
+done
 # STREGERNE HELE VEJEN OP OG INGEN AFSKAARET TEKST I 2.3 (Ida 14/12): datohovedets celler har venstre streg fra top til bund; ingen aktivitets tekst er skaaret af (eksemplet og kontoudtoget), 390 og 1440.
 KKTSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt23streg.js")
 for KTSGB in "390 844" "1440 940"; do
