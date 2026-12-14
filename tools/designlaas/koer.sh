@@ -404,6 +404,17 @@ print('SELE HAK OK: ingen hak i sideskiftene paa 390 og 1440' if not fejl else '
 " "$ROD" 2>&1); fi
 echo "$UDK"
 echo "$UDK" | grep -q "SELE HAK OK\|SELE HAK IKKE MAALT" || HERO_OK=0
+# BRIEFVAGTEN MAALER IKKE, MENS BRIEFEN BYGGES (hakket 14/12, 3679/3681 efter udgivelsen 1440: »Kalenderen → brief med cover« froes 588–695 ms): briefKlikVagtStart kaldte
+# elementFromPoint i hvert billede i op til 4 sek. og tvang layoutet regnet om midt i opbygningen. probe-briefvagt.js i RIGTIG tid (requestAnimationFrame koerer ikke i virtuel tid) paa 390 og 1440:
+# ingen maaling, mens briefen ikke er aktiv eller holdet skjuler den; maaling, naar den staar fremme. Modproevet: faldt paa 593f2fdc (3682) med 2 fund paa hver bredde.
+if ! node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then echo "SELE BRIEFVAGT IKKE MAALT: Node $(node -v 2>/dev/null) har ingen WebSocket"; else
+for BVB in "390 844" "1440 940"; do
+  set -- $BVB
+  KBV=$(python3 -c "import urllib.parse,sys;s=open(sys.argv[1],encoding='utf-8').read().replace('console.log(fejl.length','console.log(\"@@\"+fejl.map(function(f){return \"SELE BRIEFVAGT FEJL \"+innerWidth+\": \"+f;}).join(\" | \")+\" \"+(fejl.length?\"SELE BRIEFVAGT FEJL \"+innerWidth+\": \"+fejl.length+\" fund\":\"SELE BRIEFVAGT OK \"+innerWidth+\": \"+n+\" tjek\")+\"@@\");console.log(fejl.length');print(urllib.parse.quote(s))" "$ROD/tools/designlaas/probe-briefvagt.js")
+  UDBV=$(node "$ROD/tools/sikkerhedschefen/lag2/realtid.mjs" "$C" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBV" "$1" "$2" 60 2>&1 | grep -a 'SELE BRIEFVAGT' | sed 's/@@//g' | tail -1)
+  echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
+  echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
+done; fi
 # MELLEMTILSTANDE I PORTEN (Ida 22/11: »GRUNDIGT gennemgår at alle klik på siden går naturligt og der ikke kommer alle de forstyrrende elementer«, sikkerhedschefens loefte 57):
 # et klik giver ÉT skift. tjek_mellemtilstande.py filmer i RIGTIG tid (realtid.mjs) menuen, Forsiden, hver popup, briefen, moedesiden, lektionen og Backstage paa 390 og 1440
 # og navngiver tre slags brud: forskydning · blink · ufaerdigt indhold. Et fund taeller foerst, naar det er set i to koersler. Kendte fund (mt-grundlinje.json) vises, men vaelter ikke porten;
