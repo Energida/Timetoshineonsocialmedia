@@ -16,7 +16,7 @@
     var rode = function () { return [].filter.call(document.querySelectorAll('#lekMain button, #lekMain .lk-pil'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === 'rgb(252, 36, 4)'; }); };
     /* SIDE 3 · VEJLEDNINGEN (0 dage) */
     ktTil(String(l.id), 3); await V(900);
-    var kb = pl().querySelector('.kt-brug'); tjek(syn(kb) && kb.textContent.replace(/^\s+|\s+$/g, '') === BRUG, hvor + 'vejledningssiden: Studios vejledning står ikke ordret');
+    var kb = pl().querySelector('.kt-brug'); var afs = kb ? [].map.call(kb.querySelectorAll('p'), function (p) { return p.textContent.trim(); }) : []; if (kb && !afs.length) afs = [kb.textContent.trim()]; tjek(syn(kb) && afs.join('|') === BRUG.split(/\n[ \t]*\n\s*/).map(function (x) { return x.trim(); }).join('|'), hvor + 'vejledningssiden: Studios vejledning står ikke ordret, afsnit for afsnit (' + afs.join(' | ').slice(0, 80) + ')');
     tjek(syn(pl().querySelector('.lsi-hvem')), hvor + 'vejledningssiden: »Hvem kan se dit svar« mangler');
     var tb = [].filter.call(pl().querySelectorAll('.kok-tilfoej'), syn)[0]; tjek(!!tb && ren(tb.textContent) === 'Tilføj dag', hvor + 'vejledningssiden: »Tilføj dag« mangler');
     if (tb) { var ct = getComputedStyle(tb); tjek(ct.backgroundColor === 'rgb(255, 255, 255)' && ct.borderTopColor === 'rgb(222, 222, 222)', hvor + 'vejledningssiden: »Tilføj dag« er ' + ct.backgroundColor + ' (skal hvid med grå ramme)');
