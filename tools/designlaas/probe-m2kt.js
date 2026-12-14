@@ -149,7 +149,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     p = pl(); har(p, 'Så behøver du ikke vælge en aktivitet nu. Du kan vende tilbage, hvis du senere får øje på noget, der dræner dig.', 'K1 2.5 uden røde');
     tjek(!/Hvad gjorde den krævende|Er der én lille ændring/.test(tekst(p)) && !p.querySelector('textarea.rd-felt'), 'K1 2.5 viser stadig spørgsmål eller felter efter »ingen røde«');
     tjek(!/ af \d/.test(tekst(p.querySelector('.lsi-e'))), 'K1 2.5 tæller stadig flere trin efter »ingen røde«');
-    var dk = doneKn(); tjek(!!dk && dk.textContent.trim() === 'Videre til næste lektion' && !dk.classList.contains('ov-tom'), 'K1 knappen er ikke en aktiv »Videre til næste lektion«: »' + (dk ? dk.textContent.trim() : 'ingen') + '«');
+    var dk = doneKn(); tjek(!!dk && dk.textContent.trim() === 'Marker opgave som færdig' && !dk.classList.contains('ov-tom'), 'K1 knappen er ikke en aktiv »Marker opgave som færdig« (Ida 14/12 22.12): »' + (dk ? dk.textContent.trim() : 'ingen') + '«');
     var a5 = rdJson(raa('aendre')); tjek(a5.ingen === true, 'K1 valget »ingen røde« gemmes ikke');
     tjek(a5.hvad === 'Gammelt svar om det krævende' && a5.aendring === 'Gammelt svar om ændringen', 'K1/K9 de gamle svar i 2.5 er ikke bevaret');
     var it5 = lek('aendre').ovelse.find(function (x) { return x && x.type === 'aendre'; }); var vis5 = ovSvarTekst(it5, raa('aendre'));

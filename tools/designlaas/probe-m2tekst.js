@@ -66,7 +66,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         var et = pl.querySelector(".lsi-e span"); n++; if (et && /\d+\.\d+/.test(ren(et.textContent))) fejl.push(NR + ": etiketten viser et lektionsnummer: »" + ren(et.textContent) + "« (Ida 14/12: aldrig lektionsnummer ved opgaven)");
         var k = document.querySelector('[data-ov="done"]'); n++;
         if (!k || k.getBoundingClientRect().width < 1) fejl.push(NR + ": den røde knap er der ikke"); else {
-          var skalK = lekOevHarNaeste(l.id) ? "Videre til næste lektion" : "Færdig"; if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 10/12)");
+          var skalK = "Marker opgave som færdig";   /* IDAS REGEL 14/12 22.12: sidste knap i ALLE opgaver — aldrig »Videre til næste lektion« */ if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 14/12 22.12)");
           var rg = document.createRange(); rg.selectNodeContents(k); var ys = {}, tops = []; [].forEach.call(rg.getClientRects(), function (r) { if (r.width > 1 && !tops.some(function (y) { return Math.abs(y - r.top) < 4; })) { tops.push(r.top); ys[tops.length] = 1; } });   /* 13/12: linjer samles med 4 px tolerance — pilen står 1 px lavere end teksten, og top/6 rundede dem til to linjer */ if (Object.keys(ys).length > 1) fejl.push(NR + ": knappens tekst står på " + Object.keys(ys).length + " linjer");
         }
         if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push(NR + ": vandret rul");
@@ -76,5 +76,5 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE M2TEKST FEJL " + innerWidth + ": " + f); });
-  console.log(fejl.length ? "SELE M2TEKST FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE M2TEKST OK " + innerWidth + ": opgaverne i 2.4–2.8 har én overskrift, indledningen frit på siden, hvert spørgsmål ét sted og knappen »Videre til næste lektion« (" + n + " tjek)");
+  console.log(fejl.length ? "SELE M2TEKST FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE M2TEKST OK " + innerWidth + ": opgaverne i 2.4–2.8 har én overskrift, indledningen frit på siden, hvert spørgsmål ét sted og knappen »Marker opgave som færdig« (" + n + " tjek)");
 })();

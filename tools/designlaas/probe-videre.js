@@ -32,5 +32,5 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     ll.forEach(function (x, i) { x.titel = glT[i]; x.video = glV[i]; }); try { oevelserFlet(); } catch (e) {} LEK_OEV = glOev; try { var g = JSON.parse(glSvar); Object.keys(KURSUS_SVAR).forEach(function (q) { delete KURSUS_SVAR[q]; }); Object.keys(g).forEach(function (q) { KURSUS_SVAR[q] = g[q]; }); } catch (e) {}
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE VIDERE FEJL " + innerWidth + ": " + f); });
-  console.log(fejl.length ? "SELE VIDERE FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE VIDERE OK " + innerWidth + ": 2.3's røde knap hedder »Videre til næste lektion« og markerer opgaven udført (" + n + " tjek)");
+  console.log(fejl.length ? "SELE VIDERE FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE VIDERE OK " + innerWidth + ": 2.3's røde knap hedder »Marker opgave som færdig« og markerer opgaven udført (" + n + " tjek)");
 })();
