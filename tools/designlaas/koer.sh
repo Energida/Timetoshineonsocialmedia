@@ -886,6 +886,16 @@ for KTTASTB in "390 844" "1440 940"; do
   echo "${UDKTTAST:-SELE KTTAST FEJL $1: ingen maaling}"
   echo "$UDKTTAST" | grep -q "SELE KTTAST OK $1" || HERO_OK=0
 done
+# PRINTET VISER DET, STUDIO VISER (Ida 14/12: »når jeg klikker print modul på modul 2 så synkrioniseres det ikke der står stadig det gamle 3.1?«): probe-printmodul.js i Backstage, 390 og 1440 —
+# print modul, øko-print og print alle moduler skal have Studios modulnavn, lektionsnumre og rækkefølge (intet »Modul 3« eller »3.x«), og den åbne lektion printes med felterne nu. Faldt paa 3662 (11 fund), bestaar efter.
+KPRM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-printmodul.js")
+for PRMB in "390 844" "1440 940"; do
+  set -- $PRMB
+  RAAPRM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&fil=index-sele.html&bred=$1&hoej=$2&kode=$KPRM" 2>&1)
+  UDPRM=$(echo "$RAAPRM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PRINTMODUL')
+  echo "${UDPRM:-SELE PRINTMODUL FEJL $1: ingen maaling}"
+  echo "$UDPRM" | grep -q "SELE PRINTMODUL OK $1" || HERO_OK=0
+done
 # ÉN FARVEKILDE I MODUL 2 (Ida 13/12 kl. ca. 16.15, gentesten punkt 4: »QA MODUL 2 – Gåtur« grøn i 2.4 og Dine svar, rød i 2.5 og i tællingen): probe-farvekilde.js som kunde paa 390 og 1440 —
 # en gammel 2.5-justering maa ikke vinde; valget i 2.4, taellingen, de roede i 2.5 og Dine svar viser samme farve efter hvert skift (roed, gul, groen) og efter genindlaesning. Faldt paa 3656 (20 fund), bestaar efter.
 KFARVEK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-farvekilde.js")
