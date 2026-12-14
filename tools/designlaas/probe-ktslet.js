@@ -58,6 +58,12 @@
     var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *'), function (b) { var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
     var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), 3); await V(600);
     if (r3 !== r1) fejl.push('knaprækken står som ' + r3 + ' knapper pr. linje, side 1 som ' + r1);
+    /* 7 · DATOERNE UDEN VERSALER (Le Chef for Ida 14/12: »Lør 12 Dec«, ikke »LØR 12 DEC«) — i kontoudtoget og i eksemplet */
+    var dn = [].filter.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { return e.getBoundingClientRect().width > 0; });
+    if (!dn.length) fejl.push('ingen datohoveder i kontoudtoget');
+    dn.forEach(function (e) { var t = String(e.innerText || '').trim(); if (/^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push('datohovedet »' + t + '« står med versaler'); });
+    ktTil(String(l.id), 2); await V(700);
+    [].forEach.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { if (!e.getBoundingClientRect().width) return; var t = String(e.innerText || '').trim(); if (/^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push('eksemplets datohoved »' + t + '« står med versaler'); });
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   fejl.forEach(function (x) { console.log('SELE KTSLET FEJL ' + B + ': ' + x); });
   console.log('SELE KTSLET ' + (fejl.length ? 'FEJLET ' + fejl.length : 'OK') + ' ' + B);
