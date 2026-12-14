@@ -74873,7 +74873,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3666";
+const APP_VERSION = "3667";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -102008,8 +102008,10 @@ function crmVisSlet(id) {
 function crmVisProduktFjern(n) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; const id = BS_KUNDE_CHIP; return crmVisAendr(function () { const a = CRM_VISNINGER.liste; for (let i = a.length - 1; i >= 0; i--) { const v = a[i]; if (v.regler.length === 1 && v.regler[0].felt === "produkt" && String(v.regler[0].vaerdi).toLowerCase() === String(n).toLowerCase() && a.length > 1) { a.splice(i, 1); } } if (!a.some(function (x) { return x.id === id; })) BS_KUNDE_CHIP = a[0].id; }); }
 function crmVisProduktOmdoeb(gl, ny) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; return crmVisAendr(function () { CRM_VISNINGER.liste.forEach(function (v) { v.regler.forEach(function (g) { if (g.felt === "produkt" && String(g.vaerdi) === gl) g.vaerdi = ny; }); if (v.navn === gl && crmVisNavnLedigt(ny, v.id)) v.navn = ny; }); }); }
 
+const CRM_PINS_VIS = false;
 function crmTypeListe() { const a = CRM_TYPER.slice(); try { crmTagNavne().forEach(function (t) { a.push(["tag:" + t, t]); }); } catch (e) {} return a; }
 function crmPinsHtml(alle) {
+  if (!CRM_PINS_VIS) return "";   /* Ida 14/12: pinnede kunder kun på forsiden; nålen sættes på kundens egen side */
   const pins = (KUNDE_PINS || []); const set = {}; alle.forEach(function (r) { set[r.pinKey] = r; });
   const ch = pins.map(function (p) { return set[p]; }).filter(Boolean);
   if (!ch.length) return '<div class="crm2-pins" id="crmPins" hidden></div>';
@@ -102069,9 +102071,9 @@ function crmTabelHtml(rk, alleRk) {
     return '<div class="' + cls + '" role="cell" data-k="' + c.k + '">' + ind + '</div>';
   };
   const krop = rk.map(function (r) {
-    const pinned = pins.indexOf(r.pinKey) > -1;
+    const pinned = CRM_PINS_VIS && pins.indexOf(r.pinKey) > -1;
     const valgt = !!CRM_VALGT[r.key];
-    return '<div class="crm2-r crm2-ra' + (pinned ? ' pinnet' : '') + (valgt ? ' valgt' : '') + '" role="row" tabindex="0" data-rk="' + esc(r.key) + '" style="grid-template-columns:' + grid + '"><div class="crm2-pc">' + valgKnap(valgt, false) + '<button type="button" class="crm2-pinbtn" aria-label="' + (pinned ? 'Fjern nålen' : 'Sæt nålen') + '" data-pin="1">' + (pinned ? CRM_IK.pinR : CRM_IK.pinG) + '</button></div>' + kol.map(function (c) { return celle(r, c); }).join("") + '</div>';
+    return '<div class="crm2-r crm2-ra' + (pinned ? ' pinnet' : '') + (valgt ? ' valgt' : '') + '" role="row" tabindex="0" data-rk="' + esc(r.key) + '" style="grid-template-columns:' + grid + '"><div class="crm2-pc">' + valgKnap(valgt, false) + (CRM_PINS_VIS ? '<button type="button" class="crm2-pinbtn" aria-label="' + (pinned ? 'Fjern nålen' : 'Sæt nålen') + '" data-pin="1">' + (pinned ? CRM_IK.pinR : CRM_IK.pinG) + '</button>' : '') + '</div>' + kol.map(function (c) { return celle(r, c); }).join("") + '</div>';
   }).join("");
   setTimeout(crmValgtTegn, 0);
   return '<div class="crm2-tw' + (antalValgt ? ' har-valgt' : '') + '" onclick="crmKlik(event)" onkeydown="crmTast(event)"><div class="crm2-rul"><div class="crm2-tabel" role="table" style="min-width:' + gm.min + 'px">' + hoved + krop + '</div></div></div>';
@@ -102157,7 +102159,7 @@ async function kunderneTegn(hurtig) {
   /* CHIPSENE MED PRODUKTERNE ER VÆK FRA CRM (Idas klik 15/11: »Chipsene med produkterne«). Listen viser altid den første visning (»Alle«); produkt vælges med filter-symbolet. De gemte visninger røres ikke. */
   try { BS_KUNDE_CHIP = crmVisListe()[0].id; } catch (e) {}
   const alle = crmRaekker(q); const fane = crmVisAktiv().id; CRM_RK = {}; alle.forEach(function (r) { CRM_RK[r.key] = r; });
-  const vist = crmSorteret(alle.filter(function (r) { return crmFilterTil(r) && crmSoegTil(r, q); }), KUNDE_PINS || []);
+  const vist = crmSorteret(alle.filter(function (r) { return crmFilterTil(r) && crmSoegTil(r, q); }), CRM_PINS_VIS ? (KUNDE_PINS || []) : []);   /* INGEN PINNEDE KUNDER I CRM (Ida 14/12: »fjern de pinnede kunder fra crm - det skal kun komme op på forsiden og jeg skal pinne kunden inde på selve kundens side«) */
   const harFokus = document.activeElement && document.activeElement.id === "bsKundeSoeg"; const forNavn = harFokus ? document.activeElement.value : null;
   const tom = !vist.length ? bf3Tom(q ? "Ingen kunder matcher." : "Ingen kunder her.") : "";
   el.innerHTML = '<div class="bs-hero bs-hero-streg">CRM</div><div class="bs3 crm2">'
@@ -102202,7 +102204,7 @@ function crmTabelKun() {
   const box = document.getElementById("crmTabelBox"); if (!box) { kunderneTegn(true); return; }
   const q = (BS_KUNDE_SOEG || "").trim().toLowerCase();
   const alle = crmRaekker(q); CRM_RK = {}; alle.forEach(function (r) { CRM_RK[r.key] = r; });
-  const vist = crmSorteret(alle.filter(function (r) { return crmFilterTil(r) && crmSoegTil(r, q); }), KUNDE_PINS || []);
+  const vist = crmSorteret(alle.filter(function (r) { return crmFilterTil(r) && crmSoegTil(r, q); }), CRM_PINS_VIS ? (KUNDE_PINS || []) : []);   /* INGEN PINNEDE KUNDER I CRM (Ida 14/12: »fjern de pinnede kunder fra crm - det skal kun komme op på forsiden og jeg skal pinne kunden inde på selve kundens side«) */
   try { const rod = box.closest(".crm2"); if (rod && !rod.style.minHeight) rod.style.minHeight = Math.ceil(rod.getBoundingClientRect().height) + "px"; } catch (e) {}
   box.innerHTML = vist.length ? crmTabelHtml(vist, alle) : bf3Tom(q ? "Ingen kunder matcher." : "Ingen kunder her.");
 }
@@ -102211,7 +102213,14 @@ function crmSoeg(v) { BS_KUNDE_SOEG = v; clearTimeout(CRM_SOEG_T); CRM_SOEG_T = 
 function crmSorter(k) { crmPopLuk(); const id = crmVisAktiv().id; return crmVisAendr(function () { const v = CRM_VISNINGER.liste.find(function (x) { return x.id === id; }); if (v.sort && v.sort.k === k) { if (v.sort.ned) v.sort = { k: "", ned: false }; else v.sort.ned = true; } else v.sort = { k: k, ned: false }; }); }
 function crmKolSkift(k) { const id = crmVisAktiv().id; return crmVisAendr(function () { const v = CRM_VISNINGER.liste.find(function (x) { return x.id === id; }), i = v.kolonner.indexOf(k); if (i > -1) v.kolonner.splice(i, 1); else v.kolonner.push(k); }).then(function () { crmPanelTegn(); }); }
 /* ---------- popover ---------- */
-function crmPopLuk() { CRM_PANEL = null; CRM_REGEL_UI = null; const sk = document.getElementById("crmScrim"); if (sk) sk.remove(); const p = document.getElementById("crmPop"); if (p) p.remove(); document.removeEventListener("pointerdown", crmPopUd, true); document.removeEventListener("keydown", crmPopTast, true); window.removeEventListener("resize", crmPopLuk); const r = document.getElementById("bsKunder"); if (r) r.querySelectorAll(".crm2-aktiv").forEach(function (e) { e.classList.remove("crm2-aktiv"); }); }
+/* ET NYT NAVN GEMMES OGSÅ, NÅR POPUPPEN LUKKES (Ida 14/12: »Når jeg vil redigere navn på en egenskab - fx status, så kan jeg ikke gemme!«): krydset, Escape og et tryk ved siden af fjernede feltet, før det mistede fokus, så navnet forsvandt. Nu gemmes det først. */
+function crmNavnGemFoerLuk() {
+  try {
+    const v = document.getElementById("crmValgNavn"); if (v && !v.dataset.gemt && String(v.value || "").trim() && String(v.value).trim() !== v.getAttribute("data-gl")) { v.dataset.gemt = 1; crmValgOmdoeb(v.getAttribute("data-felt"), v.getAttribute("data-gl"), v.value); }
+    const tg = document.getElementById("crmTagNavn"); if (tg && !tg.dataset.gemt && String(tg.value || "").trim() && String(tg.value).trim() !== tg.getAttribute("data-gl")) { tg.dataset.gemt = 1; crmTagOmdoeb(tg.getAttribute("data-gl"), tg.value); }
+  } catch (e) {}
+}
+function crmPopLuk() { crmNavnGemFoerLuk(); CRM_PANEL = null; CRM_REGEL_UI = null; const sk = document.getElementById("crmScrim"); if (sk) sk.remove(); const p = document.getElementById("crmPop"); if (p) p.remove(); document.removeEventListener("pointerdown", crmPopUd, true); document.removeEventListener("keydown", crmPopTast, true); window.removeEventListener("resize", crmPopLuk); const r = document.getElementById("bsKunder"); if (r) r.querySelectorAll(".crm2-aktiv").forEach(function (e) { e.classList.remove("crm2-aktiv"); }); }
 function crmPopUd(e) { const p = document.getElementById("crmPop"); if (p && p.contains(e.target)) return; if (e.target.closest && e.target.closest("[data-crm-anker]")) { return; } crmPopLuk(); }
 function crmPopTast(e) { if (e.key === "Escape") { e.stopPropagation(); crmPopLuk(); } }
 function crmPopAabn(anker, html, klasse) {
@@ -102465,16 +102474,18 @@ async function crmValgOmdoeb(felt, gl, ny) {
   ny = String(ny || "").trim(); if (!ny || ny === gl) { crmPanelTegn(); return true; }
   if (!crmNavnLedigt(felt, ny, gl)) { try { husBesked("Det navn findes allerede."); } catch (e) {} crmPanelTegn(); return false; }
   const kol = crmValgFelt(felt); const rk = plKontakter().filter(function (c) { return String(Array.isArray(c[kol]) ? c[kol].join(", ") : (c[kol] || "")).trim() === gl; }); const tal = rk.length;
-  if (tal) {   /* kontakterne følger med (rækketælling, §5) */
+  let forvent = tal; try { const c0 = await sb.from("contacts").select("id", { count: "exact", head: true }).eq(kol, gl); if (!c0.error && typeof c0.count === "number") forvent = c0.count; } catch (e0) {}
+  if (forvent) {   /* kontakterne følger med (rækketælling, §5) */
     try {
+      /* RÆKKETALLET TÆLLES I BASEN FØR SKRIVNINGEN (Ida 14/12: »kan ikke gemme«): basen kan have flere kontakter med valget end listen her (fx arkiverede), og så blev omdøbningen altid rullet tilbage. Skrivningen skal ramme præcis det antal, basen selv har talt (§5). */
       const patch = {}; patch[kol] = ny; const r = await sb.from("contacts").update(patch).eq(kol, gl).select("id");
-      if (r.error || !r.data || r.data.length !== tal) { try { const bak = {}; bak[kol] = gl; if (r.data && r.data.length) await sb.from("contacts").update(bak).eq(kol, ny).select("id"); } catch (e2) {} throw r.error || new Error("rækketal " + (r.data ? r.data.length : 0) + " ≠ " + tal); }
+      if (r.error || !r.data || r.data.length !== forvent) { try { const bak = {}; bak[kol] = gl; if (r.data && r.data.length) await sb.from("contacts").update(bak).eq(kol, ny).select("id"); } catch (e2) {} throw r.error || new Error("rækketal " + (r.data ? r.data.length : 0) + " ≠ " + forvent); }
       rk.forEach(function (c) { c[kol] = ny; });
     } catch (e) { try { husBesked("Det blev ikke omdøbt. Kontakterne er uændrede."); } catch (e3) {} crmPanelTegn(); return false; }
   }
   const ok = await crmValgAendr(function () { const v = crmValgFind(felt, gl); v.n = ny; if (felt === "status" && crmValg().status.std === gl) crmValg().status.std = ny; });
-  if (ok) { CRM_PANEL = { side: "kort", felt: felt, n: ny }; crmPanelTegn(); crmSynk("", kol); if (felt === "produkt") { try { crmVisProduktOmdoeb(gl, ny); } catch (e) {} } }
-  else if (tal) { rk.forEach(function (c) { c[kol] = ny; }); /* kontakterne er allerede flyttet i basen; valget mangler kun navnet */ }
+  if (ok) { if (document.getElementById("crmPop")) { CRM_PANEL = { side: "kort", felt: felt, n: ny }; crmPanelTegn(); } try { husKvit("Gemt"); } catch (e) {} crmSynk("", kol); if (felt === "produkt") { try { crmVisProduktOmdoeb(gl, ny); } catch (e) {} } }
+  else if (forvent) { rk.forEach(function (c) { c[kol] = ny; }); /* kontakterne er allerede flyttet i basen; valget mangler kun navnet */ }
   return ok;
 }
 /* SLET = ARKIVÉR. Bruger kontakter valget, spørges der først, hvor de skal hen. */
@@ -102523,7 +102534,7 @@ function crmPanelHtml() {
   /* v3428 (Ida 22/11: »jeg skal her kunne ændre i alt også tags fx«): Tags står under Rediger egenskaber — omdøb, slet og tilføj. Et omdøbt eller slettet tag følger med på alle kontakter. */
   if (P.side === "tags") return crmPanelHd("Tags", "crmPanel('egenskaber')") + '<div class="crm2-pop-rul"><div class="crm2-grp"><div class="crm2-gl">&nbsp;<button type="button" class="crm2-pls" aria-label="Tilføj" onclick="crmPanel(\'tagkort\',\'\',\'\')">' + CRM_PLUS + '</button></div>'
     + crmTagNavne().map(function (t) { return '<div class="crm2-vr" data-n="' + esc(t) + '" onclick="crmPanel(\'tagkort\',\'\',this.getAttribute(\'data-n\'))">' + crmChip(t, "gra") + '<span class="crm2-vt">' + CRM_PIL_H + '</span></div>'; }).join("") + '</div></div>';
-  if (P.side === "tagkort") return crmPanelHd("Tags", "crmPanel('tags')") + '<div class="crm2-pop-rul"><input type="text" id="crmTagNavn" class="crm2-nm" value="' + esc(P.n).replace(/"/g, "&quot;") + '" placeholder="Nyt tag" maxlength="40" autocomplete="off" onkeydown="if(event.key===\'Enter\'){this.blur()}" onblur="crmTagOmdoeb(this.getAttribute(\'data-gl\'),this.value)" data-gl="' + esc(P.n).replace(/"/g, "&quot;") + '">'
+  if (P.side === "tagkort") return crmPanelHd("Tags", "crmPanel('tags')") + '<div class="crm2-pop-rul"><input type="text" id="crmTagNavn" class="crm2-nm" value="' + esc(P.n).replace(/"/g, "&quot;") + '" placeholder="Nyt tag" maxlength="40" autocomplete="off" onkeydown="if(event.key===\'Enter\'){this.blur()}" onblur="if(!this.dataset.gemt){this.dataset.gemt=1;crmTagOmdoeb(this.getAttribute(\'data-gl\'),this.value)}" data-gl="' + esc(P.n).replace(/"/g, "&quot;") + '">'
     + (P.n ? '<button type="button" class="crm2-ai sl" data-n="' + esc(P.n).replace(/"/g, "&quot;") + '" onmousedown="event.preventDefault()" onclick="crmTagSletAlle(this.getAttribute(\'data-n\'))">' + (typeof BS_SKRALD_SVG !== "undefined" ? BS_SKRALD_SVG : "") + '<span>Slet</span></button>' : '') + '</div>';
   const felt = P.felt, navnFelt = felt === "status" ? "Status" : "Produkt";
   if (P.side === "valg") {
@@ -102544,7 +102555,7 @@ function crmPanelHtml() {
   /* kort: navn · Slet · Standard · Gruppe · Farve */
   const gi = felt === "status" ? crmValg().status.grupper.findIndex(function (g) { return g.valg.some(function (y) { return y.n === P.n; }); }) : -1;
   const gnavn = gi > -1 ? crmValg().status.grupper[gi].navn : "";
-  return crmPanelHd(navnFelt, "crmPanel('valg','" + felt + "')") + '<div class="crm2-pop-rul"><input type="text" id="crmValgNavn" class="crm2-nm" value="' + esc(P.n).replace(/"/g, "&quot;") + '" autocomplete="off" onkeydown="if(event.key===\'Enter\'){this.blur()}" onblur="crmValgOmdoeb(\'' + felt + '\',\'' + esc(P.n).replace(/'/g, "\\'") + '\',this.value)">'
+  return crmPanelHd(navnFelt, "crmPanel('valg','" + felt + "')") + '<div class="crm2-pop-rul"><input type="text" id="crmValgNavn" class="crm2-nm" value="' + esc(P.n).replace(/"/g, "&quot;") + '" data-felt="' + felt + '" data-gl="' + esc(P.n).replace(/"/g, "&quot;") + '" autocomplete="off" onkeydown="if(event.key===\'Enter\'){this.blur()}" onblur="if(!this.dataset.gemt){this.dataset.gemt=1;crmValgOmdoeb(\'' + felt + '\',\'' + esc(P.n).replace(/'/g, "\\'") + '\',this.value)}">'
     + '<button type="button" class="crm2-ai sl" onclick="crmValgSlet(\'' + felt + '\',\'' + esc(P.n).replace(/'/g, "\\'") + '\')">' + (typeof BS_SKRALD_SVG !== "undefined" ? BS_SKRALD_SVG : "") + '<span>Slet</span></button>'
     + (felt === "status" ? '<button type="button" class="crm2-ai" onclick="crmValgStdSaet(\'' + esc(P.n).replace(/'/g, "\\'") + '\')"><span class="crm2-ikon">' + CRM_IK.st + '</span><span>Angiv som standard</span>' + (crmValg().status.std === P.n ? '<span class="crm2-vt">Standard</span>' : '') + '</button>'
       + '<button type="button" class="crm2-ai" onclick="crmGruppeSkift(\'' + esc(P.n).replace(/'/g, "\\'") + '\')"><span class="crm2-ikon">' + CRM_IK.lst + '</span><span>Gruppe</span><span class="crm2-vt">' + esc(gnavn) + ' ' + CRM_PIL_H + '</span></button>' : '')
@@ -102579,7 +102590,9 @@ function crmDragSlip(e, felt, el) {
 /* ---------- TAGS som kolonne (Ida 11/11: »jeg bruger meget tag, når jeg opretter et lead — hvorfor kan jeg ikke se det som kolonne?«). Samme vane-række som kontaktkortet (crm_tags). ---------- */
 function crmTagHtml(r) {
   const paa = (r && r.tags) || []; const alle = crmTagNavne();
-  return '<div class="crm2-sok"><span class="crm2-sok-i">' + CRM_IK.sog + '</span><input type="text" id="crmTagInd" placeholder="Tilføj tag" autocomplete="off" oninput="crmDropFiltrer(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();crmTagNy(this.value)}"></div>'
+  /* VALGTE TAGS KAN FJERNES (Ida 14/12: »jeg skal også kunne slette tags der er valgt!«): de valgte står øverst i popuppen, hver med et kryds */
+  const valgte = paa.length ? '<div class="crm2-tagvalgt">' + paa.map(function (t) { const f = crmFarve("gra"); return '<span class="crm2-p crm2-p-x" style="background:' + f[0] + ';color:' + f[1] + '">' + esc(t) + '<button type="button" class="crm2-tag-x" aria-label="Fjern ' + esc(t) + '" data-v="' + esc(t) + '" onclick="event.stopPropagation();crmTagFjern(this.getAttribute(\'data-v\'))">' + CRM_X + '</button></span>'; }).join("") + '</div>' : '';
+  return valgte + '<div class="crm2-sok"><span class="crm2-sok-i">' + CRM_IK.sog + '</span><input type="text" id="crmTagInd" placeholder="Tilføj tag" autocomplete="off" oninput="crmDropFiltrer(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();crmTagNy(this.value)}"></div>'
     + '<div class="crm2-pop-rul">' + alle.map(function (t) { return '<button type="button" class="crm2-it' + (paa.indexOf(t) > -1 ? ' h' : '') + '" data-v="' + esc(t) + '" onclick="crmTagSkift(this.getAttribute(\'data-v\'))">' + crmChip(t, "gra") + '</button>'; }).join("") + '</div>';
 }
 async function crmTagDropdown(td, r) { CRM_AKTIV_KEY = r.key; try { await crmTagsHent(); } catch (e) {} crmPopAabn(td, crmTagHtml(CRM_RK[r.key] || r), "crm2-pop-valg"); setTimeout(function () { const f = document.getElementById("crmTagInd"); if (f && window.matchMedia("(min-width:900px)").matches) f.focus(); }, 30); }
@@ -102592,8 +102605,10 @@ async function crmTagSaet(key, ny) {
   crmSynk(r.id, "tags", true); return ok !== false;
 }
 function crmTagId(r) { return r ? (r.erKode ? (r.tagId || (r.kode ? "k:" + r.kode : "")) : String(r.id || "")) : ""; }
-function crmTagSkift(t) { const r = CRM_RK[CRM_AKTIV_KEY]; if (!r) return; const paa = crmTagsPaa(crmTagId(r)), i = paa.indexOf(t); if (i > -1) paa.splice(i, 1); else paa.push(t); return crmTagSaet(CRM_AKTIV_KEY, paa); }
-function crmTagNy(v) { const t = crmTagRens(v); const r = CRM_RK[CRM_AKTIV_KEY]; if (!t || !r) return; const ex = crmTagNavne().find(function (x) { return x.toLowerCase() === t.toLowerCase(); }) || t; const paa = crmTagsPaa(crmTagId(r)); if (paa.indexOf(ex) < 0) paa.push(ex); const f = document.getElementById("crmTagInd"); if (f) f.value = ""; return crmTagSaet(CRM_AKTIV_KEY, paa); }
+/* ÉT TAG PR. ÅBNING (Ida 14/12: »når jeg vælger et tag skal pop uppen forsvinde når jeg har valgt en . hvis jeg vil tilføje flere skal jeg klikke igen«): popuppen lukkes straks, før der gemmes */
+function crmTagSkift(t) { const key = CRM_AKTIV_KEY; const r = CRM_RK[key]; if (!r) return; const paa = crmTagsPaa(crmTagId(r)), i = paa.indexOf(t); if (i > -1) paa.splice(i, 1); else paa.push(t); crmPopLuk(); return crmTagSaet(key, paa); }
+function crmTagFjern(t) { const r = CRM_RK[CRM_AKTIV_KEY]; if (!r) return; const paa = crmTagsPaa(crmTagId(r)).filter(function (x) { return x !== t; }); return crmTagSaet(CRM_AKTIV_KEY, paa); }
+function crmTagNy(v) { const t = crmTagRens(v); const key = CRM_AKTIV_KEY; const r = CRM_RK[key]; if (!t || !r) return; const ex = crmTagNavne().find(function (x) { return x.toLowerCase() === t.toLowerCase(); }) || t; const paa = crmTagsPaa(crmTagId(r)); if (paa.indexOf(ex) < 0) paa.push(ex); crmPopLuk(); return crmTagSaet(key, paa); }
 /* ---------- pin ---------- */
 function crmPinSkift(key) { const r = CRM_RK[key]; if (!r) return; kundePinSkift(r.pinKey); }
 /* ---------- SYNK: efter hver skrivning (og når kundekortet skriver) tegnes alle flader, der viser feltet, om fra de samme kilder ---------- */
@@ -104709,6 +104724,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "CRM: ét tag lukker popuppen, valgte tags øverst med kryds, nyt navn gemmes ved luk, ingen pinnede kunder i CRM (Admin/Backstage; Idas klik 14/12)", b: "Backstage." },
   { n: "FEJL: print modul på Modul 2 viste »Modul 3 · Energibanken« og »3.1« (Modulopgaver)", b: "Fejl." },
   { n: "Studio: intet plus i lektionsflisen; »Tilføj materiale« står under Beskrivelse (Modulopgaver; Idas klik 14/12 kl. ca. 09.52)", b: "Backstage." },
   { n: "CRM: dato ved hvert statusskift, kan rettes på kontaktkortet (Modulopgaver; Idas klik 14/12 kl. ca. 09.32)", b: "Backstage." },
@@ -110256,6 +110272,11 @@ html body.dash-mode .crm2-soeg input, html body.dash-mode #dashMain .crm2-soeg i
 .crm2-pop-valg { min-width:196px; }
 .crm2-pop-smal { min-width:180px; }
 .crm2-pop-hd { font-size:15px; font-weight:400; padding:8px 10px 6px; color:#1A1A1A; }
+.crm2-tagvalgt { display:flex; flex-wrap:wrap; gap:6px; padding:2px 2px 10px; }
+.crm2-p-x { display:inline-flex; align-items:center; gap:2px; padding-right:4px !important; }
+.crm2-tag-x { border:0; background:transparent; color:inherit; width:22px; height:22px; padding:0; display:grid; place-items:center; cursor:pointer; border-radius:999px; box-shadow:none; position:relative; }
+.crm2-tag-x::after { content:""; position:absolute; inset:-11px -6px; }   /* trykfelt 44 px */
+.crm2-tag-x svg { width:12px; height:12px; }
 .crm2-sok { display:flex; align-items:center; gap:8px; height:36px; padding:0 12px; border-radius:999px; background:var(--crm-sand); color:#686868; flex:none; margin-bottom:2px; }
 .crm2-sok input { flex:1; min-width:0; border:0; outline:0; background:transparent; font-family:Poppins,sans-serif; font-size:13px; font-weight:300; color:#1A1A1A; padding:0; height:34px; }
 .crm2-sok-i { display:flex; }
@@ -115035,7 +115056,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3666</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3667</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

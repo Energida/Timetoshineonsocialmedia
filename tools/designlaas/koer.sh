@@ -1321,6 +1321,15 @@ for CB in "390 844" "1440 940"; do
   echo "${UDCB:-SELE CSBRANCHER FEJL $1: ingen maaling}"
   echo "$UDCB" | grep -q "SELE CSBRANCHER OK $1" || HERO_OK=0
 done
+# CRM: ET TAG LUKKER POPUPPEN, ET NYT NAVN GEMMES OGSAA VED LUKNING, INGEN PINS I CRM (spaerre for fejlene 14/12, Ida: »når jeg vælger et tag skal pop uppen forsvinde« · »så kan jeg ikke gemme!« · »fjern de pinnede kunder fra crm«).
+KCP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmpop.js")
+for CPB in "390 844" "1440 940"; do
+  set -- $CPB
+  RAACP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KCP" 2>&1)
+  UDCP=$(echo "$RAACP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMPOP')
+  echo "${UDCP:-SELE CRMPOP FEJL $1: ingen maaling}"
+  echo "$UDCP" | grep -q "SELE CRMPOP OK $1" || HERO_OK=0
+done
 # HJEM OG KUNDENS SIDE EFTER DESIGNLÅSEN: INGEN GRÅ RAMMER, OPGAVER I FULD BREDDE (Ida 11/12).
 KHL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemlaas.js")
 for HLB in "390 844" "1440 940"; do
