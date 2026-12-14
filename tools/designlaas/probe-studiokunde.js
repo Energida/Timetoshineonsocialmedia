@@ -23,11 +23,12 @@
       tjek(!!fs && getComputedStyle(fs).backgroundColor === 'rgb(252, 36, 4)', 'side 1 i Studio er ikke den røde forside');
       tjek(!!fnr && String(fnr.textContent).trim() === 'Opgave ' + mod + '.' + pl, 'Studios forside siger »' + (fnr ? fnr.textContent : '') + '« (skal være »Opgave ' + mod + '.' + pl + '«)');
       tjek(!!fnv, 'opgavens navn kan ikke rettes på Studios forside');
-      tjek(!!(fs && fs.querySelector('.lsi-hvem[onclick*="kbuOpgIdaSaet"]')), '»Kun dig« kan ikke skiftes i forsidens hjørne i Studio');
+      tjek(!(fs && fs.querySelector('.lsi-hvem, .lsi-hvem-spm')), 'Studios forside viser »Hvem kan se dit svar« (skal først stå på næste side, Ida 14/12)');
       tjek(!el.querySelector('.kw-hd'), 'Studio har stadig sin egen række (OPGAVE · blyant · Kun dig) over forhåndsvisningen');
       for (var t = 1; t <= 3; t++) {
         KBU.wySide = t; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 250); });
         var st = el.querySelector('.kw-kundeside .lk-flise'), stKn = el.querySelector('.kw-kundeside .lk-oev-kn');
+        if (t === 1) tjek(!!(st && st.querySelector('.lsi-hvem[onclick*="kbuOpgIdaSaet"]')), '»Kun dig« kan ikke skiftes i hjørnet på side 2 i Studio');
         var oK = { i: 0, svar: {} }; if (t === 3) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
         KT_TRIN = {}; KT_TRIN[String(l.id)] = t; KURSUS_SVAR = {};
         var r = ktOpgaveFlise(l, oK, Object.assign({}, it), 'Opgave', ''), ku = document.createElement('div'); ku.innerHTML = '<div class="lk-flise">' + r.ind + '</div><div class="kn">' + r.kn + '</div>';

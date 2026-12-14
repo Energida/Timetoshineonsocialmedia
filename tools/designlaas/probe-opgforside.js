@@ -27,11 +27,11 @@
       var nr = f.querySelector('.lof-nr'), nv = f.querySelector('.lof-navn');
       tjek(nr && ren(nr.textContent) === 'Opgave ' + FNR[l.id], hvor + 'forsiden siger »' + (nr ? ren(nr.textContent) : '') + '« (skal være »Opgave ' + FNR[l.id] + '«)');
       tjek(nv && ren(nv.textContent) === FNAVN(l), hvor + 'opgavens navn står ikke på forsiden');
-      [nr, nv].forEach(function (e) { if (!e) return; var cs = getComputedStyle(e); tjek(cs.color === 'rgb(255, 255, 255)' && /Poppins/.test(cs.fontFamily) && cs.textTransform === 'none', hvor + '»' + ren(e.textContent) + '« er ikke hvid Poppins uden versaler'); });
+      [[nr, /Poppins/, 'Poppins'], [nv, /Didot/, 'Didot']].forEach(function (x) { var e = x[0]; if (!e) return; var cs = getComputedStyle(e); tjek(cs.color === 'rgb(255, 255, 255)' && x[1].test(cs.fontFamily) && cs.textTransform === 'none', hvor + '»' + ren(e.textContent) + '« er ikke hvid ' + x[2] + ' uden versaler'); });   /* 14/12: navnet i Didot (Ida: »titlen skal være didot!«) */
       var hj = function (fl, t) { var h = fl.querySelector('.lsi-hvem'), fr = fl.getBoundingClientRect(); tjek(syn(h), hvor + t + ': »Kun dig« mangler'); if (!syn(h)) return; var r = h.getBoundingClientRect(), sp = fl.querySelector('.lsi-hvem-spm');
         tjek(fr.right - r.right < 80 && r.top - fr.top < 110, hvor + t + ': »Hvem kan se dit svar« står ikke i højre hjørne (' + Math.round(fr.right - r.right) + '/' + Math.round(r.top - fr.top) + ' px)');
         tjek(syn(sp) && Math.abs(sp.getBoundingClientRect().top + sp.getBoundingClientRect().height / 2 - (r.top + r.height / 2)) < 6, hvor + t + ': »Hvem kan se dit svar« står ikke på linje med mærket'); };
-      hj(f, 'forsiden');
+      tjek(!syn(f.querySelector('.lsi-hvem')) && !syn(f.querySelector('.lsi-hvem-spm')), hvor + 'forsiden viser »Hvem kan se dit svar« (skal først stå på næste side)');   /* Ida 14/12 */
       var kn = function (t) { var b = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil'), syn); if (b.length < 2) return; var vi = b[b.length - 1]; if (/kn-lang/.test(vi.className)) return;
         var paa = b.filter(function (x) { return Math.abs(x.getBoundingClientRect().top - vi.getBoundingClientRect().top) < 4; }).length; tjek(paa > 1, hvor + t + ': »' + ren(vi.textContent) + '« står alene på sin linje'); };
       kn('forsiden');
