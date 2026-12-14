@@ -9,6 +9,12 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · OPGAVENS SIDE 2 OG VIDERE: OVERSKRIFTEN OVER STREGEN, »HVEM KAN SE DIT SVAR« I HØJRE HJØRNE (Ida 14/12 via Le Chef: »Flyt titlen, altså overskriften, hvad brugte du tiden på, op ovenover skillelinjen, og sørg for, at hvem kan se dit svar, kun dig, altid står helt oppe i højre hjørne.«)
+
+- Øverst: overskriften til venstre og »Hvem kan se dit svar · Kun dig« helt oppe i højre hjørne, på samme linje (toppen flugter med overskriftens første linje). Skillestregen (1 px #DEDEDE) under begge; brødteksten under stregen.
+- Telefon (og Studios smalle spalte): overskriften må brydes (aldrig midt i et ord); »Hvem kan se dit svar« står lige over »Kun dig«, højrestillet i hjørnet — vælgeren rykker aldrig ned under overskriften. Vælter 2/12-reglen »på samme linje som mærket« for netop disse sider på telefonen.
+- Gælder alle opgavesider med overskrift fra side 2, hos kunden og i Studio. Spærre: probe-opgforside.js (beskrivelsen: overskrift over stregen, vælgeren flugter med første linje og står til højre).
+
 ## LÅST · 14. december · OPGAVENS FORSIDE (Ida: »LÅS D«) — ALLE OPGAVERS FØRSTE SIDE, HOS KUNDEN OG I STUDIO (Ida 14/12 via Le Chef: »ENDELIG!! LÅS D og HUSK at tilpas opgavens nummer og ret alle steder. også energida studio og menuen. LÅS dette design for alle opgavers første sider!!« · »brug ikke lektionsnummeret ud for opgaven. hvor mange gange skal jeg sige det« · »hvem kan se dit svar skal først komme på næste side«)
 
 Vælter de dele af låsen nedenfor (samme dag), der siger »Opgave 2.1«, »hvid Poppins« om navnet og »Hvem kan se dit svar« på forsiden.

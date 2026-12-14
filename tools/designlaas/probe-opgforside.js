@@ -43,7 +43,8 @@
       var bt = ren(document.body.innerText); var pk = bt.match(/(Opgave|opgaven|øvelsen|Øvelse)[^.\n]{0,20}?\b\d+\.\d+/); tjek(!pk, hvor + 'der står et nummer med punktum ved en opgave: »' + (pk ? pk[0] : '') + '«');
       var hj = function (fl, t) { var h = fl.querySelector('.lsi-hvem'), fr = fl.getBoundingClientRect(); tjek(syn(h), hvor + t + ': »Kun dig« mangler'); if (!syn(h)) return; var r = h.getBoundingClientRect(), sp = fl.querySelector('.lsi-hvem-spm');
         tjek(fr.right - r.right < 80 && r.top - fr.top < 110, hvor + t + ': »Hvem kan se dit svar« står ikke i højre hjørne (' + Math.round(fr.right - r.right) + '/' + Math.round(r.top - fr.top) + ' px)');
-        tjek(syn(sp) && Math.abs(sp.getBoundingClientRect().top + sp.getBoundingClientRect().height / 2 - (r.top + r.height / 2)) < 6, hvor + t + ': »Hvem kan se dit svar« står ikke på linje med mærket'); };
+        var spr = syn(sp) && sp.getBoundingClientRect(), paaLinje = spr && Math.abs(spr.top + spr.height / 2 - (r.top + r.height / 2)) < 6, lige_over = spr && innerWidth < 900 && t !== 'forsiden' && spr.bottom <= r.top + 2 && Math.abs(spr.right - r.right) < 4;   /* 14/12: på telefonen står teksten lige over mærket, så begge bliver i hjørnet ved siden af overskriften */
+        tjek(paaLinje || lige_over, hvor + t + ': »Hvem kan se dit svar« står hverken på linje med mærket eller lige over det'); };
       tjek(!syn(f.querySelector('.lsi-hvem')) && !syn(f.querySelector('.lsi-hvem-spm')), hvor + 'forsiden viser »Hvem kan se dit svar« (skal først stå på næste side)');   /* Ida 14/12 */
       var kn = function (t) { var b = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil'), syn); if (b.length < 2) return; var vi = b[b.length - 1]; if (/kn-lang/.test(vi.className)) return;
         var paa = b.filter(function (x) { return Math.abs(x.getBoundingClientRect().top - vi.getBoundingClientRect().top) < 4; }).length; tjek(paa > 1, hvor + t + ': »' + ren(vi.textContent) + '« står alene på sin linje'); };
@@ -51,7 +52,16 @@
       var vb = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil.roed'), syn).pop(); if (vb) vb.click(); await V(600);
       var s2 = document.querySelector('.lk-flise.lk-oev');
       tjek(syn(s2) && !s2.classList.contains('lk-opg-forside'), hvor + 'Videre fører ikke til beskrivelsen');
-      if (syn(s2)) { hj(s2, 'beskrivelsen'); var et = [].filter.call(s2.querySelectorAll('.lsi-e-rk > span:not(.lsi-hvem-spm):not(.lsi-hvem)'), syn); tjek(et.length === 0, hvor + 'beskrivelsen har stadig etiketten »' + (et[0] ? ren(et[0].textContent) : '') + '«'); kn('beskrivelsen'); }
+      if (syn(s2)) { (function () {   /* Ida 14/12: »Flyt titlen … op ovenover skillelinjen, og sørg for, at hvem kan se dit svar, kun dig, altid står helt oppe i højre hjørne« */
+          var ti = s2.querySelector(':scope > .lsi-t'), hv = s2.querySelector('.lsi-hvem'), fr2 = s2.getBoundingClientRect(); if (!syn(ti)) return;
+          var efter = ti.nextElementSibling, tr = ti.getBoundingClientRect(), stY = efter ? efter.getBoundingClientRect().top : 0, bt = efter ? parseFloat(getComputedStyle(efter).borderTopWidth) : 0;
+          tjek(!!efter && bt >= 1, hvor + 'beskrivelsen: der er ingen skillestreg under overskriften');
+          tjek(tr.bottom <= stY + 1, hvor + 'beskrivelsen: overskriften står ikke over skillestregen');
+          if (syn(hv)) { var hr = hv.getBoundingClientRect(), sp = s2.querySelector('.lsi-hvem-spm'), top = Math.min(hr.top, syn(sp) ? sp.getBoundingClientRect().top : hr.top);
+            tjek(hr.bottom <= stY + 1, hvor + 'beskrivelsen: »Kun dig« står under skillestregen');
+            tjek(Math.abs(top - tr.top) <= 12, hvor + 'beskrivelsen: »Hvem kan se dit svar« flugter ikke med overskriftens første linje (' + Math.round(top - tr.top) + ' px)');
+            tjek(hr.left > tr.left + 40, hvor + 'beskrivelsen: »Kun dig« står ikke til højre for overskriften'); } })();
+        hj(s2, 'beskrivelsen'); var et = [].filter.call(s2.querySelectorAll('.lsi-e-rk > span:not(.lsi-hvem-spm):not(.lsi-hvem)'), syn); tjek(et.length === 0, hvor + 'beskrivelsen har stadig etiketten »' + (et[0] ? ren(et[0].textContent) : '') + '«'); kn('beskrivelsen'); }
     }
     /* kontoudtoget (2.3): eksemplet og datoerne */
     var ks = null; try { ks = rdLek('synlig'); } catch (e) {} tjek(!!ks, 'kontoudtogets lektion findes ikke');
