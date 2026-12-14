@@ -19,11 +19,16 @@
     ["turOverlay", "dagensKort"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
     [].forEach.call(document.querySelectorAll("#sideNav [data-underpunkter]"), function (g) { try { g.click(); } catch (e) {} }); await V(600);
     var items = [].slice.call(document.querySelectorAll("#sideNav .sn-item, #dsbDoere .dsb-doer")).filter(function (b) { return !b.classList.contains("sn-laast") && b.getClientRects().length; })
-      .map(function (b) { return { t: (b.querySelector(".sn-tekst") || b).textContent.trim().replace(/\d+$/, ""), oc: b.getAttribute("onclick") || "" }; })
+      .map(function (b) { return { el: b, t: (b.querySelector(".sn-tekst") || b).textContent.trim().replace(/\d+$/, ""), oc: b.getAttribute("onclick") || "" }; })
       .filter(function (x) { return x.t !== "Hjem" && x.t !== "Forsiden" /* forsidens overskrift er hilsenen »Go' morgen, …« (låst); menupunktet hed »Hjem« før — samme undtagelse under det nye navn (10/12) */ && !/vidensbank/.test(x.oc) /* Biblioteket er tomt i selen og viser da Get shit done — virker live (målt 13/10) */ && x.oc && !/snGruppeKlik|driveAabn|toggle|Logout|logud/i.test(x.oc); });
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
-      try { (new Function(it.oc))(); } catch (e) { r.par.push({ m: it.t, h: "FEJL: " + e.message }); continue; }
+      /* ET RIGTIGT KLIK (fund 37, 14/12): menupunkterne er links med onclick="if(bsLnk(event))return;…" (højreklik › »Åbn i ny fane«, 13/12). new Function(onclick)() har intet klik-event, så event var tom, og prøven meldte »preventDefault«-fejl på alle 8 punkter, selv om et klik virker. Nu trykkes punktet, og fejl i klikket fanges via window »error«. */
+      var fejlKlik = []; var paaFejl = function (e) { fejlKlik.push(String(e.message || e)); };
+      window.addEventListener("error", paaFejl);
+      try { it.el.click(); } catch (e) { fejlKlik.push(e.message); }
+      window.removeEventListener("error", paaFejl);
+      if (fejlKlik.length) { r.par.push({ m: it.t, h: "FEJL: " + fejlKlik[0] }); continue; }
       await V(1500);
       var h = titel(); r.par.push({ m: it.t, h: h });
       try { arkLuk(true); } catch (e) {} try { closeModal(); } catch (e) {}
