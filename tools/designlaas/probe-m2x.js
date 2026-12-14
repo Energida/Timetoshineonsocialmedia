@@ -111,6 +111,8 @@
     pl = document.getElementById('lekOevPlads'); var t7 = titel();
     tjek(t7 === 'Er jeg fair over for mig selv?', '2.7: det faste hoved er ikke lektionens spørgsmål (»' + t7 + '«)');
     var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
+    [].forEach.call(pl.querySelectorAll('.m2x-spm, .m2x-hj'), function (q) { var fs = getComputedStyle(q).fontSize; tjek(fs === (q.classList.contains('m2x-spm') ? '16px' : '15px'), '2.7 side 1: »' + ren(q.textContent).slice(0, 30) + '« står i ' + fs + ' (husets regel for afsnit i lektionen vinder over opgavens)'); });
+    var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; tjek(g71 <= 20, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (højst 20; før rettelsen 36)'); }
     var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 2, '2.7: tankerne fra 2.6 står ikke som to fliser (' + v7.length + ')');
     v7.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.7: tanken »' + ren(b.textContent).slice(0, 30) + '« er ikke hvid med grå ramme'); });
     IKKE_ROED('2.7 side 1');
@@ -123,7 +125,8 @@
       tjek(titel() === t7, '2.7 side ' + (s7i + 2) + ': overskriften skifter');
       var r7 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r7 && /regnskabet/.test(r7.textContent) && getComputedStyle(r7).backgroundColor === ROED, '2.7 side ' + (s7i + 2) + ': den valgte tanke står ikke øverst som rød flise');
       var q7 = pl.querySelector('.m2x-spm'); tjek(!!q7 && ren(q7.textContent) === ren(Q7[s7i]) && !iKasse(q7), '2.7 side ' + (s7i + 2) + ': spørgsmålet står ikke frit');
-      tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig'); IKKE_ROED('2.7 side ' + (s7i + 2));
+      tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig');
+      [].forEach.call(pl.querySelectorAll('.m2x-hj-spm'), function (h) { var nx = h.nextElementSibling; if (!nx) return; var g = nx.getBoundingClientRect().top - h.getBoundingClientRect().bottom; tjek(g >= 10 && g <= 24, '2.7 side ' + (s7i + 2) + ': luften mellem hjælpeteksten og feltet er ' + Math.round(g) + ' px (skal være 10–24)'); }); IKKE_ROED('2.7 side ' + (s7i + 2));
     }
     /* ---------- 2.8 ---------- */
     sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet' }); sv(l8, 'kontrol', {});
