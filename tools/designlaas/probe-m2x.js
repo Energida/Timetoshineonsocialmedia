@@ -30,13 +30,15 @@
     var l3 = rdLek('synlig'), l5 = rdLek('aendre'); if (!l3 || !l5) throw new Error('fandt ikke 2.3 og 2.5');
     var d1 = rdPlus(rdIdag(), -2), d2 = rdPlus(rdIdag(), -1);
     var sv = function (l, t, v) { var i = l.ovelse.findIndex(function (x) { return x && x.type === t; }); KURSUS_SVAR[l.id] = KURSUS_SVAR[l.id] || {}; KURSUS_SVAR[l.id][ovNoegle(l, i)] = JSON.stringify(v); try { var k = ovelseKladdeHent(); if (k[l.id]) delete k[l.id]; } catch (e) {} };
-    sv(l3, 'synlig', { dage: [d1, d2], p: [{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', tid: '07.00–08.00', f: 'g' }, { id: 'k2', d: d1, t: 'Kundemøde med Hanne', tid: '09.00–10.00', kat: 'Arbejde', f: 'r' }, { id: 'k3', d: d2, t: 'Lavede mad', tid: '17.00–18.00', f: 'y' }, { id: 'k4', d: d2, t: 'Varebestilling', tid: '10.00–12.00', f: 'r' }] });
+    sv(l3, 'synlig', { dage: [d1, d2], p: [{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', tid: '07.00–08.00', f: 'g' }, { id: 'k2', d: d1, t: 'Kundemøde med Hanne', tid: '09.00–10.00', kat: 'Arbejde', f: 'r' }, { id: 'k3', d: d2, t: 'Lavede mad', tid: '17.00–18.00', f: 'y' }, { id: 'k4', d: d2, t: 'Varebestilling', tid: '10.00–12.00', kat: 'Arbejde', f: 'r' }] });
     sv(l5, 'aendre', {});
     var OVS = rdT('aendre', 'spm') || (REDSKAB_OV.aendre || {}).spm || '';
     try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(700);
     var pl = document.getElementById('lekOevPlads');
     /* side 1 */
-    var t1 = titel(); tjek(!!t1, '2.5 side 1: ingen overskrift');
+    var t1 = titel(); tjek(t1 === 'Hvad gør du med dit overblik?', '2.5: det faste hoved er ikke opgavens overordnede spørgsmål (lektionens), men »' + t1 + '«');
+    var f1 = pl.querySelector('.m2x-spm1'); tjek(!!f1 && ren(f1.textContent) === 'Vælg én rød aktivitet' && !iKasse(f1), '2.5 side 1: »Vælg én rød aktivitet« står ikke frit over fliserne');
+    if (f1) { var v0 = pl.querySelector('.m2x-v'); tjek(!!v0 && f1.getBoundingClientRect().bottom <= v0.getBoundingClientRect().top, '2.5 side 1: spørgsmålet står ikke over fliserne'); }
     var v = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v.length === 3, '2.5 side 1: valgene er ikke tre fliser (to røde + »ingen røde«), men ' + v.length);
     var navne = v.map(function (b) { return ren((b.querySelector('.m2x-vn') || b).textContent); });
     tjek(navne.indexOf('Kundemøde med Hanne') > -1 && navne.indexOf('Varebestilling') > -1 && navne.indexOf('Lavede mad') < 0 && navne.indexOf('Morgenmad og aflevering') < 0, '2.5 side 1: ikke kun de røde aktiviteter kan vælges (' + navne.join(', ') + ')');
@@ -54,7 +56,7 @@
     for (var s = 0; s < 2; s++) {
       var ok = await naeste(); tjek(ok, '2.5: kan ikke gå til side ' + (s + 2)); pl = document.getElementById('lekOevPlads');
       tjek(titel() === t1, '2.5 side ' + (s + 2) + ': overskriften er ikke den faste (' + titel() + ' ≠ ' + t1 + ')');
-      var fl = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!fl && /Kundemøde med Hanne/.test(fl.textContent) && /09\.00–10\.00/.test(fl.textContent) && getComputedStyle(fl).backgroundColor === ROED, '2.5 side ' + (s + 2) + ': den valgte aktivitet står ikke øverst som rød flise med dag og tid');
+      var fl = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!fl && /Kundemøde med Hanne/.test(fl.textContent) && /09\.00–10\.00/.test(fl.textContent) && getComputedStyle(fl).backgroundColor === ROED && /Arbejde/.test(fl.textContent), '2.5 side ' + (s + 2) + ': den valgte aktivitet står ikke øverst som rød flise med dag, tid og kategori');
       var sp = pl.querySelector('.m2x-spm'); tjek(!!sp && ren(sp.textContent) === ren(Q[s]), '2.5 side ' + (s + 2) + ': spørgsmålet står ikke frit (' + (sp ? ren(sp.textContent) : 'intet') + ')');
       if (sp) { var k = iKasse(sp); tjek(!k, '2.5 side ' + (s + 2) + ': spørgsmålet står i en kasse (' + k + ')'); }
       if (fl && sp) tjek(fl.getBoundingClientRect().top < sp.getBoundingClientRect().top, '2.5 side ' + (s + 2) + ': flisen står ikke øverst');
@@ -66,7 +68,7 @@
     sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'u', sam: '' }] });
     try { KT_DAG_TLF = d1; } catch (e) {}
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); var t6 = titel();
+    pl = document.getElementById('lekOevPlads'); var t6 = titel(); tjek(t6 === 'Det usynlige forbrug og Tanketurneringen', '2.6: det faste hoved er ikke lektionens spørgsmål (»' + t6 + '«)'); var f6 = pl.querySelector('.m2x-spm1'); tjek(!!f6 && ren(f6.textContent) === 'Tilføj det, der fyldte indeni', '2.6: »Tilføj det, der fyldte indeni« står ikke frit på side 1');
     tjek(!pl.querySelector('select, .rd-dd'), '2.6: der står stadig en dag-rullemenu');
     var kal6 = pl.querySelector('.m2x-flise .kok-kal'); tjek(!!kal6, '2.6: 2.3s kalender står der ikke');
     var dh = [].map.call(pl.querySelectorAll('.m2x-flise .kok-dag[data-d]'), function (e) { return e.getAttribute('data-d'); });
