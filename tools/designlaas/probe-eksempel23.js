@@ -32,6 +32,11 @@
         var sidste = fl.querySelector(".kok-krop .kok-gut .kok-kl:last-child"); if (!sidste || sidste.textContent.trim() !== "21.00") fejl.push("eksemplet viser ikke hele dagen til kl. 22");
         if (q.height > 620) fejl.push("eksemplet er " + Math.round(q.height) + " px højt (højst 620)");
         if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push("vandret rul på trin 2");
+        /* Le Chef for Ida 14/12: ingen klokkeslæt i eksemplets fliser og ingen tekst skåret af med »…«; datoerne uden versaler */
+        var syn = function (e) { var r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden"; };
+        var tid = [].filter.call(document.querySelectorAll(".kok-flise-eks .kok-fl .kok-tid"), syn); if (tid.length) fejl.push("eksemplets fliser viser klokkeslæt (" + tid.length + ")");
+        [].forEach.call(document.querySelectorAll(".kok-flise-eks .kok-fl"), function (fl) { [].forEach.call(fl.querySelectorAll("*"), function (e) { if (!syn(e) || e.children.length) return; var cs = getComputedStyle(e); if ((cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) || /…$/.test(e.textContent.trim())) fejl.push("eksemplets tekst »" + fl.textContent.trim() + "« er skåret af med »…«"); }); });
+        [].forEach.call(document.querySelectorAll(".kok-dh .uge-dn"), function (e) { var t = String(e.innerText || "").trim(); if (syn(e) && /^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push("eksemplets datohoved »" + t + "« står med versaler"); });
       }
       ktTil(id, 3); await V(900); pl = document.getElementById("lekOevPlads"); n++;
       if (pl && pl.querySelector(".kok-flise-eks, .kok-eks-baand")) fejl.push("kundens egen kalender på trin 3 har eksemplets røde ramme eller bånd");
