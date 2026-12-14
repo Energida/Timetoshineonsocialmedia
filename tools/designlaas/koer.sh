@@ -1119,6 +1119,16 @@ for NS in "390 844" "1440 940"; do
   echo "${UDNS:-SELE NAVNSTOR FEJL $1: ingen maaling}"
   echo "$UDNS" | grep -q "SELE NAVNSTOR OK $1" || HERO_OK=0
 done
+# HCMAPPE · EN NY MAPPE I HEALTH COACH KAN BRUGES MED DET SAMME (Ida 14/12: »omg! nu har jeg oprettet en ny mappe i Health Coach - men kan INTET derinde!??!?!?!«):
+# mappen åbner sit rum (stien Hjem › Health Coach › mappen) med ét plus, der tilbyder rummets valg, og en tekst kan lægges ind. Faldt på 3664 (tom flade, intet plus).
+KHCM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hcmappe.js")
+for HM in "390 844" "1440 940"; do
+  set -- $HM
+  RAAHCM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHCM" 2>&1)
+  UDHCM=$(echo "$RAAHCM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HCMAPPE')
+  echo "${UDHCM:-SELE HCMAPPE FEJL $1: ingen maaling}"
+  echo "$UDHCM" | grep -q "SELE HCMAPPE OK $1" || HERO_OK=0
+done
 # HJEMS TO-DO VISER LISTEN, NÅR DEN ER HENTET (Ida 10/12: »alle mine to-dos er sletteT????« — de lå i basen).
 KTH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-todohjem.js")
 for TH in "390 844" "1440 940"; do
