@@ -1,0 +1,29 @@
+#!/bin/bash
+# CHROME MED EN REN PROFILMAPPE, DER SLETTES BAGEFTER (Le Chef 14/12: disken på 96 % — hver testkørsel efterlod en scoped_dir-mappe på ca. 10 MB i
+# ~/Library/Caches/Google/Chrome-headless; 373 på en time, 3,7 GB). Uden --user-data-dir lægger Chrome sine midlertidige mapper dér og rydder dem ikke.
+# MÅLT 14/12: uden profil +2 scoped_dir pr. start, med profil +0. Hver start får sin egen friske mappe (selen gemmer i localStorage — en delt profil ville
+# blande målingerne sammen), og mappen slettes, når Chrome slutter, også ved timeout (TERM/INT/HUP). En mappe, der blev efterladt af et SIGKILL, ryddes ved
+# næste start, når den er over 15 min. gammel. Giver kalderen selv --user-data-dir (realtid.mjs, puppeteer), bruges den uændret.
+# HJÆLPEPROCESSERNE MED (byggetråden 14/12: »3 Chrome-processer kører stadig« efter TERM på en travl maskine): Chromes renderer/gpu/netværk bærer samme
+# --user-data-dir. Før mappen slettes, ventes der op til 10 sek. på, at ALLE processer med mappen er væk; de, der stadig lever, får KILL.
+EKTE="${CHROME_EKTE:-}"
+[ -z "$EKTE" ] && { echo "chrome-ren.sh: CHROME_EKTE er ikke sat" >&2; exit 2; }
+for a in "$@"; do case "$a" in --user-data-dir=*) exec "$EKTE" "$@";; esac; done
+ROD_P="${CHROME_PROFIL_ROD:-$HOME/Energida-byg-logs/chrome-profiler}"
+mkdir -p "$ROD_P" 2>/dev/null || ROD_P="${TMPDIR:-/tmp}"
+find "$ROD_P" -maxdepth 1 -type d -name 'ren-*' -mmin +15 -exec rm -rf {} + 2>/dev/null
+P=$(mktemp -d "$ROD_P/ren-XXXXXX") || exec "$EKTE" "$@"
+pid=""
+alle() { pgrep -f -- "--user-data-dir=$P" 2>/dev/null; }
+slut() {   # $1 = TERM først (ved stop udefra) eller tom (Chrome sluttede selv)
+  [ -n "$1" ] && [ -n "$pid" ] && kill -TERM "$pid" 2>/dev/null
+  local i=0; while [ $i -lt 100 ] && [ -n "$(alle)" ]; do sleep 0.1; i=$((i+1)); [ $i -eq 30 ] && alle | xargs kill -TERM 2>/dev/null; done
+  [ -n "$(alle)" ] && { alle | xargs kill -KILL 2>/dev/null; sleep 0.3; }
+  [ -n "$pid" ] && wait "$pid" 2>/dev/null
+  rm -rf "$P"
+}
+trap 'slut TERM; exit 143' TERM INT HUP
+"$EKTE" --user-data-dir="$P" "$@" &
+pid=$!
+wait "$pid"; r=$?
+slut ""; exit $r

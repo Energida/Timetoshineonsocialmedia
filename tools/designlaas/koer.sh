@@ -61,6 +61,9 @@ if [ -z "$C" ]; then for k in "$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/c
 [ -z "$C" ] && { echo "SELE LAAS FEJL: ingen chromium fundet (saet CHROME=sti)"; exit 1; }
 echo "SELE chromium: $C"
 HL="--headless=new"; case "$C" in *headless_shell*) HL="--headless";; esac
+# REN PROFILMAPPE (Le Chef 14/12, disken paa 96 %: 373 scoped_dir-mapper paa en time, 3,7 GB — rydChrome tog kun dem over 15 min., saa en port fyldte op undervejs):
+# hver Chrome-start gaar gennem chrome-ren.sh, som giver den sin egen friske profilmappe og sletter den, naar Chrome slutter (ogsaa ved timeout). MAALT: +0 scoped_dir pr. start.
+if [ -x "$ROD/tools/sikkerhedschefen/lag2/chrome-ren.sh" ]; then export CHROME_EKTE="$C"; C="$ROD/tools/sikkerhedschefen/lag2/chrome-ren.sh"; fi
 TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout 90"; command -v gtimeout >/dev/null 2>&1 && [ -z "$TO" ] && TO="gtimeout 90"
 # GITHUB FAAR 180 SEK (Ida 19/11: »jeg bliver ved med at få fails?!!!«): GitHubs maskine er langsommere; brief-maalingen blev stoppet efter 90 sek. i begge forsoeg (e32e29f, a334aa1) — »ingen maaling fra chromium«, ikke et fund i appen. Lokalt stadig 90.
 [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && TO="${TO% *} 180"
@@ -358,6 +361,11 @@ done
 # HEROENS PLADS (HAARD, Ida 26/9): titlen 40 px over coverets bund, 20/48 px fra venstre — kundeappen og Backstage, 390 og 1440.
 KH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hero.js")
 HERO_OK=1
+# CHROMES MAPPER VOKSER IKKE (Le Chef 14/12, disken paa 96 %): tjek_chromemapper.py starter Chrome tre gange gennem lag2.chromium() (to almindelige og en stoppet med TERM)
+# og henter en side med et unikt maerke — ingen scoped_dir med maerket, ingen profilmappe og ingen Chrome maa vaere tilbage. Modproevet: faldt paa 593f2fdc med 2 efterladte mapper.
+UDCM=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_chromemapper.py" 2>&1 | grep -a "SELE CHROMEMAPPER")
+echo "${UDCM:-SELE CHROMEMAPPER FEJL: ingen maaling}"
+echo "$UDCM" | grep -q "SELE CHROMEMAPPER OK\|SELE CHROMEMAPPER IKKE MAALT" || HERO_OK=0
 # INGEN FORKLARINGSLINJER OM PLUSSET (spaerre for fejlen 8/12, Idas billede af Bibliotekets underside: »Plusset tilføjer en dropdown.« stod som en flise). forklaringslinjer-kilde.py laeser index.html.
 UDFK=$(python3 "$ROD/tools/designlaas/forklaringslinjer-kilde.py" "$ROD/index.html"); echo "$UDFK"
 echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0

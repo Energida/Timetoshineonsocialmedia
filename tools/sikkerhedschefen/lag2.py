@@ -9,7 +9,17 @@ REPO = os.path.abspath(os.path.join(HER, "..", ".."))
 FASER = ["nulstil", "skriv", "laes1", "laes2", "link", "kode"]
 EKSTRA = {"link": "&brief=sc-ide-2&kunde=HINGES2026"}   # delelinket, Ida sender til kunden
 
+REN_CHROME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lag2", "chrome-ren.sh")
 def chromium():
+    # REN PROFILMAPPE (Le Chef 14/12, disken paa 96 %: hver start efterlod en scoped_dir paa ca. 10 MB i Chrome-headless). Alle tjek faar Chrome gennem chrome-ren.sh,
+    # som giver hver start sin egen profilmappe i logmappen og sletter den bagefter. Den rigtige Chrome staar i CHROME_EKTE.
+    if os.environ.get("CHROME") == REN_CHROME and os.environ.get("CHROME_EKTE"): return REN_CHROME
+    e = _chromium_ekte()
+    if not e or not os.access(REN_CHROME, os.X_OK): return e
+    os.environ["CHROME_EKTE"] = e
+    return REN_CHROME
+
+def _chromium_ekte():
     # SAMME BROWSER SOM PORTEN (22/10: jaegeren kom i porten — paa GitHub fandt den ingen Chromium, sagde IKKE TESTET, og v2874 blev stoppet):
     # CHROME fra koer.sh foerst, saa Mac, saa Linux (playwright), aldrig headless_shell (kender ikke --headless=new, 15/9)
     if os.environ.get("CHROME") and os.access(os.environ["CHROME"], os.X_OK) and "headless_shell" not in os.environ["CHROME"]: return os.environ["CHROME"]
