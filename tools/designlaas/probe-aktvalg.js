@@ -33,6 +33,9 @@
     klik(7); await V(300);
     var p = pop(); tjek(syn(p), hvor + 'pop-uppen åbner ikke, når kunden trykker på et tidspunkt');
     if (!syn(p)) throw new Error('ingen pop-up');
+    var hb = getComputedStyle(document.getElementById('aktPop')).backgroundColor.match(/[\d.]+/g) || [], lum = hb.length >= 3 ? (0.2126 * hb[0] + 0.7152 * hb[1] + 0.0722 * hb[2]) / 255 : 0;
+    tjek(lum >= 0.8, hvor + 'hinden bag pop-uppen er mørk (luminans ' + lum.toFixed(2) + ', skal være mindst 0,8 — ALDRIG sorte flader)');
+    tjek(getComputedStyle(p).borderTopColor === GRAA && getComputedStyle(p).boxShadow !== 'none', hvor + 'kortet har ikke grå ramme og skygge');
     var ti = p.querySelector('.akt-ti'); tjek(!!ti && ti.textContent.trim() === 'Hvad lavede du her?' && /Didot|Bodoni/.test(getComputedStyle(ti).fontFamily), hvor + 'titlen er ikke »Hvad lavede du her?« i Didot');
     var x = p.querySelector('.akt-x'); tjek(syn(x) && x.getBoundingClientRect().right > p.getBoundingClientRect().right - 40, hvor + '× står ikke i højre hjørne');
     tjek(!/\bkl\.|\d{1,2}\.\d{2}/.test(p.textContent), hvor + 'pop-uppen viser en klokkeslætslinje');
