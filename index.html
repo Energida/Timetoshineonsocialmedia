@@ -97724,6 +97724,7 @@ async function setStatus(id, val) {
     const c = list.find(x => x.id === id);
     if (c) { c.status = val; saveLocal(list); }
   }
+  try { await crmStdNy(id, val); } catch (e) {}
   await refresh();
   try { crmSynk(id, "status"); } catch (e) {}   /* CRM-tabellen og kortet står ens (11/11) */
 }
@@ -97753,6 +97754,7 @@ function kontaktChip(id, felt, val, knap, kanFravaelge) {
   if (raekke) raekke.querySelectorAll(".ark-chip").forEach(function (b) { b.classList.toggle("on", b === knap && !varOn); });
   saveKontaktFelt(id, felt, ny);
   try { const c = CUSTOMERS.find(function (x) { return String(x.id) === String(id); }); const ms = document.querySelector("#modalBody .msub"); if (c && ms) ms.textContent = [String(c.status || "").trim(), String(c.produkt || "").trim()].filter(Boolean).join(" · "); } catch (e) {}
+  try { if (felt === "status" && crmDatoTil()) { const x = crmStdSidste(id), d = x && x.s === String(ny).trim() ? x.d : datoDK(); const f = document.getElementById("kkStDato"); if (f) f.value = ny ? d : ""; const c = crmKontakt(id), ms = document.querySelector("#modalBody .msub"); if (c && ms) ms.textContent = [String(ny || "").trim() + (ny ? " · " + crmStdKort(d) : ""), String(c.produkt || "").trim()].filter(Boolean).join(" · "); } } catch (e) {}   /* datoen står på i dag, straks */
 }
 /* TAGS PÅ KONTAKTKORTET (Ida 21/10): alle egne tags som chips, tryk = på/af, gemmes straks; »Tilføj tag« laver et nyt og sætter det på */
 function kontaktTagChipsHtml(id) {
@@ -97818,7 +97820,7 @@ function openModal(id) {
   document.getElementById("modalBody").innerHTML =
     (ktSide ? '<button type="button" class="dbtn mq-tap kt-tilbage" onclick="kontaktGem()">Tilbage</button>' : '<button class="modal-close" onclick="closeModal()">&times;</button>') +
     '<h2>' + esc(navnHvisSmaat(c.kunde)) + '</h2>' +   /* personnavne med stort (Ida 16/11) — kun visningen */
-    '<div class="msub">' + esc(String(c.status || "").trim() || "") + (c.produkt ? (c.status ? ' · ' : '') + esc(String(c.produkt)) : '') + '</div>' +
+    '<div class="msub">' + (crmDatoTil() ? esc(crmStdMsub(c)) : esc(String(c.status || "").trim() || "") + (c.produkt ? (c.status ? ' · ' : '') + esc(String(c.produkt)) : '')) + '</div>' +
     ret("Navn", "kunde", c.kunde) +   /* v3428: navnet kan rettes på siden (før stod det kun som overskrift) */
     ret("Kontaktperson", "kontaktperson", c.kontaktperson) +
     crmAdrFeltHtml(c.id, "postnr", "Postnummer") + crmAdrFeltHtml(c.id, "by", "By") +   /* samme kilde som CRM-tabellen (vane-rækken crm_adresse) */
@@ -97827,7 +97829,7 @@ function openModal(id) {
     /* TYPE OG STATUS SOM CHIPS (Ida 5/10: »på hver kunde redigere hvilken type de er eller leads«): samme felter som foer (produkt · status),
        samme gemmevej (saveKontaktFelt → contacts.update). Status laeser STATUSES (eet ordforraad, 16/9). Valgt = fyldt roed; tryk paa den valgte type = ingen type. */
     '<div class="mfield"><div class="k">Type</div>' + kontaktChipsHtml(c.id, "produkt", KONTAKT_TYPER.concat((c.produkt || '') && KONTAKT_TYPER.indexOf(crmPrVis(c.produkt)) < 0 ? [crmPrVis(c.produkt)] : []), crmPrVis(c.produkt) || "", true) + '</div>' +
-    '<div class="mfield"><div class="k">Status</div>' + kontaktChipsHtml(c.id, "status", plStatusListe(), String(c.status || "").trim(), false) + '</div>' +
+    '<div class="mfield"><div class="k">Status</div>' + kontaktChipsHtml(c.id, "status", plStatusListe(), String(c.status || "").trim(), false) + crmStdFeltHtml(c) + '</div>' +   /* datoen i samme boks (Ida 14/12) */
     '<div class="mfield"><div class="k">Tags</div><div class="kk-chips" id="kkTagChips">' + kontaktTagChipsHtml(c.id) + '</div><div class="htb-send" style="margin-top:8px;"><input type="text" id="kkTagNy" placeholder="Tilføj tag" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();kontaktTagNy(\'' + esc(String(c.id)).replace(/'/g, "\\'") + '\');}">' + crmTagSendKnap("kontaktTagNy(\'" + esc(String(c.id)).replace(/'/g, "\\'") + "\')") + '</div></div>' +
     /* MAILS PÅ KORTET (Idas klik 23/10 »Sendes + står på kortet«): må kontakten få mails (leads kun med ja) · hvilke mails har den fået · har den afmeldt */
     '<div class="mfield"><div class="k">Må få mails</div><div class="kk-chips" id="kkMailOk">' + kkMailOkHtml(c) + '</div><div id="kkMailLog"></div></div>' +
@@ -97844,6 +97846,7 @@ function openModal(id) {
     '<button type="button" class="dbtn mq-tap" style="width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="delCustomer(\'' + esc(String(c.id)).replace(/'/g, "") + '\')">' + (typeof BS_SKRALD_SVG !== "undefined" ? BS_SKRALD_SVG : "") + '<span>Slet</span></button>';
   document.getElementById("modalBack").classList.add("on");
   kkMailLogTegn(c);
+  try { if (crmDatoTil()) crmStdHent().then(function () { crmStdTegn(c.id); }); } catch (e) {}
   try { crmAdrHent().then(function () { const a = CRM_ADR[String(c.id)] || {}; [["kkPostnr", "postnr"], ["kkBy", "by"]].forEach(function (x) { const f = document.getElementById(x[0]); if (f && !f.value && a[x[1]] && document.activeElement !== f) f.value = a[x[1]]; }); }); } catch (e) {}
 }
 function briefErAaben() { return !!document.getElementById("kbManusTekst"); }
@@ -97894,7 +97897,7 @@ async function kontaktFlush() {
   let ok = true;
   if (sb) {
     /* §5: .select() og rækketælling — en afvist skrivning svarer error = null og 0 rækker. Fejler den, rulles kortet og tabellen tilbage (Ida 11/11: krydstjek) */
-    try { const r = await sb.from("contacts").update(pend.felter).eq("id", pend.id).select("id"); if (r.error || !r.data || !r.data.length) throw r.error || new Error("0 rækker"); }
+    try { const r = await sb.from("contacts").update(pend.felter).eq("id", pend.id).select("id"); if (r.error || !r.data || !r.data.length) throw r.error || new Error("0 rækker"); if ("status" in pend.felter) { try { await crmStdNy(pend.id, pend.felter.status); } catch (e) {} } }
     catch (e) { ok = false; try { const c = CUSTOMERS.find(x => String(x.id) === String(pend.id)); if (c && pend.gamle) Object.keys(pend.gamle).forEach(k => { c[k] = pend.gamle[k]; }); } catch (e2) {} try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e3) {} }
   }
   else {
@@ -102326,6 +102329,7 @@ async function crmSkrivKontakt(r, felt, vaerdi) {
     const res = await sb.from("contacts").update(ny).eq("id", c.id).select("id");
     if (res.error || !res.data || !res.data.length) throw res.error || new Error("0 rækker");   /* §5: en afvist skrivning svarer error = null og 0 rækker */
     try { husKvit("Gemt"); } catch (e) {}
+    if (felt === "status") { try { await crmStdNy(c.id, vaerdi); } catch (e) {} }
     crmSynk(c.id, felt); return true;
   } catch (e) { c[felt] = gl; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} crmSynk(c.id, felt); return false; }
 }
@@ -102352,6 +102356,30 @@ function crmAdrFeltHtml(id, k, lbl) {
   const ad = CRM_ADR[String(id)] || {}; const idE = esc(String(id)).replace(/'/g, "");
   return '<div class="mfield"><div class="k">' + lbl + '</div><input type="text" id="kk' + (k === "by" ? "By" : "Postnr") + '"' + (k === "postnr" ? ' inputmode="numeric" maxlength="4"' : '') + ' value="' + esc(ad[k] || "").replace(/"/g, "&quot;") + '" oninput="crmAdrModal(\'' + idE + '\',\'' + k + '\',this.value)" style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px;font-family:Poppins,sans-serif;"></div>';
 }
+/* DATO VED STATUSSKIFT I CRM (Ida 14/12: »har du mulighed for at jeg kan skrive dato i mit crm? så fx hvis jeg ændre status fra lead til you got this sendt - så kan jeg skrive datoen ind«).
+   Hvert statusskift får en dato, der står på i dag og kan rettes i samme boks på kontaktkortet. Gemmes i Idas egen vane-række »crm_statusdatoer« [{id, h: [{s, d}]}] —
+   samme lager som crm_adresse og crm_valg, ingen ny tabel og ingen ny regel. Slukket, til Ida har klikket ja (CRMDATO_TAENDT; ?crmdato=1 viser den). */
+let CRMDATO_TAENDT = false, CRM_STD = {}, CRM_STD_LOFTE = null;
+function crmDatoTil() { try { return CRMDATO_TAENDT || /[?&]crmdato=1/.test(location.search); } catch (e) { return CRMDATO_TAENDT; } }
+function crmStdHent() { if (CRM_STD_LOFTE) return CRM_STD_LOFTE; CRM_STD_LOFTE = (async function () { try { const v = await vaneRow("crm_statusdatoer"); CRM_STD = {}; (Array.isArray(v) ? v : []).forEach(function (x) { if (x && x.id != null && Array.isArray(x.h)) CRM_STD[String(x.id)] = x.h.filter(function (y) { return y && y.s && rdGyldigDato(y.d); }); }); } catch (e) {} })(); return CRM_STD_LOFTE; }
+function rdGyldigDato(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")); }
+async function crmStdGem() { const liste = Object.keys(CRM_STD).map(function (id) { return { id: id, h: CRM_STD[id] }; }); const ok = (await vaneGemRow("crm_statusdatoer", liste)) !== false; if (!ok) { try { husBesked("Datoen blev ikke gemt. Prøv igen."); } catch (e) {} } return ok; }
+function crmStdSidste(id) { const h = CRM_STD[String(id)] || []; return h.length ? h[h.length - 1] : null; }
+function crmStdDato(c) { try { const x = crmStdSidste(c.id); return x && x.s === String(c.status || "").trim() ? x.d : ""; } catch (e) { return ""; } }
+function crmStdKort(d) { if (!rdGyldigDato(d)) return ""; const m = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."]; const dt = new Date(d + "T00:00:00"); return dt.getDate() + ". " + m[dt.getMonth()]; }
+async function crmStdNy(id, st) {   /* et statusskift: datoen står på i dag; samme status igen giver ingen ny linje (og en dato, Ida har rettet, bliver stående) */
+  if (!crmDatoTil()) return; st = String(st || "").trim(); if (!st) return; await crmStdHent();
+  const x = crmStdSidste(id); if (x && x.s === st) return;
+  (CRM_STD[String(id)] = CRM_STD[String(id)] || []).push({ s: st, d: datoDK() }); await crmStdGem(); try { crmStdTegn(id); } catch (e) {}
+}
+async function crmStdSaet(id, d) {   /* Ida retter datoen for den nuværende status */
+  if (!crmDatoTil() || !rdGyldigDato(d)) return; await crmStdHent(); const c = crmKontakt(id); const st = String((c && c.status) || "").trim(); if (!st) return;
+  const x = crmStdSidste(id); if (x && x.s === st) x.d = d; else (CRM_STD[String(id)] = CRM_STD[String(id)] || []).push({ s: st, d: d });
+  if (await crmStdGem()) { try { husKvit("Gemt"); } catch (e) {} } try { crmStdTegn(id); } catch (e) {}
+}
+function crmStdMsub(c) { const st = String((c && c.status) || "").trim(), d = crmDatoTil() ? crmStdKort(crmStdDato(c)) : ""; return [st + (st && d ? " · " + d : ""), String((c && c.produkt) || "").trim()].filter(Boolean).join(" · "); }
+function crmStdFeltHtml(c) { if (!crmDatoTil()) return ""; const idE = esc(String(c.id)).replace(/'/g, ""); return '<input type="date" id="kkStDato" aria-label="Dato for status" value="' + esc(crmStdDato(c)) + '" onchange="crmStdSaet(\'' + idE + '\',this.value)" style="width:100%;margin-top:8px;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;font-family:Poppins,sans-serif;background:#fff;color:var(--black);">'; }
+function crmStdTegn(id) { const c = crmKontakt(id); if (!c) return; const f = document.getElementById("kkStDato"); if (f && document.activeElement !== f) f.value = crmStdDato(c); const ms = document.querySelector("#modalBody .msub"); if (ms) ms.textContent = crmStdMsub(c); }
 async function crmAdrGemAlle() { const liste = Object.keys(CRM_ADR).map(function (id) { return { id: id, postnr: CRM_ADR[id].postnr || "", by: CRM_ADR[id].by || "" }; }); return (await vaneGemRow("crm_adresse", liste)) !== false; }
 /* Kunder med kode: kontaktperson · postnummer · by bor i skema_svar › kunde_info (samme række som kundekortet) */
 async function crmSkrivInfo(r, k, v) {

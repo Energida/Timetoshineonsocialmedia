@@ -535,6 +535,16 @@ for HNYB in "390 844" "1440 940"; do
   echo "${UDHNY:-SELE HJEMNY FEJL $1: ingen maaling}"
   echo "$UDHNY" | grep -q "SELE HJEMNY OK $1" || HERO_OK=0
 done
+# DATO VED STATUSSKIFT I CRM (Ida 14/12 via Le Chef, SLUKKET bag CRMDATO_TAENDT; proben taender den selv): datoen staar paa i dag i Status-boksen og paa kortet, gemmes i crm_statusdatoer,
+# kan rettes, staar efter genindlaesning; skift fra tabellen giver en ny linje, samme status ingen. Slukket ses intet. probe-crmdato.js (huskende stub, intet rigtigt gemmes), 390 og 1440.
+KCRMD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmdato.js")
+for CRDB in "390 844" "1440 940"; do
+  set -- $CRDB
+  RAACRD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&fil=index-sele.html&bred=$1&hoej=$2&kode=$KCRMD" 2>&1)
+  UDCRD=$(echo "$RAACRD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMDATO' | grep -v statusvalg)
+  echo "${UDCRD:-SELE CRMDATO FEJL $1: ingen maaling}"
+  echo "$UDCRD" | grep -q "SELE CRMDATO OK $1" || HERO_OK=0
+done
 # KUNDENS INDSTILLINGER (spaerre for fejlen 8/12, Idas billeder: »Ingen logins« paa en brugt kode, popup i stedet for rullemenu, for stor side). probe-kundeindst.js, Backstage 390 og 1440.
 KKIN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kundeindst.js")
 for KINM in "390 844" "1440 940"; do
