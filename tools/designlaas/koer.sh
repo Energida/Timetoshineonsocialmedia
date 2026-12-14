@@ -34,6 +34,9 @@ UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
 # probe-farver ser kun kundeappen i hvile; denne læser hele stilarket — også valgt, fokus og Backstage — og stopper porten ved hver sort kant, flade eller omrids.
 UDSK=$(python3 "$ROD/tools/designlaas/sort-kant-kilde.py" "$ROD/index.html"); echo "$UDSK"; echo "$UDSK" | grep -q "SELE SORT-KANT OK" || { echo "SELE LAAS FEJL: sort kant i stilarket"; exit 1; }
+# PREVIEWLØFTET (Ida 14/12: »›sådan ser kunden den‹ er jo ikke korrekt? … Men du skal ikke skrive i mit system; Sådan ser kunden det hvis jeg ikke kan stole på det!«):
+# ingen etiket i appen må love, at en forhåndsvisning er det, kunden ser, medmindre porten også kører en 1:1-prøve mod kundens egen side (»SELE PREVIEWKUNDE OK«). Ingen Chrome.
+UDPL=$(python3 "$ROD/tools/designlaas/preview-loefte.py" "$ROD"); echo "$UDPL"; echo "$UDPL" | grep -q "SELE PREVIEWLOEFTE OK" || { echo "SELE LAAS FEJL: en forhåndsvisning lover at være kundens uden 1:1-prøve"; exit 1; }
 # SIKKERHEDSCHEFENS MODPRØVER (R11, sikkerhedsplanen del 1, Idas klik 9/12 »Ja, byg del 1«): test_lag1.py køres i hver port — under ét sekund, intet net, ingen Chrome.
 # Før blev de kørt ingen steder, så en rettelse i sikkerhedstjekket kunne forsvinde igen uden at nogen så det.
 UDML=$(cd "$ROD/tools" && python3 -m unittest sikkerhedschefen.test_lag1 2>&1); RML=$?

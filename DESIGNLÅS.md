@@ -5964,3 +5964,9 @@ Idas ord 11/12: »jeg kan slet ikke lide det nye dashboard design - at det hele 
 - **Et afsnit er etiketten + husets hvide fliser med skygge** (`0 0 0 1px #DEDEDE, 0 6px 30px rgba(26,26,26,.08)`, hjørne 20) direkte på den hvide side. Ingen grå flade, ingen kant om afsnittet, ingen flise i flise. 40 px mellem afsnittene og spalterne.
 - **Kundens side:** højre spalte er igen Stjerner og feedback + Mails (som før v3581). **Opgaver** står under de tre spalter i fuld bredde, så titel og status står på én linje.
 - **PORTEN STOPPER:** `tools/designlaas/probe-hjemlaas.js` (390 og 1440). `probe-hjemrammer.js` og `probe-kundeindst.js` måler den nye ramme.
+
+## Studio lover aldrig »Sådan ser kunden« uden en 1:1-måling (LÅST 14. december, Idas ord via Le Chef)
+Idas ord: »›sådan ser kunden den‹ er jo ikke korrekt? hverken knap størrelse, fordeling af tekst på linjer eller noget.... OBS. sådan som kunden rigtigt ser det idag er det rigtige! Men du skal ikke skrive i mit system; Sådan ser kunden det hvis jeg ikke kan stole på det!«
+- Kunden er facit. En forhåndsvisning i Studio eller Backstage må kun have en etiket som »Sådan ser kunden opgaven«, når porten også kører en prøve, der sammenligner den med kundens egen side pixel for pixel på 390 og 1440 (»SELE PREVIEWKUNDE OK«).
+- Indtil da står Studios forhåndsvisning uden etiket. Bladringen (»Side 1 af 3« og pilene) står fortsat i højre side.
+- Spærre: `tools/designlaas/preview-loefte.py` (»# PREVIEWLØFTET« i koer.sh, uden Chrome). Den faldt på 3676 og består uden etiketten.
