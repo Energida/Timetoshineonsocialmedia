@@ -1129,6 +1129,16 @@ for HM in "390 844" "1440 940"; do
   echo "${UDHCM:-SELE HCMAPPE FEJL $1: ingen maaling}"
   echo "$UDHCM" | grep -q "SELE HCMAPPE OK $1" || HERO_OK=0
 done
+# EGETPLUS · HVER SIDE EJER SIT PLUS (Ida 14/12: »jeg kan ikke oprette eller gøre noget i content studio??!?!!«): hvert menupunkt i Backstage åbnes direkte og fra Mails;
+# plusset skal være det samme begge veje (aldrig lånt), og Content Studio har sit eget. Faldt på 3664 (Content Studio: intet/lånt »Ny mappe«; Energida Studio lånte fra Mails på 1440).
+KEP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-egetplus.js")
+for EP in "390 844" "1440 940"; do
+  set -- $EP
+  RAAEP=$(${TO/90/300} "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KEP" 2>&1)
+  UDEP=$(echo "$RAAEP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EGETPLUS ')
+  echo "${UDEP:-SELE EGETPLUS FEJL $1: ingen maaling}"
+  echo "$UDEP" | grep -q "SELE EGETPLUS OK $1" || HERO_OK=0
+done
 # HJEMS TO-DO VISER LISTEN, NÅR DEN ER HENTET (Ida 10/12: »alle mine to-dos er sletteT????« — de lå i basen).
 KTH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-todohjem.js")
 for TH in "390 844" "1440 940"; do
