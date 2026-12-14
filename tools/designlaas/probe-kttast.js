@@ -16,8 +16,15 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     lekOevFortsaet(l.id); await V(1000); ktTil(String(l.id), 3); await V(800);
     var dag = document.querySelector('#lekOevPlads .kok-dag'); if (!dag) throw new Error('fandt ikke kalenderen på side 3');
     var r = dag.getBoundingClientRect(); ktKlikDag({ target: dag, clientY: r.top + ktH() * 6 + 5, stopPropagation: function () {} }, dag); await V(500);
+    if (typeof aktTil === 'function' && aktTil()) {   /* 14/12: aktivitetsvalget erstatter det frie felt — kortet åbner ved klik på en tom time; kunden vælger kategori og forslag og skriver sin egen tekst uden at trykke »Tilføj« */
+      if (!document.querySelector('#aktPop .akt-pop')) throw new Error('intet aktivitetskort ved klik på en tom time');
+      var k0 = aktFaelles()[0]; if (!k0) throw new Error('ingen kategorier i aktivitetsvalget'); aktKat(k0.navn); await V(300); aktVaelg(0); await V(300);
+      var ta = document.getElementById('aktFelt'); if (!ta) throw new Error('intet tekstfelt i aktivitetskortet');
+      ta.value = 'Frokost med Lise'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
     var ta = document.getElementById('ktFelt') || document.querySelector('#lekOevPlads .kok-ret textarea'); if (!ta) throw new Error('intet felt ved klik på en tom time');
     ta.value = 'Frokost med Lise'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     var fo = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { return /^Forrige/.test(b.textContent.trim()); }); if (!fo) throw new Error('fandt ikke Forrige');
     fo.focus(); fo.click(); await V(700);   /* Enter/mellemrum på en knap = click uden pointerdown */
     ktTil(String(l.id), 3); await V(800);

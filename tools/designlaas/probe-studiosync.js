@@ -27,7 +27,7 @@
         /* B */
         var el = alle(l), felter = [].map.call(el.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent); });
         tjek(felter.indexOf(ren(ovSpm(l.ovelse[0]))) > -1, t + ': overskriften står ikke i Studio');
-        (RD_TEKST[t] || []).forEach(function (e) { var tx = ren(rdT(t, e[0])); if (!tx) return; tjek(felter.indexOf(tx) > -1, t + ': »' + tx.slice(0, 50) + '« (' + e[0] + ') står ikke i Studio'); });
+        (RD_TEKST[t] || []).forEach(function (e) { var tx = ren(rdT(t, e[0])); if (!tx) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { var kk = ''; try { kk = ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false); } catch (er) {} tjek(kk.indexOf('kok-klar') < 0 && kk.indexOf(rdT('synlig', 'ph_akt')) < 0, t + ': det frie felt i timen står stadig hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget findes feltet ikke — dets pladsholder har intet sted */ tjek(felter.indexOf(tx) > -1, t + ': »' + tx.slice(0, 50) + '« (' + e[0] + ') står ikke i Studio'); });
         tjek(!/Tekst under spørgsmålet|Skriv dit svar her/.test(el.innerHTML), t + ': Studio viser felter, kunden ikke ser');
         /* 1:1 (Ida 9/12: »designet skal være 1:1 som kunden ser det som jeg kan rette i så jeg kan se det ordentligt«) */
         var en = el.querySelector('.kw-1til1'); tjek(!!en, t + ': Studio viser ikke kundens egen opgaveside');
@@ -43,6 +43,7 @@
         try { var glTr = KT_TRIN; KT_TRIN = {}; KT_TRIN[String(l.id)] = 1; html = t === 'synlig' ? (ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || '') + (function () { KT_TRIN[String(l.id)] = 2; return ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || ''; })() + ktKalHtml({ dage: [d1], p: [] }, false) : redskabHtml(l.ovelse[0], '', 0); }   /* 14/12: bjælken over eksemplet står på kundens side 2 */ catch (e) { fejl.push(t + ': kunden kunne ikke tegnes: ' + e.message); } try { KT_TRIN = glTr; } catch (e) {}
         /* 13/12 (M2T): to tekster står kun i en bestemt tilstand hos kunden — brugsvejledningen ved skemaet (2.3 trin 3) og teksten efter »ingen røde« (2.5); de tegnes også */
         try { if (typeof m2tTil === 'function' && m2tTil()) { if (t === 'synlig') html += ktBrugHtml(); if (t === 'aendre') html += redskabHtml(l.ovelse[0], JSON.stringify({ ingen: true }), 0); } } catch (e) { fejl.push(t + ': kundens tilstand kunne ikke tegnes: ' + e.message); }
+        try { if (t === 'farve' && typeof k24Til === 'function' && k24Til()) { k24Aabn('a1'); var apS = document.getElementById('aktPop'); html += apS ? apS.innerHTML : ''; k24Luk(); } } catch (e) { fejl.push(t + ': farvekortet kunne ikke tegnes: ' + e.message); }   /* 14/12: med 2.4 tændt står bemærkningen i farvekortet, der åbner ved tryk på flisen */
         RD_AABEN = '';
         tjek(ovSpm(l.ovelse[0]) === 'PRØVE ' + t + ' spm', t + ': kundens overskrift følger ikke rettelsen');
         (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
