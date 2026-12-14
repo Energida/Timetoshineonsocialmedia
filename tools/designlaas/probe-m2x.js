@@ -36,7 +36,11 @@
     try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(700);
     var pl = document.getElementById('lekOevPlads');
     /* side 1 */
-    var t1 = titel(); tjek(t1 === 'Hvad gør du med dit overblik?', '2.5: det faste hoved er ikke opgavens overordnede spørgsmål (lektionens), men »' + t1 + '«');
+    /* Idas regel 14/12 (OPGKNAP): opgavernes brødtekst har lektionsmenuens skrift (.lks-ln målt hos kunden; 14/19,6) — spørgsmål, hjælpetekster og indledning */
+    var MENU = (function () { var ln = [].filter.call(document.querySelectorAll('.lks-ln'), function (e) { return e.getClientRects().length; })[0]; if (!ln) return { fs: 14, lh: 19.6 }; var c = getComputedStyle(ln); return { fs: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight) }; })();
+    tjek(Math.abs(MENU.fs - 14) < 0.3, 'lektionsmenuen er ikke 14 px (' + MENU.fs + ')');
+    var menuTjek = function (hvor) { [].forEach.call(document.getElementById('lekOevPlads').querySelectorAll('.m2x-spm, .m2x-hj, .m2x-over, .rd-ind p'), function (q) { if (!q.getClientRects().length) return; var c = getComputedStyle(q), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight); tjek(Math.abs(fs - MENU.fs) < 0.3 && Math.abs(lh - MENU.lh) < 0.3, hvor + ': »' + ren(q.textContent).slice(0, 30) + '« er ' + c.fontSize + '/' + c.lineHeight + ', ikke menuens ' + MENU.fs + '/' + MENU.lh); }); };
+    menuTjek('2.5 side 1'); var t1 = titel(); tjek(t1 === 'Hvad gør du med dit overblik?', '2.5: det faste hoved er ikke opgavens overordnede spørgsmål (lektionens), men »' + t1 + '«');
     var f1 = pl.querySelector('.m2x-spm1'); tjek(!!f1 && ren(f1.textContent) === 'Vælg én rød aktivitet' && !iKasse(f1), '2.5 side 1: »Vælg én rød aktivitet« står ikke frit over fliserne');
     if (f1) { var v0 = pl.querySelector('.m2x-v'); tjek(!!v0 && f1.getBoundingClientRect().bottom <= v0.getBoundingClientRect().top, '2.5 side 1: spørgsmålet står ikke over fliserne'); }
     var v = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v.length === 3, '2.5 side 1: valgene er ikke tre fliser (to røde + »ingen røde«), men ' + v.length);
@@ -55,7 +59,7 @@
     var Q = [rdT('aendre', 'spm_hvad'), rdT('aendre', 'spm_aendring')];
     for (var s = 0; s < 2; s++) {
       var ok = await naeste(); tjek(ok, '2.5: kan ikke gå til side ' + (s + 2)); pl = document.getElementById('lekOevPlads');
-      tjek(titel() === t1, '2.5 side ' + (s + 2) + ': overskriften er ikke den faste (' + titel() + ' ≠ ' + t1 + ')');
+      menuTjek('2.5 side ' + (s + 2)); tjek(titel() === t1, '2.5 side ' + (s + 2) + ': overskriften er ikke den faste (' + titel() + ' ≠ ' + t1 + ')');
       var fl = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!fl && /Kundemøde med Hanne/.test(fl.textContent) && /09\.00–10\.00/.test(fl.textContent) && getComputedStyle(fl).backgroundColor === ROED && /Arbejde/.test(fl.textContent), '2.5 side ' + (s + 2) + ': den valgte aktivitet står ikke øverst som rød flise med dag, tid og kategori');
       var sp = pl.querySelector('.m2x-spm'); tjek(!!sp && ren(sp.textContent) === ren(Q[s]), '2.5 side ' + (s + 2) + ': spørgsmålet står ikke frit (' + (sp ? ren(sp.textContent) : 'intet') + ')');
       if (sp) { var k = iKasse(sp); tjek(!k, '2.5 side ' + (s + 2) + ': spørgsmålet står i en kasse (' + k + ')'); }
@@ -68,7 +72,7 @@
     sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'u', sam: '' }] });
     try { KT_DAG_TLF = d1; } catch (e) {}
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); var t6 = titel(); tjek(t6 === 'Det usynlige forbrug og Tanketurneringen', '2.6: det faste hoved er ikke lektionens spørgsmål (»' + t6 + '«)'); var f6 = pl.querySelector('.m2x-spm1'); tjek(!!f6 && ren(f6.textContent) === 'Tilføj det, der fyldte indeni', '2.6: »Tilføj det, der fyldte indeni« står ikke frit på side 1');
+    pl = document.getElementById('lekOevPlads'); var t6 = titel(); menuTjek('2.6 side 1'); tjek(t6 === 'Det usynlige forbrug og Tanketurneringen', '2.6: det faste hoved er ikke lektionens spørgsmål (»' + t6 + '«)'); var f6 = pl.querySelector('.m2x-spm1'); tjek(!!f6 && ren(f6.textContent) === 'Tilføj det, der fyldte indeni', '2.6: »Tilføj det, der fyldte indeni« står ikke frit på side 1');
     tjek(!pl.querySelector('select, .rd-dd'), '2.6: der står stadig en dag-rullemenu');
     var kal6 = pl.querySelector('.m2x-flise .kok-kal'); tjek(!!kal6, '2.6: 2.3s kalender står der ikke');
     var dh = [].map.call(pl.querySelectorAll('.m2x-flise .kok-dag[data-d]'), function (e) { return e.getAttribute('data-d'); });
@@ -99,7 +103,7 @@
       var ok6 = await naeste(); tjek(ok6, '2.6: kan ikke gå til Idas spørgsmål ' + (q + 1)); pl = document.getElementById('lekOevPlads');
       var sp6 = pl.querySelector('.m2x-spm'); tjek(!!sp6 && sp6.textContent === IDA26[q], '2.6: Idas Studio-spørgsmål ' + (q + 1) + ' står ikke ordret (' + (sp6 ? sp6.textContent.slice(0, 50) : 'intet') + ')');
       if (sp6) { var k6 = iKasse(sp6); tjek(!k6, '2.6: Idas spørgsmål ' + (q + 1) + ' står i en kasse'); }
-      tjek(titel() === t6, '2.6: overskriften skifter på side ' + (q + 2));
+      menuTjek('2.6 side ' + (q + 2)); tjek(titel() === t6, '2.6: overskriften skifter på side ' + (q + 2));
     }
 
     /* ---------- 2.7 ---------- */
@@ -108,10 +112,9 @@
     sv(l7, 'vedantager', {});
     var IKKE_ROED = function (navn) { tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, navn + ': fuldt røde knapper: ' + fuldRoede().join(', ')); };
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l7.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); var t7 = titel();
+    pl = document.getElementById('lekOevPlads'); var t7 = titel(); menuTjek('2.7 side 1');
     tjek(t7 === 'Er jeg fair over for mig selv?', '2.7: det faste hoved er ikke lektionens spørgsmål (»' + t7 + '«)');
     var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
-    [].forEach.call(pl.querySelectorAll('.m2x-spm, .m2x-hj'), function (q) { var fs = getComputedStyle(q).fontSize; tjek(fs === (q.classList.contains('m2x-spm') ? '16px' : '15px'), '2.7 side 1: »' + ren(q.textContent).slice(0, 30) + '« står i ' + fs + ' (husets regel for afsnit i lektionen vinder over opgavens)'); });
     var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; tjek(g71 <= 20, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (højst 20; før rettelsen 36)'); }
     var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 2, '2.7: tankerne fra 2.6 står ikke som to fliser (' + v7.length + ')');
     v7.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.7: tanken »' + ren(b.textContent).slice(0, 30) + '« er ikke hvid med grå ramme'); });
@@ -122,7 +125,7 @@
     var Q7 = [rdT('vedantager', 'spm_ved'), rdT('vedantager', 'spm_antager'), rdT('vedantager', 'spm_fair')];
     for (var s7i = 0; s7i < 3; s7i++) {
       var ok7 = await naeste(); tjek(ok7, '2.7: kan ikke gå til side ' + (s7i + 2)); pl = document.getElementById('lekOevPlads');
-      tjek(titel() === t7, '2.7 side ' + (s7i + 2) + ': overskriften skifter');
+      menuTjek('2.7 side ' + (s7i + 2)); tjek(titel() === t7, '2.7 side ' + (s7i + 2) + ': overskriften skifter');
       var r7 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r7 && /regnskabet/.test(r7.textContent) && getComputedStyle(r7).backgroundColor === ROED, '2.7 side ' + (s7i + 2) + ': den valgte tanke står ikke øverst som rød flise');
       var q7 = pl.querySelector('.m2x-spm'); tjek(!!q7 && ren(q7.textContent) === ren(Q7[s7i]) && !iKasse(q7), '2.7 side ' + (s7i + 2) + ': spørgsmålet står ikke frit');
       tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig');
@@ -131,14 +134,14 @@
     /* ---------- 2.8 ---------- */
     sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet' }); sv(l8, 'kontrol', {});
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l8.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); var t8 = titel();
+    pl = document.getElementById('lekOevPlads'); var t8 = titel(); menuTjek('2.8 side 1');
     tjek(t8 === 'Kan jeg gøre noget ved det?', '2.8: det faste hoved er ikke lektionens spørgsmål (»' + t8 + '«)');
     tjek(!pl.querySelector('.m2x-v, .rd-post'), '2.8 side 1: tanken skal vælges igen, selv om den kommer fra 2.7');
     var r81 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r81 && /regnskabet/.test(r81.textContent), '2.8 side 1: den samme tanke fra 2.7 står ikke øverst');
     var Q8 = ['kontrol', 'paavirk', 'uden', 'ansvar', 'handling'].map(function (k) { return rdT('kontrol', 'spm_' + k); });
     for (var s8 = 0; s8 < 5; s8++) {
       var ok8 = await naeste(); tjek(ok8, '2.8: kan ikke gå til side ' + (s8 + 2)); pl = document.getElementById('lekOevPlads');
-      tjek(titel() === t8, '2.8 side ' + (s8 + 2) + ': overskriften skifter');
+      menuTjek('2.8 side ' + (s8 + 2)); tjek(titel() === t8, '2.8 side ' + (s8 + 2) + ': overskriften skifter');
       var r8 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r8 && /regnskabet/.test(r8.textContent), '2.8 side ' + (s8 + 2) + ': tanken står ikke øverst');
       var q8 = pl.querySelector('.m2x-spm'); tjek(!!q8 && ren(q8.textContent) === ren(Q8[s8]) && !iKasse(q8), '2.8 side ' + (s8 + 2) + ': spørgsmålet står ikke frit (' + (q8 ? ren(q8.textContent).slice(0, 40) : 'intet') + ')');
       tjek(!pl.querySelector('.rd-mini, .rd-cspm'), '2.8 side ' + (s8 + 2) + ': radio-prikken står der stadig');
