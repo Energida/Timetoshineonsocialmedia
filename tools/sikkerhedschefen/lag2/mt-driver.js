@@ -25,6 +25,7 @@
     return k.join("<") + (t ? " »" + t + "«" : "");
   }
   function ses(e) { try { return e.checkVisibility ? e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : !!e.getClientRects().length; } catch (x) { return !!e.getClientRects().length; } }
+  var TAEPPE_ID = ["appLoader", "privCover", "somkundeLoader", "energidaLoader", "skDaek"];
   function taeppe() { return ["appLoader", "privCover", "somkundeLoader", "energidaLoader", "skDaek"].some(function (i) { var e = document.getElementById(i); return !!(e && ses(e) && parseFloat(getComputedStyle(e).opacity || 1) > 0.5 && e.getBoundingClientRect().height > 100); }); }
   /* ÉT AFTRYK = alle synlige elementer i vinduet (plads og størrelse) + fladerne (farve, højde, knapper) */
   function aftryk() {
@@ -35,6 +36,9 @@
     var daek = null; try { var lv = document.getElementById("lekVis"); if (lv && ses(lv)) { var lb = lv.getBoundingClientRect(), lc = getComputedStyle(lv); if (lb.width >= W * 0.8 /* på computeren står lektionen ved siden af menuen: 1204 af 1440 (v3453) — om et element er dækket, afgøres af punktet i dets midte nedenfor */ && lb.height >= H * 0.98 && parseFloat(lc.opacity || 1) >= 0.99 && !/rgba\([^)]*,\s*0(\.\d+)?\)$/.test(lc.backgroundColor) && lc.backgroundColor !== "transparent") daek = lv; } } catch (x) { daek = null; }
     for (var i = 0; i < alle.length && antal < 1600; i++) {
       var e = alle[i]; if (!ses(e)) continue;
+      /* LOADERENS HJERTE SLÅR (14/12, målt: »img<#skDaek vokser 150 → 166 i ét ryk« på 3651–3662): hjertet i ventedækket pulserer med vilje (hjerteSlagGpu, låst 15/9 og 25/9).
+         Indholdet af et tæppe måles ikke — siden under tæppet måles stadig, og dækket selv (plads, størrelse) også. */
+      if (e.closest && e.closest("#skDaek, #appLoader, #privCover, #somkundeLoader, #energidaLoader") && TAEPPE_ID.indexOf(e.id) < 0) continue;
       var b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.bottom < 0 || b.top > H || b.right < 0 || b.left > W) continue;
       if (daek && !daek.contains(e)) { var mx = Math.min(W - 1, Math.max(0, b.left + b.width / 2)), my = Math.min(H - 1, Math.max(0, b.top + b.height / 2)), tp = document.elementFromPoint(mx, my); if (tp && daek.contains(tp)) continue; }
       /* TEKSTSKIFT I EN UÆNDRET BOKS (23/11): rundvisningens flise har samme boks på alle trin, og notefeltet vokser ikke af ét tegn — uden teksten med i aftrykket gav de klik »intet synligt skift«.
