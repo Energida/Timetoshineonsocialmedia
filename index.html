@@ -39061,8 +39061,8 @@ function ktKalHtml(d, laes) {
     const egne = rk.filter(function (p) { return p.d === x; });
     let ind = ktLayout(egne).map(function (y) { return ktFliseHtml(y, H, laes); }).join("");
     if (!laes && KT_NY && KT_NY.d === x) ind += '<div class="kok-fl kok-ret kok-ny" style="top:' + ((KT_NY.fra - KT_FRA * 60) / 60 * H + 1) + 'px;min-height:92px;left:4px;width:calc(100% - 8px);z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet"' + (KT_NY.tom ? ' placeholder="' + esc(rdT("synlig", "ph_akt")) + '"' : '') + ' onkeydown="ktTast(event)" oninput="ktFeltAuto()"></textarea></div></div>';
-    else if (KT_HVAD3 && !laes && !egne.length && !(KT_NY && KT_NY.d === x && !KT_NY.tom)) ind += KT_HVAD3_KL.map(function (kl) { const fid = 'ktTom_' + x + '_' + kl; return '<div class="kok-fl kok-ret kok-ny kok-klar kok-klar3" style="top:' + ((kl - KT_FRA) * H + 1) + 'px;min-height:' + (H - 3) + 'px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="' + fid + '" class="kok-felt" rows="1" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\',' + kl + ')" onkeydown="ktTast(event)"></textarea></div></div>'; }).join("");   /* Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå« */
-    else if (!laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea></div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
+    else if (!aktTil() && KT_HVAD3 && !laes && !egne.length && !(KT_NY && KT_NY.d === x && !KT_NY.tom)) ind += KT_HVAD3_KL.map(function (kl) { const fid = 'ktTom_' + x + '_' + kl; return '<div class="kok-fl kok-ret kok-ny kok-klar kok-klar3" style="top:' + ((kl - KT_FRA) * H + 1) + 'px;min-height:' + (H - 3) + 'px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="' + fid + '" class="kok-felt" rows="1" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\',' + kl + ')" onkeydown="ktTast(event)"></textarea></div></div>'; }).join("");   /* Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå« */
+    else if (!aktTil() && !laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea></div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
     return '<div class="kok-dag" data-d="' + x + '"' + (laes ? '' : ' onclick="ktKlikDag(event,this)"') + '>' + ind + '</div>';
   }).join("");
   const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
@@ -39163,8 +39163,84 @@ function ktKlikDag(e, el) {
   if (ktGemAaben(false)) return;
   const q = el.getBoundingClientRect(), H = ktH();
   const fra = Math.min((KT_TIL - 1) * 60, KT_FRA * 60 + Math.floor((e.clientY - q.top) / H) * 60);
+  if (aktTil()) { KT_RET = ""; KT_NY = null; aktAabn(el.dataset.d, fra); return; }   /* 14/12: det frie felt i timen er erstattet af aktivitetsvalget */
   KT_RET = ""; KT_NY = { d: el.dataset.d, fra: fra };
   rdTegn(); ktFokus();
+}
+/* ===== AKTIVITETSVALGET I 2.3 (Ida 14/12: »ja godkendt aktiviteter!« på Le Chefs HTML billedsider/aktivitetsvalg-hurtig; ordren ordre-aktivitetsvalg-23-idas-ordre-14dec.md, rettet udgave).
+   SLUKKET bag AKT_TAENDT (?akt=1), til Ida har klikket ja til det byggede. Kunden trykker på et tidspunkt → pop-uppen »Hvad lavede du her?« (Didot, × i hjørnet):
+   »Vælg kategori« (dropdown, grå ramme) → ALLE kategoriens aktiviteter som fliser med grå ramme og skygge (ingen »Vis flere«) → den valgte får rød ramme og flueben,
+   »Din tekst« udfyldes med forslaget og kan rettes → ÉN rød knap »Tilføj«. »Opret ny aktivitet« står nederst som hvid flise med grå ramme og åbner »Navn på aktiviteten«.
+   Teksten gemmes på posten (d.p), kundens egne forslag i hendes eget kontoudtog (d.mine), og Energida får ét forslag med KUN navn og kategori (skema_svar · config · aktforslag,
+   samme tabel og adgang som kundens beskeder til Ida). Dobbeltklik/genforsøg: posten, forslaget og beskeden bærer id'er, der laves én gang, når pop-uppen åbner. */
+let AKT_TAENDT = false, AKT = null, AKT_UDBAKKE = [];
+function aktTil() { try { return AKT_TAENDT || /[?&]akt=1/.test(location.search); } catch (e) { return AKT_TAENDT; } }
+const AKT_STD = [
+  { navn: "Driftsudgifter", akt: ["Gjorde mig klar", "Handlede ind", "Lavede mad", "Vaskede tøj", "Hentede børn", "Var til tandlæge"] },
+  { navn: "Arbejde", akt: ["Betjente kunder", "Var til møde", "Svarede på mails", "Bestilte varer", "Lavede bogføring", "Planlagde arbejdsdagen"] },
+  { navn: "Transport", akt: ["Kørte på arbejde", "Tog bussen", "Cyklede hjem", "Gik til en aftale", "Ventede på toget"] },
+  { navn: "Måltider og pauser", akt: ["Spiste morgenmad", "Spiste frokost", "Spiste aftensmad", "Holdt kaffepause", "Tog en lur"] },
+  { navn: "Familie og sociale aftaler", akt: ["Ringede til familien", "Fik besøg", "Spiste med venner", "Var til fødselsdag", "Hjalp med lektier"] },
+  { navn: "Fritid og tid til dig selv", akt: ["Trænede", "Gik en tur", "Læste", "Så en serie", "Scrollede på telefonen", "Lavede noget kreativt"] }
+];
+/* ÉN fælles liste: den, Ida har publiceret i Studio (2.3 · akt), ellers startforslagene */
+function aktFaelles() { try { const it = rdItem("synlig"), l = it && Array.isArray(it.akt) ? it.akt.filter(function (k) { return k && k.navn && Array.isArray(k.akt); }) : []; if (l.length) return l; } catch (e) {} return AKT_STD; }
+function aktMine() { try { const d = rdSvar("synlig"); return Array.isArray(d.mine) ? d.mine : []; } catch (e) { return []; } }
+function aktLinjer(kat) {
+  const k = aktFaelles().find(function (x) { return x.navn === kat; }), ud = [];
+  aktMine().forEach(function (m) { if (m && m.kat === kat && ud.indexOf(m.navn) < 0) ud.push(m.navn); });   /* hendes egne forslag øverst, så de er lette at finde */
+  ((k && k.akt) || []).forEach(function (a) { if (ud.indexOf(a) < 0) ud.push(a); });
+  return ud;
+}
+function aktAabn(d, fra) { AKT = { d: d, fra: fra, kat: "", valgt: "", tekst: "", ny: false, navn: "", pid: rdNyId(), fid: "f" + rdNyId(), gemt: false }; aktTegn(); }
+function aktLuk() { AKT = null; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+function aktVoks() { try { const f = document.getElementById("aktFelt"); if (!f) return; f.style.height = "auto"; f.style.height = (f.scrollHeight + 2) + "px"; } catch (e) {} }
+function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } }
+function aktKat(v) { aktFelt(); AKT.kat = v; AKT.valgt = ""; AKT.tekst = ""; AKT.ny = false; aktTegn(); }
+function aktVaelg(i) { aktFelt(); const n = aktLinjer(AKT.kat)[i]; if (AKT.valgt === n) { AKT.valgt = ""; AKT.tekst = ""; } else { AKT.valgt = n; AKT.tekst = n; AKT.ny = false; } aktTegn(); }
+function aktNy() { aktFelt(); AKT.ny = true; AKT.valgt = ""; aktTegn(); setTimeout(function () { const f = document.getElementById("aktFelt"); if (f) f.focus(); }, 30); }
+function aktTegn() {
+  if (!AKT) return; let m = document.getElementById("aktPop");
+  if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) aktLuk(); }; document.body.appendChild(m); }
+  try { document.body.classList.add("akt-aaben"); } catch (e) {}
+  const kats = aktFaelles().map(function (k) { return k.navn; }), A = AKT;
+  let h = '<div class="akt-pop" role="dialog" aria-modal="true" aria-label="Hvad lavede du her?"><div class="akt-hd"><p class="akt-ti">Hvad lavede du her?</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktLuk()">×</button></div>'
+    + '<label class="akt-dd' + (A.kat ? '' : ' tom') + '"><span>' + esc(A.kat || "Vælg kategori") + '</span><span class="akt-p" aria-hidden="true"></span><select aria-label="Vælg kategori" onchange="aktKat(this.value)">' + (A.kat ? '' : '<option value="" selected disabled>Vælg kategori</option>') + kats.map(function (k) { return '<option' + (k === A.kat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join("") + '</select></label>';
+  if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea><p class="akt-lille">Skriv et generelt navn. Energida modtager forslagets navn og kategori.</p>';
+  else if (A.kat && A.valgt) h += '<div class="akt-lst"><button type="button" class="akt-fl valgt" onclick="aktVaelg(' + aktLinjer(A.kat).indexOf(A.valgt) + ')">' + esc(A.valgt) + '<span class="akt-ck" aria-hidden="true"></span></button></div><p class="akt-lb">Din tekst</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Din tekst" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';
+  else if (A.kat) h += '<div class="akt-lst">' + aktLinjer(A.kat).map(function (n, i) { return '<button type="button" class="akt-fl" onclick="aktVaelg(' + i + ')">' + esc(n) + '</button>'; }).join("") + '</div><button type="button" class="akt-ny" onclick="aktNy()"><b>+</b>Opret ny aktivitet</button>';
+  h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">Tilføj</button></div></div>';
+  m.innerHTML = h; aktVoks();
+}
+function aktTilfoej() {
+  if (!AKT) return; aktFelt(); const A = AKT;
+  if (A.gemt) return;   /* dobbeltklik: anden gang gør intet */
+  const t = String(A.ny ? A.navn : A.tekst).trim();
+  if (!A.kat || !t) { const f = document.getElementById("aktFelt"); if (f) f.focus(); return; }
+  A.gemt = true;
+  try {
+    rdRet(function (d) {
+      d.dage = ktDage(d); if (d.dage.indexOf(A.d) < 0) d.dage.push(A.d); d.dage.sort(); d.p = Array.isArray(d.p) ? d.p : [];
+      if (!d.p.some(function (p) { return p && p.id === A.pid; })) d.p.push({ id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat });
+      if (A.ny) { d.mine = Array.isArray(d.mine) ? d.mine : []; if (!d.mine.some(function (m) { return m && m.kat === A.kat && String(m.navn).toLowerCase() === t.toLowerCase(); })) d.mine.push({ id: A.fid, navn: t.slice(0, 80), kat: A.kat }); }
+    }, true);
+  } catch (e) { A.gemt = false; return; }   /* ved en fejl bliver indtastningen stående */
+  if (A.ny) aktForslagSend({ id: A.fid, navn: t.slice(0, 80), kat: A.kat });
+  aktLuk();
+}
+/* ét forslag til Energida: KUN navn og kategori (ingen dato, intet tidspunkt, ingen tekst fra posten) — samme id sendes aldrig to gange */
+async function aktForslagSend(f) {
+  if (AKT_UDBAKKE.some(function (x) { return x.id === f.id; })) return; AKT_UDBAKKE.push(f);
+  if (typeof sb === "undefined" || !sb || !currentKode) return;
+  try {
+    const r = await sb.from("skema_svar").select("svar").eq("kode", currentKode).eq("navn", "config").eq("skema", "aktforslag").maybeSingle();
+    if (r.error) return;
+    const gl = (r.data && r.data.svar && Array.isArray(r.data.svar.liste)) ? r.data.svar.liste : [];
+    if (gl.some(function (x) { return x && x.id === f.id; })) return;
+    const liste = gl.concat([{ id: f.id, navn: f.navn, kat: f.kat, dato: datoDK() }]);
+    if (r.data) await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", currentKode).eq("navn", "config").eq("skema", "aktforslag").select();
+    else await sb.from("skema_svar").insert({ kode: currentKode, navn: "config", skema: "aktforslag", svar: { liste: liste } }).select();
+  } catch (e) {}
 }
 function ktFokus() { setTimeout(function () { try { const f = document.getElementById("ktFelt"); if (f) { f.focus(); f.selectionStart = f.selectionEnd = f.value.length; } } catch (e) {} }, 30); }
 function ktTast(e) { if ((e.key === "Backspace" || e.key === "Delete") && e.target && !String(e.target.value || "").length && (KT_RET || KT_NY)) { e.preventDefault(); if (KT_RET) ktSlet(KT_RET); else { KT_NY = null; rdTegn(); } return; }   /* computeren: en tom aktivitet slettes med Backspace/Delete (Ida 14/12: ingen skraldespand) */
@@ -114785,6 +114861,35 @@ html body .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi
 html body .kt-ind.kt-ind-ida, html body .kt-brug.kt-ind-ida { white-space:pre-line; }
 html body #lekVis #lekOevPlads.kt-start-flise, html body #lekOevPlads.kt-start-flise { height:auto !important; min-height:0 !important; aspect-ratio:auto !important; }
 html body #lekOevPlads.kt-start-flise .kt-start .kok-kal.kok-ingen, html body #lekOevPlads.kt-start-flise .kt-start .kok-start { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; margin:0 !important; min-height:0 !important; }   /* Idas linjeskift og tomme linjer står, som hun skrev dem i Studio */
+/* AKTIVITETSVALGET (Ida 14/12 »ja godkendt aktiviteter!«) — 1:1 efter Le Chefs HTML (aktivitetsvalg-hurtig) */
+#aktPop { position:fixed; inset:0; z-index:10080; background:rgba(26,26,26,.28); display:flex; align-items:center; justify-content:center; padding:20px; font-family:Poppins,-apple-system,Helvetica,Arial,sans-serif; color:#1A1A1A; }
+#aktPop .akt-pop { width:560px; max-width:100%; max-height:calc(100vh - 40px); overflow:auto; background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07); padding:30px 30px 26px; box-sizing:border-box; }
+#aktPop * { box-sizing:border-box; }
+#aktPop .akt-hd { margin-bottom:22px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+#aktPop .akt-ti { font-family:"Didot","Bodoni 72","Bodoni MT","Libre Bodoni","Playfair Display",serif; font-weight:400; font-size:34px; line-height:1.05; margin:0; }
+#aktPop .akt-x { width:36px; height:36px; border-radius:50%; border:1px solid #DEDEDE; display:grid; place-items:center; flex:none; color:#686868; font-size:18px; background:#fff; padding:0; cursor:pointer; font-family:inherit; }
+#aktPop .akt-dd { position:relative; display:flex; justify-content:space-between; align-items:center; border:1px solid #DEDEDE; border-radius:14px; padding:14px 16px; font-size:16px; background:#fff; cursor:pointer; margin:0; }
+#aktPop .akt-dd.tom { color:#686868; }
+#aktPop .akt-dd .akt-p { width:9px; height:9px; border-right:1.6px solid #686868; border-bottom:1.6px solid #686868; transform:rotate(45deg); margin:-4px 4px 0; }
+#aktPop .akt-dd select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; }
+#aktPop .akt-lst { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+#aktPop .akt-fl, #aktPop .akt-ny { width:100%; text-align:left; font-family:inherit; color:#1A1A1A; background:#fff; border:1px solid #DEDEDE; border-radius:14px; box-shadow:0 1px 2px rgba(26,26,26,.06),0 6px 14px rgba(26,26,26,.07); padding:13px 16px; font-size:15px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; margin:0; }
+#aktPop .akt-fl.valgt { border-color:#FC2404; }
+#aktPop .akt-fl .akt-ck { width:18px; height:10px; border-left:2px solid #FC2404; border-bottom:2px solid #FC2404; transform:rotate(-45deg); margin-top:-6px; }
+#aktPop .akt-ny { justify-content:flex-start; gap:10px; margin-top:10px; }
+#aktPop .akt-ny b { font-weight:400; font-size:20px; line-height:1; }
+#aktPop .akt-lb { font-size:14px; color:#686868; margin:16px 0 0; }
+html body #aktPop textarea.akt-felt { display:block !important; width:100% !important; resize:none !important; background:#F4F7FA !important; border:1px solid #DEDEDE !important; border-radius:14px !important; padding:14px 16px !important; font-size:16px !important; line-height:1.4 !important; margin:6px 0 0 !important; font-family:inherit !important; color:#1A1A1A !important; outline:none !important; box-shadow:none !important; min-height:0 !important; overflow:hidden !important; }
+#aktPop .akt-lille { font-size:14px; color:#686868; margin:8px 0 0; }
+#aktPop .akt-knp { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+#aktPop .akt-k { border-radius:999px; padding:12px 22px; font-size:15px; border:1px solid #DEDEDE; background:#fff; font-family:inherit; cursor:pointer; }
+#aktPop .akt-k.r { background:#FC2404; border-color:#FC2404; color:#fff; }
+@media (max-width:899px) {
+  #aktPop { align-items:flex-end; padding:0; }
+  #aktPop .akt-pop { width:100%; max-height:92vh; border-radius:20px 20px 0 0; border-bottom:0; padding:24px 20px calc(20px + env(safe-area-inset-bottom)); }
+  #aktPop .akt-ti { font-size:28px; }
+  #aktPop .akt-k.r { flex:1; text-align:center; }
+}
 /* LÅST 14/12 · OPGAVENS FORSIDE = DESIGN D (Ida: »LÅS D«): rød flise 440 høj på computeren og 400 på telefonen, radius 20, husets dybe skygge, ingen kant; indholdet lodret midt på og venstrestillet,
    64 px ind (telefon 30); »OPGAVE 1« Poppins 500 versaler, 3 px spatiering, 14 px (12); hvid streg 1 px, fuld bredde højst 520 px, 22/26 px luft (16/18); titlen Didot 400, 56 px (34), linjehøjde 1.05, -0.5 px, som den er skrevet — aldrig versaler (Ida 14/12: »Og lav dit kontoudtog er ALT for stort«; før 84/48, linjehøjde 1.02). */
 html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside { height:440px !important; min-height:0 !important; max-height:none !important; aspect-ratio:auto !important; padding:0 64px !important; border:0 !important; border-radius:20px !important; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07) !important; justify-content:center !important; overflow:hidden; box-sizing:border-box; }

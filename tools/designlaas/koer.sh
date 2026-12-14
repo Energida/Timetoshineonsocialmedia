@@ -1299,6 +1299,15 @@ for OPGKV in kunde dash; do for OPGKB in "390 844" "1440 940"; do
   echo "${UDOPGK:-SELE OPGKNAP FEJL $1: ingen maaling ($OPGKV)}" | sed "s/^/[$OPGKV $1] /"
   echo "$UDOPGK" | grep -q "SELE OPGKNAP OK $1" || HERO_OK=0
 done; done
+# AKTIVITETSVALGET I 2.3 (Ida 14/12: »ja godkendt aktiviteter!«): tidspunkt → pop-up (Didot, ×, ingen klokkeslætslinje/streg) → kategori → ALLE aktiviteter som grå fliser med skygge (ingen »Vis flere«) → rød ramme + flueben + »Din tekst« → ÉN rød »Tilføj«; dobbelttryk = én post, ét forslag, én besked (kun navn og kategori); »Opret ny« hvid med grå ramme; mål 1:1 som Le Chefs HTML. 390 og 1440.
+KAKTV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktvalg.js")
+for AKTVB in "390 844" "1440 940"; do
+  set -- $AKTVB
+  RAAAKTV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAKTV" 2>&1)
+  UDAKTV=$(echo "$RAAAKTV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTVALG')
+  echo "${UDAKTV:-SELE AKTVALG FEJL $1: ingen maaling}"
+  echo "$UDAKTV" | grep -q "SELE AKTVALG OK $1" || HERO_OK=0
+done
 # IDAS STUDIO-TEKST ORDRET + DEN TOMME START I 2.3 (Ida 14/12: »så er det altså den tekst, at den skal tage udgangspunkt i, no matter what« · »det første og det eneste, de skal, det er, at de skal vælge den første dag«): ret_ind/ret_brug står tegn for tegn med linjeskift; ingen KT_BESK-tekst; 0 dage = ingen dagkolonner, kun »Tilføj dag«; første dag giver én kolonne. 390 og 1440.
 KKTT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kttom.js")
 for KTTB in "390 844" "1440 940"; do
