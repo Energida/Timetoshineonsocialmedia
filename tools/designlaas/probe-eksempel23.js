@@ -40,9 +40,9 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         [].forEach.call(document.querySelectorAll(".kok-flise-eks .kok-fl"), function (fl) { [].forEach.call(fl.querySelectorAll("*"), function (e) { if (!syn(e) || e.children.length) return; var cs = getComputedStyle(e); if ((cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) || /…$/.test(e.textContent.trim())) fejl.push("eksemplets tekst »" + fl.textContent.trim() + "« er skåret af med »…«"); }); });
         [].forEach.call(document.querySelectorAll(".kok-dh .uge-dn"), function (e) { var t = String(e.innerText || "").trim(); if (syn(e) && /^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push("eksemplets datohoved »" + t + "« står med versaler"); });
       }
-      ktTil(id, 3); await V(900); pl = document.getElementById("lekOevPlads"); n++;
+      ktTil(id, (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(900); pl = document.getElementById("lekOevPlads"); n++;   /* kundens egen kalender: side 4 med KT_VEJL2 (tændt 14/12) */
       if (pl && pl.querySelector(".kok-flise-eks, .kok-eks-baand")) fejl.push("kundens egen kalender på trin 3 har eksemplets røde ramme eller bånd");
-      var egen = pl && (pl.querySelector(".kok-flise") || (pl.querySelector(".kt-start") ? pl : null));   /* 14/12: med 0 dage er trin 3 den tomme start (kun »Tilføj dag«, probe-kttom.js) */ if (!egen) fejl.push("trin 3 har ingen kalender"); else if (getComputedStyle(egen).borderTopColor === R) fejl.push("kundens egen kalender har rød ramme");
+      var egen = pl && (pl.querySelector(".kok-flise") || (pl.querySelector(".kt-start, .kt-vejl-start") ? pl : null));   /* 14/12: med 0 dage er trin 3 den tomme start (kun »Tilføj dag«, probe-kttom.js) */ if (!egen) fejl.push("trin 3 har ingen kalender"); else if (getComputedStyle(egen).borderTopColor === R) fejl.push("kundens egen kalender har rød ramme");
       KT_TRIN = glTrin; LEK_OEV = glOev; if (glSet === undefined) delete KURSUS_SET[id]; else KURSUS_SET[id] = glSet;
     }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }

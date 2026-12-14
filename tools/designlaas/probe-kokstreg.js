@@ -25,6 +25,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     };
     lekOevFortsaet(l3.id); await V(900); ktTil(l3.id, 2); await V(700); maal('2.3 side 2');
     ktTil(l3.id, 3); await V(700); maal('2.3 side 3');
+    if (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) { ktTil(l3.id, 4); await V(700); maal('2.3 side 4'); }   /* kalenderen står på side 4, når vejledningen har sin egen side (tændt 14/12) */
     /* 2.4 viser kontoudtoget som en liste pr. dag (farveHtml · rd-fdag), ikke som kolonner — der er ingen datorække at dele */
     if (innerWidth >= 900 && maalt < 6) fejl.push('fandt ingen datoceller at måle på computeren');
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }

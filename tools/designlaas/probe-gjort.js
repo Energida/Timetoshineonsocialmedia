@@ -23,7 +23,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var raa = function (t) { var l = lek(t), ix = l.ovelse.findIndex(function (x) { return x && x.type === t; }), k = ovNoegle(l, ix); var kl = {}; try { kl = ovelseKladdeHent()[l.id] || {}; } catch (e) {} return (OVELSE && mgBasisId(OVELSE.id) === l.id && OVELSE.svar[k] != null) ? OVELSE.svar[k] : (kl[k] != null ? kl[k] : ((KURSUS_SVAR[l.id] || {})[k] || "")); };
     var d1 = rdPlus(rdIdag(), -1);
     var konto = function (farver) { sat('synlig', { dage: [d1], p: [{ id: 'a1', d: d1, t: 'Stod i butikken', fra: 540, til: 720, tid: '09.00–12.00' }, { id: 'a2', d: d1, t: 'Bogføring', fra: 780, til: 840, tid: '13.00–14.00' }, { id: 'a3', d: d1, t: 'Gåtur', fra: 960, til: 1020, tid: '16.00–17.00' }] }); if (farver && lek('farve')) sat('farve', { f: farver }); };
-    var aabn = async function (t) { LEK_OEV = null; OVELSE = null; RD_SIDE = {}; lekOevFortsaet(lek(t).id); await V(900); return document.getElementById('lekOevPlads'); };
+    var aabn = async function (t) { LEK_OEV = null; OVELSE = null; RD_SIDE = {}; lekOevFortsaet(lek(t).id); await V(900); if (t === 'farve' && typeof RD_SIDE_N !== 'undefined' && RD_SIDE_N.farve > 1) { rdSideGaa('farve', RD_SIDE_N.farve - 1); await V(500); } return document.getElementById('lekOevPlads'); };   /* 2.4 i to sider (K24_DEL tændt 14/12): den røde knap står på sidste side */
     var pl = function () { return document.getElementById('lekOevPlads'); };
     var side = async function (t, d) { rdSideGaa(t, d); await V(500); return pl(); };
     var doneKn = function () { return document.querySelector('.lk-oev-kn [data-ov=done]'); };
