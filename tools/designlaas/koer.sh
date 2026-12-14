@@ -1386,6 +1386,17 @@ for AEB in "390 844" "1440 940"; do
   echo "${UDAE:-SELE AKTESC FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDAE" | grep -q "SELE AKTESC OK $1" || HERO_OK=0
 done
+# MENUSKIFTET HAKKER IKKE (Le Chef 14/12: GitHubs HAK 1440 froes 310–407 ms ved Idébanken og Hjem; MAALT ubremset: showTab 43–59 ms i een opgave, ved GitHubs fart maa et stykke hoejst vaere ca. 25 ms):
+# probe-menuhak.js — mens holdet viser den gamle side, tegner klikket ikke baandet eller Hjems tilpasning paa den skjulte side; skHoldSlip koerer luftVagt een gang og placerer Idébankens raekke, foer siden vises.
+# Strukturel, saa den ikke svinger med maskinens fart. Faldt paa 3688 (5 og 6 fund), bestaar med rettelsen (showTab 16–23 ms, skHoldSlip 9–20 ms ubremset; HAK 1440 strup 12: alle menuscener groenne to gange).
+KMH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-menuhak.js")
+for MHB in "390 844" "1440 940"; do
+  set -- $MHB
+  RAAMH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMH" 2>&1)
+  UDMH=$(echo "$RAAMH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MENUHAK')
+  echo "${UDMH:-SELE MENUHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDMH" | grep -q "SELE MENUHAK OK $1" || HERO_OK=0
+done
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.

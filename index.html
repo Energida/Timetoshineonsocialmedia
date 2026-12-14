@@ -27280,7 +27280,10 @@ let KAL_UDEN_COVER_TIL = false;
 function kalUdenCover() { try { return KAL_UDEN_COVER_TIL || /[?&]kaludencover=1/.test(location.search); } catch (e) { return KAL_UDEN_COVER_TIL; } }
 function markbaandTegn(n) {
   /* hakket 12/12 (MÅLT med CPU'en sat 8 gange ned): briefen kaldte båndet op til seks gange, mens holdet stod; første kald tegner, resten springes over — holdet tegner det igen, når det slipper */
-  if (typeof SK_HOLD !== "undefined" && SK_HOLD) { if (SK_HOLD.mbTegnet) return; SK_HOLD.mbTegnet = true; }
+  if (typeof SK_HOLD !== "undefined" && SK_HOLD) { if (SK_HOLD.mbTegnet) return; SK_HOLD.mbTegnet = true;
+    /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440 — MÅLT ubremset: showTab 43–59 ms i én opgave, heraf båndet 10–18 ms, fx via renderHome): mens holdet viser den gamle side,
+       er den nye usynlig. Båndet på den skjulte side tegnes derfor efter næste billede, i en opgave for sig; slipper holdet først, tegner skHoldSlip det, før siden vises. */
+    if (!SK_HOLD.mbUdsat && SK_HOLD.ny && SK_HOLD.ny.id === "screen" + n) { const hd = SK_HOLD; hd.mbUdsat = true; efterBillede(function () { if (SK_HOLD === hd) { hd.mbTegnet = false; markbaandTegn(n); } }); return; } }
   try {
     if (document.body.classList.contains("dash-mode") || document.body.classList.contains("dash-nav")) return;
     let bred = false; try { bred = window.matchMedia("(min-width:900px)").matches; } catch (e) {}
@@ -27326,7 +27329,7 @@ function markbaandTegn(n) {
       b.classList.toggle("mb-titel-navn", tlf7); if (mn7) { mn7.onclick = tlf7 ? heroTitelRet : (briefHeroRetKlik() ? function () { ssTitelRet(); } : null); mn7.classList.toggle("tom", tlf7 && navn === "Giv opslaget et navn"); } } catch (e) {}
     if (n === 7) { try { setTimeout(heroChipsTegn, 0); } catch (e) {} }   /* heroen hedder det, siden er (Ida 18/9 kl. 14.48: »burde heroen her ikke hedde briefoversigten?«) */
     if (n === 24) { try { const tt = document.getElementById("tilpasSideTitel"); if (tt && tt.textContent.trim()) navn = tt.textContent.trim(); } catch (e) {} }   /* De 4 byggesten / Maalsaetninger — eet navn i navsti og baand (fund 5, 18/9) */
-    if (n === 2) { try { navn = IB_VISNING === "insp" ? "Inspiration" : IB_VISNING === "arkiv" ? "Arkiv" : ((ibVaegPaa() && ibnStedNavn()) || "Idébanken"); } catch (e) {} try { setTimeout(ibnMarkTegn, 0); } catch (e) {} }   /* (22/11) inde i en mappe eller en indholdssøjle står dens navn i marken */   /* Arkiv hedder Arkiv som i sidemenuen (1:1, 18/9) */   /* baandet foelger visningen (Ida 17/9 kl. 14.05: »under inspiration men hero siger idebank«) */
+    if (n === 2) { try { navn = IB_VISNING === "insp" ? "Inspiration" : IB_VISNING === "arkiv" ? "Arkiv" : ((ibVaegPaa() && ibnStedNavn()) || "Idébanken"); } catch (e) {} try { clearTimeout(window.__IBN_MT); window.__IBN_MT = setTimeout(ibnMarkTegn, 0); } catch (e) {} }   /* (22/11) inde i en mappe eller en indholdssøjle står dens navn i marken */   /* Arkiv hedder Arkiv som i sidemenuen (1:1, 18/9) */   /* baandet foelger visningen (Ida 17/9 kl. 14.05: »under inspiration men hero siger idebank«) */
     if (!navn) { const nu = b.querySelector(".mb-sti .navsti-nu"); if (nu) navn = nu.textContent.trim(); }
     if (!navn) { const h = sk.querySelector(".ch-titel, .screen-title, .bs-hero"); if (h) navn = (h.textContent || "").trim(); }
     b.querySelector(".mb-navn").textContent = navn;
@@ -27357,7 +27360,9 @@ function markbaandTegn(n) {
     /* Den gamle hero (Didot-titlen og etiketten lige over den) skjules — baandet baerer navnet nu.
        Kun titel + identitets-etiket: datolinjer og alt andet under heroen staar. */
     sk.querySelectorAll("[data-mb-skjult]").forEach(e => e.removeAttribute("data-mb-skjult"));
-    const h = [...sk.querySelectorAll(".ch-titel, .screen-title")].find(e => e.offsetParent !== null || getComputedStyle(e).display !== "none");
+    /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440): offsetParent tvang et helt layout midt i tegningen. »offsetParent ELLER display ≠ none« er det samme som »display ≠ none«
+       (et element med display:none har altid offsetParent null) — så kun stilen læses, og layoutet regnes én gang, når knapperne måles nedenfor. */
+    const h = [...sk.querySelectorAll(".ch-titel, .screen-title")].find(e => getComputedStyle(e).display !== "none");
     if (h && n !== 7) {
       h.setAttribute("data-mb-skjult", "1");
       const f = h.previousElementSibling; if (f && f.classList.contains("ch-label")) f.setAttribute("data-mb-skjult", "1");
@@ -30840,7 +30845,7 @@ function skFrys(gammel) {
        så det skjulte forbliver skjult. Over 600 synlige elementer fryses kun synlighed, placering og størrelse. */
     let antal = 0; const SK_FRYS_LET = ["display", "position", "width", "height"];
     while (e) {
-      const r = e.getBoundingClientRect();
+      const r = e.getBoundingClientRect(); if (e === gammel) gammel.__skBredde = r.width;
       const tom = r.width === 0 && r.height === 0;
       if (!tom && e !== gammel && (r.top >= H || r.bottom <= 0)) { const nx = spring(e); if (!nx) break; w.currentNode = nx; e = nx; continue; }   /* helt uden for vinduet: hverken læses eller skrives */
       const cs = getComputedStyle(e);
@@ -30894,7 +30899,8 @@ function skHoldStart(gammel, ny, y, n) {
   if (document.body.classList.contains("dash-mode")) { skToe(); return; }
   if (!gammel || !ny || gammel === ny || n === 0 || gammel.id === "screen0") { skToe(); if (SK_HOLD) skHoldSlip(true); return; }
   if (SK_HOLD && SK_HOLD.ny && SK_HOLD.ny !== ny) { const g = SK_HOLD.ny; g.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { g.style.removeProperty(k); }); }
-  const bredde = gammel.getBoundingClientRect().width || gammel.parentElement.getBoundingClientRect().width;
+  /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12): skFrys har lige målt den gamle sides bredde og frosset den — at måle igen tvang et nyt layout efter frysningens skrivninger */
+  const bredde = (gammel.__skBredde > 0 ? gammel.__skBredde : 0) || gammel.getBoundingClientRect().width || gammel.parentElement.getBoundingClientRect().width; gammel.__skBredde = 0;
   gammel.style.display = "block";
   ny.setAttribute("data-bs-hold", "1"); ny.style.position = "absolute"; ny.style.visibility = "hidden"; ny.style.left = "0"; ny.style.top = "0"; ny.style.width = bredde + "px"; ny.style.pointerEvents = "none";
   try { window.scrollTo(0, y); } catch (e) {}
@@ -30920,6 +30926,9 @@ function skHoldEgen(m) {
   const foer = String(m.oldValue || "").split(/\s+/).filter(Boolean), nu = String(m.target.getAttribute("class") || "").split(/\s+/).filter(Boolean);
   return foer.filter(function (c) { return nu.indexOf(c) < 0; }).every(hus) && nu.filter(function (c) { return foer.indexOf(c) < 0; }).every(hus);
 }
+/* EFTER NAESTE BILLEDE (Le Chef 14/12): koerer f i en ny opgave, efter at browseren har tegnet et billede — saa et tungt skridt ikke haenger i forlaengelse af klikket.
+   250 ms-loftet goer, at det ogsaa koerer, hvor der ikke tegnes billeder (virtuel tid i selerne, en skjult fane). */
+function efterBillede(f) { let k = false; const g = function () { if (k) return; k = true; try { f(); } catch (e) {} }; try { requestAnimationFrame(function () { setTimeout(g, 0); }); } catch (e) {} setTimeout(g, 250); }
 function skHoldRo() { const h = SK_HOLD; if (!h) return; clearTimeout(h.ro); h.ro = setTimeout(skHoldSlip, 120); }
 function skHoldSlip(tvang) {
   const h = SK_HOLD; if (!h) return;
@@ -30927,7 +30936,9 @@ function skHoldSlip(tvang) {
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
-  try { clearTimeout(ENS_KOE_T); ensKoeKoer(true); luftVagt(); skyggeVagt(); } catch (e) {}
+  /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440, MÅLT i CPU-profilen: luftVagt og skyggeVagt kørte to gange i samme opgave, og køen målte elementer, som ensTegn() lige nedenfor måler igen).
+     Køens elementer på den nye side tages af ensTegn() for hele siden; resten (fx et ark uden for siden) køres som før. luftVagt og skyggeVagt kører én gang, efter ensTegn. */
+  try { clearTimeout(ENS_KOE_T); const nyS = h.ny; if (nyS) ENS_KOE = ENS_KOE.filter(function (x) { return !nyS.contains(x); }); ensKoeKoer(true); } catch (e) {}
   try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}   /* hoppene 12/12: pladsholderens højde og tom-mærket, før den nye side vises */   /* hakket 12/12: kun det, køen ikke nåede under holdet, afgøres her, før den nye side vises */
   const n = h.ny; if (n) { n.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { n.style.removeProperty(k); }); }
   if (h.gammel && h.gammel !== n) h.gammel.style.display = "";
@@ -30938,6 +30949,9 @@ function skHoldSlip(tvang) {
   /* v3435 (mellemtilstande 22/11): DEN NYE SIDE FÅR HUSETS KLASSER I SAMME TUR, SOM DEN VISES. Mens holdet stod, var siden usynlig (visibility:hidden), og ensretteren kan ikke læse teksten i en usynlig knap;
      MÅLT: kalenderens »Arkiv« fik først sin form (60×32 → 68×44) efter, at siden var vist. Nu måles hele siden her, før første billede. */
   try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
+  /* IDÉBANKENS RÆKKE VED NAVNET PLACERES, FØR SIDEN VISES (Le Chef 14/12, HAK 1440 — MÅLT i CPU-profilen: ibnMarkTegn kørte 342 ms i en opgave lige efter visningen og målte hele
+     siden forfra). Den måles nu her, i samme opgave og på samme layout som visningen; den planlagte kørsel bagefter aflyses. */
+  try { if (current === 2 && n && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}
 }
 /* YOU GOT THIS LANDER PÅ LEKTIONERNE (Ida 27/10: »du kan da ikke mene at det er det her design en helt ny you got this kunde kommer ind til« · »De skal jo helt klart meget
    mere lande på sådan noget som det her« — skærmbillede af Lektionerne: Find dit udgangspunkt · ringene · Dit forløb): for kursuskunder ER Lektionerne forsiden.
@@ -31020,7 +31034,7 @@ function showTab(n) {
   for(let i=0;i<3;i++) document.getElementById("pd"+i).classList.toggle("active", i===n);
   document.getElementById("screen"+n).classList.add("active");
   try { document.body.classList.toggle("hf-hjem", n === 3); } catch (e) {}
-  try { if (n === 3 && window.__hfTilpasVent) { window.__hfTilpasVent = false; requestAnimationFrame(function () { hfTilpas(document.getElementById("hjemUge")); hfTilpas(document.getElementById("hjemUgeTlf")); }); } } catch (e) {}   /* den varme hvide forside (v3499) — et mærke i stedet for body:has(), så et sideskift ikke regner hele siden om */
+  try { if (n === 3 && window.__hfTilpasVent) { window.__hfTilpasVent = false; const hfT = function () { hfTilpas(document.getElementById("hjemUge")); hfTilpas(document.getElementById("hjemUgeTlf")); }; if (skVilHolde) efterBillede(hfT); else requestAnimationFrame(hfT); } } catch (e) {}   /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12): mens holdet står, er Hjem skjult — tilpasningen køres efter næste billede i stedet for i det (MÅLT: 14 ms i samme billede som klikket) */   /* den varme hvide forside (v3499) — et mærke i stedet for body:has(), så et sideskift ikke regner hele siden om */
   /* SIDEN SKIFTER FOERST, NAAR DEN NYE ER KLAR — OGSAA I KUNDEAPPEN (Ida 25/9 kl. 13.20, »det er næsten ved alle klik nu«). MAALT i selen: showTab viste den nye skaerm
      efter 50 ms med det, den havde fra sidst, og tegnede om, naar basen svarede. Nu bliver den gamle skaerm staaende, den nye tegner sig usynligt bagved og
      kommer frem, naar alle kald til basen er faerdige og DOM'en har vaeret stille i 150 ms (loft 4 s). Samme greb som Backstage (BS_HOLD, 23/9). */
@@ -31076,7 +31090,7 @@ function showTab(n) {
   /* Content-facittets kropsklasse skal FALDE, naar man forlader skaerm 8 — ellers ville
      dens navsti-skjuler gaelde undersiderne med (27/8). Funktionen rydder selv op. */
   try { contentFacitTegn(); } catch (e) {}
-  try { markbaandTegn(n); } catch (e) {}   /* efter facittet, saa baandet ser den hero, facittet lige har tegnet */
+  try { markbaandTegn(n); } catch (e) {}   /* efter facittet, saa baandet ser den hero, facittet lige har tegnet (under et hold tegnes det efter næste billede, se markbaandTegn) */
   try { ensSnart(); } catch (e) {}
   /* TILTALEN EFTER TEGNINGEN (Ida 26/8). renderHome/renderVaerktoej ovenfor tegner
      markuppen om, og en ental-form sat FOER dem ville vaere vasket vaek igen. */
