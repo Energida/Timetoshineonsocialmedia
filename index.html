@@ -38846,7 +38846,7 @@ function rdMaerke(type, key) { return "\u2058" + type + "|" + key + "\u2058"; }
    tekst ordret«). Basen havde to Studio-rettelser fra før kundetesten (3-3 · ret_ind og 3-4 · ret_spm), og de vandt over de nye tekster (regel 9/12: Studio vinder over koden).
    Med M2T tæller netop de to gamle tekster ikke som rettelse; retter Ida teksten igen i Studio, vinder hendes nye ord som før. Basen røres ikke. */
 const M2T_GL_RET = { synlig: { ind: "Du skal nu lave dit eget kontoudtog for dit synlige energiforbrug, altså det du brugte din tid på. Det skal give dig en bevidsthed og konkret fakta at arbejde ud fra i forløbet - så dit grundlag er tættest på virkeligheden og ikke på hvordan du tror dit forbrug fordeler sig.\nDu skal derfor kigge tilbage på de seneste dage og udvælge 3 dage som du udfylder i skemaet nedenfor. Sæt alt ind du brugte tid på, også alt det der ikke stod i din kalender. Kig på eksemplet på næste side for inspiration. Hvis det er for svært at huske tilbage, så tag de kommende dage og udfyld dagen hver aften.\n\nJeg kan ikke understrege nok hvordan denne opgave er vigtig og altid er en øjenåbner - ligesom det var for mig selv :)\n\n\nGOD FORNØJELSE!" }, farve: { spm: "Hvordan påvirkede det du brugte din tid på mon din energi?" } };
-function rdRetV(it, type, key) { const v = it ? String(it["ret_" + key] || "").trim() : ""; try { if (v && m2tTil() && M2T_GL_RET[type] && M2T_GL_RET[type][key] === v) return ""; } catch (e) {} return v; }
+function rdRetV(it, type, key) { return it ? String(it["ret_" + key] || "").trim() : ""; }   /* 14/12: det, Ida har gemt i Studio, vinder ALTID (»no matter what«) — undtagelsen fra 13/12 for de gamle tekster er fjernet */
 function rdT(type, key) { if (RD_STUDIO) return rdMaerke(type, key); const it = rdItem(type), v = rdRetV(it, type, key); return v || rdTStd(type, key); }   /* ÉN tekst, som kunden og Studio læser den */
 function rdLinjer(type, key) {
   if (RD_STUDIO) return (rdTStd(type, key) || rdRetV(rdItem(type), type, key)) ? [rdMaerke(type, key)] : [];
@@ -39114,7 +39114,7 @@ function m2tAnvend() {
 }
 /* brugsvejledningen ved skemaet (Idas ordre 13/12: »skrevet ud fra, hvordan det faktisk virker«) — én linje pr. handling, som kalenderen gør det */
 const M2T_BRUG = ["Tilføj en dag: Tryk på »Tilføj dag«, og vælg datoen.", "Opret en aktivitet: Tryk på klokkeslættet i dagen, og skriv, hvad du lavede.", "Ændr tiden: Træk i aktivitetens øverste eller nederste kant. Træk i midten for at flytte den.", "Slet en aktivitet: Tryk på den, og tryk på skraldespanden.", "Fjern en dag: Tryk på datoen, og vælg »Fjern dagen«."];   /* 14/12: alt gemmes af sig selv — ingen »Gem ændringer« */   /* Ida 14/12: »jeg skal kunne slette alt jeg skriver ind og fakisk skal jeg også kunne slette dage og tilføje nye dage« */
-function ktBrugHtml() { if (!m2tTil()) return ""; return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
+function ktBrugHtml() { if (!m2tTil()) return ""; try { const it = rdItem("synlig"), v = it ? String(it.ret_brug || "").replace(/\s+$/, "") : ""; if (v.trim()) return '<div class="rd-ind kt-brug kt-ind-ida">' + esc(v) + '</div>'; } catch (e) {}   /* Idas tekst fra Studio, ordret (14/12) */ return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
 /* en kort reference til det, kunden har valgt (aktiviteten i 2.5, tanken i 2.7 og 2.8): husets post med sin farve, over spørgsmålet */
 function rdRef(t, f) { t = String(t || "").trim(); if (!t) return ""; return '<div class="rd-ref"><div class="rd-post rd-ref-post' + (KONTO_F[f] && KONTO_F[f].farve ? ' farvet' : ' rd-pu') + '"' + rdPostStil(f) + '>' + esc(t) + '</div></div>'; }
 function rdTankeF(t) { t = String(t || "").trim(); const p = kontoHent().p.find(function (x) { return x.s === "tanke" && String(x.t || "").trim() === t; }); return p ? p.f : ""; }
@@ -39139,13 +39139,14 @@ function ktVaelgAabn(x, e) { try { if (e) e.stopPropagation(); } catch (er) {} k
 function ktDatoArk(hvad, e) { try { if (e) e.stopPropagation(); } catch (er) {} try { ktGemAaben(true); } catch (er) {} const f = document.getElementById("ktDatoInp"); if (!f) return; KT_VAELG = hvad; f.value = hvad === "ny" ? "" : hvad; f.setAttribute("data-skift", hvad); datoArkVis(f); }
 function ktDatoArkValgt(f) { const v = String(f.value || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { KT_VAELG = ""; return; } KT_VAELG = f.getAttribute("data-skift") || "ny"; ktVaelgDato(v); }
 function ktVaelgDato(x) {
-  const gl = KT_VAELG || "ny"; KT_VAELG = ""; KT_DAG_TLF = x;
+  const gl = KT_VAELG || "ny"; KT_VAELG = ""; KT_DAG_TLF = x; let foer = 1; try { const d0 = rdSvar("synlig"); foer = ktDage(d0).length + ktRk(d0).length; } catch (e) {}
   rdRet(function (d) {
     const dage = ktDage(d);
     if (gl === "ny") { if (dage.indexOf(x) < 0) dage.push(x); }
     else { const i = dage.indexOf(gl); if (i > -1) dage[i] = x; (d.p || []).forEach(function (p) { if (p.d === gl) p.d = x; }); }
     d.dage = dage.filter(function (y, i) { return dage.indexOf(y) === i; }).sort();
   }, true);
+  if (!foer) { try { lekOevTegn(); } catch (e) {} }   /* første dag valgt: siden skifter fra startfliseen til skemaet */
 }
 function ktFjernDag(x) {
   let d0 = {}; try { d0 = rdSvar("synlig"); } catch (e) {}
@@ -39271,16 +39272,27 @@ function ktTrin(l) { const id = String(l.id); if (KT_TRIN[id]) return KT_TRIN[id
 function ktTil(id, n) { try { ovelseGem(); } catch (e) {} KT_TRIN[String(id)] = n; KT_RET = ""; KT_NY = null; KT_VAELG = ""; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
 let KT_EKS2 = true;   /* eksemplet i rød ramme — TÆNDT efter Idas klik 8/12 »Ja, sådan« og kundeportens »Ja, læg det ud« (false = det gamle eksempel) */
 const KT_FAERDIG_ORD = "Marker opgave som færdig";   /* Ida 14/12 (2.3): »her skal knappen også heddde (formuleret som ved andre opgaver) "Marker opgave som færdig" og så kommer man videre« — samme tryk som før: opgaven markeres udført, svaret gemmes, kunden går videre */
+/* IDAS TEKST FRA STUDIO, ORDRET (Ida 14/12: »når jeg har lavet en beskrivelse til 2.3, og jeg har gemt den inde i opgavebeskrivelsen, så er det altså den tekst, at den skal tage udgangspunkt i, no matter what«):
+   den gemte beskrivelse (ret_ind) vises præcis som hun skrev den — hendes linjeskift og tomme linjer, ingen opdeling i sætninger, intet fra koden oven på. Koden viser kun sin reserve, når Studio intet har. */
+function ktIndHtml() {
+  if (RD_STUDIO) return '<div class="kt-ind">' + rdIndFor("synlig").map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>';
+  const it = rdItem("synlig"), v = it ? String(it.ret_ind || "").replace(/\s+$/, "") : "";
+  if (v.trim()) return '<div class="kt-ind kt-ind-ida">' + esc(v) + '</div>';
+  return '<div class="kt-ind">' + (rdStdLinjer("synlig", "ind") || []).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>';
+}
 function ktOpgaveFlise(l, o, item, navn, hvem) {
   KT_I_POP = false;
   const trin = ktTrin(l), id = String(l.id), titel = ovSpm(item);
   const tilb = '<button type="button" class="lk-pil lsi-forrige" onclick="' + (trin === 1 ? 'try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()' : 'ktTil(\'' + id + '\',' + (trin - 1) + ')') + '">Forrige</button>';
   const senere = '<button type="button" class="lk-pil" data-ov="senere" onclick="ktGemAaben(true);lekOevSenere()">Jeg gør det senere</button>';
-  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div><div class="kt-ind">' + rdIndFor("synlig").map(function (x) { return '<p>' + x.split(/(?<=\.)\s+/).map(function (y) { return '<span>' + esc(y) + '</span>'; }).join(" ") + '</p>'; }).join("") + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
+  if (trin === 1) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div>' + ktIndHtml(), kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',2)">Videre</button>', kl: "" };
   /* EKSEMPLET SOM TYDELIGT UDSNIT (Ida 8/12: »det må slet ikke fylde så meget … du må ikke fjerne nogle felter … MEGET tydeligere at det er et eksempel … bare vise et UDSNIT«; tre eksperter) — bag KT_EKS2 (tændt 8/12).
      Alle felter står som før (Eksempel, Hvem kan se dit svar, de tre datoer, blokke med tid og tekst). Kun udseendet: rød ramme og rødt bånd med ordet (Idas klik »Tydeligere eksempel« og »måske rød flise«), og hele dagen tegnet lavt med én linje pr. blok, så alt fra morgen til aften ses på lidt plads. */
   if (trin === 2 && KT_EKS2) return { ind: '<div class="lsi-e lsi-e-rk kok-eks-rk">' + hvem + '</div><div class="kok-flise kok-flise-eks"><div class="kok-eks-baand">' + esc(rdT("synlig", "eks_baand")) + '</div><div class="kok-eks-ind">' + (function () { KT_EKS_H = 24; try { return ktKalHtml(ktEksempel(), true); } finally { KT_EKS_H = 0; } })() + '</div></div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads kok-plads-eks" };
   if (trin === 2) return { ind: '<div class="lsi-e lsi-e-rk"><span>Eksempel</span>' + hvem + '</div><div class="kok-flise">' + ktKalHtml(ktEksempel(), true) + '</div>', kn: tilb + senere + '<button type="button" class="lk-pil roed" onclick="ktTil(\'' + id + '\',3)">Start opgaven</button>', kl: " kok-plads" };
+  let d0 = {}; try { d0 = rdSvar("synlig"); } catch (e) {}
+  if (!ktDage(d0).length && !ktRk(d0).length) return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div><div class="lsi-t lsi-spm">' + esc(titel) + '</div><div id="ovelseKonto" class="kt-start">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div>',
+    kn: tilb + senere, kl: " kt-start-flise" };   /* Ida 14/12: »det første og det eneste, de skal, det er, at de skal vælge den første dag« — 0 dage: ingen dagkolonner, kun »Tilføj dag« i én flise med overskriften over stregen */
   const brug = ktBrugHtml();   /* 13/12: kort, synlig brugsvejledning ved skemaet */
   return { ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + '</span>' + hvem + '</div>' + brug + '<div class="kok-flise"><div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div></div>',
     kn: tilb + senere + '<button type="button" class="lk-pil roed" data-ov="done" onclick="ktGemAaben(true);ovelseNaeste()">' + KT_FAERDIG_ORD + '</button>', kl: " kok-plads" };
@@ -114767,6 +114779,9 @@ html body .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi
 html body .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi-t, html body .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi-t * { overflow-wrap:normal !important; word-break:normal !important; hyphens:manual !important; }   /* et ord deles aldrig midt i */
 @container (max-width:420px) { html body .kw .kw-kundeside .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi-t, html body #dashMain .kw .kw-kundeside > .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi-t { font-size:22px !important; line-height:1.15 !important; } }
 @container (max-width:420px) { html body .kw .kw-kundeside .lk-flise.lk-oev:not(.lk-opg-forside):has(> .lsi-e-rk + .lsi-t) > .lsi-e-rk { flex-direction:column !important; align-items:flex-end !important; gap:6px !important; } }
+html body .kt-ind.kt-ind-ida, html body .kt-brug.kt-ind-ida { white-space:pre-line; }
+html body #lekVis #lekOevPlads.kt-start-flise, html body #lekOevPlads.kt-start-flise { height:auto !important; min-height:0 !important; aspect-ratio:auto !important; }
+html body #lekOevPlads.kt-start-flise .kt-start .kok-kal.kok-ingen, html body #lekOevPlads.kt-start-flise .kt-start .kok-start { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; margin:0 !important; min-height:0 !important; }   /* Idas linjeskift og tomme linjer står, som hun skrev dem i Studio */
 /* LÅST 14/12 · OPGAVENS FORSIDE = DESIGN D (Ida: »LÅS D«): rød flise 440 høj på computeren og 400 på telefonen, radius 20, husets dybe skygge, ingen kant; indholdet lodret midt på og venstrestillet,
    64 px ind (telefon 30); »OPGAVE 1« Poppins 500 versaler, 3 px spatiering, 14 px (12); hvid streg 1 px, fuld bredde højst 520 px, 22/26 px luft (16/18); titlen Didot 400, 84 px (48), linjehøjde 1.02, -0.5 px. */
 html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside { height:440px !important; min-height:0 !important; max-height:none !important; aspect-ratio:auto !important; padding:0 64px !important; border:0 !important; border-radius:20px !important; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07) !important; justify-content:center !important; overflow:hidden; box-sizing:border-box; }

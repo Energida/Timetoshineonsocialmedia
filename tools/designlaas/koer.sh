@@ -1287,6 +1287,15 @@ for OPGFB in "390 844" "1440 940"; do
   echo "${UDOPGF:-SELE OPGFORSIDE FEJL $1: ingen maaling}"
   echo "$UDOPGF" | grep -q "SELE OPGFORSIDE OK $1" || HERO_OK=0
 done
+# IDAS STUDIO-TEKST ORDRET + DEN TOMME START I 2.3 (Ida 14/12: »så er det altså den tekst, at den skal tage udgangspunkt i, no matter what« · »det første og det eneste, de skal, det er, at de skal vælge den første dag«): ret_ind/ret_brug står tegn for tegn med linjeskift; ingen KT_BESK-tekst; 0 dage = ingen dagkolonner, kun »Tilføj dag«; første dag giver én kolonne. 390 og 1440.
+KKTT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kttom.js")
+for KTTB in "390 844" "1440 940"; do
+  set -- $KTTB
+  RAAKTT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTT" 2>&1)
+  UDKTT=$(echo "$RAAKTT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTTOM')
+  echo "${UDKTT:-SELE KTTOM FEJL $1: ingen maaling}"
+  echo "$UDKTT" | grep -q "SELE KTTOM OK $1" || HERO_OK=0
+done
 # STREGERNE HELE VEJEN OP OG INGEN AFSKAARET TEKST I 2.3 (Ida 14/12): datohovedets celler har venstre streg fra top til bund; ingen aktivitets tekst er skaaret af (eksemplet og kontoudtoget), 390 og 1440.
 KKTSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt23streg.js")
 for KTSGB in "390 844" "1440 940"; do

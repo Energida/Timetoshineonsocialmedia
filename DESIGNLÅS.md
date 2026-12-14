@@ -9,6 +9,12 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · IDAS TEKST FRA STUDIO GÆLDER ORDRET · 2.3 STARTER MED »TILFØJ DAG« ALENE
+
+- Ida 14/12: »når jeg har lavet en beskrivelse til 2.3, og jeg har gemt den inde i opgavebeskrivelsen, så er det altså den tekst, at den skal tage udgangspunkt i, no matter what.« Den gemte tekst (ret_ind, ret_brug) står hos kunden tegn for tegn med hendes linjeskift og tomme linjer; ingen opdeling i sætninger, ingen fast tekst fra koden oven på. Koden viser kun sin reserve, når Studio intet har.
+- Ida 14/12: »det første og det eneste, de skal, det er, at de skal vælge den første dag.« Kontoudtoget med 0 dage: én hvid flise med overskriften over stregen, »Hvem kan se dit svar · Kun dig« i hjørnet og kun »Tilføj dag«; ingen dagkolonner, intet skema, ingen brugsvejledning. Først når første dag er valgt, kommer skemaet med dagen og »Tilføj dag« til næste.
+- Spærre: probe-kttom.js (koer.sh, 390 og 1440).
+
 ## LÅST · 14. december · OPGAVENS SIDE 2 OG VIDERE: OVERSKRIFTEN OVER STREGEN, »HVEM KAN SE DIT SVAR« I HØJRE HJØRNE (Ida 14/12 via Le Chef: »Flyt titlen, altså overskriften, hvad brugte du tiden på, op ovenover skillelinjen, og sørg for, at hvem kan se dit svar, kun dig, altid står helt oppe i højre hjørne.«)
 
 - Øverst: overskriften til venstre og »Hvem kan se dit svar · Kun dig« helt oppe i højre hjørne, på samme linje (toppen flugter med overskriftens første linje). Skillestregen (1 px #DEDEDE) under begge; brødteksten under stregen.
