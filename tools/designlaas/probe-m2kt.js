@@ -103,17 +103,31 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     ryd(); konto(); p = await aabn('farve');
     har(p, 'Hvordan påvirkede aktiviteterne din energi?', '2.4');   /* Idas 2.4-tekst 14/12 */
     ['Giv aktiviteterne på dit eksisterende kontoudtog en farve.', 'Rød: Aktiviteten drænede dig for energi.', 'Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.', 'Grøn: Aktiviteten gav dig energi.', 'Tag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben.'].forEach(function (t) { har(p, t, '2.4'); });
+    if (typeof k24Til === 'function' && k24Til()) {   /* 14/12: 2.4's nye flow — tryk på flisen, vælg Rød i kortet, bemærkningen står i kortet; »Usikker« findes ikke længere (Le Chef for Ida), en aktivitet uden farve står åben */
+      var fl1 = p.querySelector('.k24-flise .kok-fl[data-id="a1"]'); tjek(!!fl1, 'K5 2.4 viser ikke aktiviteten som flise'); if (fl1) { fl1.click(); await V(500); }
+      var rodK = [].find.call(document.querySelectorAll('#aktPop .k24-v[data-f="r"]'), function (b) { return b.getBoundingClientRect().height > 0; }); tjek(!!rodK, 'K5 2.4 har ingen »Rød« ved aktiviteten'); if (rodK) { rodK.click(); await V(400); }
+      tjek(!/Usikker/.test((document.getElementById('aktPop') || {}).textContent || ''), 'K5 kortet i 2.4 viser stadig »Usikker«');
+      var bem = document.getElementById('rd_b_a1'); tjek(!!bem, 'K5 bemærkningen åbner ikke under den farvede aktivitet');
+      if (bem) { bem.value = 'Mange kunder på én gang'; bem.dispatchEvent(new Event('input', { bubbles: true })); await V(300); }
+      try { k24Luk(); } catch (e) {} try { ovelseGem(); } catch (e) {}
+      p = await aabn('farve'); var f5 = rdSvar('farve').f || {}, pa = kontoHent().p, pa1 = pa.find(function (x) { return x.id === 'a1'; }), pa2 = pa.find(function (x) { return x.id === 'a2'; });
+      tjek(pa1 && pa1.f === 'r' && f5.a1 && f5.a1.b === 'Mange kunder på én gang', 'K5 farven eller bemærkningen i 2.4 er ikke gemt: ' + JSON.stringify({ f: pa1 && pa1.f, b: f5.a1 }));
+      tjek(pa2 && !pa2.f, 'K5 en aktivitet uden farve står ikke åben');
+      var rk1 = p.querySelector('.k24-flise .kok-fl[data-id="a1"]'); tjek(!!rk1 && getComputedStyle(rk1).backgroundColor === 'rgb(252, 36, 4)', 'K5 den røde farve står ikke på aktiviteten efter genåbning');
+      var rk2 = p.querySelector('.k24-flise .kok-fl[data-id="a2"]'); tjek(!!rk2 && getComputedStyle(rk2).backgroundColor === 'rgb(255, 255, 255)', 'K5 den åbne aktivitet står ikke hvid');
+    } else {
     var rk1 = [].filter.call(p.querySelectorAll('.rd-fpost'), function (x) { return /Stod i butikken/.test(tekst(x)); })[0];
-    var rodK = rk1 && knap(rk1, 'Rød'); tjek(!!rodK, 'K5 2.4 har ingen »Rød« ved aktiviteten'); if (rodK) { rodK.click(); await V(400); }
-    var bem = document.getElementById('rd_b_a1'); tjek(!!bem, 'K5 bemærkningen åbner ikke under den farvede aktivitet');
-    if (bem) { bem.value = 'Mange kunder på én gang'; bem.dispatchEvent(new Event('input', { bubbles: true })); await V(300); }
-    var gk = [].filter.call(pl().querySelectorAll('.rd-fpost'), function (x) { return /Bogføring/.test(tekst(x)); })[0]; if (gk && knap(gk, 'Usikker')) { knap(gk, 'Usikker').click(); await V(300); }
-    try { ovelseGem(); } catch (e) {}
-    p = await aabn('farve'); var f5 = rdSvar('farve').f || {};
-    tjek(f5.a1 && f5.a1.f === 'r' && f5.a1.b === 'Mange kunder på én gang', 'K5 farven eller bemærkningen i 2.4 er ikke gemt: ' + JSON.stringify(f5.a1 || {}));
-    tjek(f5.a2 && f5.a2.f === 'u', 'K5 »Usikker« i 2.4 er ikke gemt');
-    rk1 = [].filter.call(p.querySelectorAll('.rd-fpost'), function (x) { return /Stod i butikken/.test(tekst(x)); })[0];
-    tjek(!!rk1 && getComputedStyle(rk1).backgroundColor === 'rgb(252, 36, 4)', 'K5 den røde farve står ikke på aktiviteten efter genåbning');
+      var rodK = rk1 && knap(rk1, 'Rød'); tjek(!!rodK, 'K5 2.4 har ingen »Rød« ved aktiviteten'); if (rodK) { rodK.click(); await V(400); }
+      var bem = document.getElementById('rd_b_a1'); tjek(!!bem, 'K5 bemærkningen åbner ikke under den farvede aktivitet');
+      if (bem) { bem.value = 'Mange kunder på én gang'; bem.dispatchEvent(new Event('input', { bubbles: true })); await V(300); }
+      var gk = [].filter.call(pl().querySelectorAll('.rd-fpost'), function (x) { return /Bogføring/.test(tekst(x)); })[0]; if (gk && knap(gk, 'Usikker')) { knap(gk, 'Usikker').click(); await V(300); }
+      try { ovelseGem(); } catch (e) {}
+      p = await aabn('farve'); var f5 = rdSvar('farve').f || {};
+      tjek(f5.a1 && f5.a1.f === 'r' && f5.a1.b === 'Mange kunder på én gang', 'K5 farven eller bemærkningen i 2.4 er ikke gemt: ' + JSON.stringify(f5.a1 || {}));
+      tjek(f5.a2 && f5.a2.f === 'u', 'K5 »Usikker« i 2.4 er ikke gemt');
+      rk1 = [].filter.call(p.querySelectorAll('.rd-fpost'), function (x) { return /Stod i butikken/.test(tekst(x)); })[0];
+      tjek(!!rk1 && getComputedStyle(rk1).backgroundColor === 'rgb(252, 36, 4)', 'K5 den røde farve står ikke på aktiviteten efter genåbning');
+    }
     p = await aabn('aendre'); var ch = [].map.call(p.querySelectorAll('.rd-chip'), function (b) { return b.textContent.trim(); });
     tjek(ch.indexOf('Stod i butikken') > -1 && ch.indexOf('Bogføring') < 0, 'K5 den røde aktivitet følger ikke med til 2.5 (valg: ' + ch.join(' | ') + ')');
     rul('2.4');

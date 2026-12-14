@@ -28,7 +28,7 @@
           (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { tjek(!document.querySelector('#lekOevPlads .kok-klar textarea'), nr + ': det frie felt i timen står hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget tændt findes feltet ikke længere — dets pladsholder har intet sted i Studio */ tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
           var ind = el.querySelector('.kw-1til1 [data-felt="ret_ind"]'); tjek(!!ind && ind.getAttribute('contenteditable') === 'true', nr + ': teksten under overskriften kan ikke rettes');
           /* C */ var tx = el.innerText || el.textContent;
-          if (t === 'farve') tjek(el.querySelectorAll('.kw-1til1 .rd-fpost').length >= 3 && /Stod i butikken/.test(tx), nr + ': eksemplet viser ikke aktiviteterne fra kontoudtoget');
+          if (t === 'farve') tjek(el.querySelectorAll('.kw-1til1 ' + (typeof k24Til === 'function' && k24Til() ? '.k24-flise .kok-fl' : '.rd-fpost')).length >= 3 && /Stod i butikken/.test(tx), nr + ': eksemplet viser ikke aktiviteterne fra kontoudtoget');   /* 14/12: med 2.4 tændt står eksemplet som 2.3's kalender */
           if (t === 'usynlig') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke');
           if (t === 'aendre') tjek([].some.call(el.querySelectorAll('.kw-1til1 .rd-chip'), function (c) { return /Stod i butikken/.test(c.textContent); }), nr + ': eksemplet har ingen rød aktivitet at vælge');
           if (t === 'vedantager' || t === 'kontrol') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke at vælge');

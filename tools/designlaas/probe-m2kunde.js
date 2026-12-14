@@ -55,7 +55,10 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
 
     /* K8 · tællerne */
     brug('farve'); ryd(); konto({ a1: { f: 'r' }, a2: { f: 'r' }, a3: { f: 'y' } }); pl = await aabn('farve');
-    var tal = pl.querySelectorAll('.rd-tal > span'); tjek(tal.length === 3 && Math.abs(tal[0].getBoundingClientRect().top - tal[2].getBoundingClientRect().top) < 3, 'K8 tællerne »røde · gule · grønne« står ikke på én linje');
+    if (typeof k24Til === 'function' && k24Til()) {   /* 14/12 (Le Chef for Ida): 2.4 har ingen tællere — farverne står på 2.3's fliser. K8 kræver i stedet, at hver farve står på sin flise, og at der ikke står en tæller */
+      tjek(!pl.querySelector('.rd-tal'), 'K8 2.4 viser stadig tællerne');
+      var fF = { a1: 'rgb(252, 36, 4)', a2: 'rgb(252, 36, 4)', a3: 'rgb(245, 184, 0)' }; Object.keys(fF).forEach(function (id) { var e = pl.querySelector('.k24-flise .kok-fl[data-id="' + id + '"]'); tjek(!!e && getComputedStyle(e).backgroundColor === fF[id], 'K8 farven på ' + id + ' står ikke på flisen i 2.4'); });
+    } else { var tal = pl.querySelectorAll('.rd-tal > span'); tjek(tal.length === 3 && Math.abs(tal[0].getBoundingClientRect().top - tal[2].getBoundingClientRect().top) < 3, 'K8 tællerne »røde · gule · grønne« står ikke på én linje'); }
     [].forEach.call(pl.querySelectorAll('.rd-fpost .rd-vk'), function (b, i) { if (!tlf || i > 3) return; var r = document.createRange(); r.selectNodeContents(b); var luft = (b.getBoundingClientRect().width - r.getBoundingClientRect().width) / 2; tjek(luft >= 4, 'K4 »' + b.textContent + '« i 2.4 har ' + luft.toFixed(1) + ' px luft i sin knap (mindst 4)'); });
 
     /* K7 · 2.5 */
