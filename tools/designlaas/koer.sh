@@ -1451,14 +1451,14 @@ for OLB in "390 844" "1440 940"; do
   echo "${UDOL:-SELE OPGLAYOUT FEJL $1: ingen maaling}"
   echo "$UDOL" | grep -q "SELE OPGLAYOUT OK $1" || HERO_OK=0
 done
-# OPGAVENS NAVN I MENUEN (Ida 14/12 22.20: »opgavenavnet … det skal jo være Lav dit kontoudtog«): basens popup.oev.navn i menuen og på forsiden, aldrig spørgsmålet
-KON=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgnavn.js")
+# OPGAVENS NAVN I MENUEN FOR ALLE OPGAVER (Ida 14/12 22.20: »opgavenavnet … det skal jo være Lav dit kontoudtog«): basens popup.oev.navn i menuen og på forsiden, aldrig spørgsmålet
+KON=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgnavnalle.js")
 for ONB in "390 844" "1440 940"; do
   set -- $ONB
   RAAON=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KON" 2>&1)
-  UDON=$(echo "$RAAON" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNAVN')
-  echo "${UDON:-SELE OPGNAVN FEJL $1: ingen maaling}"
-  echo "$UDON" | grep -q "SELE OPGNAVN OK $1" || HERO_OK=0
+  UDON=$(echo "$RAAON" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGNAVNALLE')
+  echo "${UDON:-SELE OPGNAVNALLE FEJL $1: ingen maaling}"
+  echo "$UDON" | grep -q "SELE OPGNAVNALLE OK $1" || HERO_OK=0
 done
 # NYT AKTIVITETSFORSLAG I INDBAKKEN + »FØJ TIL FÆLLES FORSLAG« (Ida 14/12): mod en falsk base i hukommelsen — kun navn og kategori, ét skriv (dobbelttryk) KUN i akt:kontoudtog, aldrig Idas 2.3-række, forslaget i alle kunders valg, »Slet« føjer intet til. 390 og 1440.
 KAKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktfs.js")
