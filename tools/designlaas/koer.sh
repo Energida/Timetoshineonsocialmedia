@@ -1377,6 +1377,17 @@ for FL2B in "390 844" "1440 940"; do
   echo "${UDFL2:-SELE FLET2ENHEDER FEJL $1: ingen maaling}"
   echo "$UDFL2" | grep -q "SELE FLET2ENHEDER OK $1" || HERO_OK=0
 done
+# HILSNEN TAGER ALDRIG ET TEAMMEDLEMS NAVN FOR FIRMANAVNET, OG APOSTROFFEN ER ’ (Ida 14/12 kl. 21.55, live 3681, Mia Studio i »Se kundens version«: »hvorfor står der ikke godaften Mia?«):
+# probe-hilsenmia.js — som Ida i »Se kundens version« (intet eget navn, briefens »Mia Kirk Nørgaard«, firma »Mia Studio«) og med briefens hentning startet af en anden del af appen (kapløbet) → forsiden siger »Go’ aften, Mia«;
+# Mia selv med profilens fornavn → »Mia«; navnet fra købet = firmanavnet (Testly) → intet navn (3/11 holder); alle fem hilsner og Idas egne fra basen med ’ (U+2019). Modprøvet: faldt på 3682 (4 fund), består med rettelsen (11 tjek).
+KHMIA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hilsenmia.js")
+for HMIAB in "390 844" "1440 940"; do
+  set -- $HMIAB
+  RAAHMIA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHMIA" 2>&1)
+  UDHMIA=$(echo "$RAAHMIA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HILSENMIA' | grep -v ' TEKST ')
+  echo "${UDHMIA:-SELE HILSENMIA FEJL $1: ingen maaling}"
+  echo "$UDHMIA" | grep -q "SELE HILSENMIA OK $1" || HERO_OK=0
+done
 # NYT AKTIVITETSFORSLAG I INDBAKKEN + »FØJ TIL FÆLLES FORSLAG« (Ida 14/12): mod en falsk base i hukommelsen — kun navn og kategori, ét skriv (dobbelttryk) KUN i akt:kontoudtog, aldrig Idas 2.3-række, forslaget i alle kunders valg, »Slet« føjer intet til. 390 og 1440.
 KAKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktfs.js")
 for AKFSB in "390 844" "1440 940"; do

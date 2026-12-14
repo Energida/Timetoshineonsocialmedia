@@ -31063,7 +31063,7 @@ function showTab(n) {
     /* HJEM PAA COMPUTEREN (Idas kommentar 21/9 kl. 19.12): Ugens indhold-kalenderen er UDE af Hjem; Kommende aktiviteter staar som fliser i venstre spalte under Denne uge; Kommende opslag oeverst til hoejre, To-do under */
     try { hjemAktiviteterFlyt(); } catch (e) {}
     /* som kunde: hilsnen bruger teammedlemmets navn — hentes foerst, saa tegnes Hjem igen (21/9) */
-    try { if (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE && (!Array.isArray(BRIEF_PERSONER) || BRIEF_PERSONER_KODE !== String(currentKode || "").toUpperCase())) briefPersonerHent().then(function () { try { renderHome(); if (document.body.classList.contains("hjem-facit")) hjemFacitTegn(); bsBaandPlanlaeg(); } catch (e) {} }); } catch (e) {} }
+    try { if (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE && (!Array.isArray(BRIEF_PERSONER) || !BRIEF_PERSONER.length || BRIEF_PERSONER_KODE !== String(currentKode || "").toUpperCase())) briefPersonerHent().then(function () { try { renderHome(); if (document.body.classList.contains("hjem-facit")) hjemFacitTegn(); bsBaandPlanlaeg(); } catch (e) {} }); } catch (e) {} }
   if (n === 6) renderVaerktoej();
   if (n === 8) renderCalendar();
   if (n === 31) { try { planDashTegn(); } catch (e) {} }   /* Planlaegning-dashboardet (21/9) */
@@ -35429,7 +35429,7 @@ function briefGaaTilFelt(trin) {
    "Laves af" — men alle tre staar som redigerbare felter i Fakta-kortet lige nedenunder, og
    titlen staar oven i koebet ogsaa som Didot-overskrift oeverst. Tre kopier af det samme;
    dublet-reglen siger at samme information aldrig maa vises to gange paa samme side. */
-let BRIEF_PERSONER = null;
+let BRIEF_PERSONER = null, BRIEF_PERSONER_LOEFTE = null;
 /* HVILKEN KODE listen blev hentet for (Ida 18/8). Foer blev den hentet EEN gang pr.
    session og aldrig igen: skiftede man kunde, viste briefen den FORRIGE kundes personer,
    og et omdoebt navn hang til man genindlaeste. Nu bindes listen til koden, saa den
@@ -35450,6 +35450,9 @@ async function briefPersonerHent() {
   if (BRIEF_PERSONER === null || BRIEF_PERSONER_KODE !== koden) {
     BRIEF_PERSONER = [];
     BRIEF_PERSONER_KODE = koden;
+    /* ÉN HENTNING, ALLE VENTER PÅ DEN (Ida 14/12 kl. 21.55, Mia Studio i »Se kundens version«: »hvorfor står der ikke godaften Mia?«): kom et andet kald først, fik Hjem en tom liste
+       med det samme og tegnede aldrig hilsnen igen. Nu venter hvert kald på den samme hentning. Spærre HILSENMIA. */
+    BRIEF_PERSONER_LOEFTE = (async function () {
     try {
       if (sb && koden) {
         const { data } = await sb.from("skema_svar").select("navn,skema").eq("kode", koden);
@@ -35467,7 +35470,9 @@ async function briefPersonerHent() {
     } catch(e) {}
     /* IDA ER AUTOMATISK TEAMMEDLEM hos alle I GOT YOU- og content planner-kunder (Ida 29/9: »jeg skal pr. automatik oprettes som teammedlem«) — i selve listen, saa godkendelse, Send til, moedet og Hvem laver? alle ser hende */
     try { if ((erContentPlanner(CURRENT_DEF) || (CURRENT_DEF && (CURRENT_DEF.pakke === "igotyou" || CURRENT_DEF.pakke === "ldit" || CURRENT_DEF.type === "forloeb"))) && !BRIEF_PERSONER.some(function (x) { return /^ida\b/i.test(x); })) BRIEF_PERSONER.push("Ida"); } catch (e) {}   /* ogsaa forloebskunder (Ida 6/10: »ikke mig eller freja?« hos Hinges Hus, type forloeb) */
+    })();
   }
+  try { if (BRIEF_PERSONER_LOEFTE) await BRIEF_PERSONER_LOEFTE; } catch (e) {}
   return BRIEF_PERSONER || [];
 }
 async function briefPersonerFyld() {
@@ -40424,11 +40429,11 @@ function dagensHilsen(t, sprog) {
   }
   /* RULLET TILBAGE 25/8: "YO bro" var kun ment til EEN kunde (Hinges Hus), ikke til
      alle. De fem tidsbestemte hilsener fra 30/7 gaelder igen. */
-  if (h >= 5  && h <= 9)  return "Go' morgen";
-  if (h >= 10 && h <= 11) return "Go' formiddag";
-  if (h >= 12 && h <= 17) return "Go' eftermiddag";
-  if (h >= 18 && h <= 22) return "Go' aften";
-  return "Go' nat";
+  if (h >= 5  && h <= 9)  return "Go’ morgen";
+  if (h >= 10 && h <= 11) return "Go’ formiddag";
+  if (h >= 12 && h <= 17) return "Go’ eftermiddag";
+  if (h >= 18 && h <= 22) return "Go’ aften";
+  return "Go’ nat";
 }
 /* Personens sprog saettes af Ida i Brugere-kortet og foelger med hilsenen */
 let CURRENT_SPROG = "";
@@ -54697,12 +54702,14 @@ function hilsenFornavn() {
   var n = "";
   try { n = ((typeof CURRENT_HILSEN !== "undefined" && CURRENT_HILSEN) || "").trim(); } catch (e) {}
   if (!n) { try { n = ((typeof CURRENT_NAVN !== "undefined" && CURRENT_NAVN) || "").trim(); } catch (e) {} }
-  if (!n && idaErTeamHer()) n = "Ida";
   /* SER IDA APPEN SOM KUNDEN (som-kunde-baandet), hilses der med kundens eget teammedlem — aldrig firmanavnet (Ida 21/9 kl. 23.55: »Nu mangler Annette sit navn i velkomsten?«) */
+  var fraKoeb = !!n;   /* navnet kom fra login/købet (CURRENT_HILSEN/CURRENT_NAVN) — kun det kan være firmanavnet */
+  if (!n && idaErTeamHer()) n = "Ida";
   if (!n) { try { if (typeof SOM_KUNDE !== "undefined" && SOM_KUNDE && Array.isArray(BRIEF_PERSONER)) { const f = BRIEF_PERSONER.filter(function (x) { return !/^ida\b/i.test(String(x)); })[0]; if (f) n = String(f); } } catch (e) {} }
-  /* FØR PROFILEN HAR ET FORNAVN, ER NAVNET FRA KØBET FIRMANAVNET (3/11: »Go' aften, Testly«): så hilses der uden navn */
+  /* FØR PROFILEN HAR ET FORNAVN, ER NAVNET FRA KØBET FIRMANAVNET (3/11: »Go' aften, Testly«): så hilses der uden navn.
+     KUN NAVNET FRA KØBET (Ida 14/12 kl. 21.55, Mia Studio i »Se kundens version«: »hvorfor står der ikke godaften Mia?«): et teammedlem fra kundens brief er en person, ikke firmaet — »Mia Studio« minus »studio« = »mia« må ikke tage Mias navn. Spærre HILSENMIA. */
   try {
-    if (n && !window.__PROFIL_NAVN && typeof CURRENT_DEF !== "undefined" && CURRENT_DEF) {
+    if (n && fraKoeb && !window.__PROFIL_NAVN && typeof CURRENT_DEF !== "undefined" && CURRENT_DEF) {
       const firma = String(CURRENT_DEF.virksomhed || CURRENT_DEF.studioNavn || "").replace(/\s*studio$/i, "").trim().toLowerCase(), l = String(n).trim().toLowerCase();
       if (firma && (firma === l || firma.split(/\s+/)[0] === l)) return "";
     }
@@ -75316,7 +75323,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3684";
+const APP_VERSION = "3685";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -91701,10 +91708,12 @@ async function dashHilsnerHent() {
 function dagensVelkomst(ellers) {
   const l = DASH_HILSNER || [];
   const mine = (window.__MINE_VELKOMSTER || []).filter(function (t) { return l.indexOf(t) > -1; });   /* kundens valg fra velkomsten (4/10) */
-  if (mine.length) return mine[dagensNr(mine.length)];
-  if (l.length) return l[dagensNr(l.length)];
-  return ellers;
+  if (mine.length) return hilsApostrof(mine[dagensNr(mine.length)]);
+  if (l.length) return hilsApostrof(l[dagensNr(l.length)]);
+  return hilsApostrof(ellers);
 }
+/* APOSTROFFEN I HILSNEN (Ida 14/12: »Go' aften« lignede »Go ' aften« i Bodoni): den lige ' vises som den typografiske ’ (U+2019) — kun på skærmen, Idas tekster i basen er urørt. Spærre HILSENMIA. */
+function hilsApostrof(t) { return String(t == null ? "" : t).replace(/(\p{L})'(?=\s|$)/gu, "$1\u2019"); }
 function idaCitatBank() { const l = (DASH_CITATER && DASH_CITATER.length) ? DASH_CITATER : IDA_CITATER; return l.map(function (t) { return { t: t, k: "Ida, Energida" }; }); }
 function dagensNr(n) { const d = new Date(); const dag = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000); return dag % n; }
 function ugeNr(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dg = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dg); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 86400000 + 1) / 7); }
@@ -105169,6 +105178,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "FEJL: »Go' aften« uden navn i »Se kundens version« (Mia Studio) — hilsnen venter på teamet, firmanavnsreglen tager aldrig et teammedlems navn, og apostroffen er ’ (HILSENMIA)", b: "Kunden." },
   { n: "FEJL: en færdig opgave kan åbnes igen fra menuen på telefonen (Hans og Mette-fund 4, OPGTILBAGE)", b: "Kunden." },
   { n: "AKUT: 2.4's røde knap gjorde ingenting — kunden kommer nu fra 2.4 til 2.5 (GJORT)", b: "Kunden." },
   { n: "FEJL: en gammel enhed skriver aldrig en nyere rettelse væk i 2.3/2.4 (Hans og Mette-fund 1, DATATAB)", b: "Kunden." },
@@ -115663,7 +115673,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3684</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3685</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
