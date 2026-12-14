@@ -49974,7 +49974,7 @@ async function kursusHent() {
         if (r.skema.indexOf("lektion_set_") === 0) iBasen[r.skema.slice(12)] = true;
         if (r.skema.indexOf("lektion_set_") === 0) KURSUS_SET[r.skema.slice(12)] = true;
         if (r.skema.indexOf("lektion_svar_") === 0 && r.created_at && String(r.created_at) < OEV_UDFOERT_SKEL) KURSUS_SVAR_GL[r.skema.slice(13)] = true;   /* svar fra før 12/11 tæller som udført, som de gjorde dengang */
-        if (r.skema.indexOf("lektion_svar_") === 0) { const sid = r.skema.slice(13), usendtNu = ovelseLsHent("usendt"), lokalSv = KURSUS_SVAR[sid]; KURSUS_SVAR[sid] = (usendtNu[sid] && lokalSv) ? svarFlet(lokalSv, r.svar || {}, ovelseLsHent("beroert")[sid] || {}) : (r.svar || {}); }   /* et usendt lokalt svar flettes med basen i stedet for at blive overskrevet (8/10, hul 2) */
+        if (r.skema.indexOf("lektion_svar_") === 0) { const sid = r.skema.slice(13), usendtNu = ovelseLsHent("usendt"), lokalSv = KURSUS_SVAR[sid]; KURSUS_SVAR[sid] = (usendtNu[sid] && lokalSv) ? svarFlet(lokalSv, r.svar || {}, ovelseLsHent("beroert")[sid] || {}, svarGrundlag()[sid] || null) : (r.svar || {}); svarKladdeMedBasen(sid, r.svar || {}); }   /* et usendt lokalt svar flettes med basen i stedet for at blive overskrevet (8/10, hul 2) */
         if (r.skema === "maalgrupper" && r.svar && Array.isArray(r.svar.liste)) { const lok = Array.isArray(MAALGRUPPER) ? MAALGRUPPER : []; const bas = r.svar.liste.slice(); lok.forEach(function (m) { if (m && !bas.some(function (x) { return String(x.id) === String(m.id); })) bas.push(m); }); MAALGRUPPER = bas; }   /* malgruppelisten laeses tilbage, saa maalgruppe 2 staar der efter genindlaesning (8/10, hul 3) */
         if (r.skema.indexOf("lektion_udsat_") === 0) KURSUS_UDSAT[r.skema.slice(14)] = true;
         if (r.skema.indexOf("lektion_gjort_") === 0) KURSUS_GJORT[r.skema.slice(14)] = !(r.svar && r.svar.gjort === false);   /* kunden klikkede selv af (23/10) — nyeste række vinder */
@@ -49993,7 +49993,8 @@ async function kursusHent() {
         if (!pr.error && pr.data) pr.data.forEach(function (r) {
           const sid = String(r.lektion_id), usendtNu = ovelseLsHent("usendt"), lokalSv = KURSUS_SVAR[sid];
           const basen = svarFlet(KURSUS_SVAR[sid] && !usendtNu[sid] ? KURSUS_SVAR[sid] : {}, r.svar || {}, null);
-          KURSUS_SVAR[sid] = (usendtNu[sid] && lokalSv) ? svarFlet(lokalSv, basen, ovelseLsHent("beroert")[sid] || {}) : basen;
+          KURSUS_SVAR[sid] = (usendtNu[sid] && lokalSv) ? svarFlet(lokalSv, basen, ovelseLsHent("beroert")[sid] || {}, svarGrundlag()[sid] || null) : basen;
+          svarKladdeMedBasen(sid, r.svar || {});   /* FLET2ENHEDER: kladden får basens nyere rettelser, grundlaget bliver basens udgave */
         });
       } catch (e) {}
       if (!error && data) {
@@ -50361,23 +50362,115 @@ async function refleksionGem(kontekst, refId) {
 /* KUNDENS SVAR FLETTES, ALDRIG OVERSKRIVES (Ida 8/10: »kunders info eller data må IKKE røres«; svar-tryghedstesten 8/10, hul 5): foer skrivning laeses rækken, og svaret
    flettes felt for felt. Basens udfyldte felt vindes aldrig af et tomt eller ældre lokalt; kun et felt, kunden SELV har rørt (beroert), vinder — også som tomt (kunden slettede det). Intet felt fjernes. */
 function svarTom(v) { return v == null || String(v).trim() === ""; }
-function svarFlet(lokal, remote, beroert) {
+/* EN GAMMEL ENHED SKRIVER ALDRIG EN NYERE RETTELSE VÆK (Hans og Mette-testen 14/12, fund 1 DATATAB): et svar, der er en hel liste (kontoudtoget i 2.3 med farverne fra 2.4: {dage, p:[…]}),
+   blev skrevet som ÉT felt — en enhed med en ældre kladde skrev hele listen oven i en nyere rettelse fra en anden enhed. Nu huskes på enheden den udgave af feltet, basen sidst havde
+   (GRUNDLAG), og kun det, kunden har ændret i forhold til den, lægges oven på basens nyeste: pr. aktivitet (id) og pr. felt i aktiviteten; datoer som mængde. Er der intet grundlag
+   (en kladde fra før rettelsen), slettes intet fra basen: basens poster bevares, kun kundens egne lægges oven på. Ren klientrettelse; dataskema og RLS er urørte. Spærre: hans24.js 7b (FLET2ENHEDER). */
+function svarGrundlag() { return ovelseLsHent("grundlag"); }
+function svarGrundlagSaet(id, k, v) { try { const g = ovelseLsHent("grundlag"); if (!g[id]) g[id] = {}; if (v == null) delete g[id][k]; else g[id][k] = v; ovelseLsGem("grundlag", g); } catch (e) {} }
+function svarListeJson(v) { if (typeof v !== "string" || v.charAt(0) !== "{") return null; try { const d = JSON.parse(v); return d && typeof d === "object" && !Array.isArray(d) ? d : null; } catch (e) { return null; } }
+function svarJs(v) { return JSON.stringify(v === undefined ? null : v); }
+function svarFlet3Vaerdi(g, l, r) {
+  if (svarJs(l) === svarJs(g)) return r === undefined ? l : r;   /* kunden har ikke ændret det her: basen vinder */
+  if (svarJs(r) === svarJs(g) || r === undefined) return l;      /* kun kunden har ændret det */
+  const erObj = function (x) { return x && typeof x === "object" && !Array.isArray(x); };
+  if (Array.isArray(l) && Array.isArray(r)) return svarFlet3Liste(Array.isArray(g) ? g : [], l, r);
+  if (erObj(l) && erObj(r)) { const ud = {}, gg = erObj(g) ? g : {}; Object.keys(Object.assign({}, r, l)).forEach(function (k) { const v = svarFlet3Vaerdi(gg[k], l[k], r[k]); if (v !== undefined) ud[k] = v; }); return ud; }
+  return l;   /* begge har ændret samme enkeltværdi: kundens nyeste tryk på denne enhed vinder for netop den værdi */
+}
+function svarFlet3Liste(g, l, r) {
+  const medId = function (a) { return a.length && a.every(function (x) { return x && typeof x === "object" && x.id != null; }); };
+  if (medId(l) || medId(r) || medId(g)) {
+    const kort = function (a) { const m = {}; a.forEach(function (x) { if (x && x.id != null) m[String(x.id)] = x; }); return m; };
+    const gm = kort(g), lm = kort(l), rm = kort(r), ud = [];
+    r.forEach(function (x) { if (!x || x.id == null) return; const id = String(x.id);
+      if (lm[id]) ud.push(svarFlet3Vaerdi(gm[id], lm[id], x));
+      else if (gm[id] && svarJs(x) === svarJs(gm[id])) { /* kunden slettede den her, og ingen har rettet den siden: væk */ }
+      else ud.push(x); });   /* ny fra en anden enhed, eller rettet dér efter kundens sletning: bevares */
+    l.forEach(function (x) { if (!x || x.id == null) return; const id = String(x.id); if (rm[id]) return;
+      if (!gm[id] || svarJs(x) !== svarJs(gm[id])) ud.push(x); });   /* ny her (eller rettet her, mens en anden enhed slettede den): med */
+    return ud;
+  }
+  const s = function (a) { return a.map(svarJs); }, gs = s(g), ls = s(l), ud = [];
+  r.forEach(function (x) { const j = svarJs(x); if (!(gs.indexOf(j) > -1 && ls.indexOf(j) < 0)) ud.push(x); });   /* fjernet her: væk */
+  l.forEach(function (x) { const j = svarJs(x); if (gs.indexOf(j) < 0 && !ud.some(function (y) { return svarJs(y) === j; })) ud.push(x); });   /* tilføjet her: med */
+  if (ud.length && ud.every(function (x) { return typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x); })) ud.sort();
+  return ud;
+}
+/* fletter et liste-svar (JSON-streng) tre-vejs; null, hvis feltet ikke er et liste-svar */
+function svarFletListe(gStr, lStr, rStr) {
+  const l = svarListeJson(lStr), r = svarListeJson(rStr); if (!l || !r) return null;
+  const g = svarListeJson(gStr) || {};
+  return JSON.stringify(svarFlet3Vaerdi(g, l, r));
+}
+function svarFlet(lokal, remote, beroert, grundlag) {
   const ud = Object.assign({}, remote || {});
   Object.keys(lokal || {}).forEach(function (k) {
     const l = lokal[k], r = ud[k];
-    if (beroert && beroert[k]) ud[k] = l;
+    const fl = (beroert && beroert[k]) ? svarFletListe(grundlag ? grundlag[k] : null, l, r) : null;
+    if (fl != null) ud[k] = fl;
+    else if (beroert && beroert[k]) ud[k] = l;
     else if (svarTom(r)) ud[k] = l;
     else if (svarTom(l)) { /* basens svar bevares */ }
     else ud[k] = r;   /* begge udfyldt og kunden har ikke rørt feltet her: basen (nyere paa en anden enhed) bevares */
   });
   return ud;
 }
+/* efter et gem: basens udgave er nu den flettede. Den bliver enhedens nye grundlag, og kladden, den åbne opgave og den, der blev sendt, får basens rettelser fra andre enheder —
+   men et felt, kunden har ændret, mens gemmet var undervejs, flettes tre-vejs og bliver liggende til næste gem. */
+function svarEfterGem(id, mål, sendt, flettet) {
+  try {
+    const kl = ovelseKladdeHent(), klId = kl[id], ovSv = (typeof OVELSE !== "undefined" && OVELSE && OVELSE.id === id && OVELSE.svar !== mål) ? OVELSE.svar : null;
+    let nyt = false, klRoert = false;
+    const laeg = function (obj, k, erListe) {
+      if (!obj) return false;
+      if (svarJs(obj[k]) === svarJs(sendt[k])) { if (svarJs(obj[k]) === svarJs(flettet[k])) return false; obj[k] = flettet[k]; return true; }
+      if (!erListe) return false;
+      const f = svarFletListe(sendt[k], obj[k], flettet[k]); if (f == null || f === obj[k]) return false; obj[k] = f; return true;
+    };
+    Object.keys(flettet || {}).forEach(function (k) {
+      const erListe = svarListeJson(flettet[k]) != null;
+      if (!erListe) { if (svarJs(mål[k]) === svarJs(sendt[k])) mål[k] = flettet[k]; return; }   /* som før: det flettede står også på skærmen */
+      svarGrundlagSaet(id, k, flettet[k]);
+      if (laeg(mål, k, true)) nyt = true;
+      if (klId && Object.prototype.hasOwnProperty.call(klId, k) && laeg(klId, k, true)) { nyt = true; klRoert = true; }
+      if (laeg(ovSv, k, true)) nyt = true;
+      if (KURSUS_SVAR[id] && KURSUS_SVAR[id] !== mål) KURSUS_SVAR[id][k] = flettet[k];
+    });
+    if (klRoert) { try { localStorage.setItem(ovelseKladdeKey(), JSON.stringify(kl)); } catch (e) {} }
+    if (nyt && typeof OVELSE !== "undefined" && OVELSE && (OVELSE.id === id || mgBasisId(OVELSE.id) !== OVELSE.id) && !AKT && !KT_TRAEK && !KT_RET && !KT_NY) { try { rdTegn(); } catch (e) {} try { if (typeof k24Tegn === "function" && document.querySelector(".k24-fl, .k24-lst")) k24Tegn(); } catch (e) {} }
+  } catch (e) {}
+}
+/* ved indlæsning: basens udgave af et liste-svar bliver grundlaget, og kladden på enheden får basens nyere rettelser — kun det, kunden har ændret her, bliver liggende oven på */
+function svarKladdeMedBasen(id, basen) {
+  try {
+    const kl = ovelseKladdeHent(), klId = kl[id]; if (!basen) return;
+    const g = (svarGrundlag()[id] || {}), usendt = !!ovelseLsHent("usendt")[id]; let roert = false;
+    Object.keys(basen).forEach(function (k) {
+      if (svarListeJson(basen[k]) == null) return;
+      if (klId && Object.prototype.hasOwnProperty.call(klId, k) && klId[k] !== basen[k]) {
+        const ny = usendt ? svarFletListe(g[k], klId[k], basen[k]) : basen[k];   /* alt fra enheden er sendt: basen er sandheden */
+        if (ny != null && ny !== klId[k]) { klId[k] = ny; roert = true; }
+      }
+      svarGrundlagSaet(id, k, basen[k]);
+    });
+    if (roert) { try { localStorage.setItem(ovelseKladdeKey(), JSON.stringify(kl)); } catch (e) {} }
+  } catch (e) {}
+}
 const SVAR_KOE = {};   /* skrivninger til samme raekke koeres een ad gangen, saa to hurtige gem aldrig laver dobbelte raekker eller overskriver hinanden */
 function skemaSvarSkriv(skema, svar, beroert) {
   if (/^lektion_/.test(String(skema || "")) && somKundeKigger()) return Promise.resolve(true);   /* »SE SOM KUNDEN« SKRIVER ALDRIG I KUNDENS LEKTIONER OG ØVELSER (tryghedskontrollen 20/11) */
   const n = skema + "|" + (typeof currentKode !== "undefined" ? currentKode : "") + "|" + (typeof CURRENT_NAVN !== "undefined" ? CURRENT_NAVN : "");
   const foer = SVAR_KOE[n] || Promise.resolve();
-  const nu = foer.catch(function () {}).then(function () { return skemaSvarSkrivEn(skema, svar, beroert); });
+  const erLek = String(skema || "").indexOf("lektion_svar_") === 0 && svar && typeof svar === "object";
+  const nu = foer.catch(function () {}).then(async function () {
+    if (!erLek) return skemaSvarSkrivEn(skema, svar, beroert);
+    /* et liste-svar skrives på en kopi; det flettede lægges bagefter tilbage, uden at et tryk, kunden nåede at lave imens, går tabt (FLET2ENHEDER) */
+    const sendt = Object.assign({}, svar), kopi = Object.assign({}, svar);
+    const ok = await skemaSvarSkrivEn(skema, kopi, beroert);
+    if (ok) svarEfterGem(skema.slice(13), svar, sendt, kopi);
+    return ok;
+  });
   SVAR_KOE[n] = nu;
   return nu;
 }
@@ -50395,7 +50488,7 @@ async function privatSvarSkriv(id, svar, beroert) {
     let remote = {};
     ((gl && gl.data) || []).forEach(function (r) { remote = svarFlet(r.svar || {}, remote, null); });
     (rr.data || []).forEach(function (r) { remote = svarFlet(r.svar || {}, remote, null); });
-    const m = svarFlet(svar, remote, beroert);
+    const m = svarFlet(svar, remote, beroert, svarGrundlag()[id] || null);
     Object.keys(m).forEach(function (k) { svar[k] = m[k]; });
     const u = await sb.from("lektion_svar_privat").upsert({ bruger_id: uid, lektion_id: id, svar: svar, opdateret: new Date().toISOString() }, { onConflict: "bruger_id,lektion_id" }).select("id");
     if (u.error || !(u.data && u.data.length)) return false;
@@ -50418,7 +50511,7 @@ async function skemaSvarSkrivEn(skema, svar, beroert) {
       } else {
         let remote = {};
         (rr.data || []).forEach(function (r) { remote = svarFlet(r.svar || {}, remote, null); });
-        const m = svarFlet(svar, remote, beroert);
+        const m = svarFlet(svar, remote, beroert, svarGrundlag()[skema.slice(13)] || null);
         Object.keys(m).forEach(function (k) { svar[k] = m[k]; });   /* det flettede staar ogsaa paa skaermen */
       }
     }
@@ -75217,7 +75310,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3681";
+const APP_VERSION = "3682";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -105070,6 +105163,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "FEJL: en gammel enhed skriver aldrig en nyere rettelse væk i 2.3/2.4 (Hans og Mette-fund 1, DATATAB)", b: "Kunden." },
   { n: "FEJL: »GOD FORNØJELSE!« stod uden for flisen — opgavens flise vokser nu med teksten og ruller aldrig, og Idas afsnit står med ét normalt mellemrum (Ida 14/12)", b: "Kunden." },
   { n: "FEJL: popuppen i 2.3 lukker kun på × eller Tilføj, rullelisten står foran, og knapperne på telefonen er brede og står over hinanden (Ida 14/12)", b: "Kunden." },
   { n: "FEJL: Studios forhåndsvisning af opgaven — etiketten »Sådan ser kunden opgaven« væk, til den er målt 1:1 (Ida 14/12)", b: "Ida." },
@@ -115561,7 +115655,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3681</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3682</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
