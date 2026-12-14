@@ -38904,8 +38904,10 @@ function kontoHent() {
      Dine svar. De gamle justeringer ligger urørt i basen. */
   const dage = ktDage(s), fv = fa.f || {}, just = (function () { try { if (m2tTil()) return {}; } catch (e) {} return ae.just || {}; })();   /* 2.3 som kalender (Ida 3/12): kundens egne datoer */
   const syn = (Array.isArray(s.p) ? s.p : []).filter(function (p) { return p && String(p.t || "").trim(); }).map(function (p) {
-    const f = KONTO_F[just[p.id]] ? just[p.id] : ((fv[p.id] && KONTO_F[fv[p.id].f]) ? fv[p.id].f : "");
-    return { id: String(p.id), d: String(p.d || ""), s: "tid", t: String(p.t).trim(), tid: String(p.tid || "").trim(), u: !!p.u, f: f, b: (fv[p.id] && fv[p.id].b) || "" };
+    /* 14/12 (Le Chef for Ida): farven gemmes på posten (p.f). Gamle farver i 2.4's række (f[post-id]) læses stadig, så ingen kundes farver går tabt; har posten fået en farve (også fravalgt = ""), vinder posten. */
+    const fGl = (fv[p.id] && KONTO_F[fv[p.id].f]) ? fv[p.id].f : "", fP = Object.prototype.hasOwnProperty.call(p, "f") ? (KONTO_F[p.f] ? p.f : "") : fGl;
+    const f = KONTO_F[just[p.id]] ? just[p.id] : fP;
+    return { id: String(p.id), d: String(p.d || ""), s: "tid", t: String(p.t).trim(), tid: String(p.tid || "").trim(), kat: String(p.kat || "").trim(), u: !!p.u, f: f, b: (fv[p.id] && fv[p.id].b) || "" };
   });
   const usyn = (Array.isArray(u.p) ? u.p : []).filter(function (p) { return p && String(p.t || "").trim(); }).map(function (p) {
     return { id: String(p.id), d: String(p.d || ""), s: "tanke", t: String(p.t).trim(), f: KONTO_F[p.f] ? p.f : "", sam: String(p.sam || "").trim() };
@@ -39474,10 +39476,14 @@ function farveHtml(it, v) {
    Farven gemmes pr. post (f[post-id]) i 2.4's række som før, så tællingen, 2.5, Energibanken og Dine svar læser den uændret. 2.3's svar røres ikke. */
 let K24_TAENDT = false, K24_F = null, K24 = "";
 function k24Til() { try { return K24_TAENDT || /[?&]k24=1/.test(location.search); } catch (e) { return K24_TAENDT; } }
+function k24IndHtml() {   /* side 2: KUN Idas egen beskrivelse fra Studio, ordret — ingen tekst skrevet af os (Le Chef 14/12); har hun ingen, står der intet */
+  const it = rdItem("farve"), v = it ? String(it.ret_ind || "").replace(/\s+$/, "") : "";
+  return v.trim() ? '<div class="kt-ind kt-ind-ida">' + esc(v) + '</div>' : '';
+}
 function k24Html(d, syn) {
-  if (!syn.length) return '<div class="rd">' + rdInd(rdIndFor("farve")) + rdTomKonto(RD_TOM) + '</div>';
-  let kal = ""; K24_F = d.f || {}; try { kal = ktKalHtml(rdSvar("synlig"), true); } finally { K24_F = null; }
-  return '<div class="rd k24">' + rdInd(rdIndFor("farve")) + '<div class="kok-flise k24-flise">' + rdBjaelke("tid", kontoTalHtml(kontoTal(syn))) + kal + '</div></div>';
+  if (!syn.length) return '<div class="rd">' + k24IndHtml() + rdTomKonto(RD_TOM) + '</div>';
+  let kal = ""; K24_F = {}; syn.forEach(function (p) { K24_F[p.id] = { f: p.f }; }); try { kal = ktKalHtml(rdSvar("synlig"), true); } finally { K24_F = null; }
+  return '<div class="rd k24">' + k24IndHtml() + '<div class="kok-flise k24-flise">' + kal + '</div></div>';
 }
 function k24Post(id) { return kontoHent().p.find(function (p) { return p.s === "tid" && p.id === String(id); }) || null; }
 function k24Aabn(id) { K24 = String(id); k24Tegn(); }
@@ -39486,16 +39492,32 @@ function k24Tegn() {
   const p = k24Post(K24); if (!p) { k24Luk(); return; }
   let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) k24Luk(); }; document.body.appendChild(m); }
   const f = p.f || "", bem = p.b || "";
-  m.innerHTML = '<div class="akt-pop k24-pop" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><h2 class="akt-ti">' + esc(p.t) + '</h2><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
+  m.innerHTML = '<div class="akt-pop k24-pop" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><div>' + (p.kat ? '<div class="k24-kat">' + esc(p.kat) + '</div>' : '') + '<h2 class="akt-ti">' + esc(p.t) + '</h2></div><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
     + '<div class="rd k24-rd">' + rdVaelg("k24Farve", f, p.id)
     + (f ? '<div class="rd-bem k24-bem">' + rdFeltHtml("b_" + p.id, bem, rdT("farve", "ph_bem"), false, 2) + '</div>' : '') + '</div>'
     + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="k24Luk()">Færdig</button></div></div>';
   try { document.body.classList.add("akt-aaben"); } catch (e) {}
   try { aktPlacer(m); } catch (e) {}
 }
-function k24Farve(id, f) { const gl = (rdJson(ovSvarFor(OVELSE, KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }), OVELSE.i)).f || {})[id] || {};
-  const ny = gl.f === f ? "" : f;   /* et tryk på den valgte farve fjerner den igen */
-  rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: ny }); if (!ny && !d.f[id].b) delete d.f[id]; }, true); K24 = String(id); k24Tegn(); }
+function k24Farve(id, f) {
+  const p = k24Post(id); if (!p) return; const ny = p.f === f ? "" : f;   /* et tryk på den valgte farve fjerner den igen */
+  if (!k24SkrivPost(id, ny)) return;
+  K24 = String(id); try { rdTegn(); } catch (e) {} k24Tegn();
+}
+/* skriver farven på posten i kundens 2.3-svar: kladden på enheden, »berørt« + »usendt«, og sendes som kundens andre svar (ovelseGensend → skemaSvarSkriv lektion_svar_<2.3>). Kun feltet f på netop den post ændres. */
+function k24SkrivPost(id, f) {
+  try {
+    const l3 = rdLek("synlig"); if (!l3) return false; const i3 = l3.ovelse.findIndex(function (x) { return x && x.type === "synlig"; }), n3 = ovNoegle(l3, i3);
+    const kl = ovelseKladdeHent(), sv = Object.assign({}, KURSUS_SVAR[l3.id] || {}, kl[l3.id] || {}), d = rdJson(sv[n3]);
+    const p = (Array.isArray(d.p) ? d.p : []).find(function (x) { return x && String(x.id) === String(id); }); if (!p) return false;
+    p.f = KONTO_F[f] ? f : ""; sv[n3] = JSON.stringify(d);
+    KURSUS_SVAR[l3.id] = sv; kl[l3.id] = Object.assign({}, kl[l3.id] || {}, { [n3]: sv[n3] });
+    try { localStorage.setItem(ovelseKladdeKey(), JSON.stringify(kl)); } catch (e) {}
+    ovelseBeroert(l3.id, n3); try { kursusGemLocal(); } catch (e) {}
+    try { ovelseGensend(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
 function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {}; d.f[id] = Object.assign({}, d.f[id] || {}, { f: f }); }, true); }
 /* ---- 2.5 · det usynlige forbrug på de samme dage, uden tid ---- */
 function usynligHtml(it, v) {
@@ -114976,7 +114998,7 @@ html body #lekOevPlads.kt-start-flise .kt-start .kok-kal.kok-ingen, html body #l
 html body .k24 .kok-fl.k24-fl { cursor:pointer; font:inherit; text-align:left; padding:6px 10px; }
 #aktPop .k24-pop .rd-vaelg { margin:0 0 14px; } #aktPop .k24-pop .k24-bem { margin:0 0 4px; } #aktPop .k24-pop .k24-rd { margin:0; padding:0; }
 html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="y"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="r"] .kok-t { color:#FFFFFF; }
-html body .k24-flise .rd-bj { margin:0 0 14px 6px; }
+#aktPop .k24-pop .k24-kat { font:400 13px/18px Poppins,sans-serif; color:#686868; margin:0 0 4px; }
 @media (max-width:899px) { body.akt-aaben .lk-oev-kn { visibility:hidden; } }   /* telefonen: arket dækker aldrig tekst — knaprækken under skemaet står skjult, mens arket er åbent (Le Chef 14/12) */
 #aktPop .akt-pop { width:560px; max-width:100%; max-height:calc(100vh - 40px); overflow:auto; background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07); padding:30px 30px 26px; box-sizing:border-box; }
 #aktPop .akt-hd { margin-bottom:22px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
