@@ -14,7 +14,7 @@
   var iKasse = function (el) { var hd = document.querySelector('#lekVis .lsi-spm, #lekOevPlads .lsi-spm'); for (var e = el.parentElement; e && e.id !== 'lekOevPlads' && !(hd && e.contains(hd)); e = e.parentElement) { var c = getComputedStyle(e); if ((parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none' && parseFloat(c.borderRightWidth) > 0) || (c.boxShadow && c.boxShadow !== 'none')) return e.className || e.tagName; } return ''; };
   var titel = function () { var h = document.querySelector('#lekVis .lsi-spm, #lekOevPlads .lsi-spm, #lekVis .lk-oev-titel'); return h ? ren(h.textContent) : ''; };
   var naeste = async function () { var b = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (x) { return /^Videre/.test(ren(x.textContent)) && !/lektion/.test(x.textContent) && syn(x); }); if (!b) return false; b.click(); await V(700); return true; };
-  var fuldRoede = function () { return [].filter.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); }); };
+  var fuldRoede = function () { return [].filter.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && !b.classList.contains('m2x-akt') && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); }); };
   try {
     await V(3500); try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     window.kursusGem = async function () { return true; }; try { window.ovelseServerAuto = function () {}; } catch (e) {}
@@ -49,31 +49,45 @@
     var menuTjek = function (hvor) { [].forEach.call(document.getElementById('lekOevPlads').querySelectorAll('.m2x-spm, .m2x-hj, .m2x-over, .rd-ind p'), function (q) { if (!q.getClientRects().length) return; var c = getComputedStyle(q), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight); tjek(Math.abs(fs - MENU.fs) < 0.3 && Math.abs(lh - MENU.lh) < 0.3, hvor + ': »' + ren(q.textContent).slice(0, 30) + '« er ' + c.fontSize + '/' + c.lineHeight + ', ikke menuens ' + MENU.fs + '/' + MENU.lh); }); };
     /* forsiden af 2.5–2.8 med M2X tændt: »Opgave 11–14« (samme opgNr som live) */
     for (var fv = 0; fv < 4; fv++) { var lf = rdLek(['aendre', 'usynlig', 'vedantager', 'kontrol'][fv]); if (!lf) continue; try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(lf.id); await V(900);
-      var nrE = document.querySelector('#lekOevPlads .lof-nr'); tjek(!!nrE && ren(nrE.textContent).toLowerCase() === ('opgave ' + NRF[lf.id]), '2.' + (fv + 5) + ': forsiden viser »' + (nrE ? ren(nrE.textContent) : 'intet') + '«, live er det Opgave ' + NRF[lf.id]); }
+      var nrE = document.querySelector('#lekOevPlads .lof-nr'); if (fv === 0) tjek(ren(document.getElementById('lekOevPlads').textContent).indexOf('Hvad gør du med dit overblik?') > -1, '2.5: forsiden har ikke titlen »Hvad gør du med dit overblik?«'); tjek(!!nrE && ren(nrE.textContent).toLowerCase() === ('opgave ' + NRF[lf.id]), '2.' + (fv + 5) + ': forsiden viser »' + (nrE ? ren(nrE.textContent) : 'intet') + '«, live er det Opgave ' + NRF[lf.id]); }
     /* den LIVE udgave (M2X slukket): indledningen i 2.4–2.8 har også menuens skrift (Idas regel 14/12) */
     M2X_TAENDT = false;
     for (var lv = 0; lv < 5; lv++) { var ll = rdLek(['farve', 'aendre', 'usynlig', 'vedantager', 'kontrol'][lv]); if (!ll) { fejl.push(hvor + 'fandt ikke lektion ' + lv); continue; } try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(ll.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); menuTjek('2.' + (lv + 4) + ' (live, M2X slukket) side 1'); }
     M2X_TAENDT = true; try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(700); pl = document.getElementById('lekOevPlads');
-    menuTjek('2.5 side 1'); var t1 = titel(); tjek(t1 === 'Hvad gør du med dit overblik?', '2.5: det faste hoved er ikke opgavens overordnede spørgsmål (lektionens), men »' + t1 + '«');
-    var f1 = pl.querySelector('.m2x-spm1'); tjek(!!f1 && ren(f1.textContent) === 'Vælg én rød aktivitet' && !iKasse(f1), '2.5 side 1: »Vælg én rød aktivitet« står ikke frit over fliserne');
-    if (f1) { var v0 = pl.querySelector('.m2x-v'); tjek(!!v0 && f1.getBoundingClientRect().bottom <= v0.getBoundingClientRect().top, '2.5 side 1: spørgsmålet står ikke over fliserne'); }
-    var v = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v.length === 3, '2.5 side 1: valgene er ikke tre fliser (to røde + »ingen røde«), men ' + v.length);
-    var navne = v.map(function (b) { return ren((b.querySelector('.m2x-vn') || b).textContent); });
-    tjek(navne.indexOf('Kundemøde med Hanne') > -1 && navne.indexOf('Varebestilling') > -1 && navne.indexOf('Lavede mad') < 0 && navne.indexOf('Morgenmad og aflevering') < 0, '2.5 side 1: ikke kun de røde aktiviteter kan vælges (' + navne.join(', ') + ')');
-    v.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.5 side 1: valget »' + ren(b.textContent).slice(0, 30) + '« er ikke hvidt med grå ramme'); });
-    var k2 = v.find(function (b) { return /Kundemøde/.test(b.textContent); }); tjek(!!k2 && /09\.00–10\.00/.test(k2.textContent) && /12\./.test(k2.textContent), '2.5 side 1: valget viser ikke dag og tid');
-    tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, '2.5 side 1: fuldt røde knapper i opgaven: ' + fuldRoede().join(', '));
-    [].forEach.call(pl.querySelectorAll('.rd-ind p, .m2x-spm'), function (p) { var k = iKasse(p); tjek(!k, '2.5 side 1: opgaveteksten »' + ren(p.textContent).slice(0, 40) + '« står i en kasse (' + k + ')'); });
-    var fe = pl.querySelector('#rd_akt'); tjek(!!fe && !!fe.parentElement.querySelector('[class*="tale"], .mic, button'), '2.5 side 1: skrivefeltet mangler eller har ingen mikrofon');
-    if (k2) { k2.click(); await V(500); }
-    var k2b = [].find.call(pl.querySelectorAll('.m2x-v'), function (b) { return /Kundemøde/.test(b.textContent); });
-    tjek(!!k2b && k2b.classList.contains('valgt') && getComputedStyle(k2b).borderTopColor === ROED && !!k2b.querySelector('.akt-ck'), '2.5: det valgte får ikke rød ramme og flueben');
-    var gemt = ''; try { gemt = JSON.stringify(KURSUS_SVAR[l5.id] || {}) + JSON.stringify(ovelseKladdeHent()[l5.id] || {}) + JSON.stringify((OVELSE || {}).svar || {}); } catch (e) {} tjek(/valgt\\?"?:\\?"k2/.test(gemt), '2.5: valget er ikke gemt i svaret');
+    /* 2.5 SIDE 2 (Ida 14/12 ca. 19.30–19.40 via Le Chef): ingen stor overskrift efter forsiden; Idas tekst ordret i menuens skrift; hele kontoudtoget i 2.4's kalender med hendes farver, kun til at læse; et tryk vælger (rød kant + flueben), ingen popup; ingen »ingen røde«-valg */
+    var ingenTitel = function (hvor) { var p2 = document.getElementById('lekOevPlads'); tjek(!titel() && !p2.querySelector('h1, .lsi-t'), hvor + ': der står en stor overskrift (»' + titel() + '«) — titlen står kun på forsiden'); };
+    var VEJL = 'Du skal nu vælge én af dine røde aktiviteter og undersøge, hvad der gjorde den rød, og hvad der kunne have gjort den gul eller måske grøn. Har du ingen røde aktiviteter, så vælg en gul, og undersøg, hvordan den måske kunne blive grøn.';
+    menuTjek('2.5 side 2'); ingenTitel('2.5 side 2'); var t1 = '';
+    tjek(!!pl.querySelector('.lsi-e-rk .lsi-hvem'), '2.5 side 2: »Hvem kan se dit svar« står ikke øverst');
+    var vj = [].map.call(pl.querySelectorAll('.rd-ind p'), function (p) { return ren(p.textContent); }); tjek(vj.length === 1 && vj[0] === VEJL, '2.5 side 2: Idas tekst står ikke ordret (' + vj.join(' | ').slice(0, 120) + ')');
+    tjek(!/Behold farven|Vælg én rød aktivitet|Jeg har ingen røde aktiviteter/.test(pl.textContent) && !pl.querySelector('.m2x-v, .m2x-spm1, #rd_akt'), '2.5 side 2: de gamle tekster, fliser eller feltet står der stadig');
+    var kal5 = pl.querySelector('.k24-flise .kok-kal'); tjek(!!kal5, '2.5 side 2: kontoudtoget står ikke i 2.4\'s kalender');
+    var fl5 = [].slice.call(pl.querySelectorAll('.k24-flise .kok-fl.m2x-akt'));
+    tjek(fl5.length === (innerWidth < 768 ? 2 : 4), '2.5 side 2: ikke alle aktiviteter (alle farver) står i kontoudtoget (' + fl5.length + ')');
+    var FV = { g: KONTO_F.g.farve, y: KONTO_F.y.farve, r: KONTO_F.r.farve }, tilRgb = function (h) { var d = document.createElement('i'); d.style.color = h; document.body.appendChild(d); var c = getComputedStyle(d).color; d.remove(); return c; };
+    fl5.forEach(function (b) { var f = b.getAttribute('data-f'); tjek(!!FV[f] && getComputedStyle(b).backgroundColor === tilRgb(FV[f]), '2.5 side 2: »' + ren(b.textContent) + '« har ikke hendes farve fra 2.4'); var t = b.querySelector('.kok-t'); if (t) { var c = getComputedStyle(t); tjek(c.hyphens !== 'auto' && c.webkitHyphens !== 'auto' && t.scrollWidth <= t.clientWidth + 1, '2.5 side 2: »' + ren(t.textContent) + '« deles eller løber ud'); } });
+    tjek(!pl.querySelector('.kok-tilfoej, .kok-gr, .kok-fjern, .kok-ret, textarea.kok-felt, .kt-gem') && ![].some.call(document.querySelectorAll('#lekOevPlads button, .lk-oev-kn button'), function (b) { return syn(b) && /Gem ændringer|Tilføj dag/.test(b.textContent); }), '2.5 side 2: kontoudtoget kan redigeres (Tilføj dag, ×, træk eller Gem ændringer)');
+    tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, '2.5 side 2: fuldt røde knapper i opgaven: ' + fuldRoede().join(', '));
+    var k2 = fl5.find(function (b) { return /Kundemøde/.test(b.textContent); }) || fl5.find(function (b) { return b.getAttribute('data-f') === 'r'; });
+    if (k2) { k2.click(); await V(500); } tjek(!document.querySelector('#aktPop .akt-pop'), '2.5 side 2: et tryk åbner en popup');
+    pl = document.getElementById('lekOevPlads'); var k2b = pl.querySelector('.kok-fl.m2x-akt.valgt');
+    tjek(!!k2b && /#?FC2404|252, 36, 4/i.test(getComputedStyle(k2b).boxShadow) && !!k2b.querySelector('.m2x-ck'), '2.5 side 2: det valgte får ikke rød kant og flueben');
+    var gemt = ''; try { gemt = JSON.stringify(KURSUS_SVAR[l5.id] || {}) + JSON.stringify(ovelseKladdeHent()[l5.id] || {}) + JSON.stringify((OVELSE || {}).svar || {}); } catch (e) {} tjek(/valgt\\?"?:\\?"k[24]/.test(gemt), '2.5 side 2: valget er ikke gemt i svaret');
+    /* den samme komponent som i 2.4: samme kalender (kok-kal i k24-flise) og samme farvede fliser */
+    (function () { var html5 = pl.querySelector('.k24-flise').className; tjek(/kok-flise/.test(html5) && /k24-flise/.test(html5), '2.5 side 2: kalenderen er ikke 2.4\'s komponent'); })();
+    /* de to andre tilfælde: kun gule (og grønne) — alle kan vælges; ingen aktiviteter — et skrivefelt med mikrofon og »Skriv aktiviteten« */
+    var gemS = JSON.stringify(KURSUS_SVAR[l3.id] || {});
+    var tilf = async function (p3) { sv(l3, 'synlig', { dage: [d1, d2], p: p3 }); sv(l5, 'aendre', {}); try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); return document.getElementById('lekOevPlads'); };
+    var pg = await tilf([{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', tid: '07.00–08.00', f: 'g' }, { id: 'k3', d: d2, t: 'Lavede mad', tid: '17.00–18.00', f: 'y' }]);
+    var gl = [].slice.call(pg.querySelectorAll('.kok-fl.m2x-akt')); tjek(gl.length >= 1 && gl.every(function (b) { return b.tagName === 'BUTTON'; }), '2.5 side 2 (kun gule): de gule kan ikke vælges');
+    var pt = await tilf([]); var fe = pt.querySelector('#rd_akt'); tjek(!!fe && fe.getAttribute('placeholder') === rdT('aendre', 'ph_akt') && rdT('aendre', 'ph_akt') === 'Skriv aktiviteten' && !!fe.parentElement.querySelector('[class*="tale"], .mic, button'), '2.5 side 2 (ingen aktiviteter): intet skrivefelt med mikrofon og »Skriv aktiviteten«');
+    tjek(!pt.querySelector('.kok-kal'), '2.5 side 2 (ingen aktiviteter): kalenderen står stadig');
+    KURSUS_SVAR[l3.id] = JSON.parse(gemS); sv(l5, 'aendre', { valgt: 'k2', akt: 'Kundemøde med Hanne' }); try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); pl = document.getElementById('lekOevPlads');
     /* side 2 og 3 */
     var Q = [rdT('aendre', 'spm_hvad'), rdT('aendre', 'spm_aendring')];
     for (var s = 0; s < 2; s++) {
       var ok = await naeste(); tjek(ok, '2.5: kan ikke gå til side ' + (s + 2)); pl = document.getElementById('lekOevPlads');
-      menuTjek('2.5 side ' + (s + 2)); tjek(titel() === t1, '2.5 side ' + (s + 2) + ': overskriften er ikke den faste (' + titel() + ' ≠ ' + t1 + ')');
+      menuTjek('2.5 side ' + (s + 3)); ingenTitel('2.5 side ' + (s + 3));
       var fl = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!fl && /Kundemøde med Hanne/.test(fl.textContent) && /09\.00–10\.00/.test(fl.textContent) && getComputedStyle(fl).backgroundColor === ROED && /Arbejde/.test(fl.textContent), '2.5 side ' + (s + 2) + ': den valgte aktivitet står ikke øverst som rød flise med dag, tid og kategori');
       var sp = pl.querySelector('.m2x-spm'); tjek(!!sp && ren(sp.textContent) === ren(Q[s]), '2.5 side ' + (s + 2) + ': spørgsmålet står ikke frit (' + (sp ? ren(sp.textContent) : 'intet') + ')');
       if (sp) { var k = iKasse(sp); tjek(!k, '2.5 side ' + (s + 2) + ': spørgsmålet står i en kasse (' + k + ')'); }
