@@ -9,6 +9,13 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · ET ORD DELES ALDRIG I KALENDERENS FLISER · INGEN FLISE OM »TILFØJ DAG« · DANSKE MÅNEDER (Ida 14/12 om live 3676: »GENTES / T A – / Morge / nmad« · »denne knap skal heller ikke være i en flise?«; Le Chef for Ida: »G..«, »M.« og »E…« kan ikke læses; »dec.«, ikke »Dec«)
+- **Teksten i en flise brydes kun ved mellemrum.** Et ord, der er bredere end flisen, står på én linje og slutter med »…«. Kan selv det første hele ord ikke stå i flisen, viser flisen INGEN tekst, og navnet ses ved tryk. Der er aldrig et bogstav med prikker. Det gælder 2.3, 2.4 og eksemplet.
+- **Uden dage er der ingen flise.** »Tilføj dag« står frit som den hvide knap med 1 px #DEDEDE. Den eneste røde knap er »Marker opgave som færdig«.
+- **Datohovedet skriver månederne på dansk med småt:** »jan.« … »dec.« (»maj« uden punktum). VÆLTER »Lør 12 Dec« (14/12).
+- **Vejledningen på sin egen side** (side 3: vejledning + »Tilføj dag«; side 4: kun kalenderen) ligger bag kontakten `KT_VEJL2`, som er SLUKKET, til Ida har klikket.
+Holdes af `probe-ktflise.js` (ord delt over to linjer, første ord helt eller ingen tekst, den tomme start), `probe-ktslet.js` (månederne), `probe-ktvejl.js` og `probe-m2kunde.js` i `koer.sh`.
+
 ## LÅST · 14. december · POPUPPERNE I OPGAVERNE: LISTEN ØVERST · LUKKER KUN PÅ × OG KNAPPERNE · LANGE KNAPPER · KNAPPERNE OVER HINANDEN PÅ TELEFONEN (Ida 14/12 om live 1440: »drop down kommer op bagved og knapper i pop up skal altid være de lange og centreret?« · »jeg kan faktisk heller ikke klikke på noget i dropdownen selvom den er bagved? Så forsvinder popuppen bare. sørg for at pop uppen ikke kan forsvinde uden man enten har klikket på kryds eller tilføj« · »knapper på mobilen skal også altid være de brede og stå over hinanden«)
 - **Rullelisten ligger altid øverst.** Husets rullemenu (`#eVaelgPop`) åbnet fra et popupkort ligger over kortet og kan trykkes. Telefonen bruger telefonens egen vælger.
 - **Et popupkort i en opgave lukker kun på × og sine egne knapper** (»Tilføj«/»Gem«, »Slet aktivitet«, »Fortryd«/»Slet dag«, »Færdig« i 2.4). Et tryk ved siden af og Esc lukker det ikke.

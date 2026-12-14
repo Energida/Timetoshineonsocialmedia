@@ -74,6 +74,7 @@
     var dn = [].filter.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { return e.getBoundingClientRect().width > 0; });
     if (!dn.length) fejl.push('ingen datohoveder i kontoudtoget');
     dn.forEach(function (e) { var t = String(e.innerText || '').trim(); if (/^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push('datohovedet »' + t + '« står med versaler'); });
+    [].forEach.call(document.querySelectorAll('.kok-dh'), function (h) { if (!h.getBoundingClientRect().width) return; var u = h.querySelectorAll('.uge-dn'), md = u.length > 1 ? String(u[u.length - 1].innerText || '').trim() : ''; if (md && !/^(jan|feb|mar|apr|jun|jul|aug|sep|okt|nov|dec)\.$|^maj$/.test(md)) fejl.push('måneden i datohovedet står som »' + md + '« (Le Chef for Ida 14/12: dansk med småt, »dec.«)'); });
     ktTil(String(l.id), 2); await V(700);
     [].forEach.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { if (!e.getBoundingClientRect().width) return; var t = String(e.innerText || '').trim(); if (/^[A-ZÆØÅ]{2,}$/.test(t)) fejl.push('eksemplets datohoved »' + t + '« står med versaler'); });
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
