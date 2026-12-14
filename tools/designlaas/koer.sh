@@ -1299,6 +1299,19 @@ for OPGKV in kunde dash; do for OPGKB in "390 844" "1440 940"; do
   echo "${UDOPGK:-SELE OPGKNAP FEJL $1: ingen maaling ($OPGKV)}" | sed "s/^/[$OPGKV $1] /"
   echo "$UDOPGK" | grep -q "SELE OPGKNAP OK $1" || HERO_OK=0
 done; done
+# KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
+# probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
+# al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.
+KKTF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktflise.js")
+for KTFV in kunde dash; do for KTFB in "390 844" "1440 940"; do
+  set -- $KTFB
+  if [ "$KTFV" = dash ]; then KTFU="vis=dash&side=overblik&fil=index-sele.html"; else KTFU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAAKTF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)
+  UDKTF=$(echo "$RAAKTF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTFLISE')
+  echo "${UDKTF:-SELE KTFLISE FEJL $1: ingen maaling ($KTFV)}" | sed "s/^/[$KTFV $1] /"
+  echo "$UDKTF" | grep -q "SELE KTFLISE OK $1" || HERO_OK=0
+done; done
+
 # AKTIVITETSVALGET I 2.3 (Ida 14/12: »ja godkendt aktiviteter!«): tidspunkt → pop-up (Didot, ×, ingen klokkeslætslinje/streg) → kategori → ALLE aktiviteter som grå fliser med skygge (ingen »Vis flere«) → rød ramme + flueben + »Din tekst« → ÉN rød »Tilføj«; dobbelttryk = én post, ét forslag, én besked (kun navn og kategori); »Opret ny« hvid med grå ramme; mål 1:1 som Le Chefs HTML. 390 og 1440.
 KAKTV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktvalg.js")
 for AKTVB in "390 844" "1440 940"; do

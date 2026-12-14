@@ -2,7 +2,7 @@
 setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* M2KT · MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md).
    Idas ni kontrolpunkter, kørt som kunde på 390 og 1440 med kontakten tændt i prøven (M2T_TAENDT): K1 uden røde aktiviteter afsluttes 2.5 uden de to spørgsmål ·
-   K2 en valgt rød aktivitet står over begge spørgsmål · K3 opret en aktivitet, ret tidsrummet og genåbn (fra 14/12 gemmer alt af sig selv, uden »Gem ændringer«) · K4 kommende dage kan vælges (som teksten siger) ·
+   K2 en valgt rød aktivitet står over begge spørgsmål · K3 opret en aktivitet, ret tidsrummet og genåbn (alt gemmer af sig selv, og »Gem ændringer« står i knaprækken — Ida 14/12: »jeg mangler gem ændringer som knap!«) · K4 kommende dage kan vælges (som teksten siger) ·
    K5 farver og bemærkninger gemmes og følger med til 2.5 · K6 en tanke tilføjes én gang og først ved »Tilføj tanke« · K7 tanken følger med fra 2.6 til 2.7 og 2.8 og står undervejs ·
    K8 kunden kan afslutte med »Usikker« og uden en handling · K9 eksisterende svar skrives ikke om. Idas tekster står HER i prøven, ordret, så koden ikke kan rette sig selv fri.
    Prøvedata fjernes igen. */
@@ -91,7 +91,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         ev('pointerdown', q.top + 2); ev('pointermove', q.top + 2 + H / 2, fl); ev('pointermove', q.top + 2 + H, fl); ev('pointerup', q.top + 2 + H, fl); await V(500);
         var pp = (rdSvar('synlig').p || []).find(function (x) { return x.t === 'Kunder i butikken'; });
         tjek(!!pp && pp.til - pp.fra === 120, 'K3 sluttiden ændres ikke ved at trække i den nederste kant (' + (pp ? ktTidTekst(pp.fra, pp.til) : 'ingen') + ')');
-        tjek(!knap(document, 'Gem ændringer'), 'K3 knappen »Gem ændringer« står der stadig — alt gemmer af sig selv (Le Chef for Ida 14/12)'); await V(300);   /* 14/12 (Idas lås på knaprækken): ingen »Gem ændringer«; trækket er gemt uden klik, og genåbningen herunder måler det */
+        tjek(!!knap(document, 'Gem ændringer'), 'K3 knappen »Gem ændringer« mangler (Ida 14/12 senere: »jeg mangler gem ændringer som knap!«) — trækket gemmes stadig af sig selv'); await V(300);   /* 14/12 (Idas lås på knaprækken): ingen »Gem ændringer«; trækket er gemt uden klik, og genåbningen herunder måler det */
         var svarNu = raa('synlig');
         p = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(600); if (tlf) { KT_DAG_TLF = d1; rdTegn(); await V(300); }
         var fl2 = pl().querySelector('.kok-dag[data-d="' + d1 + '"] .kok-fl');

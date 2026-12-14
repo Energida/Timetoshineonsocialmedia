@@ -9,6 +9,16 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · KALENDEREN I 2.3: »GEM ÆNDRINGER« · ÉN SKRIFTSTØRRELSE · HELE LINJER · INGEN LYSEBLÅ POST (Ida 14/12 om live: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«)
+
+Vælter samme dags »skriften bliver mindre (ned til 9 px) i stedet for »…««, »ingen »Gem ændringer« — alt gemmer af sig selv« og »feltet i en tom dag er lys blå #F4F7FA med kant #C9DBE7«.
+
+- **Knaprækken** på kalendersiden: Forrige · Jeg gør det senere · **Gem ændringer** · Marker opgave som færdig. »Gem ændringer« er husets hvide knap med grå ramme (samme knap som »Jeg gør det senere«); et tryk gemmer med det samme og viser »Gemt« et øjeblik. Den røde er den eneste røde. Kunden og Studio, 390 og 1440. Alt gemmer stadig også af sig selv.
+- **Én skriftstørrelse:** al tekst i kalenderens fliser — også »Hvad lavede du her?« — er 12 px / 16 px som eksemplet. Ingen skrumpning.
+- **Hele linjer:** passer teksten ikke, vises så mange hele linjer, der er plads til, og sidste linje slutter med »…«. Ingen tekst skæres over midt i en linje. Fliserne har 3 px luft top og bund, så en time har plads til to linjer.
+- **Den tomme post** er hvid med grå ramme #DEDEDE som de andre fliser, med »Hvad lavede du her?« i grå #686868. Ingen lyseblå flade.
+- **Spærre:** probe-ktflise.js (KTFLISE), kunden (7 dage, lange og korte poster, en tom dag) og Studio, 390 og 1440. HVAD3, KT23STREG og M2KT er rettet efter de nye ord.
+
 ## LÅST · 14. december · OPGAVESIDERNE: KNAPRÆKKEN FLUGTER MED FLISEN · MENUENS SKRIFT I BESKRIVELSEN · ALDRIG SCROLL (Ida 14/12 via Le Chef: »knapperne står stadig udenfor kassen og afstanden er ikke ok. lav teksten i opgavebeskrivelserne samme størrelse som teksten i menuen. Man må aldrig skulle scrolle i en opgavebeskrivelse«)
 
 - På hver opgaveside (forside, beskrivelse, eksempel, kontoudtog, tom start), hos kunden og i Studio: knaprækken er præcis lige så bred som flisen over den — venstre og højre kant flugter (±1 px). Eksemplets flise fylder hele bredden (ingen max-width 760).

@@ -1,0 +1,67 @@
+/* KTFLISE — KALENDEREN I 2.3: »GEM ÆNDRINGER«, ÉN SKRIFTSTØRRELSE, INGEN TEKST SKÅRET OVER, INGEN LYSEBLÅ POST (Ida 14/12 om live, kontoudtoget med 6 dage på 1440:
+   »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«). Som kunde og i Studio på 390 og 1440, med mange poster af forskellig længde og en tom dag:
+   1) knaprækken har en hvid »Gem ændringer« med grå ramme (samme knap som »Jeg gør det senere«) mellem »Jeg gør det senere« og den røde »Marker opgave som færdig«; den røde er den eneste røde; et tryk viser »Gemt«,
+   2) al tekst i kalenderens fliser (også »Hvad lavede du her?«) har eksemplets skrift, 12 px / 16 px — ingen skrumpning,
+   3) ingen tekst er skåret over midt i en linje: hver tekst viser hele linjer inden for sin flise, og for lang tekst slutter med »…«,
+   4) ingen flise er lyseblå; den tomme post er hvid med grå ramme #DEDEDE og »Hvad lavede du her?« i grå #686868.
+   Faldt på 3673 (skrift 9–12,5 px, lyseblå post #F4F7FA, ingen »Gem ændringer«), består med rettelsen. Prøvedata, intet gemmes. */
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);
+(async function () {
+  var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], B = innerWidth, n = 0, FS = 12, LH = 16;
+  var tjek = function (ok, t) { n++; if (!ok && fejl.indexOf(t) < 0) fejl.push(t); };
+  var syn = function (e) { if (!e) return false; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.display !== 'none' && c.visibility !== 'hidden'; };
+  var ren = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
+  var DASH = document.body.classList.contains('dash-mode') || /vis=dash/.test(String(top.location.search || ''));
+  var TEKST = ['Morgenmad', 'Morgenmad og gøre børn klar til skole og børnehave', 'Kørte på arbejde', 'I butikken med kunder, varebestilling, bogføring og telefonen der ringede hele tiden', 'Frokost', 'Kundemøde med Hanne om den nye kollektion og priserne til foråret', 'Mails', 'Hentede børn', 'Aftensmad', 'Ryddede op i køkkenet og lagde vasketøj sammen før sengetid', 'Serie', 'Opslag til Instagram om ugens tilbud'];
+  var maal = async function (rod, hvor, kunde) {
+    var kal = rod.querySelector('.kok-kal'); tjek(!!kal, hvor + ': kalenderen står der ikke'); if (!kal) return;
+    var fl = [].filter.call(kal.querySelectorAll('.kok-fl'), syn); if (kunde !== false || /fyldt/.test(hvor)) tjek(fl.length >= (/tomme/.test(hvor) ? 1 : 6), hvor + ': kun ' + fl.length + ' fliser i kalenderen');
+    fl.forEach(function (f) { var cf = getComputedStyle(f), fr = f.getBoundingClientRect(), bund = fr.bottom - parseFloat(cf.borderBottomWidth) - 0.5;
+      var bg = cf.backgroundColor.match(/\d+/g).map(Number); tjek(!(bg[2] > bg[0] + 4), hvor + ': en flise er lyseblå (' + cf.backgroundColor + ')');
+      [].forEach.call(f.querySelectorAll('.kok-t'), function (t) { if (!syn(t)) return; var c = getComputedStyle(t), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight), tr = t.getBoundingClientRect(), x = ren(t.textContent).slice(0, 24);
+        tjek(Math.abs(fs - FS) < 0.3 && Math.abs(lh - LH) < 0.3, hvor + ': »' + x + '« er ' + c.fontSize + '/' + c.lineHeight + ' (skal ' + FS + '/' + LH + ' som eksemplet)');
+        var vis = Math.min(tr.bottom, bund) - tr.top, lin = Math.round(vis / lh); tjek(lin >= 1 && Math.abs(vis - lin * lh) < 1.5, hvor + ': »' + x + '« er skåret over midt i en linje (' + Math.round(vis) + ' px synligt, linjen er ' + lh + ')');
+        tjek(tr.bottom <= bund + 1 || Math.abs((bund - tr.top) / lh - Math.round((bund - tr.top) / lh)) < 0.1, hvor + ': »' + x + '« går ud over flisens bund');
+        tjek(t.scrollWidth <= t.clientWidth + 1 && tr.right <= fr.right + 0.5, hvor + ': »' + x + '« er skåret af i siden uden »…« (' + t.scrollWidth + '/' + t.clientWidth + ' px)');
+        if (t.scrollHeight > t.clientHeight + 1) tjek(c.webkitLineClamp && c.webkitLineClamp !== 'none' || c.textOverflow === 'ellipsis', hvor + ': »' + x + '« er for lang og slutter ikke med »…«'); }); });
+    var tom = [].filter.call(kal.querySelectorAll('.kok-klar'), syn)[0];
+    if (kunde) { tjek(!!tom, hvor + ': den tomme dag har ingen post »Hvad lavede du her?«'); }
+    if (tom) { var ct = getComputedStyle(tom); tjek(ct.backgroundColor === 'rgb(255, 255, 255)' && ct.borderTopColor === 'rgb(222, 222, 222)', hvor + ': den tomme post er ' + ct.backgroundColor + ' med kant ' + ct.borderTopColor + ' (skal hvid med #DEDEDE)');
+      var ta = tom.querySelector('textarea'); if (ta) { var cta = getComputedStyle(ta), cp = getComputedStyle(ta, '::placeholder');
+        tjek(Math.abs(parseFloat(cta.fontSize) - FS) < 0.3, hvor + ': »Hvad lavede du her?« er ' + cta.fontSize + ' (skal ' + FS + ')'); tjek(cp.color === 'rgb(104, 104, 104)', hvor + ': »Hvad lavede du her?« er ' + cp.color + ' (skal grå #686868)');
+        var ir = [].filter.call(tom.querySelectorAll('*'), syn).map(function (e) { return getComputedStyle(e).backgroundColor; }).filter(function (b) { var m = b.match(/\d+/g).map(Number); return m.length >= 3 && (m.length < 4 || m[3] > 0) && m[2] > m[0] + 4; }); tjek(!ir.length, hvor + ': der er en lyseblå flade i den tomme post (' + ir[0] + ')');
+        var gl = ta.value; ta.value = ta.getAttribute('placeholder') || ''; var sh = ta.scrollHeight, ch = ta.clientHeight, rr = ta.getBoundingClientRect(), tr2 = tom.getBoundingClientRect(); ta.value = gl;
+        tjek(sh <= ch + 1 && rr.bottom <= tr2.bottom + 0.5, hvor + ': »' + (ta.getAttribute('placeholder') || '') + '« er skåret over (' + sh + '/' + ch + ' px)'); } }
+    var kn = [].filter.call((rod.querySelector('.lk9-under') || rod).querySelectorAll('button'), syn), nv = kn.map(function (b) { return ren(b.textContent); });
+    var gi = nv.indexOf('Gem ændringer'), si = nv.indexOf('Jeg gør det senere'), ri = nv.findIndex(function (x) { return /Marker opgave som færdig/.test(x); });
+    tjek(gi > -1, hvor + ': knappen »Gem ændringer« mangler (knaprækken: ' + nv.join(' · ') + ')');
+    if (gi > -1) { var g = kn[gi], cg = getComputedStyle(g); tjek(si < gi && gi < ri, hvor + ': »Gem ændringer« står ikke mellem »Jeg gør det senere« og den røde');
+      var cs0 = si > -1 ? getComputedStyle(kn[si]) : null; tjek(cg.backgroundColor === 'rgb(255, 255, 255)' && (cs0 ? parseFloat(cg.borderTopWidth) === parseFloat(cs0.borderTopWidth) : parseFloat(cg.borderTopWidth) >= 1) && (function (m) { return m[0] === m[1] && m[1] === m[2]; })(cg.borderTopColor.match(/\d+/g)) && (!cs0 || (cs0.borderTopColor === cg.borderTopColor && cs0.backgroundColor === cg.backgroundColor && cs0.height === cg.height && cs0.fontSize === cg.fontSize)), hvor + ': »Gem ændringer« er ikke husets hvide knap med grå ramme som »Jeg gør det senere« (' + cg.backgroundColor + ' / ' + cg.borderTopColor + ' ' + cg.height + ' ' + cg.fontSize + (cs0 ? ' mod ' + cs0.backgroundColor + ' / ' + cs0.borderTopColor + ' ' + cs0.height + ' ' + cs0.fontSize : '') + ')');
+      var roede = kn.filter(function (b) { return getComputedStyle(b).backgroundColor === 'rgb(252, 36, 4)'; }); tjek(roede.length === 1, hvor + ': ' + roede.length + ' røde knapper i rækken (skal være én)');
+      var kr = rod.querySelector('.lk9-under'); if (kr) { var a = kr.getBoundingClientRect(); kn.forEach(function (b) { var r = b.getBoundingClientRect(); tjek(r.left >= a.left - 1 && r.right <= a.right + 1, hvor + ': »' + ren(b.textContent) + '« står uden for knaprækken'); }); }
+      var rk = {}; kn.forEach(function (b) { var r = b.getBoundingClientRect(); (rk[Math.round(r.top)] = rk[Math.round(r.top)] || []).push(r); }); var tops = Object.keys(rk).map(Number).sort(function (x, y) { return x - y; });
+      if (tops.length > 1) { var ka = kr ? kr.getBoundingClientRect() : null; tops.forEach(function (tp) { var rr = rk[tp], bred = rr.reduce(function (s9, r) { return s9 + r.width; }, 0); tjek(rr.length > 1 || !ka || rr[0].width >= ka.width - 2, hvor + ': en knap står alene på en række uden at fylde rækken (' + Math.round(bred) + ' af ' + (ka ? Math.round(ka.width) : '?') + ' px)'); }); }
+      if (kunde) { g.click(); await V(250); var g2 = [].filter.call((rod.querySelector('.lk9-under') || rod).querySelectorAll('button'), syn).find(function (b) { return /Gem|Gemt/.test(b.textContent); }); tjek(!!g2 && /Gemt/.test(g2.textContent), hvor + ': et tryk på »Gem ændringer« viser ikke »Gemt« (' + (g2 ? ren(g2.textContent) : 'væk') + ')'); await V(2200); } } };
+  try {
+    for (var v = 0; v < 50 && !document.body.classList.contains('app-klar'); v++) await V(150);
+    try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
+    window.kursusGem = async function () { return true; }; try { window.ovelseServerAuto = function () {}; } catch (e) {}
+    KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (x) { x.video = x.video || 'x'; KURSUS_SET[x.id] = true; if (x.id === '3-3') x.titel = 'Det synlige forbrug'; }); }); oevelserFlet();
+    var l = KURSUS_LEKTIONER.find(function (x) { return Array.isArray(x.ovelse) && x.ovelse.some(function (q) { return q && q.type === 'synlig'; }); }); tjek(!!l, 'kontoudtogets lektion findes ikke'); if (!l) throw new Error('ingen lektion');
+    var dage = [1, 2, 3, 4, 5, 6].map(function (k) { return rdPlus(rdIdag(), -20 + k); }), tomDag = rdPlus(rdIdag(), -12), p = [], id = 0;
+    dage.forEach(function (d, di) { var fra = 360; TEKST.forEach(function (t, ti) { var len = [60, 30, 90, 60, 120, 45, 60][(ti + di) % 7]; if (fra + len > 1380) return; p.push({ id: 'pv' + (id++), d: d, t: 'TEST ' + String.fromCharCode(65 + ti) + ' – ' + t, fra: fra, til: fra + len, tid: ktTidTekst(fra, fra + len) }); fra += len; }); });
+    var data = { dage: dage.concat([tomDag]).sort(), p: p };
+    if (!DASH) {
+      try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(800); try { lekOevForbi(); } catch (e) {} await V(300);
+      rdRet(function (d) { d.dage = data.dage.slice(); d.p = data.p.slice(); }, false); KT_DAG_TLF = innerWidth < 900 ? tomDag : dage[0]; ktTil(String(l.id), 3); await V(1200);
+      var rod = document.getElementById('lekMain') || document.body; await maal(rod, 'kunden, ' + (innerWidth < 900 ? 'den tomme dag' : 'syv dage'), true);
+      if (innerWidth < 900) { KT_DAG_TLF = dage[1]; try { rdTegn(); } catch (e) {} await V(900); await maal(rod, 'kunden, en fyldt dag', false); }
+    } else {
+      var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px'; document.body.appendChild(box);
+      try { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 3; kbuOpgTegn(); await V(900); await maal(document.getElementById('kbuOpg'), 'Studio 2.3, side 4', false); } finally { box.remove(); }
+    }
+    try { LEK_OEV = null; } catch (e) {}
+  } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
+  fejl.slice(0, 30).forEach(function (x) { console.log('SELE KTFLISE FEJL ' + B + ': ' + x); });
+  console.log('SELE KTFLISE ' + (fejl.length ? 'FEJL ' + B + ': ' + fejl.length + ' fund' : 'OK ' + B + ': ' + n + ' tjek (' + (DASH ? 'Studio' : 'kunden') + ')'));
+})();

@@ -1,7 +1,7 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
 setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* v3530+ · FELTET I EN TOM DAG: ÉT STED, UDEN MIKROFON, LYS BLÅT (Ida 8/12 om kalenderen i 2.3: »Vi låser før udgaven men fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«).
-   Trin 3 i »Lav dit kontoudtog over det synlige forbrug«: 1) en tom dag har ÉT felt »Hvad lavede du her?« øverst (kl. 06), én time højt, lys blå #F4F7FA med kant #C9DBE7, ingen mikrofon. 2) Det, hun skriver, gemmes som 06.00–07.00.
+   Trin 3 i »Lav dit kontoudtog over det synlige forbrug«: 1) en tom dag har ÉT felt »Hvad lavede du her?« øverst (kl. 06), én time højt, hvidt med grå kant #DEDEDE og »Hvad lavede du her?« i grå #686868 (Ida 14/12: »hvad sker der for en million forskellige tekststørrelser ikl de blå??« — vælter »lys blå #F4F7FA med kant #C9DBE7, ingen mikrofon. 2) Det, hun skriver, gemmes som 06.00–07.00.
    3) Når dagen har en aktivitet, er feltet væk. 4) Kalenderen er ellers som før: hvid flise med skygge, ingen vandret rul. Køres som kunde på 390 og 1440; prøvens dag og aktivitet fjernes igen. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0;
@@ -39,7 +39,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         if (kol.querySelector(".kok-klar button, .kok-klar svg")) fejl.push("der står en mikrofon i feltet i den tomme dag");
         var H = ktH(), kr = kol.getBoundingClientRect(); n++;
         [].forEach.call(kol.querySelectorAll(".kok-klar"), function (e, i) { var r = e.getBoundingClientRect(), skal = ([6][i] - KT_FRA) * H; if (Math.abs(r.top - kr.top - skal) > 3) fejl.push("feltet nr. " + (i + 1) + " står " + Math.round(r.top - kr.top) + " px nede (skal " + skal + ")"); if (r.height > H + 1) fejl.push("feltet nr. " + (i + 1) + " er " + Math.round(r.height) + " px højt (højst én time, " + H + ")"); });
-        var bx = kol.querySelector(".kok-klar"); if (bx) { var cb = getComputedStyle(bx); n++; if (cb.backgroundColor !== "rgb(244, 247, 250)") fejl.push("feltet er ikke lys blåt (" + cb.backgroundColor + ")"); if (cb.borderTopColor !== "rgb(201, 219, 231)") fejl.push("feltets kant er ikke den blå kant (" + cb.borderTopColor + ")"); var ri = bx.querySelector(".kok-ramme"); if (ri && getComputedStyle(ri).backgroundColor === "rgb(255, 255, 255)") fejl.push("der står en hvid kasse inde i det lyseblå felt"); }
+        var bx = kol.querySelector(".kok-klar"); if (bx) { var cb = getComputedStyle(bx); n++; if (cb.backgroundColor !== "rgb(255, 255, 255)") fejl.push("feltet er ikke hvidt (" + cb.backgroundColor + ") — Ida 14/12: ingen lyseblå post"); if (cb.borderTopColor !== "rgb(222, 222, 222)") fejl.push("feltets kant er ikke den grå #DEDEDE (" + cb.borderTopColor + ")"); var ri = bx.querySelector(".kok-ramme"); if (ri && !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(ri).backgroundColor) && getComputedStyle(ri).backgroundColor !== "rgb(255, 255, 255)") fejl.push("der står en farvet kasse inde i feltet"); }
         var m = document.getElementById("ktTom_" + dag + "_6");
         if (m) { m.focus(); await V(200); m.value = "PRØVE kl. seks"; ktGemAaben(false); await V(1200); n++;
           kol = pl().querySelector('.kok-krop .kok-dag[data-d="' + dag + '"]');
@@ -60,5 +60,5 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE HVAD3 FEJL " + innerWidth + ": " + f); });
-  console.log(fejl.length ? "SELE HVAD3 FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE HVAD3 OK " + innerWidth + ": en tom dag i 2.3 har ét lyseblåt felt øverst uden mikrofon, og det skrevne gemmes som 06.00–07.00 (" + n + " tjek)");
+  console.log(fejl.length ? "SELE HVAD3 FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE HVAD3 OK " + innerWidth + ": en tom dag i 2.3 har ét hvidt felt med grå kant øverst uden mikrofon, og det skrevne gemmes som 06.00–07.00 (" + n + " tjek)");
 })();
