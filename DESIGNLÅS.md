@@ -5995,3 +5995,12 @@ Idas ord: »›sådan ser kunden den‹ er jo ikke korrekt? hverken knap større
 - Kunden er facit. En forhåndsvisning i Studio eller Backstage må kun have en etiket som »Sådan ser kunden opgaven«, når porten også kører en prøve, der sammenligner den med kundens egen side pixel for pixel på 390 og 1440 (»SELE PREVIEWKUNDE OK«).
 - Indtil da står Studios forhåndsvisning uden etiket. Bladringen (»Side 1 af 3« og pilene) står fortsat i højre side.
 - Spærre: `tools/designlaas/preview-loefte.py` (»# PREVIEWLØFTET« i koer.sh, uden Chrome). Den faldt på 3676 og består uden etiketten.
+
+## 2.3 aktivitetsvalg: to rullelister (Ida 14/12) (LÅST 14. december, Idas klik »A · To rullelister« på de tre forslag)
+Idas ord: »når man har valgt en kategori - skal det bare være som en ny dropdown eller andet! … her skal det ikke være indivisuelle flise« · »din tekst skal være Tilpas din aktivitet - og den flise over man har valgt skal ikke have en rød ramme«.
+- Kortet »Hvad lavede du her?« (#aktPop) har to rullelister under hinanden, og begge er husets feltboks med rullelisten (#eVaelgPop på computeren, telefonens egen vælger på mobilen). Den første er »Vælg kategori«. Når kategorien er valgt, kommer »Vælg aktivitet« under den med alle kategoriens aktiviteter (kundens egne øverst) og »Opret ny aktivitet« nederst.
+- Aktiviteterne står ALDRIG som enkelte fliser. Det valgte står i rullelisten, og intet rødt (ramme eller tekst) er om det valgte.
+- Under rullelisterne står etiketten »Tilpas din aktivitet« (ordret) og feltet, udfyldt med aktiviteten. Ved »Opret ny aktivitet« står »Navn på aktiviteten« i stedet.
+- Kortet har én rød »Tilføj« i fuld bredde og lukker kun på × eller Tilføj. Et klik ved siden af lukker det ikke, og Esc lukker hverken kortet eller opgaven bagved. I 400 ms efter, at kortet er lukket, når intet tryk igennem (dobbelttryk på telefonen).
+- Det vælter fra samme dag: »aktiviteterne som fliser med grå ramme og skygge, valgt = rød ramme + flueben, ›Din tekst‹«.
+- Spærre: AKTVALG (`probe-aktvalg.js`), som faldt på 3681, og AKTESC (`probe-aktesc.js`), som faldt på 3682. KTPOP og KTFLISE følger de to rullelister.

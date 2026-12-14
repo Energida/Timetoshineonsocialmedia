@@ -119,7 +119,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         rdRet(function (d) { (d.p || []).forEach(function (q) { if (String(q.id) === kid) { q.kat = K0; q.t = A0; } }); }, false); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(700);
         var kf = PP().querySelector('.kok-fl[data-id="' + kid + '"]'); tryk(kf); await V(300); var m5 = pop();
         tjek(!!m5 && !!m5.querySelector('.akt-dd') && ren((m5.querySelector('.akt-dd span') || {}).textContent) === K0, 'kunden: kortet viser ikke aktivitetsvalgets kategori »' + K0 + '«');
-        var vf = m5 && m5.querySelector('.akt-fl.valgt'); tjek(!!vf && ren(vf.textContent) === A0, 'kunden: den valgte aktivitet »' + A0 + '« er ikke markeret i kortet');
+        var vf = m5 && m5.querySelector('.akt-dd-2 .akt-dd > span'); tjek(!!vf && ren(vf.textContent) === A0, 'kunden: den valgte aktivitet »' + A0 + '« er ikke markeret i kortet');
         tjek(!!knap(/^Slet aktivitet$/), 'kunden: aktivitetsvalgets kort har ingen »Slet aktivitet«');
         [].forEach.call(m5 ? m5.querySelectorAll('*') : [], function (e) { if (!syn(e)) return; var b = getComputedStyle(e).backgroundColor.match(/\d+(\.\d+)?/g).map(Number); if (b.length >= 3 && (b.length < 4 || b[3] > 0) && b[2] > b[0] + 4 && b[1] > 200) tjek(false, 'kunden: kortet har en lyseblå flade (' + getComputedStyle(e).backgroundColor + ')'); });
         var lx5 = m5 && m5.querySelector('.akt-x'); if (lx5) lx5.click(); await V(150); } catch (e) { tjek(false, 'kunden: aktivitetsvalgets kort kunne ikke prøves (' + e.message + ')'); }
