@@ -27,7 +27,7 @@
     try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(800);
     ktTil(String(l.id), 2); await V(900); await maal('eksemplet');
     try { ktDagTlf(rdPlus('2026-11-30', 0), 1); } catch (e) {} await maal('eksemplet, første dag');
-    ktTil(String(l.id), 3); await V(900); await maal('kontoudtoget');
+    ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(900); await maal('kontoudtoget');
     try { ktDagTlf(d1); } catch (e) {} await maal('kontoudtoget, første dag');
     tjek(document.querySelectorAll('.kok-kal .kok-hov').length > 0, 'ingen kalender fundet');
     try { LEK_OEV = null; } catch (e) {}

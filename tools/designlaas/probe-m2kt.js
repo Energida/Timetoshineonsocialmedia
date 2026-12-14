@@ -27,7 +27,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var raa = function (t) { var l = lek(t), ix = l.ovelse.findIndex(function (x) { return x && x.type === t; }), k = ovNoegle(l, ix); var kl = {}; try { kl = ovelseKladdeHent()[l.id] || {}; } catch (e) {} return (OVELSE && mgBasisId(OVELSE.id) === l.id && OVELSE.svar[k] != null) ? OVELSE.svar[k] : (kl[k] != null ? kl[k] : ((KURSUS_SVAR[l.id] || {})[k] || "")); };
     var d1 = rdPlus(rdIdag(), -1);
     var konto = function (farver) { sat('synlig', { dage: [d1], p: [{ id: 'a1', d: d1, t: 'Stod i butikken', fra: 540, til: 720, tid: '09.00–12.00' }, { id: 'a2', d: d1, t: 'Bogføring', fra: 780, til: 840, tid: '13.00–14.00' }, { id: 'a3', d: d1, t: 'Gåtur', fra: 960, til: 1020, tid: '16.00–17.00' }] }); if (farver && lek('farve')) sat('farve', { f: farver }); };
-    var aabn = async function (t) { LEK_OEV = null; OVELSE = null; RD_SIDE = {}; lekOevFortsaet(lek(t).id); await V(900); return document.getElementById('lekOevPlads'); };
+    var aabn = async function (t) { LEK_OEV = null; OVELSE = null; RD_SIDE = {}; lekOevFortsaet(lek(t).id); await V(900); if (t === 'farve' && typeof RD_SIDE_N !== 'undefined' && RD_SIDE_N.farve > 1) { rdSideGaa('farve', RD_SIDE_N.farve - 1); await V(500); } return document.getElementById('lekOevPlads'); };   /* 2.4 i to sider (K24_DEL, Ida 14/12): kontoudtoget står på sidste side */
     var pl = function () { return document.getElementById('lekOevPlads'); };
     var side = async function (t, d) { rdSideGaa(t, d); await V(500); return pl(); };
     var doneKn = function () { return document.querySelector('.lk-oev-kn [data-ov=done]'); };
@@ -46,13 +46,15 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var eks = ktEksempel().p.map(function (x) { return { t: x.t, min: x.til - x.fra }; });
     tjek(eks.length >= 30, '2.3 eksemplet har kun ' + eks.length + ' aktiviteter');
     tjek(!eks.some(function (x) { return /^I butikken$/i.test(x.t) || x.min > 120; }), '2.3 eksemplet har stadig en lang blok: ' + eks.filter(function (x) { return /^I butikken$/i.test(x.t) || x.min > 120; }).map(function (x) { return x.t + ' (' + x.min + ' min)'; }).join(', '));
-    ktTil(lek('synlig').id, 3); await V(600); p = pl();
+    ktTil(lek('synlig').id, (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(600); p = pl();
     /* 14/12 (Ida: »det første og det eneste, de skal, det er, at de skal vælge den første dag«): med 0 dage står kun »Tilføj dag« — brugsvejledningen kommer med skemaet, når første dag er valgt (probe-kttom.js måler starten) */
     try { window.kursusGem = async function () { return true; }; window.ovelseServerAuto = function () {}; } catch (e) {}
     if (!p.querySelector('.kok-dag:not(.kok-tomkol)')) { var t1 = new Date(Date.now() - 86400000); KT_VAELG = 'ny'; ktVaelgDato(t1.getFullYear() + '-' + String(t1.getMonth() + 1).padStart(2, '0') + '-' + String(t1.getDate()).padStart(2, '0')); await V(900); p = pl(); }
     var brug = p.querySelector('.kt-brug');
-    tjek(!!brug && brug.getBoundingClientRect().height > 40, '2.3 brugsvejledningen står ikke synligt ved skemaet');
+    if (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) { tjek(!brug, '2.3 brugsvejledningen står stadig ved skemaet (den har sin egen side, Ida 14/12)'); ktTil(lek('synlig').id, 3); await V(600); p = pl(); brug = p.querySelector('.kt-brug'); }   /* vejledningen på sin egen side (KT_VEJL2 tændt 14/12) */
+    tjek(!!brug && brug.getBoundingClientRect().height > 40, '2.3 brugsvejledningen står ikke synligt (ved skemaet, eller på vejledningssiden med KT_VEJL2)');
     tjek(!!brug && /Tilføj dag/.test(tekst(brug)) && /Træk/.test(tekst(brug)) && !/Gem ændringer/.test(tekst(brug)) && /Tryk på et tidspunkt i skemaet\. Vælg først en kategori og derefter en aktivitet/.test(tekst(brug)), '2.3 brugsvejledningen mangler dag, aktivitet (Idas ord for aktivitetsvalget 14/12) eller tid, eller nævner stadig »Gem ændringer« (væk 14/12)');
+    if (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) { ktTil(lek('synlig').id, 4); await V(600); p = pl(); }   /* tilbage til kalendersiden */
     var tb = p.querySelector('.kok-tilfoej');
     tjek(!!tb, 'K4 knappen »Tilføj dag« mangler');
     if (tb) { tb.click(); await V(500); var ark = document.querySelector('#bsFlytMenu .dato-ark'); var iD = rdIdag(), om2 = rdPlus(iD, 2);
@@ -69,7 +71,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     rul('2.3');
 
     /* K3 · opret, ret tidsrum, gem, genåbn */
-    ryd(); sat('synlig', { dage: [d1], p: [] }); p = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(600); p = pl();
+    ryd(); sat('synlig', { dage: [d1], p: [] }); p = await aabn('synlig'); ktTil(lek('synlig').id, (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(600); p = pl();
     if (tlf) { KT_DAG_TLF = d1; rdTegn(); await V(300); }
     var kol = pl().querySelector('.kok-dag[data-d="' + d1 + '"]');
     tjek(!!kol, 'K3 dagen står ikke i kalenderen');
@@ -93,16 +95,17 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         tjek(!!pp && pp.til - pp.fra === 120, 'K3 sluttiden ændres ikke ved at trække i den nederste kant (' + (pp ? ktTidTekst(pp.fra, pp.til) : 'ingen') + ')');
         tjek(!!knap(document, 'Gem ændringer'), 'K3 knappen »Gem ændringer« mangler (Ida 14/12 senere: »jeg mangler gem ændringer som knap!«) — trækket gemmes stadig af sig selv'); await V(300);   /* 14/12 (Idas lås på knaprækken): ingen »Gem ændringer«; trækket er gemt uden klik, og genåbningen herunder måler det */
         var svarNu = raa('synlig');
-        p = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(600); if (tlf) { KT_DAG_TLF = d1; rdTegn(); await V(300); }
+        p = await aabn('synlig'); ktTil(lek('synlig').id, (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(600); if (tlf) { KT_DAG_TLF = d1; rdTegn(); await V(300); }
         var fl2 = pl().querySelector('.kok-dag[data-d="' + d1 + '"] .kok-fl');
         var pp2 = null; try { pp2 = (rdSvar('synlig').p || []).find(function (x) { return /Kunder i butikken/.test(x.t); }); } catch (e) {}   /* 14/12: tiden står ikke længere i flisen (Ida), så tidsrummet læses i svaret og flisens højde */
         tjek(!!fl2 && /Kunder i butikken/.test(tekst(fl2)) && pp && pp2 && pp2.fra === pp.fra && pp2.til === pp.til && Math.abs(fl2.getBoundingClientRect().height - ((pp.til - pp.fra) / 60 * ktH() - 3)) < 3, 'K3 aktiviteten med det nye tidsrum står ikke der efter genåbning');
         tjek(/Kunder i butikken/.test(svarNu), 'K3 aktiviteten er ikke gemt i svaret'); } }
 
     /* K5 · farver og bemærkninger i 2.4 følger med til 2.5 */
-    ryd(); konto(); p = await aabn('farve');
-    har(p, 'Hvordan påvirkede aktiviteterne din energi?', '2.4');   /* Idas 2.4-tekst 14/12 */
-    ['Giv aktiviteterne på dit eksisterende kontoudtog en farve.', 'Rød: Aktiviteten drænede dig for energi.', 'Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.', 'Grøn: Aktiviteten gav dig energi.', 'Tag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben.'].forEach(function (t) { har(p, t, '2.4'); });
+    ryd(); konto(); p = await aabn('farve'); var p24s = p; if (typeof RD_SIDE_N !== 'undefined' && RD_SIDE_N.farve > 1) { rdSideGaa('farve', -(RD_SIDE_N.farve - 1)); await V(500); p24s = pl(); }   /* 2.4 i to sider (K24_DEL): Idas tekst på side 1 */
+    har(p24s, 'Hvordan påvirkede aktiviteterne din energi?', '2.4');   /* Idas 2.4-tekst 14/12 */
+    ['Giv aktiviteterne på dit eksisterende kontoudtog en farve.', 'Rød: Aktiviteten drænede dig for energi.', 'Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.', 'Grøn: Aktiviteten gav dig energi.', 'Tag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben.'].forEach(function (t) { har(p24s, t, '2.4'); });
+    if (p24s !== p) { rdSideGaa('farve', RD_SIDE_N.farve - 1); await V(500); p = pl(); }   /* tilbage til kontoudtoget */
     if (typeof k24Til === 'function' && k24Til()) {   /* 14/12: 2.4's nye flow — tryk på flisen, vælg Rød i kortet, bemærkningen står i kortet; »Usikker« findes ikke længere (Le Chef for Ida), en aktivitet uden farve står åben */
       var fl1 = p.querySelector('.k24-flise .kok-fl[data-id="a1"]'); tjek(!!fl1, 'K5 2.4 viser ikke aktiviteten som flise'); if (fl1) { fl1.click(); await V(500); }
       var rodK = [].find.call(document.querySelectorAll('#aktPop .k24-v[data-f="r"]'), function (b) { return b.getBoundingClientRect().height > 0; }); tjek(!!rodK, 'K5 2.4 har ingen »Rød« ved aktiviteten'); if (rodK) { rodK.click(); await V(400); }

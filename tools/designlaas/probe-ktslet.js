@@ -13,7 +13,7 @@
     var l = KURSUS_LEKTIONER.find(function (x) { return Array.isArray(x.ovelse) && x.ovelse.some(function (q) { return q && q.type === 'synlig'; }); }); if (!l) throw new Error('ingen lektion med synlig');
     var ix = l.ovelse.findIndex(function (x) { return x && x.type === 'synlig'; }), d1 = rdPlus(rdIdag(), -2), d2 = rdPlus(rdIdag(), -1), N = ovNoegle(l, ix);
     KURSUS_SVAR[l.id] = KURSUS_SVAR[l.id] || {}; KURSUS_SVAR[l.id][N] = JSON.stringify({ dage: [d1, d2], p: [{ id: 'k1', d: d1, t: 'Test', fra: 360, til: 420 }, { id: 'k2', d: d1, t: 'TEST A', fra: 480, til: 540 }, { id: 'k3', d: d2, t: 'QA MODUL 2', fra: 360, til: 420 }] });
-    lekOevFortsaet(l.id); await V(1000); ktTil(String(l.id), 3); await V(800);
+    lekOevFortsaet(l.id); await V(1000); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(800);
     var svar = function () { try { return rdSvar('synlig'); } catch (e) { return {}; } }, har = function (id) { return (svar().p || []).some(function (p) { return String(p.id) === id; }); };
     var P = document.getElementById('lekOevPlads'), fl = function (id) { return P.querySelector('.kok-fl[data-id="' + id + '"]'); };
     if (!fl('k1')) { try { ktDagTlf(d1); } catch (e) {} await V(600); }   /* telefonen viser én dag ad gangen */
@@ -67,7 +67,7 @@
       nf = document.getElementById('ktFelt'); if (nf) { nf.value = 'Skrevet videre'; nf.dispatchEvent(new Event('input', { bubbles: true })); await V(1100); var pp = (svar().p || []).filter(function (p) { return /^Skrevet/.test(p.t); }); if (pp.length !== 1 || pp[0].t !== 'Skrevet videre') fejl.push('at skrive videre gemmer ikke i samme aktivitet (' + pp.map(function (p) { return p.t; }).join(' | ') + ')'); } }
     try { ktGemAaben(true); } catch (e) {}
     var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *:not(.kn-lang)'), function (b) {   /* en lang rød knap står alene i fuld bredde (Le Chef 14/12); resten følger side 1 */ var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
-    var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), 3); await V(600);
+    var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(600);
     if (innerWidth < 768) { if (/[2-9]/.test(r3) || /[2-9]/.test(r1)) fejl.push('knaprækken har to knapper på samme linje (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — på telefonen står hver knap for sig i fuld bredde (Ida 14/12: »knapper på mobilen skal også altid være de brede og stå over hinanden«)'); }
     else if (/\+/.test(r3) || /\+/.test(r1)) fejl.push('knaprækken står på flere linjer (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — de små knapper skal stå på én linje, kun en lang rød knap står alene');
     /* 7 · DATOERNE UDEN VERSALER (Le Chef for Ida 14/12: »Lør 12 Dec«, ikke »LØR 12 DEC«) — i kontoudtoget og i eksemplet */

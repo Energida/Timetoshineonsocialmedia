@@ -26,7 +26,7 @@
     var ix = l.ovelse.findIndex(function (x) { return x && x.type === 'synlig'; }), t1 = new Date(Date.now() - 86400000), dag = t1.getFullYear() + '-' + String(t1.getMonth() + 1).padStart(2, '0') + '-' + String(t1.getDate()).padStart(2, '0');
     KURSUS_SVAR[l.id] = KURSUS_SVAR[l.id] || {}; KURSUS_SVAR[l.id][ovNoegle(l, ix)] = JSON.stringify({ dage: [dag], p: [{ id: 'ek1', d: dag, t: 'Kundens egen tekst', fra: 1080, til: 1140 }] });
     try { AKT_TAENDT = true; } catch (e) { throw new Error('aktivitetsvalget findes ikke (AKT_TAENDT)'); }
-    try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); ktTil(String(l.id), 3); await V(900);
+    try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(900);
     try { ktDagTlf(dag); } catch (e) {} await V(300);
     var pl = document.getElementById('lekOevPlads');
     tjek(!pl.querySelector('.kok-klar textarea, .kok-ny textarea'), hvor + 'det frie tekstfelt står stadig i timen');

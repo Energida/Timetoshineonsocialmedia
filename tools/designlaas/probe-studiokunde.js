@@ -17,7 +17,8 @@
       KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 300); });
       var el = document.getElementById('kbuOpg'), hoved = el.querySelector('.kw-blad span') || el.querySelector('.kw-blad'), m = String((hoved || {}).textContent || '').match(/af\s+(\d+)/);
       var antal = m ? +m[1] : 0;
-      tjek(antal === 4, 'Studio har ' + antal + ' side(r) i 2.3, kunden har 4 (forsiden + 3)');
+      var NK = (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) ? 4 : 3;   /* KT_VEJL2 tændt 14/12: beskrivelsen · eksemplet · vejledningen · kalenderen */
+      tjek(antal === NK + 1, 'Studio har ' + antal + ' side(r) i 2.3, kunden har ' + (NK + 1) + ' (forsiden + ' + NK + ')');
       var fs = el.querySelector('.kw-kundeside .lk-opg-forside'), fnr = fs && fs.querySelector('.lof-nr'), fnv = fs && fs.querySelector('.lof-navn [contenteditable="true"]');
       var mod = String(lekVisNr(l.id)).split('.')[0], pl = 0; [].concat.apply([], KURSUS_MODULER.map(function (m9) { return m9.lektioner || []; })).some(function (x) { if (Array.isArray(x.ovelse) && x.ovelse.length && String(x.id) !== '0-1' && !mgErGentagelig(x.id)) pl++; return x.id === l.id; });   /* fortløbende gennem hele forløbet (Ida 14/12: »Opgave 1 er jo Hvem er du? så tallene skal følge!!!«) */
       tjek(!!fs && getComputedStyle(fs).backgroundColor === 'rgb(252, 36, 4)', 'side 1 i Studio er ikke den røde forside');
@@ -25,11 +26,11 @@
       tjek(!!fnv, 'opgavens navn kan ikke rettes på Studios forside');
       tjek(!(fs && fs.querySelector('.lsi-hvem, .lsi-hvem-spm')), 'Studios forside viser »Hvem kan se dit svar« (skal først stå på næste side, Ida 14/12)');
       tjek(!el.querySelector('.kw-hd'), 'Studio har stadig sin egen række (OPGAVE · blyant · Kun dig) over forhåndsvisningen');
-      for (var t = 1; t <= 3; t++) {
+      for (var t = 1; t <= NK; t++) {
         KBU.wySide = t; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 250); });
         var st = el.querySelector('.kw-kundeside .lk-flise'), stKn = el.querySelector('.kw-kundeside .lk-oev-kn');
         if (t === 1) tjek(!!(st && st.querySelector('.lsi-hvem[onclick*="kbuOpgIdaSaet"]')), '»Kun dig« kan ikke skiftes i hjørnet på side 2 i Studio');
-        var oK = { i: 0, svar: {} }; if (t === 3) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
+        var oK = { i: 0, svar: {} }; if (t === NK) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
         KT_TRIN = {}; KT_TRIN[String(l.id)] = t; KURSUS_SVAR = {};
         var r = ktOpgaveFlise(l, oK, Object.assign({}, it), 'Opgave', ''), ku = document.createElement('div'); ku.innerHTML = '<div class="lk-flise">' + r.ind + '</div><div class="kn">' + r.kn + '</div>';
         KT_TRIN = glTr; KURSUS_SVAR = glSv;
@@ -37,6 +38,7 @@
         tjek(!!st && a === b, 'side ' + t + ': Studios tekst er ikke kundens' + (st ? (function () { var i = 0; while (i < a.length && a[i] === b[i]) i++; return ' (fra tegn ' + i + ': Studio »' + a.slice(Math.max(0, i - 20), i + 50) + '« · kunden »' + b.slice(Math.max(0, i - 20), i + 50) + '«)'; })() : ' (ingen kundeflise i Studio)'));
         tjek(knp(stKn) === knp(ku.lastChild), 'side ' + t + ': Studios knapper er ikke kundens (' + knp(stKn) + ' · ' + knp(ku.lastChild) + ')');
         tjek(!el.querySelector('.kw-kunde'), 'side ' + t + ': Studio viser stadig de opdigtede knapper');
+        if (t === NK) tjek(!!el.querySelector('.kw-kundeside .kok-kal .kok-dag[data-d="' + rdPlus(rdIdag(), -1) + '"]'), 'Studios sidste side i 2.3 viser ikke kalenderen med dagen (FEJL 14/12: med KT_VEJL2 stod vejledningen der)');
         tjek(!el.querySelector('.kw-hd'), 'side ' + (t + 1) + ': Studio har stadig sin egen række over forhåndsvisningen');
         Array.prototype.forEach.call(el.querySelectorAll('.kok-dh .uge-dn'), function (d) { var tx = String(d.innerText || '').trim(); tjek(!/^[A-ZÆØÅ]{2,}$/.test(tx), 'side ' + (t + 1) + ': datohovedet »' + tx + '« står med versaler i Studio'); });
         await new Promise(function (r) { setTimeout(r, 600); });

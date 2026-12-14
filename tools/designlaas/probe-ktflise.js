@@ -74,13 +74,13 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     if (!DASH) {
       try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(800); try { lekOevForbi(); } catch (e) {} await V(300);
       /* 8 · FØR DEN FØRSTE DAG (Ida 14/12: »denne knap skal heller ikke være i en flise?«): ingen flise, »Tilføj dag« frit, hvid med grå ramme; ingen rød knap */
-      rdRet(function (d) { d.dage = []; d.p = []; }, false); ktTil(String(l.id), 3); await V(900);
+      rdRet(function (d) { d.dage = []; d.p = []; }, false); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(900);
       var tbt = [].filter.call(document.querySelectorAll('#lekMain .kok-tilfoej'), syn)[0]; tjek(!!tbt, 'kunden uden dage: »Tilføj dag« mangler');
       if (tbt) { var ctb = getComputedStyle(tbt); tjek(ctb.backgroundColor === 'rgb(255, 255, 255)' && ctb.borderTopColor === 'rgb(222, 222, 222)' && parseFloat(ctb.borderTopWidth) === 1, 'kunden uden dage: »Tilføj dag« er ' + ctb.backgroundColor + ' med kant ' + ctb.borderTopColor + ' (skal hvid med 1 px #DEDEDE)');
         for (var an = tbt.parentElement; an && an.id !== 'lekMain'; an = an.parentElement) { var ca = getComputedStyle(an); tjek(ca.boxShadow === 'none' && (ca.backgroundColor === 'rgba(0, 0, 0, 0)' || ca.backgroundColor === 'transparent') && !(parseFloat(ca.borderTopWidth) > 0 && parseFloat(ca.borderBottomWidth) > 0 && parseFloat(ca.borderLeftWidth) > 0), 'kunden uden dage: »Tilføj dag« står i en flise (' + (an.id || an.className).toString().slice(0, 40) + ': ' + ca.backgroundColor + ' · skygge ' + (ca.boxShadow === 'none' ? 'ingen' : 'ja') + ' · kant ' + ca.borderTopWidth + ')'); } }
       var rd8 = [].filter.call(document.querySelectorAll('#lekMain button, #lekMain .lk-pil'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === 'rgb(252, 36, 4)'; }); tjek(rd8.length === 0, 'kunden uden dage: ' + rd8.length + ' rød knap (»' + (rd8[0] ? ren(rd8[0].textContent) : '') + '«) — den eneste røde er »Marker opgave som færdig«');
       tjek(![].some.call(document.querySelectorAll('#lekMain .kok-flise, #lekMain .kok-gitter'), syn), 'kunden uden dage: kalenderens flise står der allerede');
-      rdRet(function (d) { d.dage = data.dage.slice(); d.p = data.p.slice(); }, false); KT_DAG_TLF = innerWidth < 900 ? tomDag : dage[0]; ktTil(String(l.id), 3); await V(1200);
+      rdRet(function (d) { d.dage = data.dage.slice(); d.p = data.p.slice(); }, false); KT_DAG_TLF = innerWidth < 900 ? tomDag : dage[0]; ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(1200);
       var rod = document.getElementById('lekMain') || document.body; await maal(rod, 'kunden, ' + (innerWidth < 900 ? 'den tomme dag' : 'syv dage'), true);
       if (innerWidth < 900) { KT_DAG_TLF = dage[1]; try { rdTegn(); } catch (e) {} await V(900); await maal(rod, 'kunden, en fyldt dag', false); KT_DAG_TLF = dage[2]; try { rdTegn(); } catch (e) {} await V(900); await maal(rod, 'kunden, dagen med lange ord', false); KT_DAG_TLF = dage[1]; try { rdTegn(); } catch (e) {} await V(700); }
       /* 5 · slet en flise */
@@ -95,12 +95,12 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         var sr = sl.getBoundingClientRect(); tjek(sr.top >= 0 && sr.bottom <= innerHeight + 0.5 && sr.left >= 0 && sr.right <= innerWidth + 0.5, 'kunden: »Slet aktivitet« står uden for skærmen (' + Math.round(sr.top) + '–' + Math.round(sr.bottom) + ' af ' + innerHeight + ')');
         tjek(!pop().querySelector('.kok-slet, svg[class*="slet"], [class*="skrald"]'), 'kunden: kortet viser en skraldespand'); set++;
         if (k === 0) { var sid = ids[k]; sl.click(); await V(400); tjek(!pop(), 'kunden: kortet lukker ikke efter »Slet aktivitet«'); tjek(!har(sid), 'kunden: »Slet aktivitet« sletter ikke aktiviteten');
-          ktTil(String(l.id), 3); await V(700); tjek(!PP().querySelector('.kok-fl[data-id="' + sid + '"]'), 'kunden: den slettede flise er der igen, når kalenderen tegnes forfra'); }
+          ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(700); tjek(!PP().querySelector('.kok-fl[data-id="' + sid + '"]'), 'kunden: den slettede flise er der igen, når kalenderen tegnes forfra'); }
         else { var lx = pop() && pop().querySelector('.akt-x'); if (lx) lx.click(); await V(150); } }
       tjek(set === ids.length, 'kunden: ' + set + ' af ' + ids.length + ' fliser viste »Slet aktivitet«');
       /* 5b · det er AKTIVITETSVALGETS kort (Le Chef 14/12): kategori og aktivitetsfliser, den valgte markeret, ingen lyseblå felter */
       try { var K0 = aktFaelles()[0].navn, A0 = aktLinjer(K0)[0], kid = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-fl[data-id]'), syn)[0].dataset.id;
-        rdRet(function (d) { (d.p || []).forEach(function (q) { if (String(q.id) === kid) { q.kat = K0; q.t = A0; } }); }, false); ktTil(String(l.id), 3); await V(700);
+        rdRet(function (d) { (d.p || []).forEach(function (q) { if (String(q.id) === kid) { q.kat = K0; q.t = A0; } }); }, false); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(700);
         var kf = PP().querySelector('.kok-fl[data-id="' + kid + '"]'); tryk(kf); await V(300); var m5 = pop();
         tjek(!!m5 && !!m5.querySelector('.akt-dd') && ren((m5.querySelector('.akt-dd span') || {}).textContent) === K0, 'kunden: kortet viser ikke aktivitetsvalgets kategori »' + K0 + '«');
         var vf = m5 && m5.querySelector('.akt-fl.valgt'); tjek(!!vf && ren(vf.textContent) === A0, 'kunden: den valgte aktivitet »' + A0 + '« er ikke markeret i kortet');
@@ -130,11 +130,11 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         hd = [].find.call(PP().querySelectorAll('.kok-dh'), function (h) { return (h.getAttribute('aria-label') || '') === rdDagNavn(dg) && h.querySelector('.kok-dx'); });
         if (hd) { hd.querySelector('.kok-dx').click(); await V(300); var sd2 = knap(/^Slet dag$/); if (sd2) { sd2.click(); await V(500); } }
         tjek((svar().dage || []).indexOf(dg) < 0 && !(svar().p || []).some(function (q) { return q.d === dg; }), 'kunden: »Slet dag« sletter ikke dagen og dens aktiviteter');
-        ktTil(String(l.id), 3); await V(700); tjek(![].some.call(PP().querySelectorAll('.kok-dh'), function (h) { return syn(h) && (h.getAttribute('aria-label') || '') === rdDagNavn(dg); }), 'kunden: den slettede dag er der igen, når kalenderen tegnes forfra'); }
+        ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(700); tjek(![].some.call(PP().querySelectorAll('.kok-dh'), function (h) { return syn(h) && (h.getAttribute('aria-label') || '') === rdDagNavn(dg); }), 'kunden: den slettede dag er der igen, når kalenderen tegnes forfra'); }
       var d0 = (svar().dage || [])[0]; if (d0) { try { ktVaelgAabn(d0, null); } catch (e) {} await V(300); tjek(![].some.call(PP().querySelectorAll('button'), function (b) { return syn(b) && /^Fjern dagen$/.test(ren(b.textContent)); }), 'kunden: den gamle skjulte »Fjern dagen« står der stadig'); try { KT_VAELG = ''; rdTegn(); } catch (e) {} }
     } else {
       var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:absolute;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px'; document.body.appendChild(box);
-      try { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 3; kbuOpgTegn(); await V(900); await maal(document.getElementById('kbuOpg'), 'Studio 2.3, side 4', false); } finally { box.remove(); }
+      try { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) ? 4 : 3; kbuOpgTegn(); await V(900); await maal(document.getElementById('kbuOpg'), 'Studio 2.3, kalendersiden', false); } finally { box.remove(); }
     }
     try { LEK_OEV = null; } catch (e) {}
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }

@@ -13,7 +13,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var l = KURSUS_LEKTIONER.find(function (x) { return Array.isArray(x.ovelse) && x.ovelse.some(function (q) { return q && q.type === 'synlig'; }); }); if (!l) throw new Error('ingen lektion med synlig');
     var ix = l.ovelse.findIndex(function (x) { return x && x.type === 'synlig'; }), d1 = rdPlus(rdIdag(), -1);
     KURSUS_SVAR[l.id] = KURSUS_SVAR[l.id] || {}; KURSUS_SVAR[l.id][ovNoegle(l, ix)] = JSON.stringify({ dage: [d1], p: [{ id: 'k1', d: d1, t: 'Morgenmad og aflevering', fra: 360, til: 420, tid: '06.00–07.00' }] });
-    lekOevFortsaet(l.id); await V(1000); ktTil(String(l.id), 3); await V(800);
+    lekOevFortsaet(l.id); await V(1000); ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(800);
     var dag = document.querySelector('#lekOevPlads .kok-dag'); if (!dag) throw new Error('fandt ikke kalenderen på side 3');
     var r = dag.getBoundingClientRect(); ktKlikDag({ target: dag, clientY: r.top + ktH() * 6 + 5, stopPropagation: function () {} }, dag); await V(500);
     if (typeof aktTil === 'function' && aktTil()) {   /* 14/12: aktivitetsvalget erstatter det frie felt — kortet åbner ved klik på en tom time; kunden vælger kategori og forslag og skriver sin egen tekst uden at trykke »Tilføj« */
@@ -27,7 +27,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     }
     var fo = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { return /^Forrige/.test(b.textContent.trim()); }); if (!fo) throw new Error('fandt ikke Forrige');
     fo.focus(); fo.click(); await V(700);   /* Enter/mellemrum på en knap = click uden pointerdown */
-    ktTil(String(l.id), 3); await V(800);
+    ktTil(String(l.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(800);
     var akt = [].map.call(document.querySelectorAll('#lekOevPlads .kok-fl'), function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); }).filter(function (t) { return !/Madpakker|Åbnede|Svarede/.test(t); }).join(' | ');
     if (akt.indexOf('Frokost med Lise') < 0) fejl.push('»Frokost med Lise« er væk efter Forrige med tastaturet (aktiviteter=' + (akt || 'ingen') + ')');
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }

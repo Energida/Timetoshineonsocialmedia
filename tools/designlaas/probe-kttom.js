@@ -22,19 +22,35 @@
       var nAfs = afsN(IND).split('\n\n').length, nBr = (afsN(IND).match(/[^\n]\n[^\n]/g) || []).length; tjek(ki.querySelectorAll('p').length === nAfs && ki.querySelectorAll('br').length === nBr && !ki.querySelector('p:empty'), hvor + 'Idas linjeskift og afsnit vises ikke (' + ki.querySelectorAll('p').length + ' afsnit/' + nAfs + ', ' + ki.querySelectorAll('br').length + ' linjeskift/' + nBr + ')');   /* 14/12: afsnit som <p>, enkelt linjeskift som <br> — ikke længere pre-line (Idas lempelse via Le Chef) */
       tjek(ki.innerText.indexOf('Lige under.\n\n\nSLUT') > -1 || ki.innerText.indexOf('Lige under.\n\n\n\nSLUT') > -1 || /Lige under\.\n\n+SLUT/.test(ki.innerText), hvor + 'de tomme linjer før »SLUT« er væk');
       (typeof KT_BESK !== 'undefined' ? KT_BESK.slice(1) : []).forEach(function (k) { var b = String(k).slice(0, 30); if (b.length > 12) tjek(pl.textContent.indexOf(b) < 0, hvor + 'fast tekst fra koden står hos kunden: »' + b + '…«'); }); }
-    ktTil(String(l.id), 3); await V(900); pl = document.getElementById('lekOevPlads');
-    tjek(!pl.querySelector('.kok-dag:not(.kok-tomkol)'), hvor + 'den tomme start viser dagkolonner');
-    tjek(!pl.querySelector('.kok-krop, .kok-gitter'), hvor + 'den tomme start viser skemaet');
-    var ti = pl.querySelector(':scope > .lsi-t'); tjek(syn(ti), hvor + 'den tomme start har ingen overskrift');
-    if (syn(ti)) { var ef = ti.nextElementSibling; tjek(!!ef && parseFloat(getComputedStyle(ef).borderTopWidth) >= 1 && ti.getBoundingClientRect().bottom <= ef.getBoundingClientRect().top + 1, hvor + 'overskriften står ikke over stregen i den tomme start'); }
-    var hv = pl.querySelector('.lsi-hvem'); tjek(syn(hv) && ti && hv.getBoundingClientRect().left > ti.getBoundingClientRect().left + 40, hvor + '»Kun dig« står ikke i højre hjørne i den tomme start');
-    var kn = [].filter.call(pl.querySelectorAll('button, a[href], input:not([type=hidden]), textarea, select, [onclick], [contenteditable="true"]'), function (e) { return syn(e) && !e.closest('.lsi-e-rk'); });
-    tjek(kn.length === 1 && /Tilføj dag/.test(kn[0].textContent), hvor + 'den tomme start har andet at trykke på end »Tilføj dag«: ' + kn.map(function (e) { return (e.textContent || e.className).trim().slice(0, 20); }).join(' · '));
-    tjek(!pl.querySelector('.kt-brug'), hvor + 'brugsvejledningen står allerede i den tomme start');
-    var t = new Date(Date.now() - 86400000), iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
-    KT_VAELG = 'ny'; ktVaelgDato(iso); await V(900); pl = document.getElementById('lekOevPlads');
-    tjek(pl.querySelectorAll('.kok-dag[data-d="' + iso + '"]').length === 1, hvor + 'efter første valgte dag står dagens kolonne ikke');
-    var kb = pl.querySelector('.kt-brug'); tjek(syn(kb) && afsT(kb) === afsN(BRUG), hvor + 'brugsvejledningen står ikke ordret som i Studio: ' + JSON.stringify(kb ? kb.textContent.slice(0, 60) : ''));
+    if (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2) {   /* NY TOM START (Ida 14/12 22.20–22.23, kundeport-klik »Ja, læg det ud« 22.5x): vejledningssiden er den tomme start — »Hvem kan se dit svar« øverst, Studios vejledning ordret, og den røde »Vælg dag« er det eneste at trykke på i flisen */
+      ktTil(String(l.id), 3); await V(900); pl = document.getElementById('lekOevPlads');
+      tjek(!pl.querySelector('.kok-dag:not(.kok-tomkol)'), hvor + 'den tomme start viser dagkolonner');
+      tjek(!pl.querySelector('.kok-krop, .kok-gitter'), hvor + 'den tomme start viser skemaet');
+      var rk = pl.querySelector('.lsi-e-rk'), hv = pl.querySelector('.lsi-hvem'); tjek(syn(rk), hvor + 'den tomme start har ingen række med »Hvem kan se dit svar«');
+      tjek(syn(hv) && rk && hv.getBoundingClientRect().right > rk.getBoundingClientRect().left + rk.getBoundingClientRect().width * 0.6, hvor + '»Kun dig« står ikke i højre hjørne i den tomme start');
+      var kb0 = pl.querySelector('.kt-brug'); tjek(syn(kb0) && afsT(kb0) === afsN(BRUG), hvor + 'vejledningen står ikke ordret som i Studio på den tomme start: ' + JSON.stringify(kb0 ? kb0.textContent.slice(0, 60) : ''));
+      tjek(!!rk && !!kb0 && rk.getBoundingClientRect().bottom <= kb0.getBoundingClientRect().top + 1, hvor + 'vejledningen står over »Hvem kan se dit svar«');
+      var kn = [].filter.call(pl.querySelectorAll('button, a[href], input:not([type=hidden]), textarea, select, [onclick], [contenteditable="true"]'), function (e) { return syn(e) && !e.closest('.lsi-e-rk'); });
+      tjek(kn.length === 1 && (kn[0].textContent || '').trim() === 'Vælg dag' && getComputedStyle(kn[0]).backgroundColor === 'rgb(252, 36, 4)', hvor + 'den tomme start har andet at trykke på end den røde »Vælg dag«: ' + kn.map(function (e) { return (e.textContent || e.className).trim().slice(0, 20); }).join(' · '));
+      var t = new Date(Date.now() - 86400000), iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+      KT_VAELG = 'ny'; ktVaelgDato(iso); await V(900); pl = document.getElementById('lekOevPlads');
+      if (!pl.querySelector('.kok-dag[data-d="' + iso + '"]')) { ktTil(String(l.id), 4); await V(900); pl = document.getElementById('lekOevPlads'); }
+      tjek(pl.querySelectorAll('.kok-dag[data-d="' + iso + '"]').length === 1, hvor + 'efter første valgte dag står dagens kolonne ikke');
+    } else {
+      ktTil(String(l.id), 3); await V(900); pl = document.getElementById('lekOevPlads');
+      tjek(!pl.querySelector('.kok-dag:not(.kok-tomkol)'), hvor + 'den tomme start viser dagkolonner');
+      tjek(!pl.querySelector('.kok-krop, .kok-gitter'), hvor + 'den tomme start viser skemaet');
+      var ti = pl.querySelector(':scope > .lsi-t'); tjek(syn(ti), hvor + 'den tomme start har ingen overskrift');
+      if (syn(ti)) { var ef = ti.nextElementSibling; tjek(!!ef && parseFloat(getComputedStyle(ef).borderTopWidth) >= 1 && ti.getBoundingClientRect().bottom <= ef.getBoundingClientRect().top + 1, hvor + 'overskriften står ikke over stregen i den tomme start'); }
+      var hv = pl.querySelector('.lsi-hvem'); tjek(syn(hv) && ti && hv.getBoundingClientRect().left > ti.getBoundingClientRect().left + 40, hvor + '»Kun dig« står ikke i højre hjørne i den tomme start');
+      var kn = [].filter.call(pl.querySelectorAll('button, a[href], input:not([type=hidden]), textarea, select, [onclick], [contenteditable="true"]'), function (e) { return syn(e) && !e.closest('.lsi-e-rk'); });
+      tjek(kn.length === 1 && /Tilføj dag/.test(kn[0].textContent), hvor + 'den tomme start har andet at trykke på end »Tilføj dag«: ' + kn.map(function (e) { return (e.textContent || e.className).trim().slice(0, 20); }).join(' · '));
+      tjek(!pl.querySelector('.kt-brug'), hvor + 'brugsvejledningen står allerede i den tomme start');
+      var t = new Date(Date.now() - 86400000), iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+      KT_VAELG = 'ny'; ktVaelgDato(iso); await V(900); pl = document.getElementById('lekOevPlads');
+      tjek(pl.querySelectorAll('.kok-dag[data-d="' + iso + '"]').length === 1, hvor + 'efter første valgte dag står dagens kolonne ikke');
+      var kb = pl.querySelector('.kt-brug'); tjek(syn(kb) && afsT(kb) === afsN(BRUG), hvor + 'brugsvejledningen står ikke ordret som i Studio: ' + JSON.stringify(kb ? kb.textContent.slice(0, 60) : ''));
+    }
     delete KURSUS_SVAR[l.id][ovNoegle(l, ix)]; delete OEVELSER_DB['3-3'];
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   console.log(fejl.length ? fejl.map(function (f) { return 'SELE KTTOM FEJL ' + f; }).join(' | ') : 'SELE KTTOM OK ' + innerWidth + ' (' + n + ' tjek)');

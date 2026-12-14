@@ -33,7 +33,7 @@
     /* 2.3: kontoudtoget, som kunden lavede det */
     var ref = {}, refDage = {}, refRamme = '';
     for (var di = 0; di < 2; di++) { var dd = [d1, d2][di];
-      try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l3.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(500); ktTil(String(l3.id), 3); await V(800); try { ktDagTlf(dd); } catch (e) {} await V(400);
+      try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l3.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(500); ktTil(String(l3.id), (typeof KT_VEJL2 !== "undefined" && KT_VEJL2 ? 4 : 3)); await V(800); try { ktDagTlf(dd); } catch (e) {} await V(400);
       var f3 = fliser(); Object.keys(f3).forEach(function (k) { ref[k] = f3[k]; }); refDage[dd] = dage(); refRamme = ramme(); }
     tjek(Object.keys(ref).length === 5, '2.3 viste ' + Object.keys(ref).length + ' fliser, ikke 5 (prøvens udgangspunkt)');
     /* 2.4: forside D, så kontoudtoget */
