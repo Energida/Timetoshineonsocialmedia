@@ -39826,9 +39826,11 @@ function m2xSpm(q, key, d, ph) { return '<div class="m2x-blok"><p class="m2x-spm
 function m2xValg(poster, valgt, fn, ekstra) { return '<div class="m2x-lst">' + poster.map(function (p) { const on = valgt === p.id, f = KONTO_F[p.f] && KONTO_F[p.f].farve ? p.f : "", u = m2xUnder(p);
     return '<button type="button" class="m2x-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" onclick="' + fn + '(\'' + esc(p.id) + '\')"><span class="m2x-prik' + (f ? '' : ' aaben') + '"' + (f ? ' style="background:' + KONTO_F[f].farve + '"' : '') + '></span><span class="m2x-vt"><span class="m2x-vn">' + esc(p.t) + '</span>' + (u ? '<span class="m2x-vu">' + esc(u) + '</span>' : '') + '</span>' + (on ? '<span class="akt-ck m2x-ck"></span>' : '') + '</button>'; }).join("") + (ekstra || "") + '</div>'; }
 function m2xValgTekst(tekst, on, fn) { return '<button type="button" class="m2x-v m2x-v-tekst' + (on ? ' valgt' : '') + '" aria-pressed="' + !!on + '" onclick="' + fn + '()"><span class="m2x-vt"><span class="m2x-vn">' + esc(tekst) + '</span></span>' + (on ? '<span class="akt-ck m2x-ck"></span>' : '') + '</button>'; }
+/* RET BAGEFTER (Hans og Mette 14/12, M2XRET): henvisninger mellem opgaverne går på id og slås op levende — omdøbt viser det nye navn med farven, slettet forsvinder.
+   Et gammelt svar med kun navnet finder sin post én gang (på teksten). */
 function aendreM2x(d, syn) {
-  const vp = syn.find(function (p) { return p.id === d.valgt; });
-  const egen = String(d.akt || "").trim(), ref = m2xFlise(vp && (!egen || egen === vp.t) ? vp : (egen ? { t: egen, f: "" } : null));
+  const egen = String(d.akt || "").trim(), vp = d.valgt ? syn.find(function (p) { return p.id === d.valgt; }) : (egen ? syn.find(function (p) { return p.t === egen; }) : null);
+  const ref = vp ? m2xFlise(vp) : (d.valgt ? "" : (egen ? m2xFlise({ t: egen, f: "" }) : ""));
   /* side 2 (Ida 14/12): ingen stor overskrift; Idas tekst i menuens skrift; hele kontoudtoget (2.3/2.4's kalender) med hendes farver, kun til at læse — et tryk vælger aktiviteten. Ingen aktiviteter: et skrivefelt */
   m2xNoegle("aendre", "vejl", "Teksten over kontoudtoget", "Du skal nu vælge én af dine røde aktiviteter og undersøge, hvad der gjorde den rød, og hvad der kunne have gjort den gul eller måske grøn. Har du ingen røde aktiviteter, så vælg en gul, og undersøg, hvordan den måske kunne blive grøn.");   /* Idas tekst 14/12 */
   if (vp && vp.d) { try { const dg = ktDage(rdSvar("synlig")); if (dg.indexOf(KT_DAG_TLF) < 0) KT_DAG_TLF = vp.d; } catch (e) {} }   /* telefonen åbner på dagen med det valgte */
@@ -39853,9 +39855,13 @@ function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg
 }
 function m2xSpmH(q, hj, key, d, ph) { return '<div class="m2x-blok"><p class="m2x-spm">' + esc(q) + '</p>' + (hj ? '<p class="m2x-hj m2x-hj-spm">' + esc(hj) + '</p>' : '') + rdFeltHtml(key, d[key], ph) + '</div>'; }
 function m2xTanker() { return kontoHent().p.filter(function (p) { return p.s === "tanke"; }); }
-function m2xTankeRef(d) { const t = String(d.tanke || "").trim(); if (!t) return ""; const p = m2xTanker().find(function (x) { return x.t === t; }); return m2xFlise(p || { t: t, f: "" }); }
-function m2xTankeValgHtml(d, fn) { const t = String(d.tanke || "").trim(), tk = m2xTanker(), v = tk.find(function (x) { return x.t === t; });
-  return m2xValg(tk, v ? v.id : "", fn) + '<div class="m2x-blok">' + rdFeltHtml("tanke", v ? "" : (d.tanke || ""), rdT("vedantager", "ph_tanke"), false, 2) + '</div>'; }
+function m2xTankeLev(d) { d = d || {}; const tk = m2xTanker(), id = String(d.tid || ""), t = String(d.tanke || "").trim();
+  if (id && (!t || t === String(d.tvalgt || "").trim())) { const p = tk.find(function (x) { return x.id === id; }); return p ? { p: p } : {}; }   /* valgt på id: omdøbt følger med, slettet forsvinder */
+  if (!t) return {}; const p = tk.find(function (x) { return x.t === t; }); return p ? { p: p } : { egen: t }; }   /* kun teksten (gammelt svar eller skrevet selv) */
+function m2xTankeTekst(d) { const r = m2xTankeLev(d); return r.p ? r.p.t : (r.egen || ""); }
+function m2xTankeRef(d) { const r = m2xTankeLev(d); return r.p ? m2xFlise(r.p) : (r.egen ? m2xFlise({ t: r.egen, f: "" }) : ""); }
+function m2xTankeValgHtml(d, fn) { const r = m2xTankeLev(d), tk = m2xTanker();
+  return m2xValg(tk, r.p ? r.p.id : "", fn) + '<div class="m2x-blok">' + rdFeltHtml("tanke", r.egen || "", rdT("vedantager", "ph_tanke"), false, 2) + '</div>'; }
 /* 2.7 I 2.3'S SPROG (M2X, Le Chef 14/12): fast hoved = lektionens spørgsmål; spørgsmålene frit; tankerne fra 2.6 som fliser med grå ramme (farve, dag, hvornår); den valgte tanke øverst som flise. */
 function vedantagerM2x(d) {
   const ref = m2xTankeRef(d);
@@ -39881,7 +39887,7 @@ function vedantagerHtml(it, v) {
     rdSpmHtml(rdT("vedantager", "spm_fair"), "fair", d) + rdSlut("vedantager")])
     + '</div>';
 }
-function rdTankeVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); if (!p) return; rdRet(function (d) { d.tanke = p.t; }, true); }
+function rdTankeVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); if (!p) return; rdRet(function (d) { d.tanke = p.t; d.tid = p.id; d.tvalgt = p.t; }, true); }   /* M2XRET: id + teksten ved valget (skriver kunden selv, gælder teksten) */
 /* ---- 2.8 · hvad kan du gøre noget ved? ---- */
 function rdMini(ring) {
   return '<svg class="rd-mini" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="' + (ring === 3 ? '#686868' : '#F8F8F8') + '" stroke="#DEDEDE"/><circle cx="18" cy="18" r="11" fill="' + (ring === 2 ? '#686868' : '#F4F7FA') + '" stroke="#C9DBE7"/><circle cx="18" cy="18" r="5.5" fill="' + (ring === 1 ? '#686868' : '#FFFFFF') + '" stroke="#C9DBE7"/></svg>';
@@ -39909,7 +39915,7 @@ function kontrolHtml(it, v) {
   const d = rdJson(v), fra = String(rdSvar("vedantager").tanke || "").trim(), tanke = String(d.tanke || "").trim() || fra;
   const cs = function (ring, q, key, ph) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
   const pg = rdPager(), ck = pg ? RD_CIRKLER : '';   /* i siderne står cirklen ved hvert af de tre cirkelspørgsmål; samlet står den én gang som før */
-  if (m2xTil() && m2tTil()) return kontrolM2x(d, tanke, fra);
+  if (m2xTil() && m2tTil()) { const fraL = m2xTankeTekst(rdSvar("vedantager")); return kontrolM2x(d, m2xTankeTekst(d) || fraL, fraL); }   /* M2XRET: 2.7's tanke slås op levende */
   if (m2tTil()) { const ref = rdRef(tanke, rdTankeF(tanke));   /* 13/12: den valgte tanke som reference gennem trinene, og Idas hjælpetekster under spørgsmålene */
     const cs2 = function (ring, q, key, ph, hj) { return '<div class="rd-fl"><div class="rd-cspm">' + rdMini(ring) + '<span class="rd-spm">' + esc(q) + '</span></div><p class="rd-hj">' + esc(hj) + '</p>' + rdFeltHtml(key, d[key], ph) + '</div>'; };
     return '<div class="rd">' + rdSiderUd("kontrol", [rdInd(rdIndFor("kontrol"))

@@ -1474,6 +1474,15 @@ for M2XB in "390 844" "1440 940"; do
   echo "${UDM2X:-SELE M2X FEJL $1: ingen maaling}"
   echo "$UDM2X" | grep -q "SELE M2X OK $1" || HERO_OK=0
 done
+# RET BAGEFTER I MODUL 2 (Hans og Mette 14/12 22.20, Le Chef): henvisninger mellem 2.3–2.8 går på id og slås op levende — omdøbt i 2.3/2.6 viser det nye navn med farven i 2.5/2.7/2.8, slettet forsvinder, gamle tekst-svar finder deres post. Faldt på c9bdf7e6 (9 fund).
+KM2XR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2xret.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAAM2XR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2XR" 2>&1)
+  UDM2XR=$(echo "$RAAM2XR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2XRET')
+  echo "${UDM2XR:-SELE M2XRET FEJL $1: ingen maaling}"
+  echo "$UDM2XR" | grep -q "SELE M2XRET OK $1" || HERO_OK=0
+done
 # 2.4 I SAMME LAYOUT SOM 2.3 (Ida 14/12 via Le Chef: »kontoudtog, man laver i 2.3, selvfølgelig bliver naturligt ført over i 2.4«): 2.3's kontoudtog (også en post fra aktivitetsvalget) står identisk i 2.4 — samme dage, fliser og ramme; forside D; tryk → farvevalg → farven gemmes på posten; 2.3 urørt; tomt 2.3 = én flise tilbage. 390 og 1440.
 KKT24=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt24.js")
 for KT24B in "390 844" "1440 940"; do
