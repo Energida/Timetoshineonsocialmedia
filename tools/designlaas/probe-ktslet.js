@@ -45,6 +45,19 @@
     if (br && !/Slet en aktivitet/.test(br)) fejl.push('brugsvejledningen siger ikke, hvordan man sletter');
     var roed = document.querySelector('.lk-oev-kn .lk-pil.roed[data-ov="done"]');
     if (!roed || roed.textContent.trim().replace(/\s+/g, ' ') !== 'Marker opgave som færdig') fejl.push('den røde knap hedder »' + (roed ? roed.textContent.trim() : 'ingen') + '«');
+    /* 6 · ALT GEMMES AF SIG SELV, OG KNAPRÆKKEN STÅR SOM PÅ SIDE 1 (Le Chef 14/12 efter Idas lås: »Gem automatisk, når man skriver, trækker eller sletter … fjern ›Gem ændringer‹ og linjen ›Gem: Tryk på ›Gem ændringer‹‹« · »Mål side 1 på 390, og følg den«) */
+    if ([].some.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { return /Gem ændringer/.test(b.textContent); })) fejl.push('knaprækken har stadig »Gem ændringer«');
+    if (M2T_BRUG.some(function (x) { return /Gem ændringer/.test(x); })) fejl.push('brugsvejledningen siger stadig »Gem ændringer«');
+    KT_NY = { d: d1, fra: 900 }; KT_RET = ''; rdTegn(); await V(400);
+    var nf = document.getElementById('ktFelt');
+    if (!nf) fejl.push('et nyt skrivefelt kom ikke frem'); else { nf.value = 'Skrevet uden at gemme'; nf.dispatchEvent(new Event('input', { bubbles: true })); await V(1100);
+      if (!(svar().p || []).some(function (p) { return p.t === 'Skrevet uden at gemme'; })) fejl.push('det, kunden skriver, gemmes ikke af sig selv');
+      if (!document.getElementById('ktFelt')) fejl.push('skrivefeltet lukkede, mens kunden skrev');
+      nf = document.getElementById('ktFelt'); if (nf) { nf.value = 'Skrevet videre'; nf.dispatchEvent(new Event('input', { bubbles: true })); await V(1100); var pp = (svar().p || []).filter(function (p) { return /^Skrevet/.test(p.t); }); if (pp.length !== 1 || pp[0].t !== 'Skrevet videre') fejl.push('at skrive videre gemmer ikke i samme aktivitet (' + pp.map(function (p) { return p.t; }).join(' | ') + ')'); } }
+    try { ktGemAaben(true); } catch (e) {}
+    var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *'), function (b) { var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
+    var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), 3); await V(600);
+    if (r3 !== r1) fejl.push('knaprækken står som ' + r3 + ' knapper pr. linje, side 1 som ' + r1);
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   fejl.forEach(function (x) { console.log('SELE KTSLET FEJL ' + B + ': ' + x); });
   console.log('SELE KTSLET ' + (fejl.length ? 'FEJLET ' + fejl.length : 'OK') + ' ' + B);
