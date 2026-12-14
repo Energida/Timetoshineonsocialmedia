@@ -13,7 +13,7 @@
     visLektion(l.id); await V(1300);
     var fl = [].filter.call(document.querySelectorAll('.lks-opg .lks-oe'), function (e) { return e.getBoundingClientRect().height > 0; });
     tjek(fl.length > 0, 'ingen opgaveflise i menuen');
-    fl.forEach(function (e) { var t = e.textContent.trim(); tjek(/^Opgave \d+\.\d+/.test(t), 'opgavefliseN viser »' + t + '« (skal være »Opgave N.N«)'.replace('fliseN', 'flisen')); });
+    fl.forEach(function (e) { var t = e.textContent.trim(); tjek(/^Opgave \d+$/.test(t), 'opgaveflisen viser »' + t + '« (skal være »Opgave N« uden punktum, Ida 14/12)'); });
     if (!glSat) delete KURSUS_SET[l.id];
     window.ygtAltAabent = glAlt; m.lektioner.forEach(function (y, i) { y.video = glV[i]; });
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }

@@ -21,7 +21,7 @@
       var fs = el.querySelector('.kw-kundeside .lk-opg-forside'), fnr = fs && fs.querySelector('.lof-nr'), fnv = fs && fs.querySelector('.lof-navn [contenteditable="true"]');
       var mod = String(lekVisNr(l.id)).split('.')[0], pl = 0; (mm.lektioner || []).some(function (x) { if (Array.isArray(x.ovelse) && x.ovelse.length && String(x.id) !== '0-1' && !mgErGentagelig(x.id)) pl++; return x.id === l.id; });
       tjek(!!fs && getComputedStyle(fs).backgroundColor === 'rgb(252, 36, 4)', 'side 1 i Studio er ikke den røde forside');
-      tjek(!!fnr && String(fnr.textContent).trim() === 'Opgave ' + mod + '.' + pl, 'Studios forside siger »' + (fnr ? fnr.textContent : '') + '« (skal være »Opgave ' + mod + '.' + pl + '«)');
+      tjek(!!fnr && String(fnr.textContent).trim() === 'Opgave ' + pl, 'Studios forside siger »' + (fnr ? fnr.textContent : '') + '« (skal være »Opgave ' + pl + '«, Ida 14/12: aldrig punktum)');
       tjek(!!fnv, 'opgavens navn kan ikke rettes på Studios forside');
       tjek(!(fs && fs.querySelector('.lsi-hvem, .lsi-hvem-spm')), 'Studios forside viser »Hvem kan se dit svar« (skal først stå på næste side, Ida 14/12)');
       tjek(!el.querySelector('.kw-hd'), 'Studio har stadig sin egen række (OPGAVE · blyant · Kun dig) over forhåndsvisningen');

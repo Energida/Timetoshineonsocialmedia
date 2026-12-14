@@ -12,7 +12,7 @@
     window.kursusGem = async function () { return true; }; try { window.ovelseServerAuto = function () {}; } catch (e) {}
     KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (x) { x.video = x.video || 'x'; KURSUS_SET[x.id] = true; if (x.id === '3-3') x.titel = 'Det synlige forbrug'; }); }); oevelserFlet();   /* testkopiens kursus: opgaverne flettes på titlen */
     /* forventningerne regnes her i prøven — ikke med appens egne funktioner */
-    var FNR = {}; KURSUS_MODULER.forEach(function (m) { var i = 0; (m.lektioner || []).forEach(function (x) { if (!(Array.isArray(x.ovelse) && x.ovelse.length) || String(x.id) === '0-1' || mgErGentagelig(x.id)) return; i++; FNR[x.id] = String(lekVisNr(x.id)).split('.')[0] + '.' + i; }); });
+    var FNR = {}; KURSUS_MODULER.forEach(function (m) { var i = 0; (m.lektioner || []).forEach(function (x) { if (!(Array.isArray(x.ovelse) && x.ovelse.length) || String(x.id) === '0-1' || mgErGentagelig(x.id)) return; i++; FNR[x.id] = String(i);   /* Ida 14/12: »Opgave 1, 2, 3 …« pr. modul, aldrig punktum */ }); });
     var FNAVN = function (x) { var nv = ren((((x && x.popup) || {}).oev || {}).navn); return nv || ren(lekVisTitel(x)); };
     var alle = KURSUS_LEKTIONER.filter(function (x) { try { return lksHarOev(x); } catch (e) { return false; } });
     tjek(alle.length > 0, 'ingen lektion med en opgave');
@@ -27,7 +27,20 @@
       var nr = f.querySelector('.lof-nr'), nv = f.querySelector('.lof-navn');
       tjek(nr && ren(nr.textContent) === 'Opgave ' + FNR[l.id], hvor + 'forsiden siger »' + (nr ? ren(nr.textContent) : '') + '« (skal være »Opgave ' + FNR[l.id] + '«)');
       tjek(nv && ren(nv.textContent) === FNAVN(l), hvor + 'opgavens navn står ikke på forsiden');
-      [[nr, /Poppins/, 'Poppins'], [nv, /Didot/, 'Didot']].forEach(function (x) { var e = x[0]; if (!e) return; var cs = getComputedStyle(e); tjek(cs.color === 'rgb(255, 255, 255)' && x[1].test(cs.fontFamily) && cs.textTransform === 'none', hvor + '»' + ren(e.textContent) + '« er ikke hvid ' + x[2] + ' uden versaler'); });   /* 14/12: navnet i Didot (Ida: »titlen skal være didot!«) */
+      /* LÅST 14/12 · DESIGN D (Ida: »LÅS D«) — målt præcist: */
+      var tl = innerWidth < 900, fr0 = f.getBoundingClientRect(), fcs = getComputedStyle(f), st = f.querySelector('.lof-streg');
+      var mm = function (v, skal, t, tol) { tjek(Math.abs(v - skal) <= (tol || 1), hvor + t + ' er ' + Math.round(v * 10) / 10 + ' (skal ' + skal + ')'); };
+      mm(fr0.height, tl ? 400 : 440, 'forsidens højde'); mm(parseFloat(fcs.borderTopLeftRadius), 20, 'forsidens hjørneradius'); mm(parseFloat(fcs.paddingLeft), tl ? 30 : 64, 'forsidens indrykning');
+      tjek(parseFloat(fcs.borderTopWidth) === 0 || fcs.borderTopColor === 'rgb(252, 36, 4)', hvor + 'forsiden har en kant'); tjek(/28px 56px/.test(fcs.boxShadow), hvor + 'forsiden mangler husets dybe skygge');
+      if (nr) { var c1 = getComputedStyle(nr); tjek(c1.color === 'rgb(255, 255, 255)' && /Poppins/.test(c1.fontFamily) && c1.fontWeight === '500' && c1.textTransform === 'uppercase' && c1.letterSpacing === '3px', hvor + '»' + ren(nr.textContent) + '« er ikke hvid Poppins 500, versaler, 3 px spatiering'); mm(parseFloat(c1.fontSize), tl ? 12 : 14, '»Opgave«-linjens skrift'); }
+      if (nv) { var c2 = getComputedStyle(nv); tjek(c2.color === 'rgb(255, 255, 255)' && /Didot/.test(c2.fontFamily) && c2.fontWeight === '400' && c2.textTransform === 'none', hvor + 'titlen er ikke hvid Didot 400 uden versaler'); mm(parseFloat(c2.fontSize), tl ? 48 : 84, 'titlens skrift'); mm(parseFloat(c2.lineHeight) / parseFloat(c2.fontSize), 1.02, 'titlens linjehøjde', .01); mm(parseFloat(c2.letterSpacing), -0.5, 'titlens spatiering', .05);
+        var ord = String(nv.textContent).trim().split(/\s+/); var rg = document.createRange(); rg.selectNodeContents(nv); var lin = {}; [].forEach.call(rg.getClientRects(), function (q) { lin[Math.round(q.top)] = 1; }); tjek(Object.keys(lin).length <= ord.length, hvor + 'titlen er delt midt i et ord'); }
+      tjek(!!st && getComputedStyle(st).backgroundColor === 'rgb(255, 255, 255)', hvor + 'den hvide skillestreg mangler');
+      if (st && nr && nv) { var sr = st.getBoundingClientRect(); mm(sr.height, 1, 'stregens tykkelse', .5); tjek(sr.width <= 520.5 && sr.width >= Math.min(520, fr0.width - 2 * (tl ? 30 : 64)) - 1, hvor + 'stregen er ' + Math.round(sr.width) + ' px bred (fuld bredde, højst 520)');
+        mm(sr.top - nr.getBoundingClientRect().bottom, tl ? 16 : 22, 'luften over stregen'); mm(nv.getBoundingClientRect().top - sr.bottom, tl ? 18 : 26, 'luften under stregen');
+        var top0 = nr.getBoundingClientRect().top, bund0 = nv.getBoundingClientRect().bottom; mm((top0 + bund0) / 2 - (fr0.top + fr0.height / 2), 0, 'indholdets lodrette midte (forskel)', 3);
+        mm(nr.getBoundingClientRect().left - fr0.left, tl ? 30 : 64, '»Opgave«-linjens venstre kant'); }
+      var bt = ren(document.body.innerText); var pk = bt.match(/(Opgave|opgaven|øvelsen|Øvelse)[^.\n]{0,20}?\b\d+\.\d+/); tjek(!pk, hvor + 'der står et nummer med punktum ved en opgave: »' + (pk ? pk[0] : '') + '«');
       var hj = function (fl, t) { var h = fl.querySelector('.lsi-hvem'), fr = fl.getBoundingClientRect(); tjek(syn(h), hvor + t + ': »Kun dig« mangler'); if (!syn(h)) return; var r = h.getBoundingClientRect(), sp = fl.querySelector('.lsi-hvem-spm');
         tjek(fr.right - r.right < 80 && r.top - fr.top < 110, hvor + t + ': »Hvem kan se dit svar« står ikke i højre hjørne (' + Math.round(fr.right - r.right) + '/' + Math.round(r.top - fr.top) + ' px)');
         tjek(syn(sp) && Math.abs(sp.getBoundingClientRect().top + sp.getBoundingClientRect().height / 2 - (r.top + r.height / 2)) < 6, hvor + t + ': »Hvem kan se dit svar« står ikke på linje med mærket'); };
