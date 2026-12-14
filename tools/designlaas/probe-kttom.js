@@ -17,9 +17,9 @@
     try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(700);
     var pl = document.getElementById('lekOevPlads'), ki = pl && pl.querySelector('.kt-ind');
     tjek(syn(ki), hvor + 'beskrivelsen findes ikke');
-    if (ki) { var txt = ki.textContent.replace(/^\s+|\s+$/g, '');
-      tjek(txt === IND, hvor + 'beskrivelsen står ikke ordret som i Studio: ' + JSON.stringify(txt.slice(0, 90)));
-      tjek(/pre/.test(getComputedStyle(ki).whiteSpace), hvor + 'Idas linjeskift og tomme linjer vises ikke (white-space ' + getComputedStyle(ki).whiteSpace + ')');
+    if (ki) { var afsT = function (el) { var ps = el ? el.querySelectorAll('p') : []; return ps.length ? [].map.call(ps, function (p) { return p.innerText.replace(/^\s+|\s+$/g, ''); }).join('\n\n') : String(el ? el.textContent : '').replace(/^\s+|\s+$/g, ''); }, afsN = function (s) { return String(s || '').replace(/\r/g, '').split(/\n[ \t]*\n\s*/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).filter(Boolean).join('\n\n'); };   /* 14/12: Idas tekst står i afsnit (<p>, <br>), ét mellemrum uanset antal tomme linjer — ordret = samme ord og samme linjer */ var txt = afsT(ki);
+      tjek(txt === afsN(IND), hvor + 'beskrivelsen står ikke ordret som i Studio: ' + JSON.stringify(txt.slice(0, 90)));
+      var nAfs = afsN(IND).split('\n\n').length, nBr = (afsN(IND).match(/[^\n]\n[^\n]/g) || []).length; tjek(ki.querySelectorAll('p').length === nAfs && ki.querySelectorAll('br').length === nBr && !ki.querySelector('p:empty'), hvor + 'Idas linjeskift og afsnit vises ikke (' + ki.querySelectorAll('p').length + ' afsnit/' + nAfs + ', ' + ki.querySelectorAll('br').length + ' linjeskift/' + nBr + ')');   /* 14/12: afsnit som <p>, enkelt linjeskift som <br> — ikke længere pre-line (Idas lempelse via Le Chef) */
       tjek(ki.innerText.indexOf('Lige under.\n\n\nSLUT') > -1 || ki.innerText.indexOf('Lige under.\n\n\n\nSLUT') > -1 || /Lige under\.\n\n+SLUT/.test(ki.innerText), hvor + 'de tomme linjer før »SLUT« er væk');
       (typeof KT_BESK !== 'undefined' ? KT_BESK.slice(1) : []).forEach(function (k) { var b = String(k).slice(0, 30); if (b.length > 12) tjek(pl.textContent.indexOf(b) < 0, hvor + 'fast tekst fra koden står hos kunden: »' + b + '…«'); }); }
     ktTil(String(l.id), 3); await V(900); pl = document.getElementById('lekOevPlads');
@@ -34,7 +34,7 @@
     var t = new Date(Date.now() - 86400000), iso = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
     KT_VAELG = 'ny'; ktVaelgDato(iso); await V(900); pl = document.getElementById('lekOevPlads');
     tjek(pl.querySelectorAll('.kok-dag[data-d="' + iso + '"]').length === 1, hvor + 'efter første valgte dag står dagens kolonne ikke');
-    var kb = pl.querySelector('.kt-brug'); tjek(syn(kb) && kb.textContent.replace(/^\s+|\s+$/g, '') === BRUG, hvor + 'brugsvejledningen står ikke ordret som i Studio: ' + JSON.stringify(kb ? kb.textContent.slice(0, 60) : ''));
+    var kb = pl.querySelector('.kt-brug'); tjek(syn(kb) && afsT(kb) === afsN(BRUG), hvor + 'brugsvejledningen står ikke ordret som i Studio: ' + JSON.stringify(kb ? kb.textContent.slice(0, 60) : ''));
     delete KURSUS_SVAR[l.id][ovNoegle(l, ix)]; delete OEVELSER_DB['3-3'];
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   console.log(fejl.length ? fejl.map(function (f) { return 'SELE KTTOM FEJL ' + f; }).join(' | ') : 'SELE KTTOM OK ' + innerWidth + ' (' + n + ' tjek)');

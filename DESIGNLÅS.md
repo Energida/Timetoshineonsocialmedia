@@ -1320,6 +1320,7 @@ Idas ord: »det er jo hjernedødt ulogisk« (de seks kasser) · »er det en joke
 - 0.6 (spørgeskemaet) har titel over flisen som 0.1–0.5 (»Lektion 0.6 · Find dit udgangspunkt · Spørgeskema«) og samme layout som refleksionsøvelsen: hvid flise, etiket med streg, Didot-titel, tekst, knap (Ida 20/11).
 - Spørgeskemaet, refleksionsøvelsen og opgaven har videoens format og bredde på computer (16:9), grå kant og videoens skygge.
 - Flisen skifter aldrig størrelse undervejs: startfladen, hvert spørgsmål og »Godt gået« har samme 16:9 som videoen. Svarfeltet tager den plads, der er (Ida 20/11: »flisen må ikke ændre størresle undervejs!«).
+  - **LEMPET 14/12 (seneste lås vinder):** 16:9 er mindstemål; flisen vokser med teksten, klipper og ruller aldrig (Ida 14/12: tekst uden for flisen er en fejl, og »Man må aldrig skulle scrolle i en opgavebeskrivelse«). Flisen har stadig samme 16:9, når teksten kan være der. Idas tekster vises i afsnit med ét normalt mellemrum, uanset antal linjeskift i basen. Spærre: RIGTIGTEKST (`probe-rigtigtekst.js`, Idas rigtige tekster på 360/390/1024/1440); faldt på 3680, består på 3681.
 - Har øvelsen kun ét spørgsmål, står der »Refleksionsøvelse« eller »Opgave« øverst i flisen, aldrig »Spørgsmål 1 af 1« (Ida 20/11).
 - På sidste spørgsmål hedder den røde knap »Næste lektion«: den gemmer svarene og åbner næste lektion (Ida 20/11). Kun uden en næste lektion hedder den »Gem mine svar«.
 - Øvelsen har ingen startflade: når lektionen er gennemført, kommer første spørgsmål med det samme (Ida 20/11: »slet siden der kommer inden!«).

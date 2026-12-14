@@ -1302,6 +1302,17 @@ for OPGKV in kunde dash; do for OPGKB in "360 780" "390 844" "1440 940"; do
   echo "${UDOPGK:-SELE OPGKNAP FEJL $1: ingen maaling ($OPGKV)}" | sed "s/^/[$OPGKV $1] /"
   echo "$UDOPGK" | grep -q "SELE OPGKNAP OK $1" || HERO_OK=0
 done; done
+# IDAS RIGTIGE TEKSTER INDEN FOR FLISEN (Ida 14/12 ca. 20.12: »selvom det skal gå hurtigt skal vi jo ikke bygge med røven« — »GOD FORNØJELSE!« stod uden for flisen, prøvefladens korte tekster skjulte det):
+# probe-rigtigtekst.js lægger et øjebliksbillede af Idas tekster (3-3, 3-4) ind og måler 2.3-beskrivelsen, 2.3-skemaet og 2.4-beskrivelsen hos kunden paa 360, 390, 1024 og 1440: ingen tekst uden for flisen
+# eller over knapperne, ingen rul i flisen, ét afsnitsmellemrum, intet vandret rul. Modproevet: faldt paa 3680, bestaar med rettelsen.
+KRT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-rigtigtekst.js")
+for RTB in "360 780" "390 844" "1024 900" "1440 940"; do
+  set -- $RTB
+  RAART=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRT" 2>&1)
+  UDRT=$(echo "$RAART" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE RIGTIGTEKST')
+  echo "${UDRT:-SELE RIGTIGTEKST FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDRT" | grep -q "SELE RIGTIGTEKST OK $1" || HERO_OK=0
+done
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.
