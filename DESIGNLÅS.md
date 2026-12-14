@@ -9,6 +9,14 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · OPGAVESIDERNE: KNAPRÆKKEN FLUGTER MED FLISEN · MENUENS SKRIFT I BESKRIVELSEN · ALDRIG SCROLL (Ida 14/12 via Le Chef: »knapperne står stadig udenfor kassen og afstanden er ikke ok. lav teksten i opgavebeskrivelserne samme størrelse som teksten i menuen. Man må aldrig skulle scrolle i en opgavebeskrivelse«)
+
+- På hver opgaveside (forside, beskrivelse, eksempel, kontoudtog, tom start), hos kunden og i Studio: knaprækken er præcis lige så bred som flisen over den — venstre og højre kant flugter (±1 px). Eksemplets flise fylder hele bredden (ingen max-width 760).
+- Afstanden fra flisens bund til knaprækken er afstandslåsens: 16 px på computeren, 12 px på telefonen (også i Studios smalle spalte).
+- Brødteksten i en opgavebeskrivelse har lektionsmenuens skrift: 14 px / 19,6 px (som `.lks-ln`), på 390 og 1440, hos kunden og i Studio.
+- En opgavebeskrivelse scroller aldrig: ingen max-height, ingen overflow:auto/hidden på flisen; flisen vokser med teksten.
+- Spærre: probe-opgknap.js (OPGKNAP), kunden og Studio, 390 og 1440.
+
 ## LÅST · 14. december · IDAS TEKST FRA STUDIO GÆLDER ORDRET · 2.3 STARTER MED »TILFØJ DAG« ALENE
 
 - Ida 14/12: »når jeg har lavet en beskrivelse til 2.3, og jeg har gemt den inde i opgavebeskrivelsen, så er det altså den tekst, at den skal tage udgangspunkt i, no matter what.« Den gemte tekst (ret_ind, ret_brug) står hos kunden tegn for tegn med hendes linjeskift og tomme linjer; ingen opdeling i sætninger, ingen fast tekst fra koden oven på. Koden viser kun sin reserve, når Studio intet har.
@@ -29,10 +37,10 @@ Vælter de dele af låsen nedenfor (samme dag), der siger »Opgave 2.1«, »hvid
 - **Indholdet:** lodret midt i flisen, venstrestillet, 64 px ind på computeren og 30 px på telefonen.
 - **»OPGAVE 1«:** Poppins 500, VERSALER (Ida har givet lov på netop denne linje), 3 px spatiering, 14 px på computeren og 12 px på telefonen, hvid.
 - **Skillestregen:** hvid, 1 px, fuld bredde, højst 520 px. Luft: 22 px over og 26 px under på computeren, 16 og 18 px på telefonen.
-- **Titlen** (opgavens navn): Didot (husets serif) 400, 84 px på computeren og 48 px på telefonen, linjehøjde 1.02, spatiering -0.5 px, hvid. Et ord deles aldrig midt i.
+- **Titlen** (opgavens navn): Didot (husets serif) 400, **56 px på computeren og 34 px på telefonen, linjehøjde 1.05** (Ida 14/12 om live 3671: »Og lav dit kontoudtog er ALT for stort« — før 84/48 og 1.02), spatiering -0.5 px, hvid. Titlen står, **som den er skrevet — aldrig versaler**, heller ikke i menuens opgaveflise; kun ordet »OPGAVE« må stå med versaler. Et ord deles aldrig midt i.
 - **Intet andet på forsiden:** »Hvem kan se dit svar · Kun dig« står først fra side 2, i højre hjørne. I Studio skiftes »Kun dig« på side 2.
 - **Knaprækken** under er som på de andre sider: Forrige · Jeg gør det senere · Videre.
-- **Nummeret:** »Opgave 1, 2, 3 …« talt pr. modul blandt modulets lektioner med en opgave (ikke 0-1, ikke gentagelige øvelser). ALDRIG et nummer med punktum ved en opgave — heller ikke »opgaven til lektion 2.3«. Gælder kundens forside, kundens menu, Forsidens opgaveflise, »Venter på dig«, låselinjen, Studio (forhåndsvisningen og kundelisternes opgaver).
+- **Nummeret:** »Opgave 1, 2, 3 …« talt **fortløbende gennem hele forløbet** i kursets rækkefølge blandt lektionerne med en opgave — »Hvem er du?« (1.2) er Opgave 1, og tallene følger (Ida 14/12: »opgavenummeret er forkert?? Opgave 1 er jo Hvem er du? så tallene skal følge!!!«; før talt pr. modul) (ikke 0-1, ikke gentagelige øvelser). ALDRIG et nummer med punktum ved en opgave — heller ikke »opgaven til lektion 2.3«. Gælder kundens forside, kundens menu, Forsidens opgaveflise, »Venter på dig«, låselinjen, Studio (forhåndsvisningen og kundelisternes opgaver).
 - **Spærre:** probe-opgforside.js (OPGFORSIDE) måler hvert mål ovenfor på hver lektion med en opgave på 390 og 1440 og fejler, hvis et punktum-nummer står ved en opgave nogen steder på siden. probe-opgnr.js (menuen) og probe-studiokunde.js (Studio) kræver »Opgave N« uden punktum.
 
 ## LÅST · 14. december · OPGAVERNE: RØD FORSIDE, OPGAVENS EGET NUMMER · KONTOUDTOGET 2.3 UDEN MIKROFON, TIDSPUNKT OG SKRALDESPAND (Ida 14/12 via Le Chef: »jeg vil gerne have at forsiden på alle opgaver er røde fliser … det skal være opgave nummeret … Hvem kan se dit svar skal flyttes op så det altid står i højre hjørne« · »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden. Lektionsnummeret står stadig op ved opgaven … hvorfor stregerne lodret ikke går hele vejen op«)

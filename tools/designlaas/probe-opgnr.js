@@ -1,5 +1,5 @@
 /* OPGAVENS NUMMER STÅR I MENUENS OPGAVEFLISE (Ida 9/12: »opgavenumrerne skal også fremgå i opgaverne i menuen«).
-   Som kunde på 390 og 1440: i lektionslisten står der over hver opgaves navn »Opgave N.N« med lektionens nummer, ikke kun »Opgave«. */
+   Som kunde på 390 og 1440: i lektionslisten står der over hver opgaves navn »Opgave N« — fortløbende gennem hele forløbet, så »Hvem er du?« er Opgave 1 (Ida 14/12) — og opgavens navn står, som det er skrevet, aldrig med versaler. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0;
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -14,6 +14,14 @@
     var fl = [].filter.call(document.querySelectorAll('.lks-opg .lks-oe'), function (e) { return e.getBoundingClientRect().height > 0; });
     tjek(fl.length > 0, 'ingen opgaveflise i menuen');
     fl.forEach(function (e) { var t = e.textContent.trim(); tjek(/^Opgave \d+$/.test(t), 'opgaveflisen viser »' + t + '« (skal være »Opgave N« uden punktum, Ida 14/12)'); });
+    /* FORTLØBENDE (Ida 14/12: »Opgave 1 er jo Hvem er du? så tallene skal følge!!!«): forventningen regnes her i prøven, gennem hele forløbet i kursets rækkefølge */
+    var FNR = {}, FI = 0; KURSUS_MODULER.forEach(function (mx) { (mx.lektioner || []).forEach(function (x) { if (!(Array.isArray(x.ovelse) && x.ovelse.length) || String(x.id) === '0-1' || mgErGentagelig(x.id)) return; FI++; FNR[x.id] = String(FI); }); });
+    var hv = KURSUS_LEKTIONER.find(function (x) { return /^Hvem er du\?$/.test(String(x.titel || '').trim()); }); tjek(!!hv && FNR[hv.id] === '1', '»Hvem er du?« er ikke Opgave 1');
+    KURSUS_LEKTIONER.forEach(function (x) { if (!FNR[x.id]) return; var g = ''; try { g = opgEtiket(x.id); } catch (e) {} tjek(g === 'Opgave ' + FNR[x.id], 'lektion ' + lekVisNr(x.id) + ' hedder »' + g + '« (skal være »Opgave ' + FNR[x.id] + '«, fortløbende)'); });
+    fl.forEach(function (e) { var fl0 = e.closest('.lks-fl'), ln = fl0 && fl0.querySelector('.lks-ln'); if (!ln) return; var c = getComputedStyle(ln); tjek(c.textTransform === 'none' && c.fontVariant === 'normal' && (!/[a-zæøå]/.test(ln.textContent) || ln.innerText.trim() !== ln.innerText.trim().toUpperCase()), 'opgavens navn i menuen står med versaler: »' + ln.innerText.trim() + '«'); });
+    var ks = KURSUS_LEKTIONER.find(function (x) { return Array.isArray(x.ovelse) && x.ovelse.some(function (q) { return q && q.type === 'synlig'; }); });
+    if (ks) { KURSUS_SET[ks.id] = true; ks.video = ks.video || 'x'; visLektion(ks.id); await V(1300); var mf = [].filter.call(document.querySelectorAll('.lks-opg .lks-oe'), function (e) { return e.getBoundingClientRect().height > 0; });
+      mf.forEach(function (e) { tjek(e.textContent.trim() === 'Opgave ' + FNR[ks.id], 'kontoudtogets flise i menuen viser »' + e.textContent.trim() + '« (skal være »Opgave ' + FNR[ks.id] + '«)'); }); }
     if (!glSat) delete KURSUS_SET[l.id];
     window.ygtAltAabent = glAlt; m.lektioner.forEach(function (y, i) { y.video = glV[i]; });
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }

@@ -19,7 +19,7 @@
       var antal = m ? +m[1] : 0;
       tjek(antal === 4, 'Studio har ' + antal + ' side(r) i 2.3, kunden har 4 (forsiden + 3)');
       var fs = el.querySelector('.kw-kundeside .lk-opg-forside'), fnr = fs && fs.querySelector('.lof-nr'), fnv = fs && fs.querySelector('.lof-navn [contenteditable="true"]');
-      var mod = String(lekVisNr(l.id)).split('.')[0], pl = 0; (mm.lektioner || []).some(function (x) { if (Array.isArray(x.ovelse) && x.ovelse.length && String(x.id) !== '0-1' && !mgErGentagelig(x.id)) pl++; return x.id === l.id; });
+      var mod = String(lekVisNr(l.id)).split('.')[0], pl = 0; [].concat.apply([], KURSUS_MODULER.map(function (m9) { return m9.lektioner || []; })).some(function (x) { if (Array.isArray(x.ovelse) && x.ovelse.length && String(x.id) !== '0-1' && !mgErGentagelig(x.id)) pl++; return x.id === l.id; });   /* fortløbende gennem hele forløbet (Ida 14/12: »Opgave 1 er jo Hvem er du? så tallene skal følge!!!«) */
       tjek(!!fs && getComputedStyle(fs).backgroundColor === 'rgb(252, 36, 4)', 'side 1 i Studio er ikke den røde forside');
       tjek(!!fnr && String(fnr.textContent).trim() === 'Opgave ' + pl, 'Studios forside siger »' + (fnr ? fnr.textContent : '') + '« (skal være »Opgave ' + pl + '«, Ida 14/12: aldrig punktum)');
       tjek(!!fnv, 'opgavens navn kan ikke rettes på Studios forside');

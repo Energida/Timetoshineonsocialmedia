@@ -1287,6 +1287,18 @@ for OPGFB in "390 844" "1440 940"; do
   echo "${UDOPGF:-SELE OPGFORSIDE FEJL $1: ingen maaling}"
   echo "$UDOPGF" | grep -q "SELE OPGFORSIDE OK $1" || HERO_OK=0
 done
+# KNAPRÆKKEN FLUGTER MED FLISEN, FAST AFSTAND, MENUENS SKRIFT, INGEN SCROLL (Ida 14/12: »knapperne står stadig udenfor kassen og afstanden er ikke ok. lav teksten i opgavebeskrivelserne samme størrelse som teksten i menuen. Man må aldrig skulle scrolle i en opgavebeskrivelse«):
+# probe-opgknap.js hos kunden (hver lektion med en opgave: forside og beskrivelse; 2.3 ogsaa eksempel og kontoudtog) og i Studio (2.3, alle fire sider) paa 390 og 1440: knaprækken flugter med flisen over den (±1), afstandslåsens 16 px (computer) / 12 px (telefon) imellem,
+# beskrivelsens brødtekst = lektionsmenuens 14/19,6, ingen scroll i flisen. Modproevet: faldt paa 3671 (kunden 7/18 fund, Studio 5/1 paa 390/1440), bestaar med rettelsen.
+KOPGK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgknap.js")
+for OPGKV in kunde dash; do for OPGKB in "390 844" "1440 940"; do
+  set -- $OPGKB
+  if [ "$OPGKV" = dash ]; then OPGKU="vis=dash&side=overblik&fil=index-sele.html"; else OPGKU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAAOPGK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$OPGKU&bred=$1&hoej=$2&kode=$KOPGK" 2>&1)
+  UDOPGK=$(echo "$RAAOPGK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGKNAP')
+  echo "${UDOPGK:-SELE OPGKNAP FEJL $1: ingen maaling ($OPGKV)}" | sed "s/^/[$OPGKV $1] /"
+  echo "$UDOPGK" | grep -q "SELE OPGKNAP OK $1" || HERO_OK=0
+done; done
 # IDAS STUDIO-TEKST ORDRET + DEN TOMME START I 2.3 (Ida 14/12: »så er det altså den tekst, at den skal tage udgangspunkt i, no matter what« · »det første og det eneste, de skal, det er, at de skal vælge den første dag«): ret_ind/ret_brug står tegn for tegn med linjeskift; ingen KT_BESK-tekst; 0 dage = ingen dagkolonner, kun »Tilføj dag«; første dag giver én kolonne. 390 og 1440.
 KKTT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kttom.js")
 for KTTB in "390 844" "1440 940"; do
