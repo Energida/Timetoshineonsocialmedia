@@ -15,7 +15,13 @@
   var titel = function () { var h = document.querySelector('#lekVis .lsi-spm, #lekOevPlads .lsi-spm, #lekVis .lk-oev-titel'); return h ? ren(h.textContent) : ''; };
   var naeste = async function () { var b = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (x) { return /^Videre/.test(ren(x.textContent)) && !/lektion/.test(x.textContent) && syn(x); }); if (!b) return false; b.click(); await V(700); return true; };
   var fuldRoede = function () { return [].filter.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && !b.classList.contains('m2x-akt') && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); }); };
-  var ingenTitel = function (hvor) { var p2 = document.getElementById('lekOevPlads'); tjek(!titel() && !p2.querySelector('h1, .lsi-t'), hvor + ': der står en stor overskrift (»' + titel() + '«) — titlen står kun på forsiden'); };
+  var ingenTitel = function (hvor) { var p2 = document.getElementById('lekOevPlads'); tjek(!titel() && !p2.querySelector('h1, .lsi-t'), hvor + ': der står en stor overskrift (»' + titel() + '«) — titlen står kun på forsiden');
+    /* STREG KUN MELLEM TEKST (14/12): uden titel ingen streg under »Hvem kan se dit svar« */
+    var rk = p2.querySelector('.lsi-e-rk'); if (rk) { var cs = getComputedStyle(rk); tjek(!(parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none') && !(parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none'), hvor + ': streg under »Hvem kan se dit svar« over ingenting (titlen er væk)'); }
+    /* LIGE LUFT (14/12): indledning, spørgsmål og hjælpetekst har samme mellemrum */
+    var ri = p2.querySelector('.rd.m2x .rd-ind'), ip = ri ? Array.from(ri.querySelectorAll(':scope > p')) : []; for (var nx = ri && ri.nextElementSibling; nx && nx.matches('p.m2x-spm, p.m2x-hj'); nx = nx.nextElementSibling) ip.push(nx); ip = ip.filter(function (x) { return x.getBoundingClientRect().height > 0; }), gs = [];
+    for (var k = 1; k < ip.length; k++) gs.push(Math.round(ip[k].getBoundingClientRect().top - ip[k - 1].getBoundingClientRect().bottom));
+    if (gs.length > 1) tjek(Math.max.apply(null, gs) - Math.min.apply(null, gs) <= 2, hvor + ': ulige luft mellem afsnittene (' + gs.join(' / ') + ' px)'); };
   try {
     await V(3500); try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     window.kursusGem = async function () { return true; }; try { window.ovelseServerAuto = function () {}; } catch (e) {}
@@ -142,7 +148,8 @@
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l7.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
     pl = document.getElementById('lekOevPlads'); menuTjek('2.7 side 1'); ingenTitel('2.7 side 2');
     var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
-    var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; tjek(g71 <= 20, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (højst 20; før rettelsen 36)'); }
+    var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; var ip7 = Array.from(pl.querySelectorAll('.rd-ind > p:not(.m2x-spm):not(.m2x-hj)')), ref7 = ip7.length > 1 ? ip7[1].getBoundingClientRect().top - ip7[0].getBoundingClientRect().bottom : (h71.closest('.rd-ind') ? g71 : 20);   /* ét afsnit: den fælles LIGE LUFT-prøve dækker */
+      tjek(Math.abs(g71 - ref7) <= 2, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (afsnittene har ' + Math.round(ref7) + ' px; LIGE LUFT 14/12)'); }
     var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 2, '2.7: tankerne fra 2.6 står ikke som to fliser (' + v7.length + ')');
     v7.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.7: tanken »' + ren(b.textContent).slice(0, 30) + '« er ikke hvid med grå ramme'); });
     IKKE_ROED('2.7 side 1');
