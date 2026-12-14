@@ -39668,9 +39668,10 @@ function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {};
 /* 2.6 EFTER IDAS KILDE (Ida 14/12 22.27: »opgave 12 er fuldstændig forældet!!! og forkert!!!«): kundetestordren 13/12 punkt 4 — ÉN side: dag · »Skriv én tanke …« · Hvad fyldte? · Hvornår? · de fire farver med Idas ord · »Tilføj tanke« · tankerne.
    Med M2X: ingen kalenderrække, ingen ekstra sider (3-6's spørgsmål fra 23/9 ligger urørt i basen), ingen kasse i kassen — alt i opgavens ene flise. Uden kontoudtog kan kunden stadig skrive sine tanker (i dag). */
 /* HVORNÅR ER ET SVAR GIVET (Hans og Mette 14/12: »den røde knap står stille, når opgaven er tom«): et redskab gemmer JSON — »{"p":[]}« er ikke et svar */
-const OV_TOM = { usynlig: function (d) { return !(Array.isArray(d.p) && d.p.some(function (x) { return x && String(x.t || "").trim(); })); }, synlig: function (d) { return !(Array.isArray(d.dage) && d.dage.length); } };
+const OV_TOM = { usynlig: function (d) { if (m2xTil()) return !String(d.refl || "").trim(); return !(Array.isArray(d.p) && d.p.some(function (x) { return x && String(x.t || "").trim(); })); }, synlig: function (d) { return !(Array.isArray(d.dage) && d.dage.length); } };
 function ovSvarGivet(q, v) { if (svarTom(v)) return false; try { if (q && typeof q === "object" && OV_TOM[q.type]) return !OV_TOM[q.type](rdJson(v)); } catch (e) {} return true; }
-const OV_MANGLER = { synlig: "Vælg mindst én dag, før du markerer opgaven som færdig.", usynlig: "Tilføj mindst én tanke, før du markerer opgaven som færdig." };   /* Le Chef for Ida 14/12 (Hans og Mette) — 2.3's linje er Le Chefs ordret */
+const OV_MANGLER = { synlig: "Vælg mindst én dag, før du markerer opgaven som færdig.", usynlig: "Tilføj mindst én tanke, før du markerer opgaven som færdig." };
+function ovMangler(ty) { return ty === "usynlig" && m2xTil() ? "Skriv din refleksion, før du markerer opgaven som færdig." : OV_MANGLER[ty]; }   /* Le Chef for Ida 14/12 (Hans og Mette) — 2.3's linje er Le Chefs ordret */
 /* 2.6 I HUSETS SPROG (Le Chef for Ida 14/12, 390-billedet): ÉN rød knap nederst — farverne er ÉT valg: Idas fire forklaringer som valgbare hvide fliser med prik (den valgte med fluebenet som 2.5's valg);
    »Tilføj tanke« er husets hvide knap; hver tanke står i sin egen hvide flise med farveprik — tryk retter den i de samme felter, swipe til venstre sletter på telefonen. Idas ord ordret fra 13/12. */
 let U26_RET = "";
@@ -39703,7 +39704,16 @@ function u26Slet(id) { if (U26_RET === id) { U26_RET = ""; RD_NY_F = ""; } rdRet
     if (dx < -70 && Math.abs(dy) < Math.abs(dx)) { t.__swiped = Date.now(); u26Slet(t.getAttribute("data-id")); } }, { passive: true });
 })();
 function u26Dage(dage) { return dage && dage.length ? dage : (m2xTil() ? [rdIdag()] : []); }
+/* 2.6 SOM ÉN HVID REFLEKSIONSFLISE (Ida 14/12 kl. 23.5x via Le Chef, ordret: »… det skal bare være en tekst, jeg skriver lige når jeg har fået den tilpasset. Så alt det der du har nu, det kan du bare slette og
+   bare lave den om til sådan en almindelig hvid flise … en refleksionsopgave omkring … hvilke finaleopgaver man forventer at spille af sig selv lige nu, og hvordan semifinalen, kvalifikationskampen og udgangspunktet egentlig har været«).
+   M2X: én side — Idas tekst (Studio-nøglen »refl«; tom = tydelig pladsholder) og ét skrivefelt med mikrofon. Gamle svar (tankerne i d.p) ligger urørt, men vises ikke. */
+const U26_PH = "Idas tekst til refleksionen skrives her i Studio.";
+function u26Refl(d) { m2xNoegle("usynlig", "refl", "Refleksionen (Idas tekst)", "");   /* Studio-nøglen findes kun, når M2X er tændt — som 2.5's vejledning */
+  const t = String(rdT("usynlig", "refl") || "").trim();
+  return '<div class="rd m2x u26r">' + (t && !RD_STUDIO ? rdInd(t.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean)) : RD_STUDIO ? '<div class="rd-ind"><p>' + rdT("usynlig", "refl") + '</p></div>' : '<div class="rd-ind"><p class="u26-ph"><span class="u26-ph-m">Pladsholder</span>' + esc(U26_PH) + '</p></div>')
+    + '<div class="m2x-blok">' + rdFeltHtml("refl", d.refl, "Skriv dit svar her …") + '</div></div>'; }
 function usynligHtml(it, v) {
+  if (m2xTil() && m2tTil()) return u26Refl(rdJson(v));
   const d = rdJson(v), k = kontoHent(), dage = u26Dage(k.dage), dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
   if (!dage.length) return '<div class="rd">' + (m2tTil() ? rdTomKonto(rdT("usynlig", "tom"), rdT("usynlig", "kn_tom")) : rdTomKonto(RD_TOM)) + '</div>';
   const rk = p.filter(function (x) { return x.d === dag; }).map(function (x) {
@@ -39887,9 +39897,10 @@ function rdTankeValg(d, fn) {   /* kundens egne tanker fra kontoudtoget som valg
     + tanker.map(function (p) { return '<button type="button" class="rd-post' + (String(d.tanke || "").trim() === p.t ? ' valgt' : '') + (p.f === "u" ? ' rd-pu' : '') + '"' + rdPostStil(p.f) + ' onclick="' + fn + '(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '';
 }
 function m2xSpmH(q, hj, key, d, ph) { return '<div class="m2x-blok"><p class="m2x-spm">' + esc(q) + '</p>' + (hj ? '<p class="m2x-hj m2x-hj-spm">' + esc(hj) + '</p>' : '') + rdFeltHtml(key, d[key], ph) + '</div>'; }
-function m2xTanker() { return kontoHent().p.filter(function (p) { return p.s === "tanke"; }); }
+function m2xTanker() { if (m2xTil()) return [];   /* 2.6 er en refleksion nu (Ida 14/12 23.5x): der er ingen tanker at vælge — 2.7 skriver sin egen tanke */
+  return kontoHent().p.filter(function (p) { return p.s === "tanke"; }); }
 function m2xTankeLev(d) { d = d || {}; const tk = m2xTanker(), id = String(d.tid || ""), t = String(d.tanke || "").trim();
-  if (id && (!t || t === String(d.tvalgt || "").trim())) { const p = tk.find(function (x) { return x.id === id; }); return p ? { p: p } : {}; }   /* valgt på id: omdøbt følger med, slettet forsvinder */
+  if (id && tk.length && (!t || t === String(d.tvalgt || "").trim())) {   /* uden tanker at slå op i (2.6 er en refleksion) gælder teksten — et gammelt svar forsvinder aldrig */ const p = tk.find(function (x) { return x.id === id; }); return p ? { p: p } : {}; }   /* valgt på id: omdøbt følger med, slettet forsvinder */
   if (!t) return {}; const p = tk.find(function (x) { return x.t === t; }); return p ? { p: p } : { egen: t }; }   /* kun teksten (gammelt svar eller skrevet selv) */
 function m2xTankeTekst(d) { const r = m2xTankeLev(d); return r.p ? r.p.t : (r.egen || ""); }
 function m2xTankeRef(d) { const r = m2xTankeLev(d); return r.p ? m2xFlise(r.p) : (r.egen ? m2xFlise({ t: r.egen, f: "" }) : ""); }
@@ -53158,7 +53169,7 @@ async function ovelseNaeste() {
   const oK24 = k24ErLek(l);   /* 2.4's farver gemmes på 2.3's poster (k24SkrivPost) — 3-4's eget svar er tomt, så svaret tæller som givet, når mindst én aktivitet har en farve (Hans og Mette 14/12 21.58: »den røde knap gør ingenting«) */
   if (oK24 && !k24HarFarve()) { try { ovDoneTjek(); } catch (e) {} try { husBesked(K24_MANGLER); } catch (e) {} return; }
   if (!oOpg && !oGent && !oK24 && !l.ovelse.every(ovErRefl) && !l.ovelse.some(function (q, i) { return ovSvarGivet(q, ovSvarFor(OVELSE, l, i)); })) {   /* en refleksionsøvelse uden felter har ingen dokumentationskrav (Ida 25/11) */
-    try { const ty = ((l.ovelse || []).find(function (q) { return q && typeof q === "object" && OV_MANGLER[q.type]; }) || {}).type; if (ty) husBesked(OV_MANGLER[ty]); } catch (e) {}   /* EN KNAP STÅR ALDRIG STILLE (Hans og Mette 14/12): én linje om, hvad der mangler */
+    try { const ty = ((l.ovelse || []).find(function (q) { return q && typeof q === "object" && OV_MANGLER[q.type]; }) || {}).type; if (ty) husBesked(ovMangler(ty)); } catch (e) {}   /* EN KNAP STÅR ALDRIG STILLE (Hans og Mette 14/12): én linje om, hvad der mangler */
     try { ovDoneTjek(); } catch (e) {}   /* »Skriv et par ord, før du afslutter« er fjernet (Ida 2/12: »fjern denne tekst der kommer op!«) — Done står grå, til der er skrevet */
     return;
   }
@@ -116319,6 +116330,7 @@ html body .lk-flise.lk-oev > .lsi-e-rk:has(~ #lekOvFlise .rd.m2x), html body #le
 html body .rd.u26 .rd-fl.u26-fl, html body #lekVis .rd.u26 .rd-fl.u26-fl { background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; margin:18px 0 0 !important; border-radius:0 !important; }   /* 2.6 (14/12): ingen kasse i kassen — alt står i opgavens ene flise */
 html body .rd.u26 .u26-farver { margin:14px 0 0; } html body .rd.u26 .m2x-v, html body .rd.u26 .m2x-vn, html body .rd.u26 .m2x-vu { white-space:normal !important; overflow-wrap:anywhere; } html body .rd.u26 .m2x-v { height:auto !important; } html body .rd.u26 .u26-liste { margin:16px 0 0; } html body .rd.u26 .u26-post { transition:transform .15s ease; touch-action:pan-y; } html body .rd.u26 .u26-tilfoej { margin:16px 0 0 !important; background:#fff !important; color:#1A1A1A !important; border:1px solid #DEDEDE !important; }   /* 2.6: én rød knap nederst (14/12) */
 html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund { height:auto !important; min-height:440px !important; padding-top:48px !important; padding-bottom:48px !important; justify-content:center !important; } @media (max-width:899px) { html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund { min-height:0 !important; padding-top:32px !important; padding-bottom:32px !important; } } html body .lk-flise.lk-afrund > .lof .afr { margin:22px 0 0; display:flex; flex-direction:column; gap:14px; } html body .lk-afrund .afr-fl { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; } @media (max-width:899px) { html body .lk-afrund .afr-fl { grid-template-columns:repeat(2, minmax(0, 1fr)); } } html body .lk-afrund .afr-tal { background:#fff; border:1px solid #DEDEDE; border-radius:14px; box-shadow:0 1px 2px rgba(26,26,26,.06),0 6px 14px rgba(26,26,26,.07); padding:12px 14px; display:flex; flex-direction:column; gap:4px; color:#1A1A1A; min-width:0; } html body .lk-afrund .afr-prik { width:12px; height:12px; border-radius:50%; } html body .lk-afrund .afr-prik.aaben { background:#fff; border:1px solid #DEDEDE; box-sizing:border-box; } html body .lk-afrund .afr-pct { font:500 22px/1.2 Poppins,sans-serif; } html body .lk-afrund .afr-n { font:400 13px/1.3 Poppins,sans-serif; color:#686868; } html body .lk-afrund .afr-ph { margin:0; font:400 15px/1.5 Poppins,sans-serif; color:#FFFFFF; border:1px dashed rgba(255,255,255,.85); border-radius:12px; padding:12px 14px; } html body .lk-afrund .afr-ph-m { display:block; font:500 11px/1.4 Poppins,sans-serif; margin:0 0 4px; }   /* AFRUND (slukket) */
+html body .rd.u26r .u26-ph { border:1px dashed #DEDEDE; border-radius:12px; padding:12px 14px; color:#686868; } html body .rd.u26r .u26-ph-m { display:block; font:500 11px/1.4 Poppins,sans-serif; color:#686868; margin:0 0 4px; } html body .rd.u26r .m2x-blok { margin-top:16px; }   /* 2.6 refleksion (14/12) */
 </style>
 </body>
 </html>

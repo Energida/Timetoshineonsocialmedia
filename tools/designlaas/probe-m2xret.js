@@ -38,24 +38,20 @@
     /* 3 · 2.5: gammelt svar med kun navnet finder aktiviteten */
     syn23('Kundemøde med Hanne', true); sv(l5, 'aendre', { akt: 'Kundemøde med Hanne' }); pl = await aabn(l5); await naeste();
     tjek(/Kundemøde med Hanne/.test(refTekst()) && refFarve() === 'rgb(252, 36, 4)', '2.5: et gammelt svar med kun navnet står ikke som aktivitetens flise (' + refTekst().slice(0, 40) + ' · ' + refFarve() + ')');
-    /* 4 · 2.7: tanken valgt, omdøbt i 2.6 bagefter */
+    /* 2.6 er en refleksion nu (Ida 14/12 23.5x): 2.7 skriver sin egen tanke, og 2.8 følger 2.7 levende */
+    /* 4 · 2.7 skriver tanken → 2.8 viser den; 2.7 retter den bagefter → 2.8 viser den nye */
     tank26('Jeg er bagud med regnskabet', true); sv(l7, 'vedantager', {}); sv(l8, 'kontrol', {});
-    pl = await aabn(l7); try { rdTankeVaelg('t1'); } catch (e) {} await V(400);
-    tank26('Jeg er bagud med momsen', true);
-    pl = await aabn(l7); var v7 = pl.querySelector('.m2x-v.valgt');
-    tjek(!!v7 && /momsen/.test(v7.textContent), '2.7: omdøbt i 2.6 bagefter — tanken er ikke længere valgt (' + (v7 ? ren(v7.textContent).slice(0, 40) : 'ingen valgt') + ')');
-    var f7 = pl.querySelector('textarea[data-k="tanke"], #lekOevPlads [data-key="tanke"] textarea'); tjek(!f7 || !/regnskabet/.test(f7.value), '2.7: det gamle navn står i skrivefeltet');
-    await naeste(); tjek(/momsen/.test(refTekst()), '2.7 side 2: tanken øverst er ikke det nye navn (' + refTekst().slice(0, 40) + ')');
-    /* 5 · 2.8 følger 2.7 med det nye navn */
-    pl = await aabn(l8); tjek(/momsen/.test(refTekst()) && !/regnskabet/.test(refTekst()), '2.8: omdøbt i 2.6 bagefter — 2.8 viser »' + refTekst().slice(0, 40) + '«');
-    /* 6 · tanken slettet i 2.6 bagefter: 2.7 og 2.8 viser den ikke */
-    tank26('', false);
-    pl = await aabn(l7); tjek(!pl.querySelector('.m2x-v.valgt') && !/momsen|regnskabet/.test(ren(pl.textContent)), '2.7: slettet i 2.6 bagefter — tanken står der stadig');
-    pl = await aabn(l8); tjek(!/momsen|regnskabet/.test(refTekst() + ' ' + ren(pl.textContent)), '2.8: slettet i 2.6 bagefter — tanken står der stadig');
-    /* 7 · gammelt 2.7-svar med kun teksten finder tanken */
-    tank26('Jeg er bagud med regnskabet', true); sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet' });
-    pl = await aabn(l7); var v7b = pl.querySelector('.m2x-v.valgt'); tjek(!!v7b && /regnskabet/.test(v7b.textContent), '2.7: et gammelt svar med kun teksten har ikke tanken valgt');
-    pl = await aabn(l8); tjek(/regnskabet/.test(refTekst()), '2.8: et gammelt 2.7-svar med kun teksten står ikke øverst');
+    pl = await aabn(l7); tjek(!pl.querySelector('.m2x-v'), '2.7: gamle tanker fra 2.6 står stadig som valg');
+    var f7 = document.getElementById('rd_tanke'); if (f7) { f7.value = 'Jeg er bagud med momsen'; f7.dispatchEvent(new Event('input', { bubbles: true })); await V(400); } try { ovelseGem(); } catch (e) {}
+    pl = await aabn(l8); tjek(/momsen/.test(refTekst()), '2.8: kundens tanke fra 2.7 står ikke øverst (' + refTekst().slice(0, 40) + ')');
+    sv(l7, 'vedantager', { tanke: 'Jeg er bagud med lønnen' });
+    pl = await aabn(l8); tjek(/lønnen/.test(refTekst()) && !/momsen/.test(refTekst()), '2.8: rettet i 2.7 bagefter — 2.8 viser »' + refTekst().slice(0, 40) + '«');
+    /* 5 · et gammelt 2.7-svar valgt på id fra M2X-kalenderen (tid + tvalgt) forsvinder ikke */
+    sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet', tid: 't1', tvalgt: 'Jeg er bagud med regnskabet' });
+    pl = await aabn(l7); await naeste(); tjek(/regnskabet/.test(refTekst()), '2.7: et gammelt svar valgt på id vises ikke (' + refTekst().slice(0, 40) + ')');
+    pl = await aabn(l8); tjek(/regnskabet/.test(refTekst()), '2.8: et gammelt 2.7-svar valgt på id står ikke øverst');
+    /* 6 · 2.7 tom → 2.8 lader kunden skrive tanken selv */
+    sv(l7, 'vedantager', {}); pl = await aabn(l8); tjek(!!document.getElementById('rd_tanke') && !/regnskabet|momsen|lønnen/.test(refTekst()), '2.8: uden tanke i 2.7 kan kunden ikke skrive sin tanke');
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   try { if (glSb !== undefined) sb = glSb; } catch (e) {}
   console.log(fejl.length ? 'SELE M2XRET FEJL ' + B + ' (' + fejl.length + ' fund) | ' + fejl.map(function (f) { return 'SELE M2XRET FEJL ' + f; }).join(' | ') : 'SELE M2XRET OK ' + B + ' (' + n + ' tjek)');

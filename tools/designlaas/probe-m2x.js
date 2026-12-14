@@ -105,69 +105,36 @@
     }
 
     /* ---------- 2.6 ---------- */
+    /* 2.6 SOM ÉN HVID REFLEKSIONSFLISE (Ida 14/12 23.5x via Le Chef): én side, almindelig hvid opgaveflise, Idas tekst som tydelig pladsholder (Studio-nøglen refl), ét skrivefelt med mikrofon,
+       knaprækken Forrige · Jeg gør det senere · Gem ændringer · Marker opgave som færdig. Alt det gamle (dag, tanker, farver, kalender, ekstra sider) er væk; gamle svar ligger urørt i svaret. */
     var l6 = rdLek('usynlig'); if (!l6) throw new Error('fandt ikke 2.6');
-    sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'u', sam: '' }] });
-    try { KT_DAG_TLF = d1; } catch (e) {}
+    var GL6 = { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }], ny: { t: 'Halvskrevet', f: 'y' } };
+    sv(l6, 'usynlig', GL6);
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    /* 2.6 EFTER IDAS KILDE (Ida 14/12 22.27: »opgave 12 er fuldstændig forældet!!!«; kundetestordren 13/12 punkt 4): ÉN side — dag, »Skriv én tanke …«, Hvad fyldte? / Hvornår?, de fire farver med Idas ord, »Tilføj tanke«, tankerne; ingen kalender, ingen ekstra sider, ingen kasse i kassen */
     pl = document.getElementById('lekOevPlads'); menuTjek('2.6'); ingenTitel('2.6');
-    var t6 = ren(pl.textContent);
-    ['Skriv én tanke eller bekymring ad gangen, gerne med de ord, du brugte inde i hovedet. Du behøver ikke huske et præcist tidspunkt.', 'Grøn: Tanken gav dig ro eller energi.', 'Gul: Tanken tog energi som del af nødvendig planlægning eller en beslutning.', 'Rød: Tanken drænede dig eller blev ved med at køre i ring.', 'Usikker: Du ved endnu ikke, hvordan den påvirkede dig.', 'Hvad fyldte?', 'Hvornår fyldte det?'].forEach(function (x) { tjek(t6.indexOf(x) > -1, '2.6: Idas tekst fra 13/12 mangler: »' + x.slice(0, 50) + '«'); });
-    tjek(!pl.querySelector('.kok-kal, .m2x-tf, .m2x-tr'), '2.6: den forældede kalender med rækken »Tanker« står der stadig');
-    IDA26.forEach(function (x) { tjek(t6.indexOf(x) < 0, '2.6: spørgsmålet fra 23/9 står der stadig: »' + x.slice(0, 40) + '«'); });
-    tjek(!!pl.querySelector('#rdNyHvad') && !!pl.querySelector('#rdNySam'), '2.6: felterne »Hvad fyldte?« og »Hvornår fyldte det?« mangler');
-    var tk6 = [].find.call(pl.querySelectorAll('button'), function (b) { return syn(b) && ren(b.textContent) === 'Tilføj tanke'; }); tjek(!!tk6, '2.6: knappen »Tilføj tanke« mangler');
+    tjek(getComputedStyle(pl).backgroundColor === 'rgb(255, 255, 255)' && !pl.classList.contains('lk-opg-forside'), '2.6: opgaven står ikke i en almindelig hvid flise');
+    var ph6 = pl.querySelector('.u26-ph'); tjek(!!ph6 && /^Pladsholder/.test(ren(ph6.textContent)), '2.6: Idas tekst står ikke som tydeligt markeret pladsholder');
+    var ta6 = [].filter.call(pl.querySelectorAll('textarea'), syn); tjek(ta6.length === 1 && ta6[0].id === 'rd_refl', '2.6: der er ' + ta6.length + ' skrivefelter (ét til refleksionen)');
+    tjek(!!ta6[0] && !!ta6[0].parentElement.querySelector('button, [class*="tale"]'), '2.6: skrivefeltet har ingen mikrofon');
+    tjek(!pl.querySelector('.kok-kal, .m2x-tf, .u26-farver, .u26-post, .rd-dd, select, input, .rd-vaelg, .rd-post'), '2.6: noget fra den gamle opgave (dag, tanker, farver, kalender) står der stadig');
+    tjek(!/regnskabet|Halvskrevet|Tilføj tanke|Hvad fyldte|Grøn:/.test(ren(pl.textContent)), '2.6: gamle tanker eller tekster vises stadig');
     var kn6 = [].filter.call(document.querySelectorAll('.lk-oev-kn button'), syn).map(function (b) { return ren(b.textContent); });
-    tjek(kn6.indexOf('Gem ændringer') > -1 && kn6.indexOf('Marker opgave som færdig') > -1 && !kn6.some(function (x) { return /^Videre/.test(x); }), '2.6: knaprækken er ' + kn6.join(' · ') + ' (én side: Gem ændringer og Marker opgave som færdig)');
-    var fl6 = pl.querySelector('.u26-fl'); if (fl6) { var c6 = getComputedStyle(fl6); tjek(/rgba\(0, 0, 0, 0\)|transparent/.test(c6.backgroundColor) && parseFloat(c6.borderTopWidth) === 0 && c6.boxShadow === 'none', '2.6: felterne står i en kasse i kassen'); } else tjek(false, '2.6: opgavens indhold (.u26-fl) mangler');
-    tjek(!pl.querySelector('.rd-bj, .rd-ramme'), '2.6: bjælken »Tanker · Det usynlige forbrug« eller den indre ramme står der stadig');
-    /* en ny tanke: skriv, vælg gul, »Tilføj tanke« → gemt på dagen med farven og vist i listen */
-    var a6 = document.getElementById('rdNyHvad'); if (a6) { a6.value = 'Mor fylder 70'; a6.dispatchEvent(new Event('input', { bubbles: true })); }
-    try { usynligVaelgF('y'); } catch (e) {} await V(300); a6 = document.getElementById('rdNyHvad'); tjek(!!a6 && a6.value === 'Mor fylder 70', '2.6: teksten forsvinder, når farven vælges');
-    tk6 = [].find.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && ren(b.textContent) === 'Tilføj tanke'; }); if (tk6) { tk6.click(); await V(700); }
-    var nyT = (((rdSvar('usynlig') || {}).p) || []).find(function (x) { return x.t === 'Mor fylder 70'; });
-    tjek(!!nyT && nyT.f === 'y' && !!nyT.d, '2.6: den nye tanke er ikke gemt med farven gul (' + JSON.stringify(nyT || null) + ')');
-    pl = document.getElementById('lekOevPlads'); tjek(ren(pl.textContent).indexOf('Mor fylder 70') > -1, '2.6: den nye tanke står ikke i listen');
-    /* HUSETS SPROG (Le Chef for Ida 14/12, 390-billedet): én rød knap nederst; farverne ét valg (Idas fire forklaringer som hvide fliser); tankerne som hvide fliser med prik; tryk retter; swipe sletter */
-    pl = document.getElementById('lekOevPlads');
-    var roede6 = [].filter.call(pl.querySelectorAll('button, .rd-post'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); });
-    tjek(!roede6.length, '2.6: røde flader på siden over knaprækken: ' + roede6.join(' · ') + ' (kun én rød knap nederst)');
-    tjek(!pl.querySelector('.rd-vaelg, .rd-vk, .rd-ind-tanke'), '2.6: farverne står stadig som dobbelt valg (prikker + store farveknapper)');
-    var fv6 = [].slice.call(pl.querySelectorAll('.u26-farver .m2x-v')); tjek(fv6.length === 4 && fv6.map(function (b) { return ren(b.textContent); }).join('|') === ['Grøn: Tanken gav dig ro eller energi.', 'Gul: Tanken tog energi som del af nødvendig planlægning eller en beslutning.', 'Rød: Tanken drænede dig eller blev ved med at køre i ring.', 'Usikker: Du ved endnu ikke, hvordan den påvirkede dig.'].join('|'), '2.6: farvevalget er ikke Idas fire forklaringer som fliser (' + fv6.length + ')');
-    [].forEach.call(pl.querySelectorAll('.u26-farver .m2x-v, .u26-post'), function (b) { var rb = b.getBoundingClientRect(), t = b.querySelector('.m2x-vn'), rt = t ? t.getBoundingClientRect() : rb; tjek(rt.right <= rb.right + 0.5 && b.scrollWidth <= b.clientWidth + 1, '2.6: teksten »' + ren(b.textContent).slice(0, 20) + '« løber ud over flisen'); });
-    tjek(!/\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Okt|Nov|Dec)\b/.test(ren(document.getElementById('lekOevPlads').textContent)), '2.6: måneden står med stort (»Dec«)');
-    fv6.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.6: farveflisen »' + ren(b.textContent).slice(0, 12) + '« er ikke hvid med grå ramme'); });
-    var tf6 = [].find.call(pl.querySelectorAll('button'), function (b) { return syn(b) && /^Tilføj tanke$/.test(ren(b.textContent)); }); if (tf6) { var ct = getComputedStyle(tf6); tjek(ct.backgroundColor === 'rgb(255, 255, 255)' && ct.borderTopColor === 'rgb(222, 222, 222)', '2.6: »Tilføj tanke« er ikke husets hvide knap'); }
-    var po6 = [].find.call(pl.querySelectorAll('.u26-post'), function (b) { return /Mor fylder 70/.test(b.textContent); }); tjek(!!po6 && getComputedStyle(po6).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(po6).borderTopColor === 'rgb(222, 222, 222)' && !!po6.querySelector('.m2x-prik'), '2.6: tanken står ikke i sin egen hvide flise med farveprik');
-    if (po6) { var id6 = po6.getAttribute('data-id'); po6.click(); await V(700); var ah = document.getElementById('rdNyHvad'); tjek(!!ah && ah.value === 'Mor fylder 70', '2.6: tryk på tanken henter den ikke ind i felterne');
-      if (ah) { ah.value = 'Mor fylder 75'; } var gt = [].find.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && /^Gem tanken$/.test(ren(b.textContent)); }); tjek(!!gt, '2.6: knappen hedder ikke »Gem tanken«, mens en tanke rettes'); if (gt) { gt.click(); await V(700); }
-      var pp = ((rdSvar('usynlig') || {}).p || []); var r6 = pp.find(function (x) { return x.id === id6; }); tjek(!!r6 && r6.t === 'Mor fylder 75' && pp.filter(function (x) { return /Mor fylder/.test(x.t); }).length === 1, '2.6: rettelsen gemmes ikke på samme tanke (' + JSON.stringify(r6 || null) + ')');
-      if (B < 900) { var el6 = document.querySelector('#lekOevPlads .u26-post[data-id="' + id6 + '"]'); if (el6) { var r = el6.getBoundingClientRect(), mk = function (x) { return new Touch({ identifier: 1, target: el6, clientX: x, clientY: r.top + 10 }); };
-          try { el6.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [mk(r.right - 20)], changedTouches: [mk(r.right - 20)] })); el6.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [mk(r.right - 140)], changedTouches: [mk(r.right - 140)] })); el6.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [mk(r.right - 160)] })); } catch (e) { tjek(false, '2.6: swipe kunne ikke sendes (' + e.message + ')'); }
-          await V(700); tjek(!((rdSvar('usynlig') || {}).p || []).some(function (x) { return x.id === id6; }), '2.6: swipe til venstre sletter ikke tanken på telefonen'); } else tjek(false, '2.6: den rettede tanke står ikke i listen'); }
-    }
-    /* INGEN DATA FORSVINDER (Le Chef 14/12): svar gemt i live 2.6 (3681: {id,d,t,f,sam}; f "" = åben, f "u" = Usikker; d.ny = halvskrevet kladde) står i den nye 2.6. Basen har 0 kundesvar i 3-6 (læst 14/12 23.1x), så formatet er live-kodens eget. */
-    sv(l6, 'usynlig', { p: [{ id: 'g1', d: d1, t: 'Gammel tanke uden farve', f: '', sam: 'Om natten' }, { id: 'g2', d: d1, t: 'Gammel usikker tanke', f: 'u', sam: '' }, { id: 'g3', d: d1, t: 'Gammel grøn tanke', f: 'g', sam: 'Morgen' }], ny: { t: 'Halvskrevet tanke', sam: 'I går', f: 'y' } });
-    try { LEK_OEV = null; RD_SIDE = {}; RD_NY_F = ''; U26_RET = ''; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800); pl = document.getElementById('lekOevPlads');
-    var gl6 = [].map.call(pl.querySelectorAll('.u26-post'), function (b) { return b.getAttribute('data-id'); }); tjek(gl6.join() === 'g1,g2,g3', '2.6: gamle svar fra live står ikke alle i listen (' + gl6.join() + ')');
-    var g2e = pl.querySelector('.u26-post[data-id="g2"]'); tjek(!!g2e && /Usikker/.test(g2e.textContent), '2.6: en gammel »Usikker«-tanke viser ikke »Usikker«');
-    var g1e = pl.querySelector('.u26-post[data-id="g1"]'); tjek(!!g1e && /Om natten/.test(g1e.textContent) && !!g1e.querySelector('.m2x-prik.aaben'), '2.6: en gammel tanke uden farve står ikke med åben prik og »hvornår«');
-    var kh = document.getElementById('rdNyHvad'), ks = document.getElementById('rdNySam'); tjek(!!kh && kh.value === 'Halvskrevet tanke' && !!ks && ks.value === 'I går', '2.6: den halvskrevne kladde fra live står ikke i felterne');
-    var ky = pl.querySelector('.u26-f[data-f="y"]'); tjek(!!ky && ky.classList.contains('valgt'), '2.6: kladdens farve (gul) er ikke valgt');
-    /* en ny kunde uden kontoudtog kan stadig skrive sine tanker (Hans og Mette 14/12) */
-    var glSyn = rdSvar('synlig'); sv(rdLek('synlig'), 'synlig', { dage: [], p: [] }); sv(l6, 'usynlig', { p: [] });
-    try { var kl6 = ovelseKladdeHent(); delete kl6[l6.id]; delete kl6[rdLek('synlig').id]; localStorage.setItem(ovelseKladdeKey(), JSON.stringify(kl6)); } catch (e) {} try { OVELSE = null; } catch (e) {}
+    tjek(['Forrige', 'Jeg gør det senere', 'Gem ændringer', 'Marker opgave som færdig'].every(function (x) { return kn6.indexOf(x) > -1; }) && kn6.length === 4, '2.6: knaprækken er ' + kn6.join(' · '));
+    /* tom: grå knap og én linje; skrevet: gemt i svaret, de gamle tanker ligger urørt */
+    var dk6 = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6 && dk6.getAttribute('aria-disabled') === 'true', '2.6 tom: den røde knap står ikke grå');
+    if (dk6) { var hb6 = document.getElementById('husBesked'); if (hb6) hb6.textContent = ''; dk6.click(); await V(500); hb6 = document.getElementById('husBesked'); tjek(!!hb6 && /refleksion/.test(hb6.textContent), '2.6 tom: trykket er stille'); }
+    if (ta6[0]) { ta6[0].value = 'Finalen er content, og kvalifikationskampen har været hård'; ta6[0].dispatchEvent(new Event('input', { bubbles: true })); await V(500); }
+    var sv6 = rdSvar('usynlig') || {}; tjek(sv6.refl === 'Finalen er content, og kvalifikationskampen har været hård', '2.6: refleksionen er ikke gemt (' + JSON.stringify(sv6.refl || null) + ')');
+    tjek(Array.isArray(sv6.p) && sv6.p.length === 1 && sv6.p[0].t === 'Jeg er bagud med regnskabet', '2.6: de gamle tanker er slettet fra svaret (' + JSON.stringify(sv6.p || null) + ')');
+    var dk6b = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6b && dk6b.getAttribute('aria-disabled') !== 'true' && getComputedStyle(dk6b).backgroundColor === ROED, '2.6: med en refleksion står »Marker opgave som færdig« ikke rød');
+    /* Idas tekst i Studio (ret_refl) erstatter pladsholderen hos kunden */
+    var it6 = (l6.ovelse || []).find(function (x) { return x && x.type === 'usynlig'; }); if (it6) it6.ret_refl = 'Hvilke finaleopgaver forventer du at spille lige nu?\nHvordan har semifinalen været?';
     try { LEK_OEV = null; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800); pl = document.getElementById('lekOevPlads');
-    tjek(!!pl.querySelector('#rdNyHvad'), '2.6 uden kontoudtog: kunden kan ikke skrive en tanke');
-    var dk6 = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6 && dk6.getAttribute('aria-disabled') === 'true', '2.6 uden tanker: den røde knap står ikke grå');
-    if (dk6) { var hb6 = document.getElementById('husBesked'); if (hb6) hb6.textContent = ''; dk6.click(); await V(500); hb6 = document.getElementById('husBesked'); tjek(!!hb6 && /mindst én tanke/.test(hb6.textContent), '2.6 uden tanker: trykket er stille'); }
-    var a6c = document.getElementById('rdNyHvad'); if (a6c) { a6c.value = 'Bekymret for momsen'; } var tk6c = [].find.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && ren(b.textContent) === 'Tilføj tanke'; }); if (tk6c) { tk6c.click(); await V(700); }
-    var nyT3 = (((rdSvar('usynlig') || {}).p) || []).find(function (x) { return x.t === 'Bekymret for momsen'; }); tjek(!!nyT3 && nyT3.t === 'Bekymret for momsen' && nyT3.d === rdIdag(), '2.6 uden kontoudtog: tanken er ikke gemt på dagen i dag (' + JSON.stringify(nyT3 || null) + ')');
-    sv(rdLek('synlig'), 'synlig', glSyn || {}); sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'u', sam: '' }] });
-
+    tjek(!pl.querySelector('.u26-ph') && /Hvilke finaleopgaver forventer du/.test(pl.textContent) && pl.querySelectorAll('.rd-ind p').length === 2, '2.6: Idas tekst fra Studio står ikke i stedet for pladsholderen');
+    if (it6) delete it6.ret_refl;
     /* ---------- 2.7 ---------- */
     var l7 = rdLek('vedantager'), l8 = rdLek('kontrol'); if (!l7 || !l8) throw new Error('fandt ikke 2.7 og 2.8');
-    sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'y', sam: '' }] });
+    sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'y', sam: '' }] });   /* gamle tanker i 2.6's svar vises ikke længere som valg */
     sv(l7, 'vedantager', {});
     var IKKE_ROED = function (navn) { tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, navn + ': fuldt røde knapper: ' + fuldRoede().join(', ')); };
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l7.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
@@ -175,17 +142,18 @@
     var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
     var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; var ip7 = Array.from(pl.querySelectorAll('.rd-ind > p:not(.m2x-spm):not(.m2x-hj)')), ref7 = ip7.length > 1 ? ip7[1].getBoundingClientRect().top - ip7[0].getBoundingClientRect().bottom : (h71.closest('.rd-ind') ? g71 : 20);   /* ét afsnit: den fælles LIGE LUFT-prøve dækker */
       tjek(Math.abs(g71 - ref7) <= 2, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (afsnittene har ' + Math.round(ref7) + ' px; LIGE LUFT 14/12)'); }
-    var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 2, '2.7: tankerne fra 2.6 står ikke som to fliser (' + v7.length + ')');
+    var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 0, '2.7: gamle tanker fra 2.6 står stadig som valg (' + v7.length + ') — 2.6 er en refleksion nu');
+    var f7 = document.getElementById('rd_tanke'); tjek(!!f7 && !!f7.parentElement.querySelector('button, [class*="tale"]'), '2.7: kunden har intet skrivefelt med mikrofon til sin tanke');
     v7.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.7: tanken »' + ren(b.textContent).slice(0, 30) + '« er ikke hvid med grå ramme'); });
     IKKE_ROED('2.7 side 1');
     [].forEach.call(pl.querySelectorAll('.rd-ind p, .m2x-hj'), function (p) { tjek(!iKasse(p), '2.7: teksten »' + ren(p.textContent).slice(0, 40) + '« står i en kasse'); });
-    var vt1 = v7.find(function (b) { return /regnskabet/.test(b.textContent); }); if (vt1) { vt1.click(); await V(500); }
+    if (f7) { f7.value = 'Jeg er bagud med regnskabet'; f7.dispatchEvent(new Event('input', { bubbles: true })); await V(500); }
     tjek((rdSvar('vedantager') || {}).tanke === 'Jeg er bagud med regnskabet', '2.7: den valgte tanke er ikke gemt');
     var Q7 = [rdT('vedantager', 'spm_ved'), rdT('vedantager', 'spm_antager'), rdT('vedantager', 'spm_fair')];
     for (var s7i = 0; s7i < 3; s7i++) {
       var ok7 = await naeste(); tjek(ok7, '2.7: kan ikke gå til side ' + (s7i + 2)); pl = document.getElementById('lekOevPlads');
       menuTjek('2.7 side ' + (s7i + 2)); ingenTitel('2.7 side ' + (s7i + 3));
-      var r7 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r7 && /regnskabet/.test(r7.textContent) && getComputedStyle(r7).backgroundColor === ROED, '2.7 side ' + (s7i + 2) + ': den valgte tanke står ikke øverst som rød flise');
+      var r7 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r7 && /regnskabet/.test(r7.textContent), '2.7 side ' + (s7i + 2) + ': kundens tanke står ikke øverst');
       var q7 = pl.querySelector('.m2x-spm'); tjek(!!q7 && ren(q7.textContent) === ren(Q7[s7i]) && !iKasse(q7), '2.7 side ' + (s7i + 2) + ': spørgsmålet står ikke frit');
       tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig');
       [].forEach.call(pl.querySelectorAll('.m2x-hj-spm'), function (h) { var nx = h.nextElementSibling; if (!nx) return; var g = nx.getBoundingClientRect().top - h.getBoundingClientRect().bottom; tjek(g >= 10 && g <= 24, '2.7 side ' + (s7i + 2) + ': luften mellem hjælpeteksten og feltet er ' + Math.round(g) + ' px (skal være 10–24)'); }); IKKE_ROED('2.7 side ' + (s7i + 2));
