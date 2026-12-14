@@ -36,7 +36,11 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     if (tb) { tb.click(); await V(500); var ark = document.querySelector('#bsFlytMenu .dato-ark'); tjek(!!ark && ark.getBoundingClientRect().height > 100, 'K9 »Tilføj dag« åbner ikke husets dato-ark');
       var fr = ark ? [].filter.call(ark.querySelectorAll('.dato-dag'), function (b) { return !b.disabled; }) : []; tjek(fr.length > 0, 'K9 dato-arket har ingen dage at vælge');
       if (ark) { var iD = rdIdag(); var fremtid = [].some.call(ark.querySelectorAll('.dato-dag:not([disabled])'), function (b) { var m = /'(\d{4}-\d{2}-\d{2})'/.exec(b.getAttribute('onclick') || ''); return m && m[1] > iD; }); if (!(typeof m2tTil === 'function' && m2tTil())) tjek(!fremtid, 'K9 dato-arket lader kunden vælge en dag, der ikke har været');   /* 13/12: med M2T må kommende dage vælges (Idas nye introduktion); M2KT måler det */ }
-      datoArkVaelg(d1); await V(600); pl = document.getElementById('lekOevPlads'); tjek(!!pl.querySelector('.kok-dag[data-d="' + d1 + '"]') && !!pl.querySelector('.kok-klar textarea'), 'K9 den valgte dag kommer ikke frem med feltet »Hvad lavede du her?«');
+      datoArkVaelg(d1); await V(600); pl = document.getElementById('lekOevPlads'); if (typeof aktTil === 'function' && aktTil()) {   /* 14/12: aktivitetsvalget tændt — det frie felt er erstattet; den valgte dag kommer frem, og et tryk i den åbner »Hvad lavede du her?« */
+        var kd = pl.querySelector('.kok-dag[data-d="' + d1 + '"]'); tjek(!!kd && !pl.querySelector('.kok-klar textarea'), 'K9 den valgte dag kommer ikke frem (uden det frie felt, som aktivitetsvalget erstatter)');
+        if (kd) { var q9 = kd.getBoundingClientRect(); kd.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: q9.left + q9.width / 2, clientY: q9.top + 5 })); await V(400);
+          tjek(/Hvad lavede du her\?/.test(((document.querySelector('#aktPop .akt-ti') || {}).textContent) || ''), 'K9 et tryk i den valgte dag åbner ikke »Hvad lavede du her?«'); try { aktLuk(); } catch (e) {} }
+      } else tjek(!!pl.querySelector('.kok-dag[data-d="' + d1 + '"]') && !!pl.querySelector('.kok-klar textarea'), 'K9 den valgte dag kommer ikke frem med feltet »Hvad lavede du her?«');
       try { datoArkLuk(); } catch (e) {} }
 
     /* K2 + K4 + K5 · 2.6 med en dag og tanker */

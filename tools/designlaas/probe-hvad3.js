@@ -19,6 +19,19 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       KT_VAELG = "ny"; ktVaelgDato(dag); await V(900); KT_DAG_TLF = dag; try { rdTegn(); } catch (e) {} await V(700);
       var kol = pl() && pl().querySelector('.kok-krop .kok-dag[data-d="' + dag + '"]');
       if (!kol) fejl.push("prøvens tomme dag kom ikke frem i kalenderen"); else {
+        if (typeof aktTil === "function" && aktTil()) {   /* 14/12: aktivitetsvalget tændt — den tomme dag har INGEN fri felter; et tryk kl. 6 åbner valget på 06.00, »Tilføj« laver aktiviteten 06.00–07.00, og den kan slettes igen */
+          n++; if (kol.querySelector(".kok-klar, .kok-klar textarea")) fejl.push("den tomme dag har stadig det frie felt, som aktivitetsvalget erstatter");
+          var H = ktH(), kr = kol.getBoundingClientRect(); kol.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: kr.left + kr.width / 2, clientY: kr.top + (6 - KT_FRA) * H + H / 2 })); await V(400);
+          n++; if (!document.querySelector("#aktPop .akt-pop") || !AKT || AKT.fra !== 360) fejl.push("et tryk kl. 6 i den tomme dag åbner ikke aktivitetsvalget på 06.00");
+          if (AKT) { aktKat(aktFaelles()[0].navn); await V(150); aktVaelg(0); await V(150); var af = document.getElementById("aktFelt"); if (af) { af.value = "PRØVE kl. seks"; aktFelt(); }
+            var tk = [].find.call(document.querySelectorAll("#aktPop button"), function (b) { return b.textContent.trim() === "Tilføj"; }); if (tk) tk.click(); await V(900); }
+          kol = pl().querySelector('.kok-krop .kok-dag[data-d="' + dag + '"]'); n++;
+          var bl = kol && [].find.call(kol.querySelectorAll(".kok-fl"), function (e) { return /PRØVE kl\. seks/.test(e.textContent); });
+          if (!bl) fejl.push("valget kl. 6 blev ikke til en aktivitet"); else {
+            var kr2 = kol.getBoundingClientRect(), r2 = bl.getBoundingClientRect(), top2 = Math.round((r2.top - kr2.top) / H * 60 + KT_FRA * 60), bund2 = Math.round((r2.bottom - kr2.top) / H * 60 + KT_FRA * 60);
+            if (Math.abs(top2 - 360) > 4 || Math.abs(bund2 - 420) > 4) fejl.push("aktiviteten står fra " + top2 + " til " + bund2 + " min (skal 06.00–07.00)");
+            try { ktSlet(bl.getAttribute("data-id")); } catch (e) {} await V(700); }
+        } else {
         var f = kol.querySelectorAll(".kok-klar textarea"); n++;
         var kl = [].map.call(f, function (e) { return e.id.split("_").pop(); }).join(",");
         if (kl !== "6") fejl.push("den tomme dag har felterne »" + kl + "« (skal være ét felt kl. 6)");
@@ -36,6 +49,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
               if (Math.abs(top2 - 360) > 4 || Math.abs(bund2 - 420) > 4) fejl.push("aktiviteten står fra " + top2 + " til " + bund2 + " min (skal 06.00–07.00)"); })();
             if (kol.querySelector(".kok-klar")) fejl.push("det tomme felt står der stadig, efter dagen har fået en aktivitet");
             try { ktSlet(bl.getAttribute("data-id")); } catch (e) {} await V(700); }
+        }
         }
       }
       var fl = pl() && pl().querySelector(".kok-flise"); n++;
