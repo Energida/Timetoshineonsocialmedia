@@ -1386,6 +1386,15 @@ for OTB in "390 844" "1440 940"; do
   echo "${UDOTB:-SELE OPGTILBAGE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDOTB" | grep -q "SELE OPGTILBAGE OK $1" || HERO_OK=0
 done
+# OPGTILBAGE MED M2X TÆNDT (Le Chef 14/12): 2.5–2.8 færdige — opgaverækken i menuen findes (390 forløbskunde med bundmenu B, 1440), hedder »Opgave 11–14« og åbner opgaven i M2X-udgaven. Faldt uden 72bacf65 (390: 4 fund), består med den (20 tjek).
+KOTBM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgtilbage-m2x.js")
+for OTBM in "390 844" "1440 940"; do
+  set -- $OTBM
+  RAAOTBM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOTBM" 2>&1)
+  UDOTBM=$(echo "$RAAOTBM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGTILBAGEM2X')
+  echo "${UDOTBM:-SELE OPGTILBAGEM2X FEJL $1: ingen maaling (kunde)}"
+  echo "$UDOTBM" | grep -q "SELE OPGTILBAGEM2X OK $1" || HERO_OK=0
+done
 # IDAS RIGTIGE TEKSTER INDEN FOR FLISEN (Ida 14/12 ca. 20.12: »selvom det skal gå hurtigt skal vi jo ikke bygge med røven« — »GOD FORNØJELSE!« stod uden for flisen, prøvefladens korte tekster skjulte det):
 # probe-rigtigtekst.js lægger et øjebliksbillede af Idas tekster (3-3, 3-4) ind og måler 2.3-beskrivelsen, 2.3-skemaet og 2.4-beskrivelsen hos kunden paa 360, 390, 1024 og 1440: ingen tekst uden for flisen
 # eller over knapperne, ingen rul i flisen, ét afsnitsmellemrum, intet vandret rul. Modproevet: faldt paa 3680, bestaar med rettelsen.
