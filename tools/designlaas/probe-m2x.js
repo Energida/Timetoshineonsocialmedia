@@ -26,6 +26,13 @@
     var IDA26 = ['Hvad bruger mental energi i baggrunden lige nu, selvom det ikke står i din kalender?', 'Handler det mest om grundlæggende tryghed, om relationer og at høre til eller om den opgave, du prøver at løse?', 'Hvilken opgave forventer du stadig, at du skal kunne løse oven på det?'];
     OEVELSER_DB = OEVELSER_DB || {}; glDb36 = OEVELSER_DB['3-6']; OEVELSER_DB['3-6'] = [{ id: 'oji62t7t9', spm: IDA26[0] }, { id: 'o3625qk63', spm: IDA26[1] }, { id: 'og1kxtwm9', spm: IDA26[2] }];   /* Idas række, som den står i basen 14/12 */
     oevelserFlet();
+    /* FORLØBET SOM LIVE (Le Chef 14/12: »2.3 står live som Opgave 9 … 2.5 = 11 … 2.8 = 14«): prøvefladen mangler 2-7 og 2-8 og opgaven i 3-2, som basen giver live —
+       uden dem tæller opgNr 2.5 som Opgave 6. De lægges på her, så numrene måles mod forløbet, som kunden har det. */
+    (function () { var m1 = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (y) { return y.id === '2-2'; }); }), r2 = m1 && m1.lektioner.find(function (y) { return y.id === '2-2'; });
+      if (m1) ['2-7', '2-8'].forEach(function (id) { if (!m1.lektioner.some(function (y) { return y.id === id; })) m1.lektioner.push(Object.assign({}, r2, { id: id, titel: 'Lektion ' + id, popup: {} })); });
+      KURSUS_MODULER.forEach(function (x) { (x.lektioner || []).forEach(function (y) { if (/^2-[2-8]$|^3-2$/.test(y.id) && !(Array.isArray(y.ovelse) && y.ovelse.length)) y.ovelse = [{ spm: 'Prøvespørgsmål ' + y.id }]; }); }); })();
+    var NRF = { '2-2': '1', '3-3': '9', '3-4': '10', '3-5': '11', '3-6': '12', '3-7': '13', '3-8': '14' };
+    Object.keys(NRF).forEach(function (id) { var g = ''; try { g = opgNr(id); } catch (e) {} tjek(g === NRF[id], 'opgNr(' + id + ') er ' + (g || 'tom') + ', live er det ' + NRF[id]); });
     try { M2X_TAENDT = true; } catch (e) { throw new Error('2.5–2.8 i 2.3s sprog findes ikke (M2X_TAENDT)'); }
     var l3 = rdLek('synlig'), l5 = rdLek('aendre'); if (!l3 || !l5) throw new Error('fandt ikke 2.3 og 2.5');
     var d1 = rdPlus(rdIdag(), -2), d2 = rdPlus(rdIdag(), -1);
@@ -40,6 +47,13 @@
     var MENU = (function () { var ln = [].filter.call(document.querySelectorAll('.lks-ln'), function (e) { return e.getClientRects().length; })[0]; if (!ln) return { fs: 14, lh: 19.6 }; var c = getComputedStyle(ln); return { fs: parseFloat(c.fontSize), lh: parseFloat(c.lineHeight) }; })();
     tjek(Math.abs(MENU.fs - 14) < 0.3, 'lektionsmenuen er ikke 14 px (' + MENU.fs + ')');
     var menuTjek = function (hvor) { [].forEach.call(document.getElementById('lekOevPlads').querySelectorAll('.m2x-spm, .m2x-hj, .m2x-over, .rd-ind p'), function (q) { if (!q.getClientRects().length) return; var c = getComputedStyle(q), fs = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight); tjek(Math.abs(fs - MENU.fs) < 0.3 && Math.abs(lh - MENU.lh) < 0.3, hvor + ': »' + ren(q.textContent).slice(0, 30) + '« er ' + c.fontSize + '/' + c.lineHeight + ', ikke menuens ' + MENU.fs + '/' + MENU.lh); }); };
+    /* forsiden af 2.5–2.8 med M2X tændt: »Opgave 11–14« (samme opgNr som live) */
+    for (var fv = 0; fv < 4; fv++) { var lf = rdLek(['aendre', 'usynlig', 'vedantager', 'kontrol'][fv]); if (!lf) continue; try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(lf.id); await V(900);
+      var nrE = document.querySelector('#lekOevPlads .lof-nr'); tjek(!!nrE && ren(nrE.textContent).toLowerCase() === ('opgave ' + NRF[lf.id]), '2.' + (fv + 5) + ': forsiden viser »' + (nrE ? ren(nrE.textContent) : 'intet') + '«, live er det Opgave ' + NRF[lf.id]); }
+    /* den LIVE udgave (M2X slukket): indledningen i 2.4–2.8 har også menuens skrift (Idas regel 14/12) */
+    M2X_TAENDT = false;
+    for (var lv = 0; lv < 5; lv++) { var ll = rdLek(['farve', 'aendre', 'usynlig', 'vedantager', 'kontrol'][lv]); if (!ll) { fejl.push(hvor + 'fandt ikke lektion ' + lv); continue; } try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(ll.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(600); menuTjek('2.' + (lv + 4) + ' (live, M2X slukket) side 1'); }
+    M2X_TAENDT = true; try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l5.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(700); pl = document.getElementById('lekOevPlads');
     menuTjek('2.5 side 1'); var t1 = titel(); tjek(t1 === 'Hvad gør du med dit overblik?', '2.5: det faste hoved er ikke opgavens overordnede spørgsmål (lektionens), men »' + t1 + '«');
     var f1 = pl.querySelector('.m2x-spm1'); tjek(!!f1 && ren(f1.textContent) === 'Vælg én rød aktivitet' && !iKasse(f1), '2.5 side 1: »Vælg én rød aktivitet« står ikke frit over fliserne');
     if (f1) { var v0 = pl.querySelector('.m2x-v'); tjek(!!v0 && f1.getBoundingClientRect().bottom <= v0.getBoundingClientRect().top, '2.5 side 1: spørgsmålet står ikke over fliserne'); }
