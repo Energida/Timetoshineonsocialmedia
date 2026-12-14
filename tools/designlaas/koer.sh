@@ -666,9 +666,11 @@ for STUB in "390 844" "1440 940"; do
   echo "${UDSTU:-SELE STUDIO FEJL $1: ingen maaling}"
   echo "$UDSTU" | grep -q "SELE STUDIO OK $1" || HERO_OK=0
 done
-# INTET PLUS OVEN I EN FLISE (Ida 14/12: »hvad laver plusset her i lektionsflisen?«): probe-lekplus.js paa 390 og 1440 med den huskende base (stubben er stadig sat fra STUDIO) — Studio › Modul 2 med en aaben
+mv "$MAAL/sb-stub.js.foer-studio" "$MAAL/sb-stub.js"
+# INTET PLUS OVEN I EN FLISE (Ida 14/12: »hvad laver plusset her i lektionsflisen?«): probe-lekplus.js paa 390 og 1440 med den huskende base (afsnittet saetter den selv) — Studio › Modul 2 med en aaben
 # lektionsflise: ingen knap i flisen oven i hovedet eller ud over kanten, hoejst eet plus paa siden og intet i en flise, »Tilfoej materiale« aabner filvaelgeren. Faldt paa 3662 (3 fund), bestaar efter.
 KLPL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekplus.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-lekplus" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"   # afsnittet saetter SELV den huskende base (14/12: laant fra STUDIO faldt LEKPLUS i hurtigsporets design-5, run 49251729162)
 for LPB in "390 844" "1440 940"; do
   set -- $LPB
   RAALPL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&fil=index-sele.html&bred=$1&hoej=$2&kode=$KLPL" 2>&1)
@@ -676,7 +678,7 @@ for LPB in "390 844" "1440 940"; do
   echo "${UDLPL:-SELE LEKPLUS FEJL $1: ingen maaling}"
   echo "$UDLPL" | grep -q "SELE LEKPLUS OK $1" || HERO_OK=0
 done
-mv "$MAAL/sb-stub.js.foer-studio" "$MAAL/sb-stub.js"
+mv "$MAAL/sb-stub.js.foer-lekplus" "$MAAL/sb-stub.js"
 # HEALTH COACH AABNER ET DASHBOARD MED MAPPEN »KLIENTER« (Ida 8/12). probe-hcdash.js, Backstage 390 og 1440.
 KHCD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hcdash.js")
 for HCDM in "390 844" "1440 940"; do

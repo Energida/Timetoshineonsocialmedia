@@ -219,6 +219,19 @@ def fordel(afsnit):
     return grupper
 
 
+def tjek_laant_base(afsnit):
+    """HVERT AFSNIT SÆTTER SELV SIN BASE (fejlen 14/12: LEKPLUS lånte den huskende base fra STUDIO lige over sig; hurtigsporet lagde de to i hver sin gruppe,
+    og LEKPLUS faldt i design-5 på 3665–3668, run 49251729162). Lægger et afsnit en base tilbage (sb-stub.js.foer-X), som det ikke selv har gemt, stopper hurtigsporet."""
+    for a in afsnit:
+        t = "\n".join(l for l in a["linjer"] if not l.lstrip().startswith("#"))
+        gemt = set(re.findall(r'sb-stub\.js"?\s+"?\$MAAL/sb-stub\.js\.(foer-[\w-]+)', t))
+        lagt = set(re.findall(r'(?:mv|cp)\s+"?\$MAAL/sb-stub\.js\.(foer-[\w-]+)"?\s+"?\$MAAL/sb-stub\.js"?', t))
+        laant = sorted(lagt - gemt)
+        if laant:
+            fejl("afsnittet »%s« lægger basen %s tilbage uden selv at have sat den — det låner basen fra et andet afsnit og falder, når hurtigsporet deler porten. "
+                 "Sæt basen (cp husk-stub.js) i afsnittet selv." % (a["noegle"], ", ".join(laant)))
+
+
 def tjek_kendte(afsnit):
     if not os.path.exists(KENDTE):
         return
@@ -269,6 +282,7 @@ def main():
             f.write("\n".join(a["noegle"] for a in afsnit) + "\n")
         print("kendte-proever.txt: %d prøver" % len(afsnit)); return
     tjek_kendte(afsnit)
+    tjek_laant_base(afsnit)
     grupper = fordel(afsnit)
     if hvad == "liste":
         for n, g in grupper.items():
