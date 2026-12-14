@@ -39671,6 +39671,37 @@ function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {};
 const OV_TOM = { usynlig: function (d) { return !(Array.isArray(d.p) && d.p.some(function (x) { return x && String(x.t || "").trim(); })); }, synlig: function (d) { return !(Array.isArray(d.dage) && d.dage.length); } };
 function ovSvarGivet(q, v) { if (svarTom(v)) return false; try { if (q && typeof q === "object" && OV_TOM[q.type]) return !OV_TOM[q.type](rdJson(v)); } catch (e) {} return true; }
 const OV_MANGLER = { synlig: "Vælg mindst én dag, før du markerer opgaven som færdig.", usynlig: "Tilføj mindst én tanke, før du markerer opgaven som færdig." };   /* Le Chef for Ida 14/12 (Hans og Mette) — 2.3's linje er Le Chefs ordret */
+/* 2.6 I HUSETS SPROG (Le Chef for Ida 14/12, 390-billedet): ÉN rød knap nederst — farverne er ÉT valg: Idas fire forklaringer som valgbare hvide fliser med prik (den valgte med fluebenet som 2.5's valg);
+   »Tilføj tanke« er husets hvide knap; hver tanke står i sin egen hvide flise med farveprik — tryk retter den i de samme felter, swipe til venstre sletter på telefonen. Idas ord ordret fra 13/12. */
+let U26_RET = "";
+function u26FarveRk() { const F = { "Grøn": "g", "Gul": "y", "Rød": "r", "Usikker": "u" }; return String(rdT("usynlig", "farver") || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { const m = /^(Grøn|Gul|Rød|Usikker):/.exec(x); return m ? { f: F[m[1]], t: x } : null; }).filter(Boolean); }
+function u26Prik(f) { return '<span class="m2x-prik' + (KONTO_F[f] && KONTO_F[f].farve ? '' : ' aaben') + '"' + (KONTO_F[f] && KONTO_F[f].farve ? ' style="background:' + KONTO_F[f].farve + '"' : '') + '></span>'; }
+function u26Html(d, dage, dag, p, kl) {
+  const ret = U26_RET ? p.find(function (x) { return x.id === U26_RET; }) : null; if (U26_RET && !ret) U26_RET = "";
+  if (ret && RD_NY_F === "" && ret.f) RD_NY_F = ret.f;
+  const vt = ret ? ret.t : kl.t, vs = ret ? ret.sam : kl.sam;
+  const farver = '<div class="m2x-lst u26-farver" role="radiogroup">' + u26FarveRk().map(function (r) { const on = RD_NY_F === r.f;
+    return '<button type="button" class="m2x-v u26-f' + (on ? ' valgt' : '') + '" role="radio" aria-checked="' + on + '" data-f="' + r.f + '" onclick="u26VaelgF(\'' + r.f + '\')">' + u26Prik(r.f) + '<span class="m2x-vt"><span class="m2x-vn">' + esc(r.t) + '</span></span><span class="akt-ck m2x-ck"' + (on ? '' : ' hidden') + '></span></button>'; }).join("") + '</div>';
+  const liste = p.filter(function (x) { return x.d === dag && String(x.t || "").trim(); }).map(function (x) { const u = [x.sam, x.f === "u" ? "Usikker" : ""].filter(Boolean).join(" · ");
+    return '<button type="button" class="m2x-v u26-post' + (x.id === U26_RET ? ' valgt' : '') + '" data-id="' + esc(x.id) + '" onclick="u26Ret(\'' + esc(x.id) + '\')">' + u26Prik(x.f) + '<span class="m2x-vt"><span class="m2x-vn">' + esc(x.t) + '</span>' + (u ? '<span class="m2x-vu">' + esc(u) + '</span>' : '') + '</span></button>'; }).join("");
+  return '<div class="rd m2x u26">' + rdInd(rdIndFor("usynlig")) + '<div class="rd-fl u26-fl">' + rdDagVaelg(dage, dag, "rdDag")
+    + '<p class="rd-hj rd-over">' + esc(rdT("usynlig", "over")) + '</p>'
+    + '<div class="rd-et">' + esc(rdT("usynlig", "et_hvad")) + '</div>' + rdNyFelt("rdNyHvad", rdT("usynlig", "ph_hvad"), vt) + '<div class="rd-et">' + esc(rdT("usynlig", "et_naar")) + '</div>' + rdNyFelt("rdNySam", rdT("usynlig", "ph_naar"), vs)
+    + farver
+    + '<div class="rd-tilfoej-rk"><button type="button" class="kok-tilfoej rd-tilfoej u26-tilfoej" onclick="usynligTilfoejKnap()">' + esc(ret ? "Gem tanken" : rdT("usynlig", "knap")) + '</button></div>'
+    + (liste ? '<div class="m2x-lst u26-liste">' + liste + '</div>' : '') + '</div>'
+    + rdSlut("usynlig") + '</div>';
+}
+function u26VaelgF(f) { RD_NY_F = RD_NY_F === f ? "" : f; try { document.querySelectorAll(".u26-farver .u26-f").forEach(function (b) { const on = b.getAttribute("data-f") === RD_NY_F; b.classList.toggle("valgt", on); b.setAttribute("aria-checked", String(on)); const ck = b.querySelector(".m2x-ck"); if (ck) ck.hidden = !on; }); } catch (e) {} }
+function u26Ret(id) { if (U26_RET === id) { U26_RET = ""; RD_NY_F = ""; } else { const x = (rdSvar("usynlig").p || []).find(function (y) { return y.id === id; }); U26_RET = id; RD_NY_F = x && x.f ? x.f : ""; } try { lekOevTegn(); } catch (e) { try { rdRet(function () {}, true); } catch (e2) {} } }
+function u26Slet(id) { if (U26_RET === id) { U26_RET = ""; RD_NY_F = ""; } rdRet(function (d) { d.p = (d.p || []).filter(function (x) { return x.id !== id; }); }, true); try { husKvit("Tanken er slettet"); } catch (e) {} }
+(function u26SwipeLyt() {   /* telefonen: swipe til venstre på en tanke sletter den (Idas regel 13/12) */
+  let x0 = null, y0 = null, el = null;
+  document.addEventListener("touchstart", function (e) { const t = e.target && e.target.closest ? e.target.closest(".u26-post") : null; el = t; if (!t) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchmove", function (e) { if (!el || x0 === null) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.abs(dy) > Math.abs(dx)) return; el.style.transform = "translateX(" + Math.min(0, dx) + "px)"; }, { passive: true });
+  document.addEventListener("touchend", function (e) { if (!el || x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, t = el; x0 = null; el = null; t.style.transform = "";
+    if (dx < -70 && Math.abs(dy) < Math.abs(dx)) { t.__swiped = Date.now(); u26Slet(t.getAttribute("data-id")); } }, { passive: true });
+})();
 function u26Dage(dage) { return dage && dage.length ? dage : (m2xTil() ? [rdIdag()] : []); }
 function usynligHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), dage = u26Dage(k.dage), dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
@@ -39682,6 +39713,7 @@ function usynligHtml(it, v) {
   }).join("");
   const kl = m2tTil() && d.ny && typeof d.ny === "object" ? d.ny : {}; if (kl.f && !RD_NY_F && KONTO_F[kl.f]) RD_NY_F = kl.f;   /* kladden fra sidst står i felterne */
   const m26 = m2xTil();
+  if (m26 && m2tTil()) return u26Html(d, dage, dag, p, kl);
   if (m2tTil()) return '<div class="rd' + (m26 ? ' u26' : '') + '">' + rdInd(rdIndFor("usynlig"))   /* 13/12: én tanke ad gangen, farverne forklaret, og en særskilt knap »Tilføj tanke« — en farve vælger kun farven */
     + (m26 ? '<div class="rd-fl u26-fl">' : '<section class="rd-ramme">' + rdBjaelke("tanke") + '<div class="rd-fl">') + rdDagVaelg(dage, dag, "rdDag")
     + '<p class="rd-hj rd-over">' + esc(rdT("usynlig", "over")) + '</p>'
@@ -39747,6 +39779,7 @@ function usynligTilfoejKnap() {
   const a = document.getElementById("rdNyHvad"), s = document.getElementById("rdNySam"), t = a ? a.value.trim() : "", sam = s ? s.value.trim() : "";
   if (!t) { if (a) try { a.focus(); } catch (e) {} return; }
   const f = KONTO_F[RD_NY_F] ? RD_NY_F : ""; if (a) a.value = ""; if (s) s.value = ""; RD_AABEN = ""; RD_NY_F = "";
+  if (U26_RET) { const id = U26_RET; U26_RET = ""; rdRet(function (d) { (d.p || []).forEach(function (x) { if (x.id === id) { x.t = t.slice(0, 160); x.sam = sam.slice(0, 200); x.f = f; } }); delete d.ny; }, true); try { husKvit("Tanken er gemt"); } catch (e) {} return; }   /* tryk på en tanke retter den: samme id, så 2.7/2.8 følger med */
   const dag = rdAktivDag(u26Dage(kontoHent().dage)); RD_DAG = dag;
   rdRet(function (d) { (d.p = Array.isArray(d.p) ? d.p : []).push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); delete d.ny; }, true);
   try { husKvit("Tanken er tilføjet"); } catch (e) {}
@@ -116257,6 +116290,7 @@ html body .rd.m2x .rd-ind > p.m2x-spm, html body .rd.m2x .rd-ind > p.m2x-hj, htm
 @media (min-width:900px) { html body.lek-mb #lekVis .lk-skema-intro .rd.m2x .rd-ind > p.m2x-spm, html body.lek-mb #lekVis .lk-skema-intro .rd.m2x .rd-ind > p.m2x-hj { margin:0 0 clamp(8px,1.4cqw,18px) !important; } }   /* samme afstand som indledningens afsnit på computeren (.lk-skema-intro p) */
 html body .lk-flise.lk-oev > .lsi-e-rk:has(~ #lekOvFlise .rd.m2x), html body #lekVis .lk-flise.lk-oev > .lsi-e-rk:has(~ #lekOvFlise .rd.m2x), html body .lk-flise.lk-oev > .lsi-e-rk:has(~ #lekOvFlise .rd.u26), html body #lekVis .lk-flise.lk-oev > .lsi-e-rk:has(~ #lekOvFlise .rd.u26) { border-bottom:0 !important; border-top:0 !important; }   /* STREG KUN MELLEM TEKST (14/12): titlen står kun på forsiden i 2.5–2.8, så stregen under »Hvem kan se dit svar« stod over ingenting */
 html body .rd.u26 .rd-fl.u26-fl, html body #lekVis .rd.u26 .rd-fl.u26-fl { background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; margin:18px 0 0 !important; border-radius:0 !important; }   /* 2.6 (14/12): ingen kasse i kassen — alt står i opgavens ene flise */
+html body .rd.u26 .u26-farver { margin:14px 0 0; } html body .rd.u26 .u26-liste { margin:16px 0 0; } html body .rd.u26 .u26-post { transition:transform .15s ease; touch-action:pan-y; } html body .rd.u26 .u26-tilfoej { margin:16px 0 0 !important; background:#fff !important; color:#1A1A1A !important; border:1px solid #DEDEDE !important; }   /* 2.6: én rød knap nederst (14/12) */
 </style>
 </body>
 </html>
