@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* »VIDERE TIL NÆSTE LEKTION« I 2.3 (Ida 10/12 med billede af kalendertrinnet: »her skal man kunne markere opgaven som done og knappen skal hedde videre til næste lektion!«).
    Kundens egen kalender i 2.3: den røde knap hedder »Videre til næste lektion«, står på én linje, markerer opgaven udført (ovelseNaeste, data-ov="done"), og knaprækken giver ikke vandret rul. Køres som kunde på 390 og 1440.
    VÆLTET 14/12 (Ida: »her skal knappen også heddde (formuleret som ved andre opgaver) "Marker opgave som færdig" og så kommer man videre«): knappen hedder nu »Marker opgave som færdig«, samme tryk. */

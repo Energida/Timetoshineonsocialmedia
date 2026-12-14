@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* OPGAVEN ÅBNER PÅ FØRSTE SIDE, OGSÅ KONTOUDTOGET I 2.3 (Ida 11/12: »når jeg klikker på opgaven, starter jeg midt inde i opgaven og altså ikke på 1. side af opgaven«).
    ktTrin huskede trinnet (og sprang til kalenderen, når der var svar). Måles: kunden har været på trin 3; et tryk på opgaven i menuen åbner trin 1. Prøvedata, intet gemmes. */
 (async function () { var fejl = [], V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };

@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* v3530+ · FELTET I EN TOM DAG: ÉT STED, UDEN MIKROFON, LYS BLÅT (Ida 8/12 om kalenderen i 2.3: »Vi låser før udgaven men fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«).
    Trin 3 i »Lav dit kontoudtog over det synlige forbrug«: 1) en tom dag har ÉT felt »Hvad lavede du her?« øverst (kl. 06), én time højt, lys blå #F4F7FA med kant #C9DBE7, ingen mikrofon. 2) Det, hun skriver, gemmes som 06.00–07.00.
    3) Når dagen har en aktivitet, er feltet væk. 4) Kalenderen er ellers som før: hvid flise med skygge, ingen vandret rul. Køres som kunde på 390 og 1440; prøvens dag og aktivitet fjernes igen. */
@@ -32,7 +32,8 @@
           kol = pl().querySelector('.kok-krop .kok-dag[data-d="' + dag + '"]');
           var bl = kol && [].find.call(kol.querySelectorAll(".kok-fl"), function (e) { return /PRØVE kl\. seks/.test(e.textContent); });
           if (!bl) fejl.push("det skrevne blev ikke til en aktivitet"); else {
-            if (!/06\.00–07\.00/.test(bl.textContent)) fejl.push("aktiviteten fik tiden »" + bl.textContent.slice(0, 14) + "« (skal 06.00–07.00)");
+            (function () { var kr2 = kol.getBoundingClientRect(), r2 = bl.getBoundingClientRect(), top2 = Math.round((r2.top - kr2.top) / H * 60 + KT_FRA * 60), bund2 = Math.round((r2.bottom - kr2.top) / H * 60 + KT_FRA * 60);   /* fra 14/12 står tiden ikke i flisen (Ida) — måles på flisens plads i tidsgitteret */
+              if (Math.abs(top2 - 360) > 4 || Math.abs(bund2 - 420) > 4) fejl.push("aktiviteten står fra " + top2 + " til " + bund2 + " min (skal 06.00–07.00)"); })();
             if (kol.querySelector(".kok-klar")) fejl.push("det tomme felt står der stadig, efter dagen har fået en aktivitet");
             try { ktSlet(bl.getAttribute("data-id")); } catch (e) {} await V(700); }
         }

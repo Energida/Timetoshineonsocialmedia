@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* IDAS TEKST I 2.3 OG 2.4 VINDER OVER DE GAMLE STUDIO-RETTELSER (Ida 13/12 kl. ca. 16.15, gentesten af Modul 2: »Introduktionen til 2.3 viser stadig den gamle tekst … Kunden skal se
    Idas tekst ordret«). Basens to gamle rettelser (3-3 ret_ind og 3-4 ret_spm, ordret som de lå 13/12) lægges ind som kundens app henter dem; 2.3 og 2.4 åbnes som kunde, og
    den synlige tekst skal være Idas nye, ordret. Bagefter: en NY Studio-rettelse vinder stadig (regel 9/12). Prøvedata, intet gemmes. */

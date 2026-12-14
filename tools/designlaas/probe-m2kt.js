@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* M2KT · MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md).
    Idas ni kontrolpunkter, kørt som kunde på 390 og 1440 med kontakten tændt i prøven (M2T_TAENDT): K1 uden røde aktiviteter afsluttes 2.5 uden de to spørgsmål ·
    K2 en valgt rød aktivitet står over begge spørgsmål · K3 opret en aktivitet, ret tidsrummet og genåbn (fra 14/12 gemmer alt af sig selv, uden »Gem ændringer«) · K4 kommende dage kan vælges (som teksten siger) ·

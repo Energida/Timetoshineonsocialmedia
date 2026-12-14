@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* SVARET SENDES TIL SERVEREN MED DET SAMME (gennemgangen af Modul 2, 11/12, fund 3): i 2.4–2.8 sendte Videre først svaret efter 2,5 sekunder, fordi redskaberne ikke har #ovelseSvar.
    Som kunde på 390 og 1440: et svar skrives i 2.6, og Videre trykkes. Inden 400 ms skal svaret være sendt. Prøvedata: afsendelsen fanges, intet gemmes. */
 (async function () {

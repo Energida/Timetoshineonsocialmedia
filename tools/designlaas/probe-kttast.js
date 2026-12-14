@@ -1,5 +1,5 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-(function () { var t = setInterval(function () { try { if (typeof startOvelse === 'function' && !startOvelse.__forbi) { var g = startOvelse; startOvelse = function () { try { if (LEK_OEV) LEK_OEV.forbi = true; } catch (e) {} return g.apply(this, arguments); }; startOvelse.__forbi = 1; clearInterval(t); } } catch (e) {} }, 10); })();
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* ET ÅBENT FELT I KALENDEREN I 2.3 GÅR ALDRIG TABT (gennemgangen af Modul 2, 11/12, fund 2): kunden åbner en tom time, skriver uden Enter og går videre
    med tastaturet (ingen mus, så klikket uden for feltet kommer aldrig). Teksten skal stå i kalenderen, når siden vises igen. 390 og 1440. Prøvedata, intet gemmes. */
 (async function () {
