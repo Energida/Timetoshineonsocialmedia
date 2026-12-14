@@ -39220,7 +39220,15 @@ function aktTegn() {
   m.innerHTML = h; aktVoks(); aktPlacer(m);
 }
 /* computeren: kortet står midt over skemaet, det hører til (ikke over lektionslisten); telefonen: arket nedefra (CSS) */
-function aktPlacer(m) { try { const k = m.querySelector(".akt-pop"), lm = document.getElementById("lekMain"); if (!k) return; if (innerWidth < 900 || !lm) { m.style.justifyContent = ""; k.style.marginLeft = ""; return; } const q = lm.getBoundingClientRect(), b = Math.min(560, innerWidth - 40), x = Math.max(20, Math.min(innerWidth - b - 20, q.left + (q.width - b) / 2)); m.style.justifyContent = "flex-start"; k.style.marginLeft = (x - 20) + "px"; } catch (e) {} }
+function aktPlacer(m) { try {   /* Le Chef 14/12: kortet dækker ALDRIG tekst — det står ud for skemaet: toppen flugter med skemaflisens top; er der ikke plads, rulles skemaet op først */
+  const k = m.querySelector(".akt-pop"), fl = document.querySelector("#lekOevPlads .kok-flise"), lm = document.getElementById("lekMain"); if (!k) return;
+  if (fl) { let q = fl.getBoundingClientRect(); const hk = k.getBoundingClientRect().height, luft = innerWidth < 900 ? 8 : 20;
+    if (innerWidth < 900 ? q.top < 0 || q.top > 24 : (q.top < luft || q.top + Math.min(hk, q.height) > innerHeight - luft)) { fl.scrollIntoView({ block: "start" }); q = fl.getBoundingClientRect(); if (innerWidth < 900 && q.top > 8) { try { window.scrollBy(0, q.top - 8); } catch (e) {} q = fl.getBoundingClientRect(); } } }
+  if (innerWidth < 900 || !lm) { m.style.justifyContent = ""; m.style.alignItems = ""; k.style.marginLeft = ""; k.style.marginTop = ""; return; }
+  const q = lm.getBoundingClientRect(), b = Math.min(560, innerWidth - 40), x = Math.max(20, Math.min(innerWidth - b - 20, q.left + (q.width - b) / 2));
+  m.style.justifyContent = "flex-start"; k.style.marginLeft = (x - 20) + "px";
+  if (fl) { const t = fl.getBoundingClientRect().top; m.style.alignItems = "flex-start"; k.style.marginTop = Math.max(0, t - 20 + 12) + "px"; }   /* lidt inde i skemaflisen */
+} catch (e) {} }
 function aktTilfoej() {
   if (!AKT) return; aktFelt(); const A = AKT;
   if (A.gemt) return;   /* dobbeltklik: anden gang gør intet */
@@ -39265,8 +39273,9 @@ async function aktForslagAlle() {
 }
 async function aktIndbakkeHtml(ib3) {
   const l = await aktForslagAlle(); if (!l.length) return "";
-  const fl = l.map(function (f) { const q = esc(f.id).replace(/'/g, ""); return ib3 ? ib3Pkt(f.kat, esc(f.navn), "", ib3Knap("Føj til fælles forslag", "aktFsAabn('" + q + "')") + ib3Knap("Slet", "aktFsSlet('" + q + "')")) : ib2Fl(f.kat, esc(f.navn), "", [["Føj til fælles forslag", "aktFsAabn('" + q + "')"], ["Slet", "aktFsSlet('" + q + "')"]]); }).join("");
-  return ib3 ? ib3Ramme("ib3Akt", "Nyt aktivitetsforslag", l.length, fl) : ib2Ramme("Nyt aktivitetsforslag", l.length, fl);
+  /* Le Chef 14/12: ingen tæller i overskriften, ingen »Vælg« — et tryk på flisen åbner kortet (Føj til fælles forslag · Slet), ét skridt i samme flise */
+  const fl = l.map(function (f) { const q = esc(f.id).replace(/'/g, ""); return ib3 ? ib3Pkt(f.kat, esc(f.navn), "", "", ' data-klik="1" role="button" tabindex="0" onclick="aktFsAabn(\'' + q + '\')"') : ib2Fl(f.kat, esc(f.navn), "", [["Åbn", "aktFsAabn('" + q + "')"]]); }).join("");
+  return ib3 ? ib3Ramme("ib3Akt", "Nyt aktivitetsforslag", 0, fl) : ib2Ramme("Nyt aktivitetsforslag", 0, fl);
 }
 let AKT_FS = null;
 function aktFsAabn(id) {
@@ -39281,7 +39290,7 @@ function aktFsTegn() {
   m.innerHTML = '<div class="akt-pop" role="dialog" aria-modal="true" aria-label="Føj til fælles forslag"><div class="akt-hd"><p class="akt-ti">Føj til fælles forslag</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktFsLuk()">×</button></div>'
     + '<label class="akt-dd"><span>' + esc(A.kat) + '</span><span class="akt-p" aria-hidden="true"></span><select aria-label="Kategori" onchange="AKT_FS.kat=this.value;aktFsFelt();aktFsTegn()">' + kats.map(function (k) { return '<option' + (k === A.kat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join("") + '</select></label>'
     + '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFsFelt()">' + esc(A.navn) + '</textarea>'
-    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktFsGem()">Føj til fælles forslag</button></div></div>';
+    + '<div class="akt-knp"><button type="button" class="akt-k" onclick="aktFsSlet(AKT_FS.id)">Slet</button><button type="button" class="akt-k r" onclick="aktFsGem()">Føj til fælles forslag</button></div></div>';
   aktVoks();
 }
 function aktFsFelt() { const f = document.getElementById("aktFelt"); if (f && AKT_FS) AKT_FS.navn = f.value; aktVoks(); }
@@ -39305,9 +39314,10 @@ async function aktFsGem() {
   aktFsLuk(); try { indbakkeTegn(); } catch (e) {}
 }
 async function aktFsSlet(id) {
+  if (AKT_FS && AKT_FS.id === id) { if (AKT_FS.gemmer) return; AKT_FS.gemmer = true; }
   const ok = await aktFaellesSkriv(function (ud) { if (ud.beh.indexOf(id) < 0) ud.beh.push(id); });
-  if (!ok) { try { visSyncFejl("akt:kontoudtog"); } catch (e) {} return; }
-  try { indbakkeTegn(); } catch (e) {}
+  if (!ok) { if (AKT_FS) AKT_FS.gemmer = false; try { visSyncFejl("akt:kontoudtog"); } catch (e) {} return; }
+  if (AKT_FS && AKT_FS.id === id) aktFsLuk(); try { indbakkeTegn(); } catch (e) {}
 }
 function ktFokus() { setTimeout(function () { try { const f = document.getElementById("ktFelt"); if (f) { f.focus(); f.selectionStart = f.selectionEnd = f.value.length; } } catch (e) {} }, 30); }
 function ktTast(e) { if ((e.key === "Backspace" || e.key === "Delete") && e.target && !String(e.target.value || "").length && (KT_RET || KT_NY)) { e.preventDefault(); if (KT_RET) ktSlet(KT_RET); else { KT_NY = null; rdTegn(); } return; }   /* computeren: en tom aktivitet slettes med Backspace/Delete (Ida 14/12: ingen skraldespand) */

@@ -10,6 +10,11 @@
   var syn = function (e) { if (!e) return false; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
   var GRAA = 'rgb(222, 222, 222)', ROED = 'rgb(252, 36, 4)', glSb;
   var pop = function () { return document.querySelector('#aktPop .akt-pop'); };
+  var daekker = function (navn) {   /* Le Chef 14/12: kortet dækker ALDRIG tekst uden for skemaet */
+    var p = pop(); if (!p) return; var k = p.getBoundingClientRect(), w = document.createTreeWalker(document.getElementById('lekVis') || document.body, NodeFilter.SHOW_TEXT), t, ramt = [];
+    while ((t = w.nextNode())) { if (!String(t.nodeValue).trim()) continue; var el = t.parentElement; if (!el || el.closest('#aktPop, .kok-flise, script, style, noscript') || !syn(el)) continue;
+      var rg = document.createRange(); rg.selectNodeContents(t); [].forEach.call(rg.getClientRects(), function (q) { if (q.width < 1 || q.bottom <= 0 || q.top >= innerHeight || q.right <= 0 || q.left >= innerWidth) return; if (q.left < k.right && q.right > k.left && q.top < k.bottom && q.bottom > k.top) ramt.push(String(t.nodeValue).trim().slice(0, 30)); }); }
+    tjek(!ramt.length, hvor + navn + ': kortet dækker tekst uden for skemaet: »' + ramt.slice(0, 3).join('« · »') + '«'); };
   var mal = function (navn, ref) {   /* Le Chefs HTML, målt i Chrome 14/12: [top i kortet, højde] */
     var p = pop(); if (!p || B < 900) return; var q = p.getBoundingClientRect();
     tjek(Math.abs(q.width - 560) <= 2, hvor + navn + ': kortet er ' + Math.round(q.width) + ' bredt, ikke 560 som i Le Chefs HTML');
@@ -44,6 +49,7 @@
     var roede = function () { return [].filter.call(p.querySelectorAll('button'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === ROED; }); };
     tjek(roede().length === 1 && roede()[0].textContent.trim() === 'Tilføj', hvor + 'der er ikke præcis én rød knap »Tilføj«');
     if (B < 900) { var pr = p.getBoundingClientRect(); tjek(Math.abs(pr.width - innerWidth) <= 1 && Math.abs(pr.bottom - innerHeight) <= 1, hvor + 'pop-uppen er ikke et ark nedefra i fuld bredde'); var kr = roede()[0].getBoundingClientRect(); tjek(kr.width >= pr.width - 2 * 20 - 2, hvor + '»Tilføj« går ikke i fuld bredde på telefonen'); }
+    daekker('trin 1');
     mal('trin 1', { '.akt-ti': [31, 36], '.akt-dd': [89, 55], '.akt-knp': [166, 49] });
     var sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
     var fl = [].slice.call(p.querySelectorAll('.akt-fl'));
@@ -52,6 +58,7 @@
     tjek(!/Vis flere/i.test(p.textContent), hvor + '»Vis flere« står i pop-uppen');
     var ny = p.querySelector('.akt-ny'), nc = ny && getComputedStyle(ny); tjek(syn(ny) && /Opret ny aktivitet/.test(ny.textContent) && nc.borderTopColor === GRAA && nc.backgroundColor === 'rgb(255, 255, 255)' && nc.color !== ROED, hvor + '»Opret ny aktivitet« er ikke en hvid flise med grå ramme');
     tjek(ny && fl.length && ny.getBoundingClientRect().top > fl[fl.length - 1].getBoundingClientRect().bottom, hvor + '»Opret ny aktivitet« står ikke nederst på listen');
+    daekker('trin 2');
     mal('trin 2', { '.akt-ti': [31, 36], '.akt-dd': [89, 55], '.akt-fl': [158, 51], '.akt-ny': [524, 51], '.akt-knp': [597, 49] });
     fl[2].click(); await V(200); p = pop();
     var v = p.querySelector('.akt-fl.valgt'); tjek(!!v && getComputedStyle(v).borderTopColor === ROED && !!v.querySelector('.akt-ck'), hvor + 'den valgte aktivitet har ikke rød ramme og flueben');

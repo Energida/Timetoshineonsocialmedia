@@ -26,6 +26,9 @@
     tjek(/Nyt aktivitetsforslag/.test(d.textContent), hvor + 'Indbakken har ingen »Nyt aktivitetsforslag«');
     tjek(/Gik med hunden/.test(d.textContent) && /Driftsudgifter/.test(d.textContent) && /Ryddede op i garagen/.test(d.textContent), hvor + 'forslagets navn og kategori står ikke i Indbakken');
     tjek(!/KUNDEA|KUNDEB|13\.12|12\.12|hej/.test(d.textContent + h), hvor + 'Indbakken viser kunden, datoen eller en besked sammen med forslaget');
+    var ovs = d.querySelector('.ib2-ovs, h2'); tjek(!!ovs && ovs.textContent.trim() === 'Nyt aktivitetsforslag', hvor + 'overskriften har en tæller eller andet end »Nyt aktivitetsforslag«: »' + (ovs ? ovs.textContent.trim() : '') + '«');
+    tjek(!d.querySelector('select, .ib2-ddw, .hf-rul') && !/Vælg/.test(d.textContent), hvor + 'fliserne har stadig en »Vælg«-dropdown');
+    var fls = [].filter.call(d.querySelectorAll('[onclick]'), function (e) { return /aktFsAabn\('fA1'\)/.test(e.getAttribute('onclick')); }); tjek(fls.length === 1, hvor + 'et tryk på flisen åbner ikke kortet');
     aktFsAabn('fA1'); await V(150);
     var p = document.querySelector('#aktPop .akt-pop'); tjek(!!p && /Føj til fælles forslag/.test(p.textContent), hvor + '»Føj til fælles forslag« åbner ikke');
     var f = document.getElementById('aktFelt'); tjek(!!f && f.value === 'Gik med hunden', hvor + 'navnet kan ikke gøres mere generelt (feltet mangler)');
@@ -40,7 +43,9 @@
     tjek(aktLinjer('Fritid og tid til dig selv').indexOf('Gik tur med hunden') > -1, hvor + 'forslaget står ikke i kundernes aktivitetsvalg efter publiceringen');
     tjek(!document.querySelector('#aktPop'), hvor + 'vinduet lukker ikke efter »Føj til fælles forslag«');
     h = await aktIndbakkeHtml(false); tjek(!/Gik med hunden/.test(h), hvor + 'forslaget står stadig i Indbakken efter publiceringen');
-    await aktFsSlet('fB1'); h = await aktIndbakkeHtml(false);
+    aktFsAabn('fB1'); await V(150); var sl = [].filter.call(document.querySelectorAll('#aktPop button'), function (b) { return b.textContent.trim() === 'Slet'; });
+    tjek(sl.length === 1, hvor + 'kortet har ingen »Slet«'); if (sl.length) { sl[0].click(); sl[0].click(); await V(500); } h = await aktIndbakkeHtml(false);
+    tjek(!document.querySelector('#aktPop'), hvor + 'kortet lukker ikke efter »Slet«');
     tjek(!/Ryddede op/.test(h) && aktLinjer('Fritid og tid til dig selv').indexOf('Ryddede op i garagen') < 0, hvor + '»Slet« fjerner ikke forslaget, eller føjer det til listen');
     tjek(!SKREV.some(function (x) { return /^skema_svar/.test(x); }), hvor + 'Backstage skrev i kundernes rækker');
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
