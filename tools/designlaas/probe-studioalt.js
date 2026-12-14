@@ -25,7 +25,7 @@
           var el = alle(l), html = el.innerHTML, nr = t + ' (' + lekVisNr(l.id) + ')';
           /* A */ tjek(html.indexOf('tomt endnu') < 0, nr + ': Studio viser »Dit kontoudtog er tomt endnu« i stedet for eksemplet');
           /* B */ var felter = [].map.call(el.querySelectorAll('.kw-1til1 [contenteditable="true"][data-felt]'), function (e) { return e.getAttribute('data-felt'); });
-          (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
+          (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { tjek(!document.querySelector('#lekOevPlads .kok-klar textarea'), nr + ': det frie felt i timen står hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget tændt findes feltet ikke længere — dets pladsholder har intet sted i Studio */ tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
           var ind = el.querySelector('.kw-1til1 [data-felt="ret_ind"]'); tjek(!!ind && ind.getAttribute('contenteditable') === 'true', nr + ': teksten under overskriften kan ikke rettes');
           /* C */ var tx = el.innerText || el.textContent;
           if (t === 'farve') tjek(el.querySelectorAll('.kw-1til1 .rd-fpost').length >= 3 && /Stod i butikken/.test(tx), nr + ': eksemplet viser ikke aktiviteterne fra kontoudtoget');
