@@ -63,7 +63,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
 
     /* K3 + K6 · 2.8 med en lang tanke */
     brug('farve', 'vedantager', 'kontrol'); ryd(); konto(); sat('vedantager', { tanke: LANG }); pl = await aabn('kontrol'); await V(300);
-    var et8 = pl.querySelector('.lsi-e span'); tjek(!!et8 && /^Opgave \d+\.\d+ · 1 af 6$/.test(et8.textContent.trim()) && et8.getBoundingClientRect().height < 22, 'K10 etiketten viser ikke opgavens nummer på én linje: »' + (et8 ? et8.textContent : '') + '«');
+    var et8 = pl.querySelector('.lsi-e span'); tjek(!(et8 && /\d+\.\d+/.test(et8.textContent)), 'K10 etiketten viser et lektionsnummer: »' + (et8 ? et8.textContent : '') + '« (Ida 14/12)');
     tjek(pl.querySelectorAll('textarea.rd-felt').length === 1, 'K10 2.8 viser ' + pl.querySelectorAll('textarea.rd-felt').length + ' tekstfelter på første side (ét pr. side)');
     var ta = document.getElementById('rd_tanke'); tjek(!!ta && ta.scrollHeight <= ta.clientHeight + 2, 'K6 feltet med tanken klipper teksten (' + (ta ? ta.scrollHeight + ' px tekst i ' + ta.clientHeight + ' px felt' : 'intet felt') + ')');
     if (!tlf) tjek(pl.scrollHeight <= pl.clientHeight + 4, 'K3 opgaven ligger i et rullevindue (' + pl.clientHeight + ' px synligt af ' + pl.scrollHeight + ')');

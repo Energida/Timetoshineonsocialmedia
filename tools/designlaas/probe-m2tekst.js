@@ -58,7 +58,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         var spm = spmA; n++;
         if (spm.join(" ¦ ") !== S.spm.join(" ¦ ")) fejl.push(NR + ": spørgsmålene er »" + spm.join(" ¦ ").slice(0, 160) + "« (skal være »" + S.spm.join(" ¦ ").slice(0, 120) + "«)");
         var vk = pl.querySelector(".rd-vaelg"); if (vk) { n++; var o = [].map.call(vk.querySelectorAll("button"), function (e) { return ren(e.textContent); }).join(" · "); if (o !== "Rød · Gul · Grøn · Usikker") fejl.push(NR + ": farveknapperne står »" + o + "«"); } else if (T === "farve" || T === "usynlig") fejl.push(NR + ": farveknapperne mangler");
-        var et = pl.querySelector(".lsi-e span"); n++; if (!et || !/^Opgave \d+\.\d+( · \d af \d)?$/.test(ren(et.textContent))) fejl.push(NR + ": etiketten er »" + (et ? ren(et.textContent) : "(ingen)") + "« (skal være »Opgave« + opgavens nummer, Ida 9/12)");
+        var et = pl.querySelector(".lsi-e span"); n++; if (et && /\d+\.\d+/.test(ren(et.textContent))) fejl.push(NR + ": etiketten viser et lektionsnummer: »" + ren(et.textContent) + "« (Ida 14/12: aldrig lektionsnummer ved opgaven)");
         var k = document.querySelector('[data-ov="done"]'); n++;
         if (!k || k.getBoundingClientRect().width < 1) fejl.push(NR + ": den røde knap er der ikke"); else {
           var skalK = lekOevHarNaeste(l.id) ? "Videre til næste lektion" : "Færdig"; if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 10/12)");
