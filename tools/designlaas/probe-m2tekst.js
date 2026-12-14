@@ -10,8 +10,8 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
   /* MODUL 2 EFTER KUNDETESTEN (Ida 13/12): når kontakten M2T er tændt, gælder Idas nye tekster ordret, og hendes egne hjælpetekster må stå under spørgsmålene (kun dem) */
   var M2T = typeof m2tTil === "function" && m2tTil(), HJ_OK = {};
   if (M2T) {
-    SKAL.farve.h = "Hvordan påvirkede aktiviteterne din energi den dag?";
-    SKAL.farve.ind = ["Grøn: Aktiviteten gav dig energi.", "Gul: Aktiviteten tog energi, men var en nødvendig del af din hverdag.", "Rød: Aktiviteten var særligt krævende eller drænende for dig – også hvis den var nødvendig eller noget, du glædede dig til.", "En nødvendig aktivitet kan altså godt være rød. Farven skal vise, hvordan du oplevede den den dag.", "Er du i tvivl, så vælg ‘Usikker’. Hvis én aktivitet rummer meget forskellige oplevelser, kan du dele den op i kontoudtoget."];
+    SKAL.farve.h = "Hvordan påvirkede aktiviteterne din energi?";   /* Idas 2.4-tekst 14/12 */
+    SKAL.farve.ind = ["Giv aktiviteterne på dit eksisterende kontoudtog en farve.", "Rød: Aktiviteten drænede dig for energi.", "Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.", "Grøn: Aktiviteten gav dig energi.", "Tag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben."];
     SKAL.aendre.ind = ["Behold farven på den oprindelige aktivitet. Den viser, hvordan du oplevede den den dag. Nu undersøger du, hvad du kan prøve anderledes næste gang."];
     SKAL.usynlig.ind = SKAL.usynlig.ind.slice(0, 2).concat(["Grøn: Tanken gav dig ro eller energi.", "Gul: Tanken tog energi som del af nødvendig planlægning eller en beslutning.", "Rød: Tanken drænede dig eller blev ved med at køre i ring.", "Usikker: Du ved endnu ikke, hvordan den påvirkede dig."], SKAL.usynlig.ind.slice(2));
     SKAL.usynlig.spm = SKAL.usynlig.spm.filter(function (x) { return x !== "Vælg en farve for at tilføje tanken"; });

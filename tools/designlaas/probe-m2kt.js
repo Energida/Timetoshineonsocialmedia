@@ -101,9 +101,8 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
 
     /* K5 · farver og bemærkninger i 2.4 følger med til 2.5 */
     ryd(); konto(); p = await aabn('farve');
-    har(p, 'Hvordan påvirkede aktiviteterne din energi den dag?', '2.4');
-    ['Grøn: Aktiviteten gav dig energi.', 'Gul: Aktiviteten tog energi, men var en nødvendig del af din hverdag.', 'Rød: Aktiviteten var særligt krævende eller drænende for dig – også hvis den var nødvendig eller noget, du glædede dig til.',
-     'En nødvendig aktivitet kan altså godt være rød. Farven skal vise, hvordan du oplevede den den dag.', 'Er du i tvivl, så vælg ‘Usikker’. Hvis én aktivitet rummer meget forskellige oplevelser, kan du dele den op i kontoudtoget.'].forEach(function (t) { har(p, t, '2.4'); });
+    har(p, 'Hvordan påvirkede aktiviteterne din energi?', '2.4');   /* Idas 2.4-tekst 14/12 */
+    ['Giv aktiviteterne på dit eksisterende kontoudtog en farve.', 'Rød: Aktiviteten drænede dig for energi.', 'Gul: Aktiviteten tog energi, men er en nødvendighed i din hverdag.', 'Grøn: Aktiviteten gav dig energi.', 'Tag udgangspunkt i, hvordan du faktisk oplevede aktiviteten den pågældende dag. Er du usikker, kan du lade den stå åben.'].forEach(function (t) { har(p, t, '2.4'); });
     var rk1 = [].filter.call(p.querySelectorAll('.rd-fpost'), function (x) { return /Stod i butikken/.test(tekst(x)); })[0];
     var rodK = rk1 && knap(rk1, 'Rød'); tjek(!!rodK, 'K5 2.4 har ingen »Rød« ved aktiviteten'); if (rodK) { rodK.click(); await V(400); }
     var bem = document.getElementById('rd_b_a1'); tjek(!!bem, 'K5 bemærkningen åbner ikke under den farvede aktivitet');
