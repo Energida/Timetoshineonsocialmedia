@@ -1,5 +1,5 @@
 /* STUDIO VISER OGSÅ EKSEMPLET I 2.3 (Ida 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«).
-   Studio › Opgave for »Det synlige forbrug« viser kundens tre sider i rækkefølge: beskrivelsen · eksemplet (rød ramme med »Eksempel«) · kundens egen kalender (»Tilføj dag«). Eksemplet kan ikke rettes som tekst (eksempeldata). */
+   Studio › Opgave for »Det synlige forbrug« viser kundens tre sider i rækkefølge: beskrivelsen · eksemplet (rød ramme med bjælken) · kundens egen kalender (»Tilføj dag«), fra 14/12 hver på sin side som hos kunden. Eksemplets aktiviteter kan ikke rettes som tekst (eksempeldata); bjælkens ord kan. */
 (async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   try {
     try { dagensKortLuk(); } catch (e) {}
@@ -8,14 +8,15 @@
     var l = rdLek('synlig');
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
     try {
-      KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 300); });
-      var el = document.getElementById('kbuOpg'), html = el ? el.innerHTML : '';
-      var eks = el && el.querySelector('.kok-flise-eks, .kok-eks-baand');
+      /* 14/12: Studio viser kundens tre sider hver for sig (Side 1 af 3 …), som kunden ser dem */
+      var side = async function (i) { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = i; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 200); }); var e = document.getElementById('kbuOpg'), k = document.createElement('div'); k.innerHTML = e ? e.innerHTML : ''; return { el: k, html: k.innerHTML }; };   /* en kopi: #kbuOpg tegnes om for næste side */
+      var s1 = await side(0), s2 = await side(1), s3 = await side(2);
+      var eks = s2.el && s2.el.querySelector('.kok-flise-eks, .kok-eks-baand');
       tjek(!!eks, 'Studio viser ikke eksemplet (kundens side 2)');
-      var pIndl = html.indexOf('kw-rdind') > -1 ? html.indexOf('kw-rdind') : html.indexOf('kt-ind'), pEks = html.indexOf('kok-eks-baand'), pKal = html.indexOf('Tilføj dag');
-      tjek(pEks > -1 && pKal > -1 && pEks < pKal, 'eksemplet står ikke før kundens egen kalender');
-      tjek(pIndl > -1 && pEks > pIndl, 'eksemplet står ikke efter beskrivelsen');
-      tjek(eks && !eks.closest('[contenteditable="true"]') && !(eks.querySelector && eks.querySelector('[contenteditable="true"]')), 'eksemplet kan rettes som tekst i Studio');
+      tjek(s1.html.indexOf('kw-rdind') > -1 || s1.html.indexOf('kt-ind') > -1, 'beskrivelsen står ikke på side 1');
+      tjek(s3.html.indexOf('Tilføj dag') > -1 && s3.html.indexOf('kok-eks-baand') < 0, 'kundens egen kalender står ikke alene på side 3');
+      var data = s2.el && s2.el.querySelector('.kok-eks-ind');
+      tjek(data && !data.querySelector('[contenteditable="true"]'), 'eksemplet kan rettes som tekst i Studio');
     } finally { box.remove(); mm.lektioner[0].titel = glT; try { oevelserFlet(); } catch (e) {} }
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE EKS23STUDIO FEJL ' + innerWidth + ': ' + f); });

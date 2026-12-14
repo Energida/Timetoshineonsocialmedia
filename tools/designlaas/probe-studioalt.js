@@ -12,6 +12,9 @@
     var glSvar = JSON.stringify(KURSUS_SVAR || {}), glOv = (typeof OVELSE !== 'undefined') ? OVELSE : null, glKl = OVELSE_KLADDE, glLek = LEK_OEV, glPop = {};
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
     var studio = function (l, side) { KBU.lekId = l.id; KBU.oev = null; KBU.pop = null; KBU.wySide = side || 0; kbuOpgTegn(); return document.getElementById('kbuOpg'); };
+    /* 14/12: Studio viser kundens sider hver for sig (Ida: »ser ikke præcis hvordan kunden ser det«) — hver tekst skal kunne rettes på en af siderne, så alle opgavens sider samles her */
+    var alle = function (l) { var it = (l.ovelse || []).find(function (x) { return x && typeof x === 'object' && x.type; }) || {}, P = typeof kbuRdKundeSider === 'function' ? kbuRdKundeSider(it) : 1, k = document.createElement('div');
+      for (var i = 0; i < P; i++) { var e = studio(l, i), d = document.createElement('div'); d.innerHTML = e.innerHTML; k.appendChild(d); } box.appendChild(k); return k; };
     try {
       var hold = [['synlig', 'farve', 'usynlig', 'aendre'], ['vedantager', 'kontrol', 'synlig', 'usynlig']];
       for (var hi = 0; hi < hold.length; hi++) { brug(hold[hi]);
@@ -19,7 +22,7 @@
         var ls = rdLek('synlig'), tom = {}; tom[ovNoegle(ls, 0)] = JSON.stringify({ dage: [], p: [] });
         OVELSE_KLADDE = {}; OVELSE_KLADDE[ls.id] = tom; OVELSE = { id: ls.id, svar: Object.assign({}, tom) }; KURSUS_SVAR = {};
         hold[hi].forEach(function (t) { if ((t === 'synlig' || t === 'usynlig') && hi) return; var l = rdLek(t); if (!l) { fejl.push(t + ': lektionen findes ikke'); return; }
-          var el = studio(l), html = el.innerHTML, nr = t + ' (' + lekVisNr(l.id) + ')';
+          var el = alle(l), html = el.innerHTML, nr = t + ' (' + lekVisNr(l.id) + ')';
           /* A */ tjek(html.indexOf('tomt endnu') < 0, nr + ': Studio viser »Dit kontoudtog er tomt endnu« i stedet for eksemplet');
           /* B */ var felter = [].map.call(el.querySelectorAll('.kw-1til1 [contenteditable="true"][data-felt]'), function (e) { return e.getAttribute('data-felt'); });
           (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
@@ -30,11 +33,12 @@
           if (t === 'aendre') tjek([].some.call(el.querySelectorAll('.kw-1til1 .rd-chip'), function (c) { return /Stod i butikken/.test(c.textContent); }), nr + ': eksemplet har ingen rød aktivitet at vælge');
           if (t === 'vedantager' || t === 'kontrol') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke at vælge');
           tjek(!/QA MODUL|Gåtur\b(?! med hunden)/.test(tx), nr + ': Studio viser Idas egne svar i stedet for eksemplet');
+          el.remove();
         });
       }
       /* D · »Når opgaven er gennemført« */
       brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('farve'); glPop = la.popup;
-      var antal = kbuWySider(kbuOpgListe()).length; var es = studio(la, antal);
+      var es = studio(la, 99);   /* Studios sidste side er »gennemført« (wySide lægges på den sidste) */
       var ft = es.querySelector('[onblur*="slut_titel"]'), fg = es.querySelector('[onblur*="slut_gemt"]');
       tjek(!!ft && /Godt gået/.test(ft.textContent), '»Godt gået« kan ikke rettes i Studio');
       tjek(!!fg && /Dine svar er gemt/.test(fg.textContent), '»Dine svar er gemt.« kan ikke rettes i Studio');

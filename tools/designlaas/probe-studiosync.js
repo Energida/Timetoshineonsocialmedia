@@ -15,14 +15,17 @@
     var d1 = rdPlus(rdIdag(), -1);
     var saet = function (t, o) { var l = rdLek(t); if (!l) return; KURSUS_SVAR[l.id] = KURSUS_SVAR[l.id] || {}; KURSUS_SVAR[l.id][ovNoegle(l, 0)] = JSON.stringify(o); };
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:800px;opacity:0'; document.body.appendChild(box);
-    var studio = function (l) { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn(); return document.getElementById('kbuOpg'); };
+    var studio = function (l, side) { KBU.lekId = l.id; KBU.oev = null; KBU.wySide = side || 0; kbuOpgTegn(); return document.getElementById('kbuOpg'); };
+    /* 14/12: Studio viser kundens sider hver for sig (Ida: »ser ikke præcis hvordan kunden ser det«) — teksterne skal stå på en af opgavens sider, så siderne samles her */
+    var sider = function (l) { var it = (l.ovelse || []).find(function (x) { return x && typeof x === 'object' && x.type; }) || {}; return typeof kbuRdKundeSider === 'function' ? kbuRdKundeSider(it) : 1; };
+    var alle = function (l) { var P = sider(l), k = document.createElement('div'); for (var i = 0; i < P; i++) { var d = document.createElement('div'); d.innerHTML = studio(l, i).innerHTML; k.appendChild(d); } return k; };
     for (var hi = 0; hi < hold.length; hi++) { var h = hold[hi]; brug(h);
       for (var ti = 0; ti < h.length; ti++) { var t = h[ti], l = rdLek(t); if (!l) { fejl.push(t + ': lektionen findes ikke'); continue; }
         var id0 = REDSKAB_OV[t].id;
         /* A */
         var o = rdOvMedRet(t, [{ type: t, id: 'forkert', ret_spm: 'X', ret_ind: 'Y' }]); tjek(o.spm === 'X' && o.ret_ind === 'Y' && o.id === id0, t + ': indlæsningen taber en rettelse eller skifter opgavens id');
         /* B */
-        var el = studio(l), felter = [].map.call(el.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent); });
+        var el = alle(l), felter = [].map.call(el.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent); });
         tjek(felter.indexOf(ren(ovSpm(l.ovelse[0]))) > -1, t + ': overskriften står ikke i Studio');
         (RD_TEKST[t] || []).forEach(function (e) { var tx = ren(rdT(t, e[0])); if (!tx) return; tjek(felter.indexOf(tx) > -1, t + ': »' + tx.slice(0, 50) + '« (' + e[0] + ') står ikke i Studio'); });
         tjek(!/Tekst under spørgsmålet|Skriv dit svar her/.test(el.innerHTML), t + ': Studio viser felter, kunden ikke ser');
@@ -37,7 +40,7 @@
         l.ovelse[0] = rdOvMedRet(t, [Object.assign({ type: t }, mk)]);
         saet('synlig', { dage: [d1], p: [{ id: 'a1', d: d1, t: 'Stod i butikken', fra: 540, til: 720, s: 'tid', f: 'r' }, { id: 'a2', d: d1, t: 'Bekymring', s: 'tanke', f: 'r' }] });
         RD_AABEN = 'a1'; var html = '';
-        try { var glTr = KT_TRIN; KT_TRIN = {}; KT_TRIN[String(l.id)] = 1; html = t === 'synlig' ? (ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || '') + ktKalHtml({ dage: [d1], p: [] }, false) : redskabHtml(l.ovelse[0], '', 0); } catch (e) { fejl.push(t + ': kunden kunne ikke tegnes: ' + e.message); } try { KT_TRIN = glTr; } catch (e) {}
+        try { var glTr = KT_TRIN; KT_TRIN = {}; KT_TRIN[String(l.id)] = 1; html = t === 'synlig' ? (ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || '') + (function () { KT_TRIN[String(l.id)] = 2; return ktOpgaveFlise(l, {}, l.ovelse[0], 'Opgave', '').ind || ''; })() + ktKalHtml({ dage: [d1], p: [] }, false) : redskabHtml(l.ovelse[0], '', 0); }   /* 14/12: bjælken over eksemplet står på kundens side 2 */ catch (e) { fejl.push(t + ': kunden kunne ikke tegnes: ' + e.message); } try { KT_TRIN = glTr; } catch (e) {}
         /* 13/12 (M2T): to tekster står kun i en bestemt tilstand hos kunden — brugsvejledningen ved skemaet (2.3 trin 3) og teksten efter »ingen røde« (2.5); de tegnes også */
         try { if (typeof m2tTil === 'function' && m2tTil()) { if (t === 'synlig') html += ktBrugHtml(); if (t === 'aendre') html += redskabHtml(l.ovelse[0], JSON.stringify({ ingen: true }), 0); } } catch (e) { fejl.push(t + ': kundens tilstand kunne ikke tegnes: ' + e.message); }
         RD_AABEN = '';
@@ -51,7 +54,7 @@
       } }
     /* D · ret i Studios felt → kunden */
     brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('aendre'), gla = Object.assign({}, la.ovelse[0]);
-    var ea = studio(la), fe = [].find.call(ea.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent) === ren(rdT('aendre', 'spm_hvad')); });
+    var fe = null; for (var si = 0; si < sider(la) && !fe; si++) { var ea = studio(la, si); fe = [].find.call(ea.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent) === ren(rdT('aendre', 'spm_hvad')); }) || null; }
     tjek(!!fe, 'D: feltet med »Hvad gjorde den krævende?« findes ikke i Studio');
     if (fe) { fe.textContent = 'Rettet i Studio'; try { kbuSpmDirekte(fe, 0, 'ret_spm_hvad'); } catch (e) {}
       tjek(KBU.oev && KBU.oev.spm[0] && KBU.oev.spm[0].ret_spm_hvad === 'Rettet i Studio' && KBU.oev.spm[0].id === REDSKAB_OV.aendre.id, 'D: Studio gemmer ikke rettelsen på opgaven');

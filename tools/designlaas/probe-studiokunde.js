@@ -1,0 +1,41 @@
+/* STUDIO VISER OPGAVEN SOM KUNDEN (Ida 14/12: »inde i Energida Studio ser jeg stadig siderne i opgaven på samme side og ser ikke præcis hvordan kunden ser det«
+   · »Jeg vil gerne have der kommer til at stå eksempel på et kontoudtog«).
+   Studio › Opgave for 2.3 har lige så mange sider som kunden (3), og hver side har kundens tekst og kundens knapper. Bjælken over eksemplet siger »Eksempel på et kontoudtog« uden versaler og kan rettes i Studio. */
+(async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
+  var ren = function (el) { if (!el) return ''; var k = el.cloneNode(true); Array.prototype.forEach.call(k.querySelectorAll('.lsi-e-rk, .kw-1ph'), function (x) { x.remove(); }); return String(k.textContent || '').replace(/\s+/g, ''); };   /* mellemrum tæller ikke: kundens afsnit er <p>, Studios felt har linjeskift */
+  var knp = function (el) { return el ? Array.prototype.map.call(el.querySelectorAll('button'), function (b) { return String(b.textContent || '').trim(); }).filter(Boolean).join(' | ') : ''; };
+  try {
+    try { dagensKortLuk(); } catch (e) {}
+    var mm = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (l) { return String(l.id).split('-')[0] === EB_MODUL; }); });
+    var glT = mm.lektioner[0].titel; mm.lektioner[0].titel = 'Det synlige forbrug'; oevelserFlet();
+    var l = rdLek('synlig'), it = l.ovelse.find(function (x) { return x && x.type === 'synlig'; });
+    var glTr = KT_TRIN, glSv = KURSUS_SVAR;
+    var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, innerWidth - 20) + 'px;opacity:0'; document.body.appendChild(box);
+    try {
+      KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 300); });
+      var el = document.getElementById('kbuOpg'), hoved = el.querySelector('.kw-blad span') || el.querySelector('.kw-blad'), m = String((hoved || {}).textContent || '').match(/af\s+(\d+)/);
+      var antal = m ? +m[1] : 0;
+      tjek(antal === 3, 'Studio har ' + antal + ' side(r) i 2.3, kunden har 3');
+      for (var t = 1; t <= 3; t++) {
+        KBU.wySide = t - 1; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 150); });
+        var st = el.querySelector('.kw-kundeside .lk-flise'), stKn = el.querySelector('.kw-kundeside .lk-oev-kn');
+        var oK = { i: 0, svar: {} }; if (t === 3) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
+        KT_TRIN = {}; KT_TRIN[String(l.id)] = t; KURSUS_SVAR = {};
+        var r = ktOpgaveFlise(l, oK, Object.assign({}, it), 'Opgave', ''), ku = document.createElement('div'); ku.innerHTML = '<div class="lk-flise">' + r.ind + '</div><div class="kn">' + r.kn + '</div>';
+        KT_TRIN = glTr; KURSUS_SVAR = glSv;
+        var a = ren(st), b = ren(ku.firstChild);
+        tjek(!!st && a === b, 'side ' + t + ': Studios tekst er ikke kundens' + (st ? (function () { var i = 0; while (i < a.length && a[i] === b[i]) i++; return ' (fra tegn ' + i + ': Studio »' + a.slice(Math.max(0, i - 20), i + 50) + '« · kunden »' + b.slice(Math.max(0, i - 20), i + 50) + '«)'; })() : ' (ingen kundeflise i Studio)'));
+        tjek(knp(stKn) === knp(ku.lastChild), 'side ' + t + ': Studios knapper er ikke kundens (' + knp(stKn) + ' · ' + knp(ku.lastChild) + ')');
+        tjek(!el.querySelector('.kw-kunde'), 'side ' + t + ': Studio viser stadig de opdigtede knapper');
+        if (t === 1) tjek(!el.querySelector('.kok-eks-baand'), 'side 1 viser også eksemplet — kunden ser det først på side 2');
+        if (t === 2) { var bd = el.querySelector('.kok-eks-baand'), cs = bd ? getComputedStyle(bd) : {};
+          tjek(!!bd && /^Eksempel på et kontoudtog$/.test(String(bd.textContent || '').trim()), 'bjælken siger ikke »Eksempel på et kontoudtog« (' + (bd ? bd.textContent : 'ingen bjælke') + ')');
+          tjek(bd && cs.textTransform === 'none', 'bjælken står med versaler');
+          tjek(bd && !!bd.querySelector('[contenteditable="true"]'), 'bjælken kan ikke rettes i Studio');
+          tjek(!(el.querySelector('.kok-eks-ind [contenteditable="true"]')), 'eksemplets aktiviteter kan rettes som tekst'); }
+      }
+    } finally { box.remove(); KT_TRIN = glTr; KURSUS_SVAR = glSv; mm.lektioner[0].titel = glT; try { oevelserFlet(); } catch (e) {} }
+  } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
+  fejl.forEach(function (f) { console.log('SELE STUDIOKUNDE FEJL ' + innerWidth + ': ' + f); });
+  console.log(fejl.length ? 'SELE STUDIOKUNDE FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE STUDIOKUNDE OK ' + innerWidth + ': Studio viser 2.3 side for side som kunden (' + n + ' tjek)');
+})();

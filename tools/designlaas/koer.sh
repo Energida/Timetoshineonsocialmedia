@@ -1278,6 +1278,15 @@ for ES in "390 844" "1440 940"; do
   echo "${UDES:-SELE EKS23STUDIO FEJL $1: ingen maaling}"
   echo "$UDES" | grep -q "SELE EKS23STUDIO OK $1" || HERO_OK=0
 done
+# STUDIO VISER OPGAVEN SOM KUNDEN (Ida 14/12: »inde i Energida Studio ser jeg stadig siderne i opgaven på samme side og ser ikke præcis hvordan kunden ser det« · »Jeg vil gerne have der kommer til at stå eksempel på et kontoudtog«): 2.3 har tre sider i Studio som hos kunden, hver med kundens tekst og knapper; bjælken siger »Eksempel på et kontoudtog« uden versaler og kan rettes
+KSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiokunde.js")
+for SK in "390 844" "1440 940"; do
+  set -- $SK
+  RAASK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/studiokunde-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSK" 2>&1)
+  UDSK=$(echo "$RAASK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOKUNDE')
+  echo "${UDSK:-SELE STUDIOKUNDE FEJL $1: ingen maaling}"
+  echo "$UDSK" | grep -q "SELE STUDIOKUNDE OK $1" || HERO_OK=0
+done
 # ÉT UDGIV (Ida 10/12: »der må kun være 1 sted jeg skal klikke på udgiv! Alt andet er alt for riskkabelt.«): udgiv-kilde.py tæller Udgiv-knapperne i index.html — kun lektionens bjælke må udgive.
 UDUG=$(python3 "$ROD/tools/designlaas/udgiv-kilde.py" "$ROD/index.html"); echo "$UDUG"
 echo "$UDUG" | grep -q "UDGIV OK" || HERO_OK=0
