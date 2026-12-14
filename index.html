@@ -39730,6 +39730,7 @@ function aendreHtml(it, v) {
     + (kandidater.length ? '<div class="rd-chips">' + kandidater.map(function (p) { return '<button type="button" class="rd-chip' + (d.valgt === p.id ? ' on' : '') + '" aria-pressed="' + (d.valgt === p.id) + '" onclick="aendreVaelg(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '')
     + '<button type="button" class="rd-chip' + (d.ingen ? ' on' : '') + '" aria-pressed="' + !!d.ingen + '" onclick="aendreIngen()">' + esc(rdT("aendre", "chip_ingen")) + '</button>'
     + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2) + '</div>';
+  if (m2xTil() && m2tTil()) return aendreM2x(d, syn);
   if (m2tTil()) {   /* 13/12: »ingen røde« springer de to spørgsmål over; med en rød aktivitet står den over begge spørgsmål */
     const vp = syn.find(function (p) { return p.id === d.valgt; }), ref = rdRef(String(d.akt || "").trim() || (vp ? vp.t : ""), vp ? vp.f : "r");
     const valg2 = '<div class="rd-fl">'
@@ -39745,6 +39746,28 @@ function aendreHtml(it, v) {
     rdSpmHtml(rdT("aendre", "spm_hvad"), "hvad", d, "", rdT("aendre", "ph_hvad")),
     rdSpmHtml(rdT("aendre", "spm_aendring"), "aendring", d, "", rdT("aendre", "ph_aendring")) + rdSlut("aendre")])
     + '</div>';
+}
+/* MODUL 2 · 2.5–2.8 I 2.3'S SPROG (Le Chef 14/12, SLUKKET bag M2X_TAENDT / ?m2x=1): ét fast hoved med Idas overskrift, spørgsmålene FRIT på siden (ingen opgavetekst i kasser),
+   det valgte vist øverst som 2.3's flise (farve, dag, tid, kategori), valg som fliser med grå ramme — aldrig fuldt røde knapper. */
+let M2X_TAENDT = false;
+function m2xTil() { try { return M2X_TAENDT || /[?&]m2x=1/.test(location.search); } catch (e) { return false; } }
+function m2xMin(m) { m = +m; if (!isFinite(m)) return ""; return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
+function m2xUnder(p) { const t = []; try { if (p.d) t.push(rdDagNavn(p.d)); } catch (e) {} const tid = p.tid || (p.fra != null && p.til != null ? m2xMin(p.fra) + "–" + m2xMin(p.til) : ""); if (tid) t.push(tid); if (p.kat) t.push(p.kat); if (p.sam) t.push(p.sam); return t.join(" · "); }
+function m2xFlise(p) { if (!p || !String(p.t || "").trim()) return ""; const f = KONTO_F[p.f] && KONTO_F[p.f].farve ? p.f : ""; const u = m2xUnder(p);
+  return '<div class="m2x-ref"><div class="m2x-fl' + (f ? ' farvet' : '') + '"' + (f ? ' style="background:' + KONTO_F[f].farve + ';border-color:' + KONTO_F[f].farve + '"' : '') + '><span class="m2x-flt">' + esc(p.t) + '</span>' + (u ? '<span class="m2x-flu">' + esc(u) + '</span>' : '') + '</div></div>'; }
+function m2xSpm(q, key, d, ph) { return '<div class="m2x-blok"><p class="m2x-spm">' + esc(q) + '</p>' + rdFeltHtml(key, d[key], ph) + '</div>'; }
+function m2xValg(poster, valgt, fn, ekstra) { return '<div class="m2x-lst">' + poster.map(function (p) { const on = valgt === p.id, f = KONTO_F[p.f] && KONTO_F[p.f].farve ? p.f : "", u = m2xUnder(p);
+    return '<button type="button" class="m2x-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" onclick="' + fn + '(\'' + esc(p.id) + '\')"><span class="m2x-prik' + (f ? '' : ' aaben') + '"' + (f ? ' style="background:' + KONTO_F[f].farve + '"' : '') + '></span><span class="m2x-vt"><span class="m2x-vn">' + esc(p.t) + '</span>' + (u ? '<span class="m2x-vu">' + esc(u) + '</span>' : '') + '</span>' + (on ? '<span class="akt-ck m2x-ck"></span>' : '') + '</button>'; }).join("") + (ekstra || "") + '</div>'; }
+function m2xValgTekst(tekst, on, fn) { return '<button type="button" class="m2x-v m2x-v-tekst' + (on ? ' valgt' : '') + '" aria-pressed="' + !!on + '" onclick="' + fn + '()"><span class="m2x-vt"><span class="m2x-vn">' + esc(tekst) + '</span></span>' + (on ? '<span class="akt-ck m2x-ck"></span>' : '') + '</button>'; }
+function aendreM2x(d, syn) {
+  const roede = syn.filter(function (p) { return p.f === "r"; }), vp = syn.find(function (p) { return p.id === d.valgt; });
+  const egen = String(d.akt || "").trim(), ref = m2xFlise(vp && (!egen || egen === vp.t) ? vp : (egen ? { t: egen, f: "r" } : null));
+  const valg = m2xValg(roede, d.ingen ? "" : d.valgt, "aendreVaelg", m2xValgTekst(rdT("aendre", "chip_ingen"), d.ingen, "aendreIngen"))
+    + (d.ingen ? '<p class="m2x-hj">' + esc(rdT("aendre", "ingen_tekst")) + '</p>' : '<div class="m2x-blok">' + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2) + '</div>');
+  if (d.ingen) return '<div class="rd m2x">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg]) + '</div>';
+  return '<div class="rd m2x">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg,
+    ref + m2xSpm(rdT("aendre", "spm_hvad"), "hvad", d, rdT("aendre", "ph_hvad")),
+    ref + m2xSpm(rdT("aendre", "spm_aendring"), "aendring", d, rdT("aendre", "ph_aendring")) + rdSlut("aendre")]) + '</div>';
 }
 function aendreJuster(id, f) { RD_AABEN = ""; rdRet(function (d) { d.just = d.just || {}; d.just[id] = f; }, true); }
 function aendreVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); let varIngen = false; try { varIngen = !!rdJson(ovSvarFor(OVELSE, KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }), OVELSE.i)).ingen; } catch (e) {} rdRet(function (d) { d.valgt = id; d.ingen = false; if (p) d.akt = p.t; }, true); if (varIngen) aendreSiderOm(); }
@@ -115308,6 +115331,9 @@ html body .k24 .kok-fl.k24-fl { cursor:pointer; font:inherit; text-align:left; p
 #aktPop .k24-pop .rd-vaelg { margin:0 0 14px; } #aktPop .k24-pop .k24-bem { margin:0 0 4px; } #aktPop .k24-pop .k24-rd { margin:0; padding:0; }
 html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="y"] .kok-t, html body .k24 .kok-fl.k24-fl[data-f="r"] .kok-t { color:#FFFFFF; }
 #aktPop .k24-pop .akt-fl.k24-v { display:flex; align-items:center; gap:12px; text-align:left; white-space:normal; height:auto; min-height:51px; padding-top:12px; padding-bottom:12px; line-height:1.35; } #aktPop .k24-pop .k24-v .akt-ck { flex:none; margin-left:4px; } #aktPop .k24-pop .k24-prik { width:12px; height:12px; border-radius:50%; flex:none; } #aktPop .k24-pop .k24-vt { flex:1; }
+html body .rd.m2x .m2x-lst { display:flex; flex-direction:column; gap:10px; margin:4px 0 0; } html body .rd.m2x .m2x-v { width:100%; display:flex; align-items:center; gap:12px; text-align:left; font-family:inherit; color:#1A1A1A; background:#fff; border:1px solid #DEDEDE; border-radius:14px; box-shadow:0 1px 2px rgba(26,26,26,.06),0 6px 14px rgba(26,26,26,.07); padding:12px 16px; min-height:51px; box-sizing:border-box; cursor:pointer; } html body .rd.m2x .m2x-v.valgt { border-color:#FC2404; } html body .rd.m2x .m2x-prik { width:12px; height:12px; border-radius:50%; flex:none; } html body .rd.m2x .m2x-prik.aaben { background:#fff; border:1px solid #DEDEDE; box-sizing:border-box; } html body .rd.m2x .m2x-vt { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; } html body .rd.m2x .m2x-vn { font:400 15px/21px Poppins,sans-serif; } html body .rd.m2x .m2x-vu { font:400 12px/16px Poppins,sans-serif; color:#686868; } html body .rd.m2x .m2x-ck { width:18px; height:10px; border-left:2px solid #FC2404; border-bottom:2px solid #FC2404; transform:rotate(-45deg); margin:-6px 4px 0; flex:none; }
+html body .rd.m2x .m2x-blok { margin-top:18px; } html body .rd.m2x .m2x-spm { margin:0 0 10px; font:500 16px/23px Poppins,sans-serif; color:#1A1A1A; } html body .rd.m2x .m2x-hj { margin:14px 0 0; font:400 15px/23px Poppins,sans-serif; color:#1A1A1A; }
+html body .rd.m2x .m2x-ref { margin:0 0 4px; } html body .rd.m2x .m2x-fl { display:flex; flex-direction:column; gap:2px; background:#fff; border:1px solid #DEDEDE; border-radius:10px; box-shadow:0 1px 3px rgba(26,26,26,.06); padding:10px 14px; } html body .rd.m2x .m2x-fl.farvet { color:#fff; } html body .rd.m2x .m2x-flt { font:500 15px/21px Poppins,sans-serif; } html body .rd.m2x .m2x-flu { font:400 12px/16px Poppins,sans-serif; opacity:.9; }
 #aktPop .k24-pop .k24-lst { margin:0 0 14px; }
 #aktPop .k24-pop .k24-kat { font:400 13px/18px Poppins,sans-serif; color:#686868; margin:0 0 4px; }
 html body:not(#ok1):not(#ok2):not(#ok3):not(#ok4):not(#ok5):not(#ok6):not(#ok7):not(#ok8):not(#ok9):not(#ok10):not(#ok11):not(#ok12):not(#ok13):not(#ok14):not(#ok15):not(#ok16):not(#ok17):not(#ok18):not(#ok19):not(#ok20):not(#ok21):not(#ok22):not(#ok23):not(#ok24):not(#ok25):not(#ok26):not(#ok27):not(#ok28):not(#ok29):not(#ok30) #aktPop .k24-pop .k24-valg { font:400 14px/19.6px Poppins,sans-serif !important; color:#1A1A1A !important; margin:0 0 12px !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }   /* Ida 14/12: teksten over farverne i menuens skrift, uden kasse */
