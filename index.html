@@ -61447,6 +61447,7 @@ function klipUploads(arr) {
 }
 
 function renderKlipperum() {
+  try { if (KLIP_ER_IDA) miHentIgenHvisGammel(); } catch (e) {}   /* MANUSFLET: en anden fanes flytning ses uden genindlæsning */
   try { document.body.classList.remove("ms2-lek"); } catch (e) {}   /* sættes igen nedenfor, når en lektion står åben på den nye modulside (v3413) */
   try { if (KLIP_ER_IDA && typeof bf3BaandKnapVis === "function") bf3BaandKnapVis(null); } catch (e) {}   /* plusset saettes af den visning, der har noget at tilfoeje (24/9) */
   try { const h = document.querySelector("#dside-klip .klip-hoved .ch-titel"); if (h && !(KLIP_VISNING === "moduler" && typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) && h.textContent !== "Energida Studio") h.textContent = "Energida Studio"; } catch (e) {}   /* produktsiden skriver produktets navn i coveret (24/9) */
@@ -89528,7 +89529,7 @@ async function manusIdeHent() {
   /* SLETTET ER SLETTET (Ida 10/12: »igår slettede jeg disse - hvorfor er de kommet tilbage??«): en browser med en gammel kopi flettede de slettede idéer ind igen og gemte dem i basen.
      Nu husker »manus_ideer_fjernet« også hver sletning, og listen renses for dem — både browserens kopi og basens egen (hvis en gammel kopi allerede har lagt dem tilbage). */
   try { const fj = await vaneRow("manus_ideer_fjernet"); if (Array.isArray(fj) && fj.length) { const vaek = new Set(fj.map(String)); const ren = function (l) { return (l || []).filter(function (x) { return x && !vaek.has(String(x.id || ("t:" + x.t))); }); }; lokal = ren(lokal); if (Array.isArray(fra)) { const foer = fra.length; fra = ren(fra); if (fra.length < foer) MI_RENSET = true; } } } catch (e) {}
-  MANUS_IDEER = manusIdeFlet(fra, lokal);
+  MANUS_IDEER = manusIdeFlet(fra, lokal); MI_HENTET_TID = Date.now();
   /* Kun naar vi HAR set serverens svar, tor vi skrive listen tilbage. Er svaret udeblevet,
      arbejder vi videre paa skaermen — men roerer ikke det, der ligger i basen. */
   MANUS_IDEER_HENTET = (fra !== null) || (Array.isArray(lokal) && lokal.length > 0);
@@ -89550,6 +89551,17 @@ async function manusIdeHuskFjernet(noegler) {
 /* SKRIV ALDRIG EN LISTE, DU IKKE HAR LAEST (fundet 11/10): flere »tilføj«-veje satte MANUS_IDEER_HENTET = true uden at hente — blev en idé gemt, foer listen var hentet,
    kunne hele listen blive skrevet over med den ene nye. Nu hentes listen foerst; kan den ikke hentes, gemmes intet, og der siges til. */
 async function miSikrHentet() { if (!MANUS_IDEER_HENTET) { try { await manusIdeHent(); } catch (e) {} } return !!MANUS_IDEER_HENTET; }
+/* LISTEN HENTES IGEN, NÅR ENERGIDA STUDIO TEGNES (Ida 14/12 kl. 21.50: »nu har jeg lige flyttet en ide til manus til modul 4 og den kommer ikke frem under modul 4???«):
+   idéen stod rigtigt i basen (Modul 4 · Aflæs din konto), men listen blev kun hentet én gang pr. åbning — en fane eller enhed, der var åben fra før, viste den gamle
+   placering, til siden blev genindlæst. Nu hentes listen igen, når Studio tegnes (højst hvert 15. sekund), og siden tegnes om, hvis noget har ændret sig.
+   Et gem fra en gammel fane skriver ikke en nyere placering væk: vaneFlet fletter allerede pr. idé (VANE_SET). Ren klientrettelse; dataskema og RLS er urørte. Spærre: MANUSFLET. */
+let MI_HENTET_TID = 0;
+function miHentIgenHvisGammel() {
+  if (!MANUS_IDEER_HENTET || Date.now() - MI_HENTET_TID < 15000) return;
+  MI_HENTET_TID = Date.now();
+  const js = function () { return JSON.stringify(MANUS_IDEER || []); }, foer = js();
+  manusIdeHent().then(function () { if (js() !== foer) { try { renderKlipperum(); } catch (e) {} } }).catch(function () {});
+}
 async function manusIdeGemListe() {
   if (!MANUS_IDEER_HENTET) return false;
   try { return await vaneGemRow("manus_ideer", MANUS_IDEER); } catch(e) { return false; }

@@ -593,6 +593,19 @@ for ISB in "390 844" "1440 940"; do
   echo "$UDIS" | grep -q "SELE IDEERSLETTET OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-ideerslettet" "$MAAL/sb-stub.js"
+# EN GAMMEL FANE SKRIVER ALDRIG EN NYERE PLACERING VAEK · IDEER TIL MANUS (Ida 14/12 kl. 21.50: »nu har jeg lige flyttet en ide til manus til modul 4 og den kommer ikke frem under modul 4???«):
+# probe-manusflet.js spiller to faner med den huskende base paa 390 og 1440 — en flytning i den anden fane bliver ved et gem i den gamle, Energida Studio henter listen igen,
+# fanens egen flytning vinder, en slettet ide kommer ikke tilbage, og en ny fra den anden fane bevares. Modproevet: faldt paa 593f2fdc (3682) med 1 fund paa hver bredde.
+KMF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-manusflet.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-manusflet" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+for MFB in "390 844" "1440 940"; do
+  set -- $MFB
+  RAAMF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMF" 2>&1)
+  UDMF=$(echo "$RAAMF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MANUSFLET' | tail -2)
+  echo "${UDMF:-SELE MANUSFLET FEJL $1: ingen maaling}"
+  echo "$UDMF" | grep -q "SELE MANUSFLET OK $1" || HERO_OK=0
+done
+cp "$MAAL/sb-stub.js.foer-manusflet" "$MAAL/sb-stub.js"
 # STARTET, IKKE BARE 0 (v3462, Ida 24/11 med Avantis kort: »han er igang med modul 0 men jeg ikke kan se han har set nogle lektioner«): en kode med aabnede, men ikke faerdige lektioner
 # (lektion_visdage uden lektion_set_) staar som »0 af 5 faerdige · 1 startet« med »Sidst: Startede paa lektion 0.1 · i dag kl. …«. probe-startet.js, Backstage paa 390 og 1440.
 KST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-startet.js")
