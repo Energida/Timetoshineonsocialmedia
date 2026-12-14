@@ -38860,7 +38860,7 @@ const RD_TOM = "Dit kontoudtog er tomt endnu. Skriv først, hvad du brugte din t
 function rdInd(linjer) { return '<div class="rd-ind">' + linjer.map(function (x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? '<p class="rd-ind-f"><i style="background:' + KONTO_F[m[1]].farve + '"></i>' + esc(m[2]) + '</p>' : '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
 /* OPGAVERNES KNAPPER SOM KNAPPERNE UNDER LEKTIONEN (Ida 10/12: »Alle knapper skal have samme design. Tilbage skal hedde forrige og alle knapper på lektionerene opgaverne som dette skal have samme højde og størrelse som dem under lektionerne!«):
    samme knaprække (lk9-under: 28 px, 12,5 px skrift) og samme pile — ← på »Forrige«, → på den røde knap. */
-function oevKnPile(kn) { try { const pv = (typeof LK_SVG !== "undefined" && LK_SVG.pilV) || "", ph = (typeof LK_SVG !== "undefined" && LK_SVG.pilH) || ""; return String(kn).replace(/(class="lk-pil lsi-forrige"[^>]*>)(Forrige)</g, "$1" + pv + "$2<").replace(/(<button type="button" class="lk-pil roed"[^>]*>)([^<]+)</g, "$1$2" + ph + "<"); } catch (e) { return kn; } }
+function oevKnPile(kn) { try { const pv = (typeof LK_SVG !== "undefined" && LK_SVG.pilV) || "", ph = (typeof LK_SVG !== "undefined" && LK_SVG.pilH) || ""; return String(kn).replace(/(class="lk-pil lsi-forrige"[^>]*>)(Forrige)</g, "$1" + pv + "$2<").replace(/(<button type="button" class="lk-pil roed"[^>]*>)([^<]+)</g, "$1$2" + ph + "<").replace(/class="lk-pil roed"([^>]*>)([^<]{15,})</g, 'class="lk-pil roed kn-lang"$1$2<'); } catch (e) { return kn; } }   /* kn-lang: en lang rød knap (»Marker opgave som færdig«) får sin egen linje på telefonen */
 function oevAfslutOrd(id) { try { return lekOevHarNaeste(id) ? "Videre til næste lektion" : OEV_FAERDIG; } catch (e) { return OEV_FAERDIG; } }   /* Ida 10/12 (2.3): »her skal man kunne markere opgaven som done og knappen skal hedde videre til næste lektion!« — samme tryk som før: opgaven markeres udført, svaret gemmes, og kunden går videre. Ingen næste lektion = »Færdig«. VÆLTER 8/12 »Færdig« alle steder. */
 const OEV_FAERDIG = "Færdig";   /* den røde knap, der afslutter en opgave: samme ord alle steder, på dansk og på én linje (Ida 8/12; VÆLTER 2/12 »Done - Videre til næste lektion«) */
 const RD_TYPER = ["synlig", "farve", "usynlig", "aendre", "vedantager", "kontrol"];
@@ -38959,7 +38959,7 @@ function rdTegn() {
   const gem = {}; el.querySelectorAll(".rd-input").forEach(function (e) { if (e.id) gem[e.id] = e.value; });
   el.innerHTML = redskabHtml(l.ovelse[o.i], ovSvarFor(o, l, o.i), o.i);
   Object.keys(gem).forEach(function (k) { const e = document.getElementById(k); if (e && gem[k]) e.value = gem[k]; });
-  try { rdVoksAlle(); } catch (e) {}
+  try { rdVoksAlle(); } catch (e) {} try { ktPasTekst(); } catch (e) {}
   try { const f = document.getElementById("ovelseFejl"); if (f) f.remove(); } catch (e) {}
 }
 function kontoTegn() { rdTegn(); }
@@ -39017,6 +39017,16 @@ function ktLayout(poster) {
   kl.forEach(function (g) { const ln = []; g.forEach(function (x) { let i = ln.findIndex(function (e) { return e <= x.fra; }); if (i < 0) { i = ln.length; ln.push(0); } ln[i] = x.til; x.lane = i; }); g.forEach(function (x) { x.lanes = ln.length; }); });
   return l;
 }
+/* INGEN TEKST SKÅRET AF (Le Chef for Ida 14/12: »Ingen tekst må skæres af nogen steder«, også i Studio på 390): passer en aktivitets tekst ikke i sin flise, bliver skriften mindre (ned til 9 px), i stedet for »…« */
+function ktPasTekst() {
+  try { document.querySelectorAll(".kok-fl .kok-t").forEach(function (t) {
+    if (!t.clientWidth) return; t.style.fontSize = ""; t.style.lineHeight = ""; let f = parseFloat(getComputedStyle(t).fontSize) || 12, n = 0;
+    while ((t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1) && f > 9 && n < 10) { f -= 0.5; n++; t.style.fontSize = f + "px"; t.style.lineHeight = Math.round(f * 1.25) + "px"; }
+  }); } catch (e) {}
+}
+(function () { try { let k = 0; const kald = function () { cancelAnimationFrame(k); k = requestAnimationFrame(ktPasTekst); };
+  new MutationObserver(function (ml) { for (let i = 0; i < ml.length; i++) { const m = ml[i]; for (let j = 0; j < m.addedNodes.length; j++) { const x = m.addedNodes[j]; if (x.nodeType === 1 && (x.classList.contains("kok-fl") || (x.querySelector && x.querySelector(".kok-t")))) { kald(); return; } } } }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("resize", kald); if (document.fonts && document.fonts.ready) document.fonts.ready.then(kald); } catch (e) {} })();
 function ktTop(iso, cls, klik) {
   const dt = rdDato(iso);
   return '<div class="kok-dh uge-top' + (cls || '') + '"' + (klik ? ' role="button" tabindex="0" onclick="' + klik + '"' : '') + ' aria-label="' + esc(rdDagNavn(iso)) + '"><span class="uge-dn">' + KT_UGD[dt.getDay()] + '</span><span class="uge-dato">' + dt.getDate() + '</span><span class="uge-dn">' + KT_MDR[dt.getMonth()] + '</span></div>';
@@ -39026,11 +39036,11 @@ function ktFliseHtml(x, H, laes) {
   const pos = 'top:' + (top + 1) + 'px;height:' + h + 'px;left:calc(' + (x.lane * 100 / x.lanes) + '% + 4px);width:calc(' + (100 / x.lanes) + '% - 8px)';
   const id = esc(String(x.p.id));
   if (!laes && KT_RET === String(x.p.id)) {
-    return '<div class="kok-fl kok-ret" data-id="' + id + '" style="' + pos + ';min-height:' + Math.max(h, 92) + 'px;z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" onkeydown="ktTast(event)" oninput="ktFeltAuto()">' + esc(x.p.t) + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktFelt") : '') + '</div><div class="kok-ret-rk"><span class="kok-tid">' + ktTidTekst(x.fra, x.til) + '</span><button type="button" class="kok-slet" aria-label="Slet aktiviteten" onclick="ktSlet(\'' + id + '\')">' + RD_SLET + '</button></div></div>';
+    return '<div class="kok-fl kok-ret" data-id="' + id + '" style="' + pos + ';min-height:' + Math.max(h, 92) + 'px;z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" onkeydown="ktTast(event)" oninput="ktFeltAuto()">' + esc(x.p.t) + '</textarea></div></div>';   /* Ida 14/12: »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden« — tidsaksen viser tiden; slet = swipe på telefonen, Delete/Backspace i et tomt felt på computeren (DESIGNLÅS 14/12) */
   }
   const kort = x.til - x.fra <= 45;
   return '<div class="kok-fl' + (kort ? ' kok-kort' : '') + (laes ? ' kok-laes' : '') + '" data-id="' + id + '" style="' + pos + '"' + (laes ? '' : ' onpointerdown="ktNed(event,this)"') + '>'
-    + '<span class="kok-tid">' + ktTidTekst(x.fra, x.til) + '</span><span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
+    + '<span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
 }
 /* selve kalenderen — laes = eksemplet (kun til at se på) */
 function ktKalHtml(d, laes) {
@@ -39049,9 +39059,9 @@ function ktKalHtml(d, laes) {
   const kolonner = vis.map(function (x) {
     const egne = rk.filter(function (p) { return p.d === x; });
     let ind = ktLayout(egne).map(function (y) { return ktFliseHtml(y, H, laes); }).join("");
-    if (!laes && KT_NY && KT_NY.d === x) ind += '<div class="kok-fl kok-ret kok-ny" style="top:' + ((KT_NY.fra - KT_FRA * 60) / 60 * H + 1) + 'px;min-height:92px;left:4px;width:calc(100% - 8px);z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet"' + (KT_NY.tom ? ' placeholder="' + esc(rdT("synlig", "ph_akt")) + '"' : '') + ' onkeydown="ktTast(event)" oninput="ktFeltAuto()"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktFelt") : '') + '</div><div class="kok-ret-rk"><span class="kok-tid">' + ktTidTekst(KT_NY.fra, KT_NY.fra + 60) + '</span></div></div>';
+    if (!laes && KT_NY && KT_NY.d === x) ind += '<div class="kok-fl kok-ret kok-ny" style="top:' + ((KT_NY.fra - KT_FRA * 60) / 60 * H + 1) + 'px;min-height:92px;left:4px;width:calc(100% - 8px);z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet"' + (KT_NY.tom ? ' placeholder="' + esc(rdT("synlig", "ph_akt")) + '"' : '') + ' onkeydown="ktTast(event)" oninput="ktFeltAuto()"></textarea></div></div>';
     else if (KT_HVAD3 && !laes && !egne.length && !(KT_NY && KT_NY.d === x && !KT_NY.tom)) ind += KT_HVAD3_KL.map(function (kl) { const fid = 'ktTom_' + x + '_' + kl; return '<div class="kok-fl kok-ret kok-ny kok-klar kok-klar3" style="top:' + ((kl - KT_FRA) * H + 1) + 'px;min-height:' + (H - 3) + 'px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="' + fid + '" class="kok-felt" rows="1" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\',' + kl + ')" onkeydown="ktTast(event)"></textarea></div></div>'; }).join("");   /* Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå« */
-    else if (!laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ktTom_" + x) : '') + '</div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
+    else if (!laes && !egne.length && !(KT_NY && KT_NY.d === x)) ind += '<div class="kok-fl kok-ret kok-ny kok-klar" style="top:1px;min-height:92px;left:4px;width:calc(100% - 8px)"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktTom_' + x + '" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" placeholder="' + esc(rdT("synlig", "ph_akt")) + '" onfocus="ktTomFokus(\'' + x + '\')" onkeydown="ktTast(event)"></textarea></div></div>';   /* Ida 3/12: pladsholderen KUN i en nyoprettet, helt tom dag */
     return '<div class="kok-dag" data-d="' + x + '"' + (laes ? '' : ' onclick="ktKlikDag(event,this)"') + '>' + ind + '</div>';
   }).join("");
   const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
@@ -39155,7 +39165,8 @@ function ktKlikDag(e, el) {
   rdTegn(); ktFokus();
 }
 function ktFokus() { setTimeout(function () { try { const f = document.getElementById("ktFelt"); if (f) { f.focus(); f.selectionStart = f.selectionEnd = f.value.length; } } catch (e) {} }, 30); }
-function ktTast(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ktGemAaben(false); } else if (e.key === "Escape") { KT_RET = ""; KT_NY = null; rdTegn(); } }
+function ktTast(e) { if ((e.key === "Backspace" || e.key === "Delete") && e.target && !String(e.target.value || "").length && (KT_RET || KT_NY)) { e.preventDefault(); if (KT_RET) ktSlet(KT_RET); else { KT_NY = null; rdTegn(); } return; }   /* computeren: en tom aktivitet slettes med Backspace/Delete (Ida 14/12: ingen skraldespand) */
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ktGemAaben(false); } else if (e.key === "Escape") { KT_RET = ""; KT_NY = null; rdTegn(); } }
 /* gemmer det åbne skrivefelt (ny aktivitet eller rettelse) — true, hvis der var et */
 function ktGemAaben(stille) {
   const nyFelt = KT_NY ? document.getElementById(KT_NY.felt || "ktFelt") : null;
@@ -39215,6 +39226,8 @@ function ktFlyt(e) {
   const t = KT_TRAEK; if (!t) return;
   const dy = e.clientY - t.y0, dx = e.clientX - t.x0;
   if (!t.flyttet && Math.abs(dy) < 5 && Math.abs(dx) < 5) return;
+  if (!t.flyttet && !t.gr && ktTlf() && dx < 0 && Math.abs(dx) > Math.abs(dy) * 1.5) t.swipe = true;   /* SWIPE-SLET på telefonen (låsen 13/12; Ida 14/12: ingen skraldespand) */
+  if (t.swipe) { t.flyttet = true; e.preventDefault(); t.dx = Math.max(-160, Math.min(0, dx)); t.el.style.transform = "translateX(" + t.dx + "px)"; t.el.classList.toggle("kok-swipe-klar", t.dx < -90); return; }
   if (!t.flyttet) { t.flyttet = true; t.el.classList.add("kok-traek"); }
   e.preventDefault();
   const maks = (KT_TIL - KT_FRA) * t.H, min = KT_SNAP / 60 * t.H;
@@ -39236,6 +39249,7 @@ function ktOp(e) {
   t.el.onpointermove = null; t.el.onpointerup = null; t.el.onpointercancel = null;
   setTimeout(function () { KT_TRAEK = null; }, 0);
   if (!t.flyttet) { if (e.type === "pointercancel") return; KT_NY = null; KT_RET = t.id; rdTegn(); ktFokus(); return; }
+  if (t.swipe) { if (t.dx < -90 && e.type !== "pointercancel") { t.el.style.transition = "transform 160ms cubic-bezier(0.23,1,0.32,1), opacity 160ms"; t.el.style.transform = "translateX(-120%)"; t.el.style.opacity = "0"; setTimeout(function () { ktSlet(t.id); }, 170); } else { t.el.style.transition = "transform 160ms cubic-bezier(0.23,1,0.32,1)"; t.el.style.transform = ""; t.el.classList.remove("kok-swipe-klar"); } return; }
   const top = t.top != null ? t.top : t.top0, h = t.h != null ? t.h : t.h0;
   let fra = KT_FRA * 60 + ktSnap(top, t.H), til = fra + Math.max(KT_SNAP, ktSnap(h, t.H));
   if (til > KT_TIL * 60) { fra -= til - KT_TIL * 60; til = KT_TIL * 60; }
@@ -50954,7 +50968,13 @@ function lekOevTegn() {
   try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } else if (ovErRedskab(it2)) { ktKlasse = " rd-plads"; const tS = it2.type, nS = RD_SIDE_N[tS] || 1, iS = RD_SIDE[tS] || 0;
       if (nS > 1 || (tS === "aendre" && m2tTil())) { if (nS > 1) ind = ind.replace('<span>' + esc(navn) + '</span>', '<span>' + esc(navn) + ' · ' + (iS + 1) + ' af ' + nS + '</span>');   /* 13/12: 2.5 uden røde er én side med de samme knapper som de andre sider */
         kn = rdKundeKn(l, tS, iS, nS); } } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
+  /* RØD FORSIDE PÅ ALLE OPGAVER (Ida 14/12: »jeg vil gerne have at forsiden på alle opgaver er røde fliser. Så den første flise skal bare være Opgave x … og så skal der med hvid poppins stå opgavens navn og SÅ kommer man ind til beskrivelsen«):
+     opgavens første side kendes på, at »Forrige« fører tilbage til videoen. Før den står forsiden; »Forrige« på beskrivelsen fører tilbage til forsiden. */
+  try { if (LEK_OEV && LEK_OEV.trin === "spm" && kn.indexOf("LEK_OEV=null;renderLektionVis()") > -1) {
+    if (!LEK_OEV.forbi) { const fs = lekOevForside(l); ind = fs.ind; kn = fs.kn; ktKlasse = " lk-opg-forside"; }
+    else kn = kn.replace(/onclick="[^"]*LEK_OEV=null;renderLektionVis\(\)"/, 'onclick="lekOevTilForside()"'); } } catch (e) {}
   main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(kn) + '</div>' : '');
+  try { ktPasTekst(); } catch (e) {}   /* ingen afskåret tekst (14/12) */
   try { ovDoneTjek(); ovDoneVagt(); } catch (e) {}
   try { rdVoksAlle(); } catch (e) {}
   if (tlfListe) main.appendChild(tlfListe);
@@ -50966,6 +50986,24 @@ function rdKundeKn(l, tS, iS, nS) {
     + '<button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>'
     + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + oevAfslutOrd(l.id) + '</button>');
 }
+/* OPGAVENS EGET NUMMER (Ida 14/12: »jeg kan se du stadig skriver lektionsnummeret - det skal være opgave nummeret«): modulets nummer + opgavens plads blandt modulets lektioner med en opgave.
+   MÅLT 14/12: Modul 2 har ingen opgave i 2.1 og 2.2, så kontoudtoget i lektion 2.3 er »Opgave 2.1«; i Modul 1 har alle lektioner en opgave, så der er numrene ens. */
+function opgNr(id) {
+  try {
+    const nr = String(lekVisNr(id) || "").trim(), mod = nr.split(".")[0]; if (!mod) return nr;
+    const m = (kursusModulerAktive() || []).find(function (x) { return (x.lektioner || []).some(function (y) { return String(y.id) === String(id); }); }); if (!m) return nr;
+    const med = m.lektioner.filter(function (y) { try { return !!(y && Array.isArray(y.ovelse) && y.ovelse.length && String(y.id) !== "0-1" && !mgErGentagelig(y.id)); } catch (e) { return false; } });
+    const i = med.findIndex(function (y) { return String(y.id) === String(id); }); return i > -1 ? mod + "." + (i + 1) : nr;
+  } catch (e) { return ""; }
+}
+function lekOevForsideNavn(l) { try { const n = String((((l && l.popup) || {}).oev || {}).navn || "").trim(); if (n) return n; } catch (e) {} try { return lekVisTitel(l); } catch (e) { return String((l && l.titel) || ""); } }
+function lekOevForsideHtml(nr, navn, hvem, navnHtml) { return '<div class="lsi-e-rk lof-top">' + (hvem || '') + '</div><div class="lof-bund"><div class="lof-nr">Opgave' + (nr ? ' ' + esc(nr) : '') + '</div><div class="lof-navn">' + (navnHtml != null ? navnHtml : esc(navn)) + '</div></div>'; }
+function lekOevForside(l) {
+  return { ind: lekOevForsideHtml(opgNr(l.id), lekOevForsideNavn(l), lekHvemSerMaerke(l.id)),
+    kn: '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Forrige</button><button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button><button type="button" class="lk-pil roed" onclick="lekOevForbi()">Videre</button>' };
+}
+function lekOevForbi() { if (LEK_OEV) LEK_OEV.forbi = true; lekOevTegn(); try { const lv = document.getElementById("lekVis"); if (lv) lv.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }
+function lekOevTilForside() { try { ktGemAaben(true); } catch (e) {} try { ovelseGem(); } catch (e) {} if (LEK_OEV) LEK_OEV.forbi = false; lekOevTegn(); try { window.scrollTo(0, 0); } catch (e) {} }
 function lekOevHarNaeste(id) { try { const a = kursusLektionerAktive(), ix = a.findIndex(function (x) { return x.id === id; }), nx = ix > -1 ? a[ix + 1] : null; return !!(nx && !lekModulLaastFor(nx.id)); } catch (e) { return false; } }
 function lekOevStart() { if (!LEK_OEV) return; LEK_OEV.trin = "spm"; startOvelse(LEK_OEV.id); }
 function lekOevSenere() { const id = LEK_OEV ? LEK_OEV.id : LEK_AABEN; try { if (OVELSE) ovelseGem(); } catch (e) {} lekOpgSenere(mgBasisId(id));
@@ -51420,7 +51458,7 @@ function lksOevHtml(x, laast, laasIkon) {
     const her = nu && aabenSd >= 0 && (function () { try { return !!(LEK_OEV && LEK_OEV.trin === "spm" && String(LEK_OEV.id) === id); } catch (e) { return false; } })();   /* MARKERET = DER, MAN STÅR (Ida 2/12: »når jeg står på lektionen - 1.1 - så ligner det i menuen jeg står på opgaven!!«): kun når opgaven er åben */
     return '<div class="lks-fl lks-lek lks-oev lks-opg' + (svaret ? ' set' : '') + (her ? ' opg-nu' : '') + (laast ? ' sekv' : '') + '" data-opg-id="' + idS + '" data-opg-sider="' + sd.join(",") + '" role="button" tabindex="0" onclick="lksOevAabn(\'' + idS + '\',' + sd[0] + ')">'
       + (laast ? laasIkon : (svaret ? LKS_FB : '<span class="lks-tom' + (nu ? ' lks-tom-nu' : '') + '"></span>'))
-      + '<div class="lks-lt"><div class="lks-oe">Opgave' + (function () { try { const nr = lekVisNr(id); return nr ? ' ' + esc(nr) : ''; } catch (e) { return ''; } })() + '</div><div class="lks-ln">' + esc((sider.length === 1 && egetNavn) ? egetNavn : (lksOpgTitel(x, sd) || lekOevNavn(x))) + '</div></div></div>';
+      + '<div class="lks-lt"><div class="lks-oe">Opgave' + (function () { try { const nr = opgNr(id); return nr ? ' ' + esc(nr) : ''; } catch (e) { return ''; } })() + '</div><div class="lks-ln">' + esc((sider.length === 1 && egetNavn) ? egetNavn : (lksOpgTitel(x, sd) || lekOevNavn(x))) + '</div></div></div>';
   }).join("");
 }
 /* ØVELSEN FOLDES UD FRA LEKTIONEN (Ida 15/11: »jeg tror den bedste løsning er at de kommer frem med dropdownfunktion af lektionen«): pilen på lektionen folder øvelsen ud under den. Den lektion, man står på, er foldet ud fra start; ellers husker listen kundens valg. Foldet ind står »Refleksionsøvelse · Gjort« med småt under navnet, så status ses uden at folde ud. */
@@ -56566,7 +56604,7 @@ function kbuOpgTegn() {
     /* STUDIO = KUNDENS SIDER (Ida 14/12: »inde i Energida Studio ser jeg stadig siderne i opgaven på samme side og ser ikke præcis hvordan kunden ser det«): en opgave fra Modul 2 (ét redskab)
        har lige så mange sider i Studio, som kunden har (2.3: beskrivelsen · eksemplet · kalenderen), og hver side tegnes af kundens egen kode med kundens knapper. */
     const rdEn = (liste.length === 1 && typeof ovErRedskab === "function" && ovErRedskab(liste[0])) ? liste[0] : null, rdP = rdEn ? kbuRdKundeSider(rdEn) : 0;
-    if (rdP > 1) sider = Array.from({ length: rdP }, function () { return [0]; });
+    if (rdEn) sider = Array.from({ length: rdP + 1 }, function () { return [0]; });   /* side 1 er den røde forside (Ida 14/12), derefter kundens sider */
     const antalS = sider.length + 1;   /* sidste side = »gennemført« */
     if (typeof KBU.wySide !== "number" || KBU.wySide < 0) KBU.wySide = 0; if (KBU.wySide > antalS - 1) KBU.wySide = antalS - 1;
     const sNr = KBU.wySide, slut = sNr === antalS - 1, sd = slut ? [] : sider[sNr];
@@ -56589,15 +56627,17 @@ function kbuOpgTegn() {
       if (rdIt) {
         const ty = rdIt.type, rv = function (key) { const x = rdRetV(rdIt, ty, key); return x || rdTStd(ty, key); };
         const navnNr = (function () { try { return String(lekVisNr(KBU.lekId) || "").trim(); } catch (e) { return ""; } })(), navnK = "\u2058NAVN\u2058" + (navnNr ? " " + navnNr : "");   /* som kunden: »navn N.N« — navnet rettes her i etiketten (Le Chef for Ida 14/12: Studios egen række over forhåndsvisningen er væk) */
-        const navnRet = '<span class="kbu-ret kw-1e kw-navn-ret" contenteditable="true" spellcheck="true" role="textbox" aria-label="Opgavens navn" data-ph="' + esc((function () { try { return lekOevNavn(KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; })); } catch (e) { return storStart(oevOrd(KBU.lekId)); } })()) + '" onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}" onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onblur="kbuOevMeta(this,\'navn\')">' + esc(meta.navn || "") + '</span>';
+        const navnRet = '<span class="kbu-ret kw-1e kw-navn-ret" contenteditable="true" spellcheck="true" role="textbox" aria-label="Opgavens navn" data-ph="' + esc((function () { try { return lekOevForsideNavn(KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; })); } catch (e) { return storStart(oevOrd(KBU.lekId)); } })()) + '" onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}" onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onblur="kbuOevMeta(this,\'navn\')">' + esc(meta.navn || "") + '</span>';
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
         try { KURSUS_SVAR = kbuRdEksempel(); RD_AABEN = "e1"; const kop = Object.assign({}, rdIt, { spm: rdMaerke(ty, "spm") }), lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }) || { id: KBU.lekId, ovelse: [kop] };
           const lk2 = Object.assign({}, lk, { ovelse: [kop] }), hvemK = (function () { try { return lekHvemSerMaerke(lk.id, kbuOpgIda()).replace('<span class="lsi-hvem" role="note"', '<span class="lsi-hvem kw-hvem-skift" role="button" tabindex="0" title="Skift, hvem der kan se svaret" onclick="kbuOpgIdaSaet(' + (kbuOpgIda() ? 'false' : 'true') + ')"'); } catch (e) { return ""; } })(), kunde = function (r) { return r && r.ind ? '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + (r.kl || "") + '">' + r.ind + '</div>' + (r.kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(r.kn) + '</div>' : '') : ''; };
-          if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = sNr + 1; const oK = { i: 0, svar: {} };
-            if (sNr === 2) oK.svar[ovNoegle(lk2, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });   /* side 3: kalenderen, når kunden har tilføjet sin første dag, så »Hvad lavede du her?« står og kan rettes */
+          const fs = sNr === 0, kS = sNr - 1;   /* Studio side 1 = den røde forside; kundens side n = Studio side n + 1 */
+          if (fs) vis = kunde({ ind: lekOevForsideHtml(opgNr(lk.id), "", hvemK, navnRet.replace("kw-navn-ret", "kw-navn-ret lof-navn-ret").replace("data-ph=\"", "data-ph=\"")), kn: lekOevForside(lk).kn, kl: " lk-opg-forside" });   /* ÉT STED: navnet rettes på forsiden — det samme felt, kunden ser (Ida 14/12) */
+          else if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = kS + 1; const oK = { i: 0, svar: {} };
+            if (kS === 2) oK.svar[ovNoegle(lk2, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });   /* side 3: kalenderen, når kunden har tilføjet sin første dag, så »Hvad lavede du her?« står og kan rettes */
             vis = kunde(ktOpgaveFlise(lk2, oK, kop, navnK, hvemK)); }
           else { const glS = Object.assign({}, RD_SIDE), glN = Object.assign({}, RD_SIDE_N); RD_PAGER_STUDIO = true;
-            try { RD_SIDE[ty] = sNr; const svar = (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), rd = redskabHtml(kop, svar, 0), nS = RD_SIDE_N[ty] || 1, iS = RD_SIDE[ty] || 0;
+            try { RD_SIDE[ty] = kS; const svar = (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), rd = redskabHtml(kop, svar, 0), nS = RD_SIDE_N[ty] || 1, iS = RD_SIDE[ty] || 0;
               vis = kunde({ ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + (nS > 1 ? ' · ' + (iS + 1) + ' af ' + nS : '') + '</span>' + hvemK + '</div><div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div><div id="lekOvFlise"><div id="ovelseKonto">' + rd + '</div></div>', kn: (nS > 1 || (ty === "aendre" && m2tTil())) ? rdKundeKn(lk, ty, iS, nS) : '', kl: " rd-plads" }); }
             finally { RD_PAGER_STUDIO = false; RD_SIDE = glS; RD_SIDE_N = glN; } }
           vis = vis.split("\u2058NAVN\u2058").join(navnRet);
@@ -56625,7 +56665,7 @@ function kbuOpgTegn() {
       + '<button type="button" class="bs3-udgiv mq-tap" onclick="kbuOpgUdgivNu()">Udgiv</button></div>');
     try { if (KBU_RD_1TIL1) { kbuRd1til1(el, KBU_RD_1TIL1); KBU_RD_1TIL1 = null; } } catch (e) {}
     const kbuFanerFrem = function () { try { el.querySelectorAll('.kw-kundeside .kok-faner').forEach(function (f) { const on = f.querySelector('.on'); if (!on) return; const d = on.getBoundingClientRect().right - f.getBoundingClientRect().right; if (d > 0) f.scrollLeft += d; }); } catch (e) {} };
-    kbuFanerFrem(); try { el.querySelectorAll('.kw-kundeside .kok-faner').forEach(function (f) { const ro = new ResizeObserver(kbuFanerFrem); ro.observe(f); const on = f.querySelector('.on'); if (on) ro.observe(on); }); } catch (e) {}   /* igen, hver gang rækken eller den valgte fane skifter bredde (skriften hentes) */   /* den valgte dag står i syne, som hos kunden (14/12) */
+    try { ktPasTekst(); } catch (e) {} kbuFanerFrem(); try { el.querySelectorAll('.kw-kundeside .kok-faner').forEach(function (f) { const ro = new ResizeObserver(kbuFanerFrem); ro.observe(f); const on = f.querySelector('.on'); if (on) ro.observe(on); }); } catch (e) {}   /* igen, hver gang rækken eller den valgte fane skifter bredde (skriften hentes) */   /* den valgte dag står i syne, som hos kunden (14/12) */
     if (KBU.wyFokus != null) { try { const f = el.querySelector('.kw-e[onblur*="kbuSpmDirekte(this,' + KBU.wyFokus + ',\'spm\')"]'); KBU.wyFokus = null; if (f) { f.focus(); const r = document.createRange(); r.selectNodeContents(f); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } } catch (e) { KBU.wyFokus = null; } }
     return;
   }
@@ -100223,7 +100263,7 @@ async function indeNotifTjek(ud) {
     if (!N.opg) N.opg = {};
     const q2 = await sb.from("skema_svar").select("kode,navn,skema,svar,created_at").like("skema", "lektion_gjort_%").gte("created_at", new Date(nu - 20 * 60000).toISOString()).limit(200);
     (q2.data || []).forEach(function (x) { const kode = String(x.kode || ""); if (!kode || !erRigtigKunde(kode) || (x.svar && x.svar.gjort === false)) return; const key = kode.toUpperCase() + "·" + x.skema + "·" + String(x.navn || "").toLowerCase(); if (N.opg[key]) return; N.opg[key] = 1; if (forste) return;
-      const id = String(x.skema).slice(14); let t = ""; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === id; }); t = "Opgave " + lekVisNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) { t = "Opgave " + id; }
+      const id = String(x.skema).slice(14); let t = ""; try { const l = (KURSUS_LEKTIONER || []).find(function (y) { return String(y.id) === id; }); t = "Opgave " + opgNr(id) + (l && l.titel ? " · " + l.titel : ""); } catch (e) { t = "Opgave " + id; }
       const h = indeHvem({ kode: kode, navn: String(x.navn || "") }); ud2.push([h.navn + " har udført " + t, h.virk]); });
   } catch (e) {}
   ud2.slice(0, 3).forEach(function (x, i) { setTimeout(function () { try { liveToastTekst(x[0], x[1]); } catch (e) {} }, i * 6500); });
@@ -114697,6 +114737,20 @@ html body:not(.dash-mode):not(#i1):not(#i2):not(#i3):not(#i4):not(#i5):not(#i6):
 /* »Hvem kan se dit svar« (Ida 2/12): lille grå tekst til venstre for mærket på samme linje, Poppins 12/16 som husets små tekster */
 html body .lk-oev .lsi-e-rk .lsi-hvem-spm { margin-left:auto; flex:none; font-family:Poppins,sans-serif; font-weight:400; font-size:12px; line-height:16px; color:#686868; text-transform:none; letter-spacing:0; white-space:nowrap; }
 html body .lk-oev .lsi-e-rk .lsi-hvem-spm + .lsi-hvem { margin-left:0; }
+/* Ida 14/12: intet lektionsnummer ved opgaven — opgavens nummer og navn står på den røde forside; siderne efter har kun »Hvem kan se dit svar« i højre hjørne */
+html body .lk-oev:not(.lk-opg-forside) .lsi-e-rk > span:not(.lsi-hvem-spm):not(.lsi-hvem) { display:none !important; }
+html body .lk-oev .lsi-e-rk { justify-content:flex-end; }
+html body #lekOevPlads > .lsi-e-rk > span.lsi-hvem-spm { flex:none !important; }
+/* DEN RØDE FORSIDE (Ida 14/12): rød flise #FC2404, »Opgave X« og opgavens navn i hvid Poppins, ingen versaler, »Hvem kan se dit svar« i højre hjørne */
+html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside { background:#FC2404 !important; border-color:#FC2404 !important; color:#FFFFFF; display:flex !important; flex-direction:column; justify-content:space-between !important; min-height:300px; }
+html body .lk-opg-forside .lof-top { display:flex; align-items:center; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
+html body .lk-opg-forside .lof-bund { padding-top:32px; }
+html body .lk-opg-forside .lof-nr { font:400 16px/24px Poppins,sans-serif; color:#FFFFFF; letter-spacing:0; text-transform:none; margin:0 0 8px; }
+html body .lk-opg-forside .lof-navn { font:400 clamp(28px,4.6cqw,48px)/1.15 Poppins,sans-serif; color:#FFFFFF; letter-spacing:0; text-transform:none; text-wrap:balance; }
+html body .lk-opg-forside .lsi-e-rk .lsi-hvem-spm { color:#FFFFFF; }
+html body .lk-opg-forside .lsi-e-rk .lsi-hvem { border-color:#FFFFFF; }
+html body .kw .kw-kundeside .lk-opg-forside .kbu-ret:empty::before { color:#FFFFFF; }
+html body .kw .kw-kundeside .lk-opg-forside .kw-1e:focus { outline-color:rgba(255,255,255,.8); }
 .lsi-hvem-spm { display:none; } html body .lk-oev .lsi-e-rk .lsi-hvem-spm { display:inline; }
 /* LEKTIONSMENUEN (Ida 2/12): det, man står på, er den eneste lyseblå flise — lektionen eller den åbne opgave; alle andre er hvide. ALDRIG SORT KANT OM LYSEBLÅ: altid husets grå (#DEDEDE). Vælter v3482 (opgaver altid lyseblå, mørk kant på den aktive). */
 html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#q22):not(#q23):not(#q24):not(#q25):not(#q26):not(#q27):not(#q28):not(#q29):not(#q30):not(#q31):not(#q32):not(#q33):not(#q34):not(#q35) .lks-fl.lks-lek.lks-oev.lks-opg, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#q22):not(#q23):not(#q24):not(#q25):not(#q26):not(#q27):not(#q28):not(#q29):not(#q30):not(#q31):not(#q32):not(#q33):not(#q34):not(#q35) #lekVis .lks-fl.lks-lek.lks-oev.lks-opg, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#q22):not(#q23):not(#q24):not(#q25):not(#q26):not(#q27):not(#q28):not(#q29):not(#q30):not(#q31):not(#q32):not(#q33):not(#q34):not(#q35) #forloebTidslinje .lks-fl.lks-lek.lks-oev.lks-opg { background:#FFFFFF !important; border:1px solid #DEDEDE !important; box-shadow:none !important; }
@@ -114829,6 +114883,10 @@ html body .kok-dh .uge-dn { text-transform:none !important; letter-spacing:0 !im
 html body .kok-flise-eks .kok-fl .kok-tid { display:none !important; }   /* Ida 14/12: »tidspunkterne i selve fliserne … skal fjernes så det kun er teksten der står i flisen« — også i eksemplet, hos kunden og i Studio; tidsaksen viser klokkeslættene */
 .kok-kal .kok-dh .uge-dato { font-size:21px; font-weight:300; line-height:1.1; }
 .kok-hov > .kok-gut { border-bottom:1px solid #DEDEDE; align-self:stretch; }
+/* STREGERNE MELLEM DAGENE GÅR HELE VEJEN OP (Ida 14/12: »Jeg forstår ikke, hvorfor stregerne lodret ikke går hele vejen op, som deler datoerne op«): hver celle i datohovedet fylder hovedets højde, så dens venstre streg starter i toppen — på alle bredder, også telefonens faner */
+html body .kok-kal .kok-hov > :not(.kok-gut) { align-self:stretch; border-left:1px solid rgba(222,222,222,.7); box-sizing:border-box; }
+html body .kok-kal .kok-hov > .kok-dh.uge-top { justify-content:flex-end; }
+html body .kok-flise-eks .kok-hov > .kok-dh.uge-top { flex-wrap:wrap; align-content:flex-end; justify-content:center; }
 @media (min-width:900px) { .kok-kal .kok-hov > :not(.kok-gut) { border-left:1px solid rgba(222,222,222,.7); } }   /* STREGER OGSÅ OPPE VED DATOERNE (Ida 11/12: »der ikke er opdelinger oppe ved datoerne, at der ikke er streger deroppe«): hver datocelle har samme lodrette streg som dagens kolonne under den */
 .kok-pk { display:flex; justify-content:center; align-items:flex-end; border-bottom:1px solid #DEDEDE; align-self:stretch; padding-bottom:10px; }
 .kok-plus { width:44px; height:44px; border:0; background:none; color:#686868; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; border-radius:12px; }
@@ -114955,6 +115013,8 @@ html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under .lk-pil.lk9-venter
 html body #lekVis#lekVis#lekVis .lk4-hoved.lk9-hoved { display:block !important; }
 html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil[data-ov="senere"] { margin-left:auto !important; } html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil[data-ov="senere"] ~ .lk-pil { margin-left:0 !important; }   /* »Jeg gør det senere« står ved den røde knap til højre, Forrige alene til venstre (Ida 10/12) */
 html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil { white-space:nowrap !important; }
+/* KNAPRÆKKEN PÅ TELEFONEN (Le Chef for Ida 14/12: »Videre« aldrig alene på en linje): uden pile er der plads til Forrige · Jeg gør det senere · Videre; en lang rød knap står alene i fuld bredde under */
+@media (max-width:700px) { html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil svg { display:none !important; } html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil.roed.kn-lang { flex:1 1 100% !important; justify-content:center !important; } }
 @media (max-width:700px) { html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn { flex-wrap:wrap !important; justify-content:flex-end !important; row-gap:18px !important; } html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil.lsi-forrige { margin-right:auto !important; } html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil[data-ov="senere"] { margin-left:0 !important; } html body #lekVis#lekVis#lekVis .lk-knapper.lek-bar.lk9-under.lk-oev-kn .lk-pil.roed { margin-left:0 !important; } }   /* telefonen: fire knapper i 2.3 bryder til to rækker, Forrige til venstre, resten til højre — samme størrelse som under videoen */
 
 /* KOMMENTARERNE PÅ BRIEFENS SIDER (Ida 10/12): samme hvide flise med grå kant som kommentarerne på oversigten, under tippet med luft — aldrig tippets røde */

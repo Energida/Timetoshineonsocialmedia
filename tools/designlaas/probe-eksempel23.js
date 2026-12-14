@@ -28,7 +28,7 @@
         var bl = fl.querySelectorAll(".kok-fl"), mind = innerWidth < 900 ? 9 : 30; n++;
         if (bl.length < mind) fejl.push("kun " + bl.length + " blokke i eksemplet (skal mindst " + mind + ")");
         var kr = fl.querySelector(".kok-krop").getBoundingClientRect();
-        [].forEach.call(bl, function (e) { var r = e.getBoundingClientRect(); if (r.bottom > kr.bottom + 1 || r.top < kr.top - 1) fejl.push("blokken »" + e.textContent.slice(0, 30) + "« er skåret over"); if (!e.querySelector(".kok-tid") || !e.querySelector(".kok-t") || !e.querySelector(".kok-t").textContent.trim()) fejl.push("en blok mangler tid eller tekst"); });
+        [].forEach.call(bl, function (e) { var r = e.getBoundingClientRect(); if (r.bottom > kr.bottom + 1 || r.top < kr.top - 1) fejl.push("blokken »" + e.textContent.slice(0, 30) + "« er skåret over"); if (!e.querySelector(".kok-t") || !e.querySelector(".kok-t").textContent.trim()) fejl.push("en blok mangler tekst"); });
         var sidste = fl.querySelector(".kok-krop .kok-gut .kok-kl:last-child"); if (!sidste || sidste.textContent.trim() !== "21.00") fejl.push("eksemplet viser ikke hele dagen til kl. 22");
         if (q.height > 620) fejl.push("eksemplet er " + Math.round(q.height) + " px højt (højst 620)");
         if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push("vandret rul på trin 2");

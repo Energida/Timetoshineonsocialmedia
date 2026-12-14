@@ -1,6 +1,8 @@
 /* STUDIO VISER OPGAVEN SOM KUNDEN (Ida 14/12: »inde i Energida Studio ser jeg stadig siderne i opgaven på samme side og ser ikke præcis hvordan kunden ser det«
    · »Jeg vil gerne have der kommer til at stå eksempel på et kontoudtog«).
-   Studio › Opgave for 2.3 har lige så mange sider som kunden (3), og hver side har kundens tekst og kundens knapper. Bjælken over eksemplet siger »Eksempel på et kontoudtog« uden versaler og kan rettes i Studio. */
+   14/12 eftermiddag (Ida: rød forside på alle opgaver · »HUSK at synkronisere ALT med Energida studio«; Le Chef: Studios egen OPGAVE-række væk, datoer uden versaler, ingen klokkeslæt i eksemplet):
+   Studio har forsiden først (rød, »Opgave N.N«, navnet rettes på forsiden, »Kun dig« i hjørnet) og INGEN række over forhåndsvisningen.
+   Studio › Opgave for 2.3 har lige så mange sider som kunden (forsiden + 3), og hver side har kundens tekst og kundens knapper. Bjælken over eksemplet siger »Eksempel på et kontoudtog« uden versaler og kan rettes i Studio. */
 (async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   var ren = function (el) { if (!el) return ''; var k = el.cloneNode(true); Array.prototype.forEach.call(k.querySelectorAll('.lsi-e-rk, .kw-1ph'), function (x) { x.remove(); }); return String(k.textContent || '').replace(/\s+/g, ''); };   /* mellemrum tæller ikke: kundens afsnit er <p>, Studios felt har linjeskift */
   var knp = function (el) { return el ? Array.prototype.map.call(el.querySelectorAll('button'), function (b) { return String(b.textContent || '').trim(); }).filter(Boolean).join(' | ') : ''; };
@@ -15,9 +17,16 @@
       KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 300); });
       var el = document.getElementById('kbuOpg'), hoved = el.querySelector('.kw-blad span') || el.querySelector('.kw-blad'), m = String((hoved || {}).textContent || '').match(/af\s+(\d+)/);
       var antal = m ? +m[1] : 0;
-      tjek(antal === 3, 'Studio har ' + antal + ' side(r) i 2.3, kunden har 3');
+      tjek(antal === 4, 'Studio har ' + antal + ' side(r) i 2.3, kunden har 4 (forsiden + 3)');
+      var fs = el.querySelector('.kw-kundeside .lk-opg-forside'), fnr = fs && fs.querySelector('.lof-nr'), fnv = fs && fs.querySelector('.lof-navn [contenteditable="true"]');
+      var mod = String(lekVisNr(l.id)).split('.')[0], pl = 0; (mm.lektioner || []).some(function (x) { if (Array.isArray(x.ovelse) && x.ovelse.length && String(x.id) !== '0-1' && !mgErGentagelig(x.id)) pl++; return x.id === l.id; });
+      tjek(!!fs && getComputedStyle(fs).backgroundColor === 'rgb(252, 36, 4)', 'side 1 i Studio er ikke den røde forside');
+      tjek(!!fnr && String(fnr.textContent).trim() === 'Opgave ' + mod + '.' + pl, 'Studios forside siger »' + (fnr ? fnr.textContent : '') + '« (skal være »Opgave ' + mod + '.' + pl + '«)');
+      tjek(!!fnv, 'opgavens navn kan ikke rettes på Studios forside');
+      tjek(!!(fs && fs.querySelector('.lsi-hvem[onclick*="kbuOpgIdaSaet"]')), '»Kun dig« kan ikke skiftes i forsidens hjørne i Studio');
+      tjek(!el.querySelector('.kw-hd'), 'Studio har stadig sin egen række (OPGAVE · blyant · Kun dig) over forhåndsvisningen');
       for (var t = 1; t <= 3; t++) {
-        KBU.wySide = t - 1; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 150); });
+        KBU.wySide = t; kbuOpgTegn(); await new Promise(function (r) { setTimeout(r, 250); });
         var st = el.querySelector('.kw-kundeside .lk-flise'), stKn = el.querySelector('.kw-kundeside .lk-oev-kn');
         var oK = { i: 0, svar: {} }; if (t === 3) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
         KT_TRIN = {}; KT_TRIN[String(l.id)] = t; KURSUS_SVAR = {};
@@ -27,12 +36,10 @@
         tjek(!!st && a === b, 'side ' + t + ': Studios tekst er ikke kundens' + (st ? (function () { var i = 0; while (i < a.length && a[i] === b[i]) i++; return ' (fra tegn ' + i + ': Studio »' + a.slice(Math.max(0, i - 20), i + 50) + '« · kunden »' + b.slice(Math.max(0, i - 20), i + 50) + '«)'; })() : ' (ingen kundeflise i Studio)'));
         tjek(knp(stKn) === knp(ku.lastChild), 'side ' + t + ': Studios knapper er ikke kundens (' + knp(stKn) + ' · ' + knp(ku.lastChild) + ')');
         tjek(!el.querySelector('.kw-kunde'), 'side ' + t + ': Studio viser stadig de opdigtede knapper');
-        /* Le Chef for Ida 14/12: ingen egen række over forhåndsvisningen; navnet rettes i etiketten, »Kun dig« skiftes i hjørnet; datoer uden versaler; ingen klokkeslæt i eksemplet */
-        tjek(!el.querySelector('.kw-hd'), 'side ' + t + ': Studio har stadig sin egen række (OPGAVE · blyant · Kun dig) over forhåndsvisningen');
-        if (t !== 2) tjek(!!el.querySelector('.kw-kundeside .lsi-e-rk [contenteditable="true"][onblur*="navn"]'), 'side ' + t + ': opgavens navn kan ikke rettes i etiketten');   /* kundens side 2 (eksemplet) har intet navn */
-        tjek(!!el.querySelector('.kw-kundeside .lsi-hvem[onclick*="kbuOpgIdaSaet"]'), 'side ' + t + ': »Kun dig« kan ikke skiftes i hjørnet');
-        Array.prototype.forEach.call(el.querySelectorAll('.kok-dh .uge-dn'), function (d) { var tx = String(d.innerText || '').trim(); tjek(!/^[A-ZÆØÅ]{2,}$/.test(tx), 'side ' + t + ': datohovedet »' + tx + '« står med versaler i Studio'); });
-        tjek(!Array.prototype.some.call(el.querySelectorAll('.kok-flise-eks .kok-fl .kok-tid'), function (x) { return x.getBoundingClientRect().height > 0; }), 'side ' + t + ': eksemplets fliser viser klokkeslæt i Studio');
+        tjek(!el.querySelector('.kw-hd'), 'side ' + (t + 1) + ': Studio har stadig sin egen række over forhåndsvisningen');
+        Array.prototype.forEach.call(el.querySelectorAll('.kok-dh .uge-dn'), function (d) { var tx = String(d.innerText || '').trim(); tjek(!/^[A-ZÆØÅ]{2,}$/.test(tx), 'side ' + (t + 1) + ': datohovedet »' + tx + '« står med versaler i Studio'); });
+        Array.prototype.forEach.call(el.querySelectorAll('.kok-fl .kok-t'), function (x) { if (x.clientWidth) tjek(x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1, 'side ' + (t + 1) + ': teksten »' + x.textContent.trim() + '« er skåret af i Studio'); });   /* Le Chef 14/12: ingen tekst skåret af, også i Studio på 390 */
+        tjek(!Array.prototype.some.call(el.querySelectorAll('.kok-flise-eks .kok-fl .kok-tid'), function (x) { return x.getBoundingClientRect().height > 0; }), 'side ' + (t + 1) + ': eksemplets fliser viser klokkeslæt i Studio');
         if (t === 1) tjek(!el.querySelector('.kok-eks-baand'), 'side 1 viser også eksemplet — kunden ser det først på side 2');
         if (t === 2) { var bd = el.querySelector('.kok-eks-baand'), cs = bd ? getComputedStyle(bd) : {};
           tjek(!!bd && /^Eksempel på et kontoudtog$/.test(String(bd.textContent || '').trim()), 'bjælken siger ikke »Eksempel på et kontoudtog« (' + (bd ? bd.textContent : 'ingen bjælke') + ')');

@@ -1278,6 +1278,24 @@ for ES in "390 844" "1440 940"; do
   echo "${UDES:-SELE EKS23STUDIO FEJL $1: ingen maaling}"
   echo "$UDES" | grep -q "SELE EKS23STUDIO OK $1" || HERO_OK=0
 done
+# DEN RØDE FORSIDE PÅ ALLE OPGAVER (Ida 14/12) + Le Chefs fund: som kunde paa 390 og 1440 paa HVER lektion med en opgave — rød forside »Opgave N.N« (opgNr) og navnet i hvid Poppins, »Hvem kan se dit svar« i højre hjørne, intet lektionsnummer, Videre aldrig alene; datoer uden versaler, ingen klokkeslaet/»…« i eksemplet.
+KOPGF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgforside.js")
+for OPGFB in "390 844" "1440 940"; do
+  set -- $OPGFB
+  RAAOPGF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOPGF" 2>&1)
+  UDOPGF=$(echo "$RAAOPGF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGFORSIDE')
+  echo "${UDOPGF:-SELE OPGFORSIDE FEJL $1: ingen maaling}"
+  echo "$UDOPGF" | grep -q "SELE OPGFORSIDE OK $1" || HERO_OK=0
+done
+# STREGERNE HELE VEJEN OP OG INGEN AFSKAARET TEKST I 2.3 (Ida 14/12): datohovedets celler har venstre streg fra top til bund; ingen aktivitets tekst er skaaret af (eksemplet og kontoudtoget), 390 og 1440.
+KKTSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt23streg.js")
+for KTSGB in "390 844" "1440 940"; do
+  set -- $KTSGB
+  RAAKTSG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTSG" 2>&1)
+  UDKTSG=$(echo "$RAAKTSG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KT23STREG')
+  echo "${UDKTSG:-SELE KT23STREG FEJL $1: ingen maaling}"
+  echo "$UDKTSG" | grep -q "SELE KT23STREG OK $1" || HERO_OK=0
+done
 # STUDIO VISER OPGAVEN SOM KUNDEN (Ida 14/12: »inde i Energida Studio ser jeg stadig siderne i opgaven på samme side og ser ikke præcis hvordan kunden ser det« · »Jeg vil gerne have der kommer til at stå eksempel på et kontoudtog«): 2.3 har tre sider i Studio som hos kunden, hver med kundens tekst og knapper; bjælken siger »Eksempel på et kontoudtog« uden versaler og kan rettes
 KSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiokunde.js")
 for SK in "390 844" "1440 940"; do

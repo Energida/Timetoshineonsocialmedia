@@ -9,6 +9,17 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · OPGAVERNE: RØD FORSIDE, OPGAVENS EGET NUMMER · KONTOUDTOGET 2.3 UDEN MIKROFON, TIDSPUNKT OG SKRALDESPAND (Ida 14/12 via Le Chef: »jeg vil gerne have at forsiden på alle opgaver er røde fliser … det skal være opgave nummeret … Hvem kan se dit svar skal flyttes op så det altid står i højre hjørne« · »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden. Lektionsnummeret står stadig op ved opgaven … hvorfor stregerne lodret ikke går hele vejen op«)
+- **Forsiden:** hver opgave begynder med én rød flise (#FC2404) med »Opgave N.N« og opgavens navn i hvid Poppins, ingen versaler, »Hvem kan se dit svar · Kun dig« i højre hjørne. Derefter beskrivelsen. Intet lektionsnummer og ingen etiket på siderne efter forsiden; »Hvem kan se dit svar« står i højre hjørne på hver side.
+- **Opgavens nummer** = modulets nummer + opgavens plads blandt modulets opgaver (`opgNr`): kontoudtoget i lektion 2.3 er »Opgave 2.1«. Samme nummer i menuen, på forsiden og i Studio.
+- **Studio** viser forsiden som side 1; navnet rettes på forsiden (ét felt), »Kun dig« skiftes i hjørnet; ingen egen række over forhåndsvisningen.
+- **Kontoudtogets aktivitet:** ingen mikrofon (den seneste lås vinder over »mikrofonen altid i skrivefelter« — kun her), intet tidspunkt i flisen, heller ikke åben (tidsaksen viser tiden), ingen skraldespand.
+- **Slet en aktivitet:** telefonen: swipe fra højre mod venstre (låsen 13/12). Computeren: åbn aktiviteten, tøm teksten, og tryk Backspace eller Delete i det tomme felt — en tømt tekst sletter også, når feltet forlades.
+- **Stregerne mellem dagene** går hele vejen op gennem datohovedet på alle bredder; datoerne uden versaler (»Lør 12 Dec«).
+- **Ingen afskåret tekst:** en aktivitet, der ikke kan være i sin flise, får mindre skrift (ned til 9 px), aldrig »…«.
+- Knaprækken på telefonen: Forrige · Jeg gør det senere · Videre på én linje uden pile; en lang rød knap (»Marker opgave som færdig«) står alene i fuld bredde.
+Holdes af `probe-opgforside.js`, `probe-ktslet.js`, `probe-kt23streg.js`, `probe-studiokunde.js` og `probe-eksempel23.js` i `koer.sh`.
+
 ## LÅST · 14. december · CRM: ét tag pr. tryk, navne gemmes altid, ingen pinnede kunder i CRM (Ida 14/12: »når jeg vælger et tag skal pop uppen forsvinde når jeg har valgt en . hvis jeg vil tilføje flere skal jeg klikke igen. Når jeg vil redigere navn på en egenskab - fx status, så kan jeg ikke gemme!« · »fjern de pinnede kunder fra crm - det skal kun komme op på forsiden og jeg skal pinne kunden inde på selve kundens side«)
 - Tags i CRM-tabellen: et tryk på et tag (eller Enter på et nyt) sætter det og lukker popuppen. Flere tags = tryk på cellen igen.
 - De valgte tags står øverst i tag-popuppen, hver med et lille kryds; krydset fjerner tagget, og popuppen bliver stående (Ida 14/12: »jeg skal også kunne slette tags der er valgt!«).

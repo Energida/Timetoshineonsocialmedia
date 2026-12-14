@@ -23,16 +23,24 @@
     var tlf = false; try { tlf = ktTlf(); } catch (e) {}
     var tid = fl('k1').querySelector('.kok-tid'); if (tid && tid.getBoundingClientRect().height > 0) fejl.push('flisen viser tidspunktet »' + tid.textContent + '«');
     if (!/^Test$/.test((fl('k1').querySelector('.kok-t') || {}).textContent || '')) fejl.push('flisens tekst er ikke kun aktiviteten');
-    /* 2 · tryk åbner flisen, skraldespanden sletter */
+    /* 2 · tryk åbner flisen — UDEN mikrofon, UDEN tidspunkt og UDEN skraldespand (Ida 14/12: »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden«);
+       computeren: Backspace/Delete i et tomt felt sletter; telefonen: swipe fra højre mod venstre sletter (låsen 13/12) */
     var tryk = function (el) { var r = el.getBoundingClientRect(), o = { bubbles: true, clientX: r.left + 10, clientY: r.top + 8, pointerId: 1, button: 0, pointerType: 'mouse' }; el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); };
     tryk(fl('k1')); await V(500);
-    var slet = P.querySelector('.kok-ret .kok-slet');
-    if (!slet || !slet.getBoundingClientRect().width) fejl.push('et tryk på flisen viser ingen skraldespand');
-    else { var ss = getComputedStyle(slet), sr = slet.getBoundingClientRect(); if (sr.width < 36 || parseFloat(ss.borderTopWidth) < 1 || parseFloat(ss.borderTopLeftRadius) < 17) fejl.push('skraldespanden er ikke husets runde sletteknap med kant (' + Math.round(sr.width) + ' px, kant ' + ss.borderTopWidth + ')'); }
-    if (slet && slet.getBoundingClientRect().width) {
-      slet.click(); await V(500); if (har('k1')) fejl.push('skraldespanden slettede ikke aktiviteten'); }
+    var ret = P.querySelector('.kok-ret');
+    if (!ret) fejl.push('et tryk på flisen åbner den ikke');
+    else { var syn = function (e) { return e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none'; };
+      if ([].some.call(ret.querySelectorAll('.tale-knap, [class*="tale"], [aria-label*="ikrofon"], [aria-label*="Indtal"]'), syn)) fejl.push('den åbne aktivitet viser mikrofonen');
+      if ([].some.call(ret.querySelectorAll('.kok-tid'), syn) || /\d{2}\.\d{2}\s*[–-]\s*\d{2}\.\d{2}/.test(ret.textContent)) fejl.push('den åbne aktivitet viser tidspunktet');
+      if ([].some.call(ret.querySelectorAll('.kok-slet, [aria-label*="Slet"]'), syn)) fejl.push('den åbne aktivitet viser en skraldespand'); }
+    if ([].some.call(P.querySelectorAll('.kok-tid'), function (e) { return e.getBoundingClientRect().height > 0; })) fejl.push('en flise viser tidspunktet');
+    var f0 = document.getElementById('ktFelt'); if (f0) { f0.value = ''; f0.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true })); await V(500); if (har('k1')) fejl.push('Backspace i et tomt felt sletter ikke aktiviteten'); }
+    if (tlf && fl('k3') === null) { try { ktDagTlf(d2); } catch (e) {} await V(500); }
+    if (tlf) { var sw = fl('k3') || fl('k2'); if (sw) { var sid = sw.dataset.id, r0 = sw.getBoundingClientRect(), y = r0.top + r0.height / 2, o = function (x) { return { bubbles: true, clientX: x, clientY: y, pointerId: 2, button: 0, pointerType: 'touch' }; };
+        sw.dispatchEvent(new PointerEvent('pointerdown', o(r0.right - 10))); for (var q = 1; q <= 6; q++) { sw.dispatchEvent(new PointerEvent('pointermove', o(r0.right - 10 - q * 25))); await V(16); } sw.dispatchEvent(new PointerEvent('pointerup', o(r0.right - 160))); await V(600);
+        if (har(sid)) fejl.push('swipe til venstre sletter ikke aktiviteten på telefonen'); else if (sid === 'k3') { try { ktDagTlf(d1); } catch (e) {} await V(400); } } }
     /* 3 · tømt tekst sletter */
-    if (fl('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
+    if (fl('k2') && har('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
     /* 4 · en dag kan fjernes, og »Tilføj dag« findes */
     var w = window.confirm; window.confirm = function () { return true; };
     ktVaelgAabn(d2, null); await V(500);
@@ -55,9 +63,9 @@
       if (!document.getElementById('ktFelt')) fejl.push('skrivefeltet lukkede, mens kunden skrev');
       nf = document.getElementById('ktFelt'); if (nf) { nf.value = 'Skrevet videre'; nf.dispatchEvent(new Event('input', { bubbles: true })); await V(1100); var pp = (svar().p || []).filter(function (p) { return /^Skrevet/.test(p.t); }); if (pp.length !== 1 || pp[0].t !== 'Skrevet videre') fejl.push('at skrive videre gemmer ikke i samme aktivitet (' + pp.map(function (p) { return p.t; }).join(' | ') + ')'); } }
     try { ktGemAaben(true); } catch (e) {}
-    var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *'), function (b) { var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
+    var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *:not(.kn-lang)'), function (b) {   /* en lang rød knap står alene i fuld bredde (Le Chef 14/12); resten følger side 1 */ var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
     var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), 3); await V(600);
-    if (r3 !== r1) fejl.push('knaprækken står som ' + r3 + ' knapper pr. linje, side 1 som ' + r1);
+    if (/\+/.test(r3) || /\+/.test(r1)) fejl.push('knaprækken står på flere linjer (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — de små knapper skal stå på én linje, kun en lang rød knap står alene');
     /* 7 · DATOERNE UDEN VERSALER (Le Chef for Ida 14/12: »Lør 12 Dec«, ikke »LØR 12 DEC«) — i kontoudtoget og i eksemplet */
     var dn = [].filter.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { return e.getBoundingClientRect().width > 0; });
     if (!dn.length) fejl.push('ingen datohoveder i kontoudtoget');
