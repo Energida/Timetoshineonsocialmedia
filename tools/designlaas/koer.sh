@@ -1307,7 +1307,8 @@ for KTFV in kunde dash; do for KTFB in "360 800" "390 844" "600 900" "700 900" "
   set -- $KTFB
   if [ "$KTFV" = dash ] && [ "$1" != 390 ] && [ "$1" != 1440 ]; then continue; fi
   if [ "$KTFV" = dash ]; then KTFU="vis=dash&side=overblik&fil=index-sele.html"; else KTFU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
-  RAAKTF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)
+  KTFTO="$TO"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KTFTO="${TO% *} 420"   # 7 bredder × 600 tjek: lokalt 7–16 s pr. bredde, hos GitHub over 180 s på 900–1440 (3677 rød 14/12 »ingen maaling«); samme tjek, kun længere ventetid
+  RAAKTF=$($KTFTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)
   UDKTF=$(echo "$RAAKTF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTFLISE')
   echo "${UDKTF:-SELE KTFLISE FEJL $1: ingen maaling ($KTFV)}" | sed "s/^/[$KTFV $1] /"
   echo "$UDKTF" | grep -q "SELE KTFLISE OK $1" || HERO_OK=0
