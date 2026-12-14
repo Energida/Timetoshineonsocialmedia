@@ -21,11 +21,11 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var tekst = async function (l) { try { lekOevFortsaet(l.id); } catch (e) {} await V(1200); var pl = document.getElementById("lekOevPlads"); return pl ? ren(pl.innerText) : ""; };
     saet(GL_IND, GL_SPM);
     var t23 = await tekst(l23);
-    IDA.forEach(function (x) { if (t23.indexOf(ren(x)) < 0) fejl.push("2.3 viser ikke Idas tekst ordret: »" + x.slice(0, 50) + "…«"); });
-    if (t23.indexOf("Du skal nu lave dit eget kontoudtog") > -1) fejl.push("2.3 viser stadig den gamle introduktion fra Studio");
+    /* 14/12 VÆLTER 13/12-undtagelsen (Ida: »den beskrivelse, der ligger inde i Energida Studio, det er den, der skal gælde … no matter what«): teksten i Studio vinder ALTID, også den gamle; kodens reserve må ikke stå ved siden af */
+    if (t23.indexOf(ren(GL_IND).slice(0, 60)) < 0) fejl.push("2.3 viser ikke teksten fra Studio ordret: »" + GL_IND.slice(0, 50) + "…«");
+    IDA.slice(1).forEach(function (x) { if (t23.indexOf(ren(x)) > -1) fejl.push("2.3 viser kodens reservetekst, selv om Studio har en tekst: »" + x.slice(0, 50) + "…«"); });
     var t24 = await tekst(l24);
-    if (t24.indexOf(IDA24) < 0) fejl.push("2.4 viser ikke Idas spørgsmål »" + IDA24 + "«");
-    if (t24.indexOf(GL_SPM) > -1) fejl.push("2.4 viser stadig det gamle spørgsmål fra Studio");
+    if (t24.indexOf(ren(GL_SPM)) < 0) fejl.push("2.4 viser ikke spørgsmålet fra Studio (Studio vinder altid, 14/12)");
     saet("PRØVE: Idas nye rettelse i Studio.", "PRØVE: Idas nye spørgsmål?");
     if ((await tekst(l23)).indexOf("PRØVE: Idas nye rettelse i Studio.") < 0) fejl.push("en NY Studio-rettelse i 2.3 vinder ikke længere (regel 9/12)");
     if ((await tekst(l24)).indexOf("PRØVE: Idas nye spørgsmål?") < 0) fejl.push("en NY Studio-rettelse i 2.4 vinder ikke længere (regel 9/12)");

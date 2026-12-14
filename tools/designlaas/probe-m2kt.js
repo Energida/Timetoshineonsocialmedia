@@ -47,6 +47,9 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     tjek(eks.length >= 30, '2.3 eksemplet har kun ' + eks.length + ' aktiviteter');
     tjek(!eks.some(function (x) { return /^I butikken$/i.test(x.t) || x.min > 120; }), '2.3 eksemplet har stadig en lang blok: ' + eks.filter(function (x) { return /^I butikken$/i.test(x.t) || x.min > 120; }).map(function (x) { return x.t + ' (' + x.min + ' min)'; }).join(', '));
     ktTil(lek('synlig').id, 3); await V(600); p = pl();
+    /* 14/12 (Ida: »det første og det eneste, de skal, det er, at de skal vælge den første dag«): med 0 dage står kun »Tilføj dag« — brugsvejledningen kommer med skemaet, når første dag er valgt (probe-kttom.js måler starten) */
+    try { window.kursusGem = async function () { return true; }; window.ovelseServerAuto = function () {}; } catch (e) {}
+    if (!p.querySelector('.kok-dag:not(.kok-tomkol)')) { var t1 = new Date(Date.now() - 86400000); KT_VAELG = 'ny'; ktVaelgDato(t1.getFullYear() + '-' + String(t1.getMonth() + 1).padStart(2, '0') + '-' + String(t1.getDate()).padStart(2, '0')); await V(900); p = pl(); }
     var brug = p.querySelector('.kt-brug');
     tjek(!!brug && brug.getBoundingClientRect().height > 40, '2.3 brugsvejledningen står ikke synligt ved skemaet');
     tjek(!!brug && /Tilføj dag/.test(tekst(brug)) && /Træk/.test(tekst(brug)) && !/Gem ændringer/.test(tekst(brug)) && /Tryk på klokkeslættet/.test(tekst(brug)), '2.3 brugsvejledningen mangler dag, aktivitet eller tid, eller nævner stadig »Gem ændringer« (væk 14/12)');
