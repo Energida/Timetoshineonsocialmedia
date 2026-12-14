@@ -1163,6 +1163,15 @@ for TH in "390 844" "1440 940"; do
   echo "${UDTH:-SELE TODOHJEM FEJL $1: ingen maaling}"
   echo "$UDTH" | grep -q "SELE TODOHJEM OK $1" || HERO_OK=0
 done
+# DEN RØDE KNAP I 2.4 GØR NOGET (Hans og Mette 14/12 21.58): 2.3 → farve i 2.4 → rød knap → 3-4 udført; uden farver grå knap og husets besked; 2.5–2.8 afsluttes.
+KGJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-gjort.js")
+for GJ in "390 844" "1440 940"; do
+  set -- $GJ
+  RAAGJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/gjort-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KGJ" 2>&1)
+  UDGJ=$(echo "$RAAGJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE GJORT')
+  echo "${UDGJ:-SELE GJORT FEJL $1: ingen maaling}"
+  echo "$UDGJ" | grep -q "SELE GJORT OK $1" || HERO_OK=0
+done
 # OPGAVERNES KNAPPER SOM UNDER LEKTIONEN + »VIDERE TIL NÆSTE LEKTION« (Ida 10/12).
 KVI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-videre.js")
 for VI in "390 844" "1440 940"; do
