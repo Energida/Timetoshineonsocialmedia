@@ -38873,7 +38873,8 @@ const RD_TEKST = {
   vedantager: [["ind", "Indledningen"], ["spm_tanke", "Spørgsmål", "Vælg én tanke fra dit usynlige forbrug, og skriv den, som den lyder i dit hoved."], ["ph_tanke", "Skrivefeltet", "Skriv tanken"], ["spm_ved", "Spørgsmål", "Hvad ved du faktisk?"], ["ph_ved", "Skrivefeltet", "Det, du har set, hørt eller fået oplyst"], ["spm_antager", "Spørgsmål", "Hvad antager du?"], ["ph_antager", "Skrivefeltet", "Det, du tror eller forestiller dig"], ["spm_fair", "Spørgsmål", "Hvilken forventning stiller du til dig selv, og er den fair med det overskud, du har?"], ["slut", "Afslutningen"]],
   kontrol: [["ind", "Indledningen"], ["spm_tanke", "Spørgsmål", "Se på situationen bag din tanke fra forrige opgave"], ["ph_tanke", "Skrivefeltet", "Skriv tanken"], ["spm_kontrol", "Spørgsmål", "Hvad kan du selv kontrollere?"], ["ph_kontrol", "Skrivefeltet", "Dine handlinger, dit ja og dit nej"], ["spm_paavirk", "Spørgsmål", "Hvad kan du delvist påvirke?"], ["ph_paavirk", "Skrivefeltet", "En samtale, men ikke den andens reaktion"], ["spm_uden", "Spørgsmål", "Hvad ligger uden for din kontrol?"], ["spm_ansvar", "Spørgsmål", "Hvad er faktisk dit ansvar?"], ["spm_handling", "Spørgsmål", "Vælg ét konkret næste skridt, hvis der er noget, du kan handle på."], ["slut", "Afslutningen"]]
 };
-function rdOvMedRet(t, gl) { const o = Object.assign({}, REDSKAB_OV[t]); try { const x = (Array.isArray(gl) ? gl : []).find(function (y) { return y && typeof y === "object" && y.type === t; }) || {};
+function rdOvMedRet(t, gl, db) { const o = Object.assign({}, REDSKAB_OV[t]); try { const st = (Array.isArray(db) ? db : []).map(function (y, i) { return typeof y === "string" ? { id: "s" + i, spm: y } : (y && typeof y === "object" && !y.type && String(y.spm || "").trim() ? { id: String(y.id || ("s" + i)), spm: String(y.spm) } : null); }).filter(Boolean); if (st.length) o.studio = st; } catch (e) {}   /* 14/12 (Le Chef for Ida): Idas egne spørgsmål i Studio-rækken (uden type) vises ordret — Studio-teksten vinder altid */
+  try { const x = (Array.isArray(gl) ? gl : []).find(function (y) { return y && typeof y === "object" && y.type === t; }) || {};
   Object.keys(x).forEach(function (k) { if (/^ret_/.test(k) && String(x[k] || "").trim()) o[k] = String(x[k]); }); if (!o.ret_spm && String(x.retSpm || "").trim()) o.ret_spm = String(x.retSpm); if (!o.ret_ind && String(x.retInd || "").trim()) o.ret_ind = String(x.retInd);   /* 3563 gemte retSpm/retInd */ try { Object.keys(o).forEach(function (k) { if (/^ret_/.test(k) && !rdRetV(o, t, k.slice(4))) delete o[k]; }); } catch (e) {}   /* de gamle Studio-tekster før kundetesten tæller ikke (13/12) */ if (o.ret_spm) o.spm = String(o.ret_spm).trim(); } catch (e) {} return o; }
 function rdItem(type) { try { const l = rdLek(type); return (l && (l.ovelse || []).find(function (x) { return x && x.type === type; })) || null; } catch (e) { return null; } }
 function rdStdLinjer(type, key) { if (key === "ind") return type === "synlig" ? KT_BESK.slice(1) : (RD_IND[type] || []); if (key === "slut") return RD_IND[type + "Slut"] || []; return null; }
@@ -39106,6 +39107,8 @@ function ktFliseHtml(x, H, laes) {
     return '<div class="kok-fl kok-ret" data-id="' + id + '" style="' + pos + ';min-height:' + Math.max(h, 92) + 'px;z-index:5"><div class="lk-felt-ramme sbm-felt-ramme kok-ramme"><textarea id="ktFelt" class="kok-felt" rows="2" maxlength="160" aria-label="Aktivitet" onkeydown="ktTast(event)" oninput="ktFeltAuto()">' + esc(x.p.t) + '</textarea></div></div>';   /* Ida 14/12: »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden« — tidsaksen viser tiden; slet = swipe på telefonen, Delete/Backspace i et tomt felt på computeren (DESIGNLÅS 14/12) */
   }
   const kort = x.til - x.fra <= 45;
+  if (laes && K24_F && KT_FARVE_KUN) { const f = (K24_F[x.p.id] && KONTO_RK.indexOf(K24_F[x.p.id].f) > -1) ? K24_F[x.p.id].f : "", fv = f && KONTO_F[f].farve;   /* 2.6 (14/12): kontoudtoget med 2.4's farver, kun til at se på */
+    return '<div class="kok-fl kok-laes' + (kort ? ' kok-kort' : '') + '" data-id="' + id + '" data-f="' + f + '" style="' + pos + (fv ? ';background:' + fv + ';border-color:' + fv + ';color:#FFFFFF' : '') + '"><span class="kok-t">' + esc(x.p.t) + '</span></div>'; }
   if (laes && K24_F) { const f = (K24_F[x.p.id] && KONTO_RK.indexOf(K24_F[x.p.id].f) > -1) ? K24_F[x.p.id].f : "", fv = f && KONTO_F[f].farve;   /* gamle »u« (Usikker) står som åben — intet slettes */   /* 2.4 (Le Chef for Ida 14/12): 2.3's flise, farvet med kundens valg; et tryk åbner farvevalget */
     return '<button type="button" class="kok-fl kok-laes k24-fl' + (kort ? ' kok-kort' : '') + (f ? ' k24-f' + f : '') + '" data-id="' + id + '" data-f="' + f + '" style="' + pos + (fv ? ';background:' + fv + ';border-color:' + fv + ';color:#FFFFFF' : '') + '" onclick="k24Aabn(\'' + id + '\')">'
       + '<span class="kok-t">' + esc(x.p.t) + '</span></button>'; }
@@ -39113,7 +39116,7 @@ function ktFliseHtml(x, H, laes) {
     + '<span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
 }
 /* selve kalenderen — laes = eksemplet (kun til at se på) */
-function ktKalHtml(d, laes) {
+function ktKalHtml(d, laes, mellem) {
   if (!laes) { try { KT_SMAL = false; KT_SMAL = !!(KT_I_POP && ktDage(d).length > 3); } catch (e) { KT_SMAL = false; } }
   const tlf = ktTlf(), H = ktH(), dage = ktDage(d), rk = ktRk(d), timer = KT_TIL - KT_FRA;
   const aktiv = dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : dage[dage.length - 1];
@@ -39140,7 +39143,7 @@ function ktKalHtml(d, laes) {
   if (!laes && KT_VAELG && KT_VAELG !== "ny") vaelg = '<div class="kok-vaelg kok-vaelg2" onclick="event.stopPropagation()"><button type="button" class="kok-fjern" onclick="ktDatoArk(\'' + KT_VAELG + '\',event)">Skift dato</button></div>';   /* »Fjern dagen« er flyttet til ×'et på dagshovedet (Ida 14/12) */
   const arkFelt = laes ? '' : '<input type="hidden" id="ktDatoInp" ' + (m2tTil() ? 'data-kun-nye="1"' : 'data-kun-fortid="1"') + ' data-optaget="' + dage.join(",") + '" onchange="ktDatoArkValgt(this)">';
   if (!laes && !dage.length) return '<div class="kok-kal kok-ingen" data-n="0"><div class="kok-start">' + plus + '</div>' + arkFelt + '</div>';
-  return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + krop + '</div>' + vaelg + arkFelt + '</div>';
+  return '<div class="kok-kal' + (laes ? ' kok-eks' : '') + (vis.length ? '' : ' kok-ingen') + '" data-n="' + rk.length + '">' + hov + '<div class="kok-gitter">' + hoved + (typeof mellem === "function" ? mellem(vis, kol) : '') + krop + '</div>' + vaelg + arkFelt + '</div>';
 }
 /* MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md): målrettede rettelser i 2.3–2.8, intet redesign, videoerne urørt.
    SLUKKET bag M2T_TAENDT (?m2t=1), til Ida har klikket ja til det byggede. Teksterne i anførselstegn er Idas og står ordret; de lægges i den ene kilde (RD_TEKST/RD_IND), så Studio kan rette dem som de andre.
@@ -39660,6 +39663,7 @@ function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {};
 function usynligHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), dage = k.dage, dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
   if (!dage.length) return '<div class="rd">' + rdTomKonto(RD_TOM) + '</div>';
+  if (m2xTil() && m2tTil()) return usynligM2x(d, k, p);
   const rk = p.filter(function (x) { return x.d === dag; }).map(function (x) {
     const tekst = esc(x.t) + (x.sam ? ' · ' + esc(x.sam) : '') + (x.f === "u" ? ' · Usikker' : '');
     if (RD_AABEN === x.id) return '<div class="rd-post aaben"' + rdPostStil(x.f) + '><button type="button" class="rd-post-t" onclick="rdAaben(\'\')">' + tekst + '</button><div class="rd-ret">' + rdVaelg("usynligFarve", x.f, x.id) + '<button type="button" class="rd-slet" aria-label="Slet tanken" onclick="usynligSlet(\'' + x.id + '\')">' + RD_SLET + '</button></div></div>';
@@ -39683,6 +39687,48 @@ function usynligHtml(it, v) {
     + rdSlut("usynlig")
     + '</div>';
 }
+let KT_FARVE_KUN = false;
+/* 2.6 I 2.3'S SPROG (Le Chef for Ida 14/12, M2X): 2.3's kalender med de samme dage og 2.4's farver; tankerne ligger på dagene som fliser i en række »Tanker« øverst i kalenderen.
+   Et tryk på »Tilføj tanke« eller på en tanke åbner kortet (Hvad fyldte? · Hvornår fyldte det? · kun Rød, Gul og Grøn med Idas ord for tanker). En tanke uden farve står åben. Ingen dag-rullemenu.
+   Idas egne Studio-spørgsmål følger bagefter, ét pr. side, ordret. */
+let M26 = null;   /* { id | "", d, f } — kortet, der er åbent */
+function m26Farver() { const F = { "Grøn": "g", "Gul": "y", "Rød": "r" }, o = {}; String(rdT("usynlig", "farver") || "").split("\n").forEach(function (x) { const m = /^(Grøn|Gul|Rød):\s*(.*)$/.exec(x.trim()); if (m) o[F[m[1]]] = x.trim(); }); KONTO_RK.forEach(function (k) { if (!o[k]) o[k] = KONTO_F[k].ord; }); return o; }
+function m26Tanker() { const d = rdSvar("usynlig") || {}; return Array.isArray(d.p) ? d.p : []; }
+function m26RaekkeHtml(p) { return function (vis, kol) {
+  return '<div class="kok-hov m2x-tr" style="grid-template-columns:' + kol + '"><div class="kok-gut m2x-tg">Tanker</div>' + vis.map(function (x) {
+    return '<div class="m2x-td" data-d="' + x + '">' + p.filter(function (t) { return t.d === x; }).map(function (t) { const f = KONTO_RK.indexOf(t.f) > -1 ? t.f : "";
+      return '<button type="button" class="m2x-tf' + (f ? ' farvet' : '') + '" data-id="' + esc(t.id) + '" data-f="' + f + '"' + (f ? ' style="background:' + KONTO_F[f].farve + ';border-color:' + KONTO_F[f].farve + '"' : '') + ' onclick="m26Aabn(\'' + esc(t.id) + '\',\'' + x + '\')">' + esc(t.t) + '</button>'; }).join("")
+      + '<button type="button" class="m2x-tny" onclick="m26Aabn(\'\',\'' + x + '\')">Tilføj tanke</button></div>'; }).join("") + '</div>'; }; }
+function usynligM2x(d, k, p) {
+  const syn = k.p.filter(function (x) { return x.s === "tid"; });
+  let kal = ""; K24_F = {}; KT_FARVE_KUN = true; syn.forEach(function (x) { K24_F[x.id] = { f: x.f }; });
+  try { kal = ktKalHtml(rdSvar("synlig"), true, m26RaekkeHtml(p)); } finally { K24_F = null; KT_FARVE_KUN = false; }
+  const s1 = rdInd(rdIndFor("usynlig")) + '<p class="m2x-hj m2x-over">' + esc(rdT("usynlig", "over")) + '</p><div class="kok-flise m2x-flise">' + kal + '</div>' + rdSlut("usynlig");
+  return '<div class="rd m2x">' + rdSiderUd("usynlig", [s1].concat(m2xStudioSider("usynlig", d))) + '</div>';
+}
+function m2xStudioSider(type, d) { const it = rdItem(type); return ((it && it.studio) || []).map(function (q) { return m2xSpm(q.spm, "st_" + q.id, d, ""); }); }
+function m26Aabn(id, dag) { const t = id ? m26Tanker().find(function (x) { return String(x.id) === String(id); }) : null; M26 = { id: id ? String(id) : "", d: (t && t.d) || dag, f: t && KONTO_RK.indexOf(t.f) > -1 ? t.f : "", t: t ? t.t : "", sam: t ? (t.sam || "") : "" }; m26Tegn(); }
+function m26Luk() { M26 = null; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+function m26Laes() { if (!M26) return; const a = document.getElementById("m26Hvad"), b = document.getElementById("m26Sam"); if (a) M26.t = a.value; if (b) M26.sam = b.value; }
+function m26Tegn() {
+  if (!M26) return; let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) m26Luk(); }; document.body.appendChild(m); }
+  const F = m26Farver(), dn = (function () { try { return rdDagNavn(M26.d); } catch (e) { return ""; } })();
+  m.innerHTML = '<div class="akt-pop k24-pop m26-pop" role="dialog" aria-modal="true" aria-label="' + esc(rdT("usynlig", "et_hvad")) + '"><div class="akt-hd"><div>' + (dn && M26.id ? '<div class="k24-kat">' + esc(dn) + '</div>' : '') + '<h2 class="akt-ti">' + esc(M26.id ? M26.t : dn) + '</h2></div><button type="button" class="akt-x" aria-label="Luk" onclick="m26Luk()">×</button></div>'
+    + '<div class="rd k24-rd m26-rd"><p class="m26-et">' + esc(rdT("usynlig", "et_hvad")) + '</p>' + rdNyFelt("m26Hvad", rdT("usynlig", "ph_hvad"), M26.t)
+    + '<p class="m26-et">' + esc(rdT("usynlig", "et_naar")) + '</p>' + rdNyFelt("m26Sam", rdT("usynlig", "ph_naar"), M26.sam)
+    + '<div class="akt-lst k24-lst">' + KONTO_RK.map(function (k) { const on = M26.f === k; return '<button type="button" class="akt-fl k24-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" data-f="' + k + '" onclick="m26Farve(\'' + k + '\')"><span class="k24-prik" style="background:' + KONTO_F[k].farve + '"></span><span class="k24-vt">' + esc(F[k]) + '</span>' + (on ? '<span class="akt-ck" aria-hidden="true"></span>' : '') + '</button>'; }).join("") + '</div></div>'
+    + '<div class="akt-knp">' + (M26.id ? '<button type="button" class="akt-k" onclick="m26Slet()">Slet</button>' : '') + '<button type="button" class="akt-k r" onclick="m26Gem()">' + esc(M26.id ? "Færdig" : rdT("usynlig", "knap")) + '</button></div></div>';
+  try { document.body.classList.add("akt-aaben"); } catch (e) {}
+  try { aktPlacer(m); } catch (e) {}
+}
+function m26Farve(f) { if (!M26 || KONTO_RK.indexOf(f) < 0) return; m26Laes(); M26.f = M26.f === f ? "" : f; m26Tegn(); }
+function m26Gem() { if (!M26) return; m26Laes(); const t = String(M26.t || "").trim(), sam = String(M26.sam || "").trim(), f = KONTO_RK.indexOf(M26.f) > -1 ? M26.f : "", id = M26.id, dag = M26.d;
+  if (!t) { const a = document.getElementById("m26Hvad"); if (a) try { a.focus(); } catch (e) {} return; }
+  m26Luk(); RD_DAG = dag;
+  rdRet(function (d) { d.p = Array.isArray(d.p) ? d.p : []; const x = id ? d.p.find(function (y) { return String(y.id) === id; }) : null;
+    if (x) { x.t = t.slice(0, 160); x.sam = sam.slice(0, 200); x.f = f; } else d.p.push({ id: rdNyId(), d: dag, t: t.slice(0, 160), f: f, sam: sam.slice(0, 200) }); delete d.ny; }, true);
+}
+function m26Slet() { if (!M26 || !M26.id) return; const id = M26.id; m26Luk(); rdRet(function (d) { d.p = (Array.isArray(d.p) ? d.p : []).filter(function (y) { return String(y.id) !== id; }); }, true); }
 let RD_NY_F = "";   /* 13/12: farven til den tanke, der skrives — gemmes først ved »Tilføj tanke« */
 function usynligVaelgF(f) { RD_NY_F = RD_NY_F === f ? "" : f; try { document.querySelectorAll("#ovelseKonto .rd-ramme > .rd-fl > .rd-vaelg .rd-vk").forEach(function (b) { const on = b.classList.contains("rd-v" + RD_NY_F); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); } catch (e) {} }
 function usynligTilfoejKnap() {
@@ -39767,7 +39813,7 @@ function aendreM2x(d, syn) {
   if (d.ingen) return '<div class="rd m2x">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg]) + '</div>';
   return '<div class="rd m2x">' + rdSiderUd("aendre", [rdInd(rdIndFor("aendre")) + valg,
     ref + m2xSpm(rdT("aendre", "spm_hvad"), "hvad", d, rdT("aendre", "ph_hvad")),
-    ref + m2xSpm(rdT("aendre", "spm_aendring"), "aendring", d, rdT("aendre", "ph_aendring")) + rdSlut("aendre")]) + '</div>';
+    ref + m2xSpm(rdT("aendre", "spm_aendring"), "aendring", d, rdT("aendre", "ph_aendring")) + rdSlut("aendre")].concat(m2xStudioSider("aendre", d))) + '</div>';
 }
 function aendreJuster(id, f) { RD_AABEN = ""; rdRet(function (d) { d.just = d.just || {}; d.just[id] = f; }, true); }
 function aendreVaelg(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); let varIngen = false; try { varIngen = !!rdJson(ovSvarFor(OVELSE, KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }), OVELSE.i)).ingen; } catch (e) {} rdRet(function (d) { d.valgt = id; d.ingen = false; if (p) d.akt = p.t; }, true); if (varIngen) aendreSiderOm(); }
@@ -49948,7 +49994,7 @@ function oevelserFlet() {
       else delete l.ovelse;             /* tom liste = Ida har fjernet alle spoergsmaal, og det skal respekteres */
     });
     /* MODUL 2 · ENERGIBANKEN (Ida 25/11): redskaberne følger det nye manus og vinder over de gamle spørgsmål i Studio for 3-1 … 3-6 */
-    (m.lektioner || []).forEach(function (l) { const t = rdTypeFor(l); if (t === null) return; if (t) l.ovelse = [rdOvMedRet(t, l.ovelse)]; else delete l.ovelse; });   /* 9/12: det, Ida har rettet i Studio (retSpm · retInd), vinder over kodens tekst — Ida: »Energida studio er ikke synkroniseret med det kunden ser!!« */   /* Ida 1/12: redskaberne følger hendes endelige opgavetekster; 2.1 og 2.2 har ingen skriftlig opgave */
+    (m.lektioner || []).forEach(function (l) { const t = rdTypeFor(l); if (t === null) return; if (t) l.ovelse = [rdOvMedRet(t, l.ovelse, OEVELSER_DB[l.id])]; else delete l.ovelse; });   /* 9/12: det, Ida har rettet i Studio (retSpm · retInd), vinder over kodens tekst — Ida: »Energida studio er ikke synkroniseret med det kunden ser!!« */   /* Ida 1/12: redskaberne følger hendes endelige opgavetekster; 2.1 og 2.2 har ingen skriftlig opgave */
   });
   KURSUS_LEKTIONER = KURSUS_MODULER.flatMap(function (m) { return m.lektioner; });
 }
@@ -57051,8 +57097,9 @@ function kbuRd1til1(el, o) {
 }
 function kbuRdEnKilde() {
   try { if (!KBU || !KBU.oev || !Array.isArray(KBU.oev.spm)) return; const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); const t = l ? rdTypeFor(l) : null; if (!t) return;
-    const spm = KBU.oev.spm; if (spm.length === 1 && spm[0] && spm[0].type === t) return;
-    const kl = spm.find(function (y) { return y && typeof y === "object" && y.type === t; }); KBU.oev.spm = [rdOvMedRet(t, [Object.assign({}, (l.ovelse || [])[0] || {}, kl || {})])];
+    const spm = KBU.oev.spm, egne = spm.filter(function (y) { return typeof y === "string" || (y && typeof y === "object" && !y.type); });   /* 14/12: Idas egne spørgsmål (uden type) bliver stående og gemmes med — før blev de skåret væk ved næste gem */
+    if (spm.length === 1 + egne.length && spm[0] && spm[0].type === t) return;
+    const kl = spm.find(function (y) { return y && typeof y === "object" && y.type === t; }); const ny = rdOvMedRet(t, [Object.assign({}, (l.ovelse || [])[0] || {}, kl || {})]); delete ny.studio; KBU.oev.spm = [ny].concat(egne);
   } catch (e) {}
 }
 function kbuOpgArt() { return "opgave";  return KBU.oev ? KBU.oev.art : kbuOpgPubArt(); }
@@ -115334,6 +115381,8 @@ html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[
 html body .rd.m2x .m2x-lst { display:flex; flex-direction:column; gap:10px; margin:4px 0 0; } html body .rd.m2x .m2x-v { width:100%; display:flex; align-items:center; gap:12px; text-align:left; font-family:inherit; color:#1A1A1A; background:#fff; border:1px solid #DEDEDE; border-radius:14px; box-shadow:0 1px 2px rgba(26,26,26,.06),0 6px 14px rgba(26,26,26,.07); padding:12px 16px; min-height:51px; box-sizing:border-box; cursor:pointer; } html body .rd.m2x .m2x-v.valgt { border-color:#FC2404; } html body .rd.m2x .m2x-prik { width:12px; height:12px; border-radius:50%; flex:none; } html body .rd.m2x .m2x-prik.aaben { background:#fff; border:1px solid #DEDEDE; box-sizing:border-box; } html body .rd.m2x .m2x-vt { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; } html body .rd.m2x .m2x-vn { font:400 15px/21px Poppins,sans-serif; } html body .rd.m2x .m2x-vu { font:400 12px/16px Poppins,sans-serif; color:#686868; } html body .rd.m2x .m2x-ck { width:18px; height:10px; border-left:2px solid #FC2404; border-bottom:2px solid #FC2404; transform:rotate(-45deg); margin:-6px 4px 0; flex:none; }
 html body .rd.m2x .m2x-blok { margin-top:18px; } html body .rd.m2x .m2x-spm { margin:0 0 10px; font:500 16px/23px Poppins,sans-serif; color:#1A1A1A; } html body .rd.m2x .m2x-hj { margin:14px 0 0; font:400 15px/23px Poppins,sans-serif; color:#1A1A1A; }
 html body .rd.m2x .m2x-ref { margin:0 0 4px; } html body .rd.m2x .m2x-fl { display:flex; flex-direction:column; gap:2px; background:#fff; border:1px solid #DEDEDE; border-radius:10px; box-shadow:0 1px 3px rgba(26,26,26,.06); padding:10px 14px; } html body .rd.m2x .m2x-fl.farvet { color:#fff; } html body .rd.m2x .m2x-flt { font:500 15px/21px Poppins,sans-serif; } html body .rd.m2x .m2x-flu { font:400 12px/16px Poppins,sans-serif; opacity:.9; }
+html body .m2x-flise .kok-fl.kok-laes[data-f="r"] .kok-t, html body .m2x-flise .kok-fl.kok-laes[data-f="y"] .kok-t, html body .m2x-flise .kok-fl.kok-laes[data-f="g"] .kok-t { color:#FFFFFF; } html body .rd.m2x .m2x-over { margin:16px 0 14px; } html body .rd.m2x .m2x-flise { margin-top:4px; } html body .m2x-tr { border-bottom:1px solid #DEDEDE; align-items:stretch; } html body .m2x-tr .m2x-tg { font:400 12px/16px Poppins,sans-serif; color:#686868; padding:10px 6px 0 0; text-align:right; } html body .m2x-td { display:flex; flex-direction:column; gap:6px; padding:8px 4px 10px; border-left:1px solid #DEDEDE; min-width:0; } html body .m2x-tf { width:100%; text-align:left; font:400 12px/16px Poppins,sans-serif; color:#1A1A1A; background:#fff; border:1px solid #DEDEDE; border-radius:7px; padding:7px 8px; cursor:pointer; white-space:normal; overflow-wrap:anywhere; } html body .m2x-tf.farvet { color:#fff; } html body .m2x-tny { width:100%; font:400 12px/16px Poppins,sans-serif; color:#1A1A1A; background:#fff; border:1px solid #DEDEDE; border-radius:7px; padding:7px 8px; cursor:pointer; text-align:left; }
+#aktPop .m26-pop .m26-et { margin:14px 0 8px; font:500 15px/21px Poppins,sans-serif; color:#1A1A1A; } #aktPop .m26-pop .m26-et:first-child { margin-top:0; } #aktPop .m26-pop .akt-lst { margin-top:16px; } #aktPop .m26-pop .akt-knp { gap:10px; }
 #aktPop .k24-pop .k24-lst { margin:0 0 14px; }
 #aktPop .k24-pop .k24-kat { font:400 13px/18px Poppins,sans-serif; color:#686868; margin:0 0 4px; }
 html body:not(#ok1):not(#ok2):not(#ok3):not(#ok4):not(#ok5):not(#ok6):not(#ok7):not(#ok8):not(#ok9):not(#ok10):not(#ok11):not(#ok12):not(#ok13):not(#ok14):not(#ok15):not(#ok16):not(#ok17):not(#ok18):not(#ok19):not(#ok20):not(#ok21):not(#ok22):not(#ok23):not(#ok24):not(#ok25):not(#ok26):not(#ok27):not(#ok28):not(#ok29):not(#ok30) #aktPop .k24-pop .k24-valg { font:400 14px/19.6px Poppins,sans-serif !important; color:#1A1A1A !important; margin:0 0 12px !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }   /* Ida 14/12: teksten over farverne i menuens skrift, uden kasse */

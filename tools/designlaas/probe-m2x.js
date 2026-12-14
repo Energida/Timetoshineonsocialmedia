@@ -1,8 +1,11 @@
 /* M2X (Le Chef for Ida 14/12: »arbejd ikke på noget andet end at få opgaverne til modul 2 i mål«): 2.5–2.8 i 2.3's sprog, kontakten M2X tændt, som kunde på 390 og 1440.
    2.5: ét fast hoved med Idas overskrift på alle sider; opgavetekst og spørgsmål står FRIT (ingen forfader med kant eller skygge inde i siden); valgene er fliser med husets grå
    ramme (#DEDEDE) og hvid bund — aldrig fuldt røde knapper; kun de røde aktiviteter fra 2.3 kan vælges; den valgte aktivitet står øverst på de næste sider som 2.3's flise
-   (rød, navn, dag og tid); mikrofonen står i skrivefeltet. Intet gemmes: skrivning til basen er slået fra under prøven. */
+   (rød, navn, dag og tid); mikrofonen står i skrivefeltet.
+   2.6: Idas egne spørgsmål i Studio-rækken (uden type) står ordret, ét pr. side efter kalenderen; 2.3's kalender med de samme dage og aktiviteter; ingen dag-rullemenu; tankerne ligger
+   som fliser på dagene i rækken »Tanker«; kortet har kun Rød, Gul og Grøn (ingen »Usikker« nogen steder); en ny tanke gemmes på dagen med farven; fravalgt farve = åben (hvid) flise. Intet gemmes: skrivning til basen er slået fra under prøven. */
 (async function () {
+  var glDb36;
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth, hvor = B + ': ', glSb;
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(hvor + t); };
   var syn = function (e) { if (!e) return false; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; };
@@ -20,6 +23,8 @@
     var m = KURSUS_MODULER.find(function (m) { return (m.lektioner || []).some(function (x) { return x.id === '3-4'; }); });
     if (m) { var ref = m.lektioner.find(function (x) { return x.id === '3-4'; }); T.forEach(function (t) { if (!m.lektioner.some(function (x) { return x.id === t[0]; })) m.lektioner.push(Object.assign({}, ref, { id: t[0], titel: t[1], ovelse: undefined, popup: {} })); }); }
     KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (x) { x.video = x.video || 'x'; KURSUS_SET[x.id] = true; var t = T0.concat(T).find(function (y) { return y[0] === x.id; }); if (t) x.titel = t[1]; }); });
+    var IDA26 = ['Hvad bruger mental energi i baggrunden lige nu, selvom det ikke står i din kalender?', 'Handler det mest om grundlæggende tryghed, om relationer og at høre til eller om den opgave, du prøver at løse?', 'Hvilken opgave forventer du stadig, at du skal kunne løse oven på det?'];
+    OEVELSER_DB = OEVELSER_DB || {}; glDb36 = OEVELSER_DB['3-6']; OEVELSER_DB['3-6'] = [{ id: 'oji62t7t9', spm: IDA26[0] }, { id: 'o3625qk63', spm: IDA26[1] }, { id: 'og1kxtwm9', spm: IDA26[2] }];   /* Idas række, som den står i basen 14/12 */
     oevelserFlet();
     try { M2X_TAENDT = true; } catch (e) { throw new Error('2.5–2.8 i 2.3s sprog findes ikke (M2X_TAENDT)'); }
     var l3 = rdLek('synlig'), l5 = rdLek('aendre'); if (!l3 || !l5) throw new Error('fandt ikke 2.3 og 2.5');
@@ -55,7 +60,46 @@
       if (fl && sp) tjek(fl.getBoundingClientRect().top < sp.getBoundingClientRect().top, '2.5 side ' + (s + 2) + ': flisen står ikke øverst');
       tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.5 side ' + (s + 2) + ': den gamle kasse om spørgsmålet står der stadig');
     }
+
+    /* ---------- 2.6 ---------- */
+    var l6 = rdLek('usynlig'); if (!l6) throw new Error('fandt ikke 2.6');
+    sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'u', sam: '' }] });
+    try { KT_DAG_TLF = d1; } catch (e) {}
+    try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
+    pl = document.getElementById('lekOevPlads'); var t6 = titel();
+    tjek(!pl.querySelector('select, .rd-dd'), '2.6: der står stadig en dag-rullemenu');
+    var kal6 = pl.querySelector('.m2x-flise .kok-kal'); tjek(!!kal6, '2.6: 2.3s kalender står der ikke');
+    var dh = [].map.call(pl.querySelectorAll('.m2x-flise .kok-dag[data-d]'), function (e) { return e.getAttribute('data-d'); });
+    tjek(B < 900 ? dh.length === 1 && dh[0] === d1 : dh.join() === [d1, d2].join(), '2.6: kalenderen har ikke 2.3s dage (' + dh.join() + ')');
+    tjek([].some.call(pl.querySelectorAll('.m2x-flise .kok-fl[data-id="k2"]'), function (e) { return getComputedStyle(e).backgroundColor === ROED; }), '2.6: aktiviteten fra 2.3 står ikke i kalenderen med farven fra 2.4');
+    var tf1 = pl.querySelector('.m2x-tf[data-id="t1"]'); tjek(!!tf1 && getComputedStyle(tf1).backgroundColor === ROED && tf1.closest('.m2x-td').getAttribute('data-d') === d1, '2.6: tanken står ikke som rød flise på sin dag');
+    if (B >= 900) { var tf2 = pl.querySelector('.m2x-tf[data-id="t2"]'); tjek(!!tf2 && getComputedStyle(tf2).backgroundColor === 'rgb(255, 255, 255)' && getComputedStyle(tf2).borderTopColor === 'rgb(222, 222, 222)', '2.6: en gammel »Usikker«-tanke står ikke åben (hvid, grå ramme)'); }
+    tjek(!/Usikker/.test(pl.textContent), '2.6: »Usikker« står stadig på siden');
+    [].forEach.call(pl.querySelectorAll('.rd-ind p, .m2x-hj'), function (p) { var k = iKasse(p); tjek(!k, '2.6: teksten »' + ren(p.textContent).slice(0, 40) + '« står i en kasse (' + k + ')'); });
+    var ny = [].find.call(pl.querySelectorAll('.m2x-td[data-d="' + d1 + '"] .m2x-tny'), syn); tjek(!!ny && getComputedStyle(ny).backgroundColor !== ROED, '2.6: ingen »Tilføj tanke« på dagen (eller den er fuldt rød)');
+    if (ny) { ny.click(); await V(500);
+      var kort = document.querySelector('#aktPop .m26-pop'); tjek(!!kort, '2.6: »Tilføj tanke« åbner ikke kortet');
+      if (kort) { var vv = [].slice.call(kort.querySelectorAll('.k24-v')); tjek(vv.length === 3 && vv.map(function (b) { return b.getAttribute('data-f'); }).join() === 'r,y,g', '2.6: kortet har ikke præcis Rød, Gul og Grøn (' + vv.length + ')');
+        tjek(!/Usikker/.test(kort.textContent), '2.6: kortet viser »Usikker«');
+        var a6 = document.getElementById('m26Hvad'); tjek(!!a6 && !!a6.parentElement.querySelector('button, [class*="tale"]'), '2.6: tankefeltet har ingen mikrofon');
+        if (a6) a6.value = 'Mor fylder 70';
+        var gul = vv.find(function (b) { return b.getAttribute('data-f') === 'y'; }); if (gul) { gul.click(); await V(300); }
+        var a6b = document.getElementById('m26Hvad'); tjek(!!a6b && a6b.value === 'Mor fylder 70', '2.6: teksten forsvinder, når farven vælges');
+        var gem = [].find.call(document.querySelectorAll('#aktPop .akt-k.r'), syn); if (gem) { gem.click(); await V(600); } }
+      var dd = rdSvar('usynlig') || {}, nyT = (dd.p || []).find(function (x) { return x.t === 'Mor fylder 70'; });
+      tjek(!!nyT && nyT.d === d1 && nyT.f === 'y', '2.6: den nye tanke er ikke gemt på dagen med farven gul (' + JSON.stringify(nyT || null) + ')');
+      pl = document.getElementById('lekOevPlads'); var nf = nyT && pl.querySelector('.m2x-tf[data-id="' + nyT.id + '"]'); tjek(!!nf && getComputedStyle(nf).backgroundColor === 'rgb(245, 184, 0)', '2.6: den nye tanke står ikke som gul flise');
+      if (nf) { nf.click(); await V(500); var g2 = [].find.call(document.querySelectorAll('#aktPop .k24-v[data-f="y"]'), syn); if (g2) { g2.click(); await V(300); } var f2 = [].find.call(document.querySelectorAll('#aktPop .akt-k.r'), syn); if (f2) { f2.click(); await V(600); }
+        var nyT2 = ((rdSvar('usynlig') || {}).p || []).find(function (x) { return x.id === nyT.id; }); tjek(!!nyT2 && nyT2.f === '', '2.6: en fravalgt farve gør ikke tanken åben');
+        pl = document.getElementById('lekOevPlads'); var nf2 = pl.querySelector('.m2x-tf[data-id="' + nyT.id + '"]'); tjek(!!nf2 && getComputedStyle(nf2).backgroundColor === 'rgb(255, 255, 255)', '2.6: den åbne tanke står ikke hvid'); }
+    }
+    for (var q = 0; q < IDA26.length; q++) {
+      var ok6 = await naeste(); tjek(ok6, '2.6: kan ikke gå til Idas spørgsmål ' + (q + 1)); pl = document.getElementById('lekOevPlads');
+      var sp6 = pl.querySelector('.m2x-spm'); tjek(!!sp6 && sp6.textContent === IDA26[q], '2.6: Idas Studio-spørgsmål ' + (q + 1) + ' står ikke ordret (' + (sp6 ? sp6.textContent.slice(0, 50) : 'intet') + ')');
+      if (sp6) { var k6 = iKasse(sp6); tjek(!k6, '2.6: Idas spørgsmål ' + (q + 1) + ' står i en kasse'); }
+      tjek(titel() === t6, '2.6: overskriften skifter på side ' + (q + 2));
+    }
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
-  try { if (glSb !== undefined) sb = glSb; } catch (e) {}
+  try { if (glSb !== undefined) sb = glSb; } catch (e) {} try { m26Luk(); } catch (e) {} try { if (glDb36 === undefined) delete OEVELSER_DB['3-6']; else OEVELSER_DB['3-6'] = glDb36; } catch (e) {}
   console.log(fejl.length ? fejl.map(function (f) { return 'SELE M2X FEJL ' + f; }).join(' | ') : 'SELE M2X OK ' + B + ' (' + n + ' tjek)');
 })();
