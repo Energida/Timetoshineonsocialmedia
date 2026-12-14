@@ -9,6 +9,20 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · OPGAVENS FORSIDE (Ida: »LÅS D«) — ALLE OPGAVERS FØRSTE SIDE, HOS KUNDEN OG I STUDIO (Ida 14/12 via Le Chef: »ENDELIG!! LÅS D og HUSK at tilpas opgavens nummer og ret alle steder. også energida studio og menuen. LÅS dette design for alle opgavers første sider!!« · »brug ikke lektionsnummeret ud for opgaven. hvor mange gange skal jeg sige det« · »hvem kan se dit svar skal først komme på næste side«)
+
+Vælter de dele af låsen nedenfor (samme dag), der siger »Opgave 2.1«, »hvid Poppins« om navnet og »Hvem kan se dit svar« på forsiden.
+
+- **Flisen:** rød #FC2404, hjørneradius 20 px, husets dybe skygge (0 1px 2px / 0 10px 24px / 0 28px 56px, rgba(26,26,26,.05/.07/.07)), ingen kant. Højde 440 px på computeren og 400 px på telefonen (og i Studios smalle spalte).
+- **Indholdet:** lodret midt i flisen, venstrestillet, 64 px ind på computeren og 30 px på telefonen.
+- **»OPGAVE 1«:** Poppins 500, VERSALER (Ida har givet lov på netop denne linje), 3 px spatiering, 14 px på computeren og 12 px på telefonen, hvid.
+- **Skillestregen:** hvid, 1 px, fuld bredde, højst 520 px. Luft: 22 px over og 26 px under på computeren, 16 og 18 px på telefonen.
+- **Titlen** (opgavens navn): Didot (husets serif) 400, 84 px på computeren og 48 px på telefonen, linjehøjde 1.02, spatiering -0.5 px, hvid. Et ord deles aldrig midt i.
+- **Intet andet på forsiden:** »Hvem kan se dit svar · Kun dig« står først fra side 2, i højre hjørne. I Studio skiftes »Kun dig« på side 2.
+- **Knaprækken** under er som på de andre sider: Forrige · Jeg gør det senere · Videre.
+- **Nummeret:** »Opgave 1, 2, 3 …« talt pr. modul blandt modulets lektioner med en opgave (ikke 0-1, ikke gentagelige øvelser). ALDRIG et nummer med punktum ved en opgave — heller ikke »opgaven til lektion 2.3«. Gælder kundens forside, kundens menu, Forsidens opgaveflise, »Venter på dig«, låselinjen, Studio (forhåndsvisningen og kundelisternes opgaver).
+- **Spærre:** probe-opgforside.js (OPGFORSIDE) måler hvert mål ovenfor på hver lektion med en opgave på 390 og 1440 og fejler, hvis et punktum-nummer står ved en opgave nogen steder på siden. probe-opgnr.js (menuen) og probe-studiokunde.js (Studio) kræver »Opgave N« uden punktum.
+
 ## LÅST · 14. december · OPGAVERNE: RØD FORSIDE, OPGAVENS EGET NUMMER · KONTOUDTOGET 2.3 UDEN MIKROFON, TIDSPUNKT OG SKRALDESPAND (Ida 14/12 via Le Chef: »jeg vil gerne have at forsiden på alle opgaver er røde fliser … det skal være opgave nummeret … Hvem kan se dit svar skal flyttes op så det altid står i højre hjørne« · »jeg vil ikke have, at man kan se mikrofonen i feltet. Jeg vil ikke have tidspunktet. Jeg vil ikke have skraldespanden. Lektionsnummeret står stadig op ved opgaven … hvorfor stregerne lodret ikke går hele vejen op«)
 - **Forsiden:** hver opgave begynder med én rød flise (#FC2404) med »Opgave N.N« og opgavens navn i hvid Poppins, ingen versaler, »Hvem kan se dit svar · Kun dig« i højre hjørne. Derefter beskrivelsen. Intet lektionsnummer og ingen etiket på siderne efter forsiden; »Hvem kan se dit svar« står i højre hjørne på hver side.
 - **Opgavens nummer** = modulets nummer + opgavens plads blandt modulets opgaver (`opgNr`): kontoudtoget i lektion 2.3 er »Opgave 2.1«. Samme nummer i menuen, på forsiden og i Studio.
