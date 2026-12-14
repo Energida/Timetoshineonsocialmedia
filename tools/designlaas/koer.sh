@@ -1022,6 +1022,16 @@ for E23 in "390 844" "1440 940"; do
   echo "${UDE23:-SELE EKSEMPEL23 FEJL $1: ingen maaling}"
   echo "$UDE23" | grep -q "SELE EKSEMPEL23 OK $1" || HERO_OK=0
 done
+# ALT KAN SLETTES I KONTOUDTOGET 2.3 (Ida 14/12: »jeg prøver nu at slette ting jeg har skrevet ind men det kan jeg ikke??? felterne bliver bare blå???« · »"Marker opgave som færdig"« · tiden ud af fliserne):
+# probe-ktslet.js som kunde paa 390 og 1440 — kun teksten i flisen, tryk aabner flisen med husets runde sletteknap, den sletter, tom tekst sletter, en dag fjernes, »Tilfoej dag«, brugsvejledningen og knappen. Faldt paa 3666 (4 fund).
+KKTSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ktslet.js")
+for KTSB in "390 844" "1440 940"; do
+  set -- $KTSB
+  RAAKTS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTSL" 2>&1)
+  UDKTS=$(echo "$RAAKTS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTSLET')
+  echo "${UDKTS:-SELE KTSLET FEJL $1: ingen maaling}"
+  echo "$UDKTS" | grep -q "SELE KTSLET OK $1" || HERO_OK=0
+done
 # FELTET I EN TOM DAG I 2.3 (Ida 8/12: »fjern mikrofonen« · »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«): ét lyseblåt felt »Hvad lavede du her?« øverst uden mikrofon, det skrevne gemmes 06.00–07.00. probe-hvad3.js, 390 og 1440.
 KH3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvad3.js")
 for H3 in "390 844" "1440 940"; do

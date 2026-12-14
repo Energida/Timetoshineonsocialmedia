@@ -82,7 +82,8 @@
         var svarNu = raa('synlig');
         p = await aabn('synlig'); ktTil(lek('synlig').id, 3); await V(600); if (tlf) { KT_DAG_TLF = d1; rdTegn(); await V(300); }
         var fl2 = pl().querySelector('.kok-dag[data-d="' + d1 + '"] .kok-fl');
-        tjek(!!fl2 && /Kunder i butikken/.test(tekst(fl2)) && pp && tekst(fl2).indexOf(ktTidTekst(pp.fra, pp.til)) > -1, 'K3 aktiviteten med det nye tidsrum står ikke der efter genåbning');
+        var pp2 = null; try { pp2 = (rdSvar('synlig').p || []).find(function (x) { return /Kunder i butikken/.test(x.t); }); } catch (e) {}   /* 14/12: tiden står ikke længere i flisen (Ida), så tidsrummet læses i svaret og flisens højde */
+        tjek(!!fl2 && /Kunder i butikken/.test(tekst(fl2)) && pp && pp2 && pp2.fra === pp.fra && pp2.til === pp.til && Math.abs(fl2.getBoundingClientRect().height - ((pp.til - pp.fra) / 60 * ktH() - 3)) < 3, 'K3 aktiviteten med det nye tidsrum står ikke der efter genåbning');
         tjek(/Kunder i butikken/.test(svarNu), 'K3 aktiviteten er ikke gemt i svaret'); } }
 
     /* K5 · farver og bemærkninger i 2.4 følger med til 2.5 */

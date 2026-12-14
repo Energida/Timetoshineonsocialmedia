@@ -1,5 +1,6 @@
 /* »VIDERE TIL NÆSTE LEKTION« I 2.3 (Ida 10/12 med billede af kalendertrinnet: »her skal man kunne markere opgaven som done og knappen skal hedde videre til næste lektion!«).
-   Kundens egen kalender i 2.3: den røde knap hedder »Videre til næste lektion«, står på én linje, markerer opgaven udført (ovelseNaeste, data-ov="done"), og knaprækken giver ikke vandret rul. Køres som kunde på 390 og 1440. */
+   Kundens egen kalender i 2.3: den røde knap hedder »Videre til næste lektion«, står på én linje, markerer opgaven udført (ovelseNaeste, data-ov="done"), og knaprækken giver ikke vandret rul. Køres som kunde på 390 og 1440.
+   VÆLTET 14/12 (Ida: »her skal knappen også heddde (formuleret som ved andre opgaver) "Marker opgave som færdig" og så kommer man videre«): knappen hedder nu »Marker opgave som færdig«, samme tryk. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, ren = function (t) { return String(t || "").replace(/\s+/g, " ").trim(); };
   try {
@@ -13,7 +14,7 @@
       l.video = l.video || "x"; visLektion(l.id); await V(1100); LEK_OEV = { id: l.id, trin: "spm", startet: true }; KURSUS_SET[l.id] = true; startOvelse(l.id); KT_TRIN[String(l.id)] = 3; try { renderLektionVis(); } catch (e) {} await V(1200);
       var k = document.querySelector('[data-ov="done"]'); n++;
       if (!k || k.getBoundingClientRect().width < 1) fejl.push("2.3: den røde knap er der ikke i kalendertrinnet"); else {
-        n++; if (!lekOevHarNaeste(l.id)) { var ak = kursusLektionerAktive(), ix = ak.findIndex(function (x) { return x.id === l.id; }); fejl.push("2.3: prøven fandt ingen næste lektion (aktive " + ak.length + ", ix " + ix + ", næste " + (ak[ix + 1] ? ak[ix + 1].id + " låst " + lekModulLaastFor(ak[ix + 1].id) : "-") + ")"); } else if (ren(k.textContent) !== "Videre til næste lektion") fejl.push("2.3: knappen hedder »" + ren(k.textContent) + "« (skal være »Videre til næste lektion«)");
+        n++; if (!lekOevHarNaeste(l.id)) { var ak = kursusLektionerAktive(), ix = ak.findIndex(function (x) { return x.id === l.id; }); fejl.push("2.3: prøven fandt ingen næste lektion (aktive " + ak.length + ", ix " + ix + ", næste " + (ak[ix + 1] ? ak[ix + 1].id + " låst " + lekModulLaastFor(ak[ix + 1].id) : "-") + ")"); } else if (ren(k.textContent) !== "Marker opgave som færdig") fejl.push("2.3: knappen hedder »" + ren(k.textContent) + "« (skal være »Marker opgave som færdig«)");
         n++; if (!/ovelseNaeste\(\)/.test(k.getAttribute("onclick") || "")) fejl.push("2.3: knappen markerer ikke opgaven udført (kalder ikke ovelseNaeste)");
         n++; var ys = {}; [].forEach.call(k.childNodes, function (tn) { if (tn.nodeType !== 3 || !tn.textContent.trim()) return; var rg = document.createRange(); rg.selectNodeContents(tn); [].forEach.call(rg.getClientRects(), function (r) { if (r.width > 1) ys[Math.round(r.top / 6)] = 1; }); });   /* kun teksten — pilen er ikke en linje */ if (Object.keys(ys).length > 1) fejl.push("2.3: knappens tekst står på " + Object.keys(ys).length + " linjer");
         n++; var rk = k.parentNode; [].forEach.call(rk.children, function (b) { var r = b.getBoundingClientRect(); if (r.right > innerWidth + 1 || r.left < -1) fejl.push("2.3: knappen »" + ren(b.textContent) + "« går ud over kanten"); });
