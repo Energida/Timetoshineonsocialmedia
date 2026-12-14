@@ -3,7 +3,7 @@
    ramme (#DEDEDE) og hvid bund — aldrig fuldt røde knapper; kun de røde aktiviteter fra 2.3 kan vælges; den valgte aktivitet står øverst på de næste sider som 2.3's flise
    (rød, navn, dag og tid); mikrofonen står i skrivefeltet.
    2.6: Idas egne spørgsmål i Studio-rækken (uden type) står ordret, ét pr. side efter kalenderen; 2.3's kalender med de samme dage og aktiviteter; ingen dag-rullemenu; tankerne ligger
-   som fliser på dagene i rækken »Tanker«; kortet har kun Rød, Gul og Grøn (ingen »Usikker« nogen steder); en ny tanke gemmes på dagen med farven; fravalgt farve = åben (hvid) flise. Intet gemmes: skrivning til basen er slået fra under prøven. */
+   som fliser på dagene i rækken »Tanker«; 2.7: tankerne fra 2.6 som grå-rammede fliser, den valgte øverst på de næste sider; 2.8: den samme tanke fra 2.7 står øverst og vælges ikke igen, spørgsmålene frit uden radio-prik; kortet har kun Rød, Gul og Grøn (ingen »Usikker« nogen steder); en ny tanke gemmes på dagen med farven; fravalgt farve = åben (hvid) flise. Intet gemmes: skrivning til basen er slået fra under prøven. */
 (async function () {
   var glDb36;
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth, hvor = B + ': ', glSb;
@@ -100,6 +100,47 @@
       var sp6 = pl.querySelector('.m2x-spm'); tjek(!!sp6 && sp6.textContent === IDA26[q], '2.6: Idas Studio-spørgsmål ' + (q + 1) + ' står ikke ordret (' + (sp6 ? sp6.textContent.slice(0, 50) : 'intet') + ')');
       if (sp6) { var k6 = iKasse(sp6); tjek(!k6, '2.6: Idas spørgsmål ' + (q + 1) + ' står i en kasse'); }
       tjek(titel() === t6, '2.6: overskriften skifter på side ' + (q + 2));
+    }
+
+    /* ---------- 2.7 ---------- */
+    var l7 = rdLek('vedantager'), l8 = rdLek('kontrol'); if (!l7 || !l8) throw new Error('fandt ikke 2.7 og 2.8');
+    sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'y', sam: '' }] });
+    sv(l7, 'vedantager', {});
+    var IKKE_ROED = function (navn) { tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, navn + ': fuldt røde knapper: ' + fuldRoede().join(', ')); };
+    try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l7.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
+    pl = document.getElementById('lekOevPlads'); var t7 = titel();
+    tjek(t7 === 'Er jeg fair over for mig selv?', '2.7: det faste hoved er ikke lektionens spørgsmål (»' + t7 + '«)');
+    var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
+    var v7 = [].slice.call(pl.querySelectorAll('.m2x-v')); tjek(v7.length === 2, '2.7: tankerne fra 2.6 står ikke som to fliser (' + v7.length + ')');
+    v7.forEach(function (b) { var c = getComputedStyle(b); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', '2.7: tanken »' + ren(b.textContent).slice(0, 30) + '« er ikke hvid med grå ramme'); });
+    IKKE_ROED('2.7 side 1');
+    [].forEach.call(pl.querySelectorAll('.rd-ind p, .m2x-hj'), function (p) { tjek(!iKasse(p), '2.7: teksten »' + ren(p.textContent).slice(0, 40) + '« står i en kasse'); });
+    var vt1 = v7.find(function (b) { return /regnskabet/.test(b.textContent); }); if (vt1) { vt1.click(); await V(500); }
+    tjek((rdSvar('vedantager') || {}).tanke === 'Jeg er bagud med regnskabet', '2.7: den valgte tanke er ikke gemt');
+    var Q7 = [rdT('vedantager', 'spm_ved'), rdT('vedantager', 'spm_antager'), rdT('vedantager', 'spm_fair')];
+    for (var s7i = 0; s7i < 3; s7i++) {
+      var ok7 = await naeste(); tjek(ok7, '2.7: kan ikke gå til side ' + (s7i + 2)); pl = document.getElementById('lekOevPlads');
+      tjek(titel() === t7, '2.7 side ' + (s7i + 2) + ': overskriften skifter');
+      var r7 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r7 && /regnskabet/.test(r7.textContent) && getComputedStyle(r7).backgroundColor === ROED, '2.7 side ' + (s7i + 2) + ': den valgte tanke står ikke øverst som rød flise');
+      var q7 = pl.querySelector('.m2x-spm'); tjek(!!q7 && ren(q7.textContent) === ren(Q7[s7i]) && !iKasse(q7), '2.7 side ' + (s7i + 2) + ': spørgsmålet står ikke frit');
+      tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig'); IKKE_ROED('2.7 side ' + (s7i + 2));
+    }
+    /* ---------- 2.8 ---------- */
+    sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet' }); sv(l8, 'kontrol', {});
+    try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l8.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
+    pl = document.getElementById('lekOevPlads'); var t8 = titel();
+    tjek(t8 === 'Kan jeg gøre noget ved det?', '2.8: det faste hoved er ikke lektionens spørgsmål (»' + t8 + '«)');
+    tjek(!pl.querySelector('.m2x-v, .rd-post'), '2.8 side 1: tanken skal vælges igen, selv om den kommer fra 2.7');
+    var r81 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r81 && /regnskabet/.test(r81.textContent), '2.8 side 1: den samme tanke fra 2.7 står ikke øverst');
+    var Q8 = ['kontrol', 'paavirk', 'uden', 'ansvar', 'handling'].map(function (k) { return rdT('kontrol', 'spm_' + k); });
+    for (var s8 = 0; s8 < 5; s8++) {
+      var ok8 = await naeste(); tjek(ok8, '2.8: kan ikke gå til side ' + (s8 + 2)); pl = document.getElementById('lekOevPlads');
+      tjek(titel() === t8, '2.8 side ' + (s8 + 2) + ': overskriften skifter');
+      var r8 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r8 && /regnskabet/.test(r8.textContent), '2.8 side ' + (s8 + 2) + ': tanken står ikke øverst');
+      var q8 = pl.querySelector('.m2x-spm'); tjek(!!q8 && ren(q8.textContent) === ren(Q8[s8]) && !iKasse(q8), '2.8 side ' + (s8 + 2) + ': spørgsmålet står ikke frit (' + (q8 ? ren(q8.textContent).slice(0, 40) : 'intet') + ')');
+      tjek(!pl.querySelector('.rd-mini, .rd-cspm'), '2.8 side ' + (s8 + 2) + ': radio-prikken står der stadig');
+      if (s8 < 3) tjek(!!pl.querySelector('.rd-cirkler'), '2.8 side ' + (s8 + 2) + ': kontrolcirklen mangler');
+      IKKE_ROED('2.8 side ' + (s8 + 2));
     }
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   try { if (glSb !== undefined) sb = glSb; } catch (e) {} try { m26Luk(); } catch (e) {} try { if (glDb36 === undefined) delete OEVELSER_DB['3-6']; else OEVELSER_DB['3-6'] = glDb36; } catch (e) {}
