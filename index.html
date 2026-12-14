@@ -39553,28 +39553,33 @@ function farveHtml(it, v) {
    Kontoudtoget er 2.3's egen kalender med de samme dage og fliser (også poster fra aktivitetsvalget); et tryk på en flise åbner farvevalget i husets kort (som aktivitetsvalget).
    Farven gemmes pr. post (f[post-id]) i 2.4's række som før, så tællingen, 2.5, Energibanken og Dine svar læser den uændret. 2.3's svar røres ikke. */
 let K24_TAENDT = true, K24_F = null, K24 = "";
+/* KONTAKTEN K24_DEL (som KT_VEJL2): 2.4 i to sider, teksten over farverne og »Gem« står SLUKKET, til Ida har klikket ja til det byggede. Tændes med localStorage k24_del=1 eller ?k24del=1. */
+let K24_DEL = false; try { if (localStorage.getItem("k24_del") === "1" || /[?&]k24del=1/.test(location.search)) K24_DEL = true; } catch (e) {}
+const K24_VALG = "Vælg hvordan aktiviteten påvirkede din energi";   /* Ida 14/12: »her kunne man godt lige sætte en tekst ind: Vælg hvordan aktiviteten påvirkede din energi« — ordret; Studio-feltet kommer senere (Studio røres ikke nu, Le Chef 14/12) */
 function k24Til() { try { return K24_TAENDT || /[?&]k24=1/.test(location.search); } catch (e) { return K24_TAENDT; } }
 function k24IndHtml() {   /* side 2: KUN Idas egen beskrivelse fra Studio, ordret — ingen tekst skrevet af os (Le Chef 14/12); har hun ingen, står der intet */
   const v = String(rdT("farve", "ind") || "").replace(/\s+$/, "");   /* Studio-teksten vinder (ret_ind); ellers Idas ord, som de står i koden (RD_IND.farve, 14/12) — og Studio kan rette den */
   return v.trim() ? '<div class="kt-ind kt-ind-ida">' + idaAfsnit(v) + '</div>' : '';
 }
 function k24Html(d, syn) {
-  if (!syn.length) return '<div class="rd">' + k24IndHtml() + rdTomKonto(RD_TOM) + '</div>';
+  /* TO SIDER (Ida 14/12 kl. 21.50 om 2.4: »denne skulle også deles op i 2«): side 1 Idas farvetekst og »Videre«, side 2 KUN kontoudtoget og »Marker opgave som færdig« — husets sider (rdSiderUd) som 2.5–2.8; Dine svar og andre steder står det samlet som før */
+  const sid = function (a) { return K24_DEL ? rdSiderUd("farve", a) : a.join(""); };
+  if (!syn.length) return '<div class="rd">' + sid([k24IndHtml(), rdTomKonto(RD_TOM)]) + '</div>';
   let kal = ""; K24_F = {}; syn.forEach(function (p) { K24_F[p.id] = { f: p.f }; }); try { kal = ktKalHtml(rdSvar("synlig"), true); } finally { K24_F = null; }
   const bemS = RD_STUDIO ? '<div class="rd-bem k24-bem">' + rdFeltHtml("b_eks", "", rdT("farve", "ph_bem"), false, 2) + '</div>' : '';   /* Studio: bemærkningsfeltet fra kortet, så Ida kan rette dets tekst */
-  return '<div class="rd k24">' + k24IndHtml() + '<div class="kok-flise k24-flise">' + kal + '</div>' + bemS + '</div>';
+  return '<div class="rd k24">' + sid([k24IndHtml(), '<div class="kok-flise k24-flise">' + kal + '</div>' + bemS]) + '</div>';
 }
 function k24Post(id) { return kontoHent().p.find(function (p) { return p.s === "tid" && p.id === String(id); }) || null; }
 function k24Aabn(id) { K24 = String(id); k24Tegn(); }
 function k24Luk() { K24 = ""; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
 function k24Tegn() {
   const p = k24Post(K24); if (!p) { k24Luk(); return; }
-  let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; document.body.appendChild(m); } m.onclick = null;   /* Ida 14/12: lukker kun på × og »Færdig« */
+  let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; document.body.appendChild(m); } m.onclick = null;   /* Ida 14/12: lukker kun på × og »Gem« (Ida 22.35: »færdigknappen hedde gem i stedet«) */
   const f = p.f || "", bem = p.b || "";
   m.innerHTML = '<div class="akt-pop k24-pop" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><div>' + (p.kat ? '<div class="k24-kat">' + esc(p.kat) + '</div>' : '') + '<h2 class="akt-ti">' + esc(p.t) + '</h2></div><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
-    + '<div class="rd k24-rd"><div class="akt-lst k24-lst">' + KONTO_RK.map(function (k) { const on = f === k; return '<button type="button" class="akt-fl k24-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" data-f="' + k + '" onclick="k24Farve(\'' + esc(p.id) + '\',\'' + k + '\')"><span class="k24-prik" style="background:' + KONTO_F[k].farve + '"></span><span class="k24-vt">' + esc(KONTO_F[k].ord + ": " + KONTO_F[k].besk) + '</span>' + (on ? '<span class="akt-ck" aria-hidden="true"></span>' : '') + '</button>'; }).join("") + '</div>'
+    + '<div class="rd k24-rd">' + (K24_DEL ? '<p class="k24-valg">' + esc(K24_VALG) + '</p>' : '') + '<div class="akt-lst k24-lst">' + KONTO_RK.map(function (k) { const on = f === k; return '<button type="button" class="akt-fl k24-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" data-f="' + k + '" onclick="k24Farve(\'' + esc(p.id) + '\',\'' + k + '\')"><span class="k24-prik" style="background:' + KONTO_F[k].farve + '"></span><span class="k24-vt">' + esc(KONTO_F[k].ord + ": " + KONTO_F[k].besk) + '</span>' + (on ? '<span class="akt-ck" aria-hidden="true"></span>' : '') + '</button>'; }).join("") + '</div>'
     + (KONTO_RK.indexOf(f) > -1 ? '<div class="rd-bem k24-bem">' + rdFeltHtml("b_" + p.id, bem, rdT("farve", "ph_bem"), false, 2) + '</div>' : '') + '</div>'
-    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="k24Luk()">Færdig</button></div></div>';
+    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="k24Luk()">' + (K24_DEL ? 'Gem' : 'Færdig') + '</button></div></div>';
   try { document.body.classList.add("akt-aaben"); } catch (e) {}
   try { aktPlacer(m); } catch (e) {}
 }
@@ -51362,7 +51367,7 @@ function lekOevTegn() {
   let ktKlasse = "";
   try { if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const it2 = l.ovelse[OVELSE.i]; if (it2 && typeof it2 === "object" && it2.type === "synlig" && ovSideIdx(l, OVELSE.i).length === 1) { const r2 = ktOpgaveFlise(l, OVELSE, it2, navn, lekHvemSerMaerke(l.id)); ind = r2.ind; kn = r2.kn; ktKlasse = r2.kl; } else if (ovErRedskab(it2)) { ktKlasse = " rd-plads"; const tS = it2.type, nS = RD_SIDE_N[tS] || 1, iS = RD_SIDE[tS] || 0;
       if (nS > 1 || (tS === "aendre" && m2tTil())) { if (nS > 1) ind = ind.replace('<span>' + esc(navn) + '</span>', '<span>' + esc(navn) + ' · ' + (iS + 1) + ' af ' + nS + '</span>');   /* 13/12: 2.5 uden røde er én side med de samme knapper som de andre sider */
-        kn = rdKundeKn(l, tS, iS, nS); } } } } catch (e) {}   /* 2.3 som kalender i tre trin (Ida 3/12) */
+        kn = rdKundeKn(l, tS, iS, nS); if (tS === "farve" && iS > 0) { ind = ind.replace(/<div class="lsi-t lsi-spm">[\s\S]*?<\/div>/, ""); ktKlasse += " k24-side2"; } } } } } catch (e) {}   /* 2.4 side 2: kun kontoudtoget, ingen stor overskrift (Le Chef 14/12, som 2.5) */   /* 2.3 som kalender i tre trin (Ida 3/12) */
   /* »GEM ÆNDRINGER« PÅ HVER OPGAVESIDE, HVOR KUNDEN KAN SKRIVE ELLER VÆLGE (Ida 14/12 22.12) — samme plads som i 2.3: Forrige · Jeg gør det senere · Gem ændringer · den røde */
   try { if (LEK_OEV && LEK_OEV.trin === "spm" && kn && kn.indexOf("kt-gem") < 0 && kn.indexOf('data-ov="senere"') > -1 && /<textarea|<input|<select|rd-vaelg|m2x-lst|m2x-akt|k24-fl|kok-kal|ovelseDage/.test(ind)) kn = kn.replace(/(<button type="button" class="lk-pil roed")/, OV_GEM_KN + "$1"); } catch (e) {}
   /* RØD FORSIDE PÅ ALLE OPGAVER (Ida 14/12: »jeg vil gerne have at forsiden på alle opgaver er røde fliser. Så den første flise skal bare være Opgave x … og så skal der med hvid poppins stå opgavens navn og SÅ kommer man ind til beskrivelsen«):
@@ -51381,7 +51386,7 @@ function lekOevTegn() {
 function rdKundeKn(l, tS, iS, nS) {
   return (iS > 0 ? '<button type="button" class="lk-pil lsi-forrige" onclick="rdSideGaa(\'' + tS + '\',-1)">Forrige</button>' : '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Forrige</button>')
     + '<button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>'
-    + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + oevAfslutOrd(l.id) + '</button>');
+    + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + (tS === "farve" ? KT_FAERDIG_ORD : oevAfslutOrd(l.id)) + '</button>');   /* 2.4 side 2 (Ida 14/12: »videre til næste lektion i stedet være Marker opgave som færdig«) — samme handling */
 }
 /* OPGAVENS EGET NUMMER (Ida 14/12: »jeg kan se du stadig skriver lektionsnummeret - det skal være opgave nummeret« · senere samme dag: »opgavenummeret er forkert?? Opgave 1 er jo Hvem er du? så tallene skal følge!!!«):
    opgaverne tælles fortløbende gennem HELE forløbet i kursets rækkefølge, ikke pr. modul — »Hvem er du?« (1.2) er Opgave 1, og kontoudtoget i 2.3 får nummeret efter Modul 1's opgaver. Menuen, forsiden, Studio og Backstage bruger alle denne ene funktion. */
@@ -57050,7 +57055,7 @@ function kbuOpgTegn() {
             vis = kunde(ktOpgaveFlise(lk2, oK, kop, navnK, hvemK)); }
           else { const glS = Object.assign({}, RD_SIDE), glN = Object.assign({}, RD_SIDE_N); RD_PAGER_STUDIO = true;
             try { RD_SIDE[ty] = kS; const svar = (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), rd = redskabHtml(kop, svar, 0), nS = RD_SIDE_N[ty] || 1, iS = RD_SIDE[ty] || 0;
-              vis = kunde({ ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + (nS > 1 ? ' · ' + (iS + 1) + ' af ' + nS : '') + '</span>' + hvemK + '</div><div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div><div id="lekOvFlise"><div id="ovelseKonto">' + rd + '</div></div>', kn: (nS > 1 || (ty === "aendre" && m2tTil())) ? rdKundeKn(lk, ty, iS, nS) : '', kl: " rd-plads" }); }
+              vis = kunde({ ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + (nS > 1 ? ' · ' + (iS + 1) + ' af ' + nS : '') + '</span>' + hvemK + '</div>' + (ty === "farve" && iS > 0 ? '' : '<div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div>') + '<div id="lekOvFlise"><div id="ovelseKonto">' + rd + '</div></div>', kn: (nS > 1 || (ty === "aendre" && m2tTil())) ? rdKundeKn(lk, ty, iS, nS) : '', kl: " rd-plads" + (ty === "farve" && iS > 0 ? " k24-side2" : "") }); }
             finally { RD_PAGER_STUDIO = false; RD_SIDE = glS; RD_SIDE_N = glN; } }
           vis = vis.split("\u2058NAVN\u2058").join(navnRet);
         } catch (e) { vis = ""; } finally { RD_STUDIO = false; KURSUS_SVAR = glSv; RD_AABEN = glAab; if (glTr) KT_TRIN = glTr; }
@@ -115222,6 +115227,7 @@ html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[
 #aktPop .k24-pop .akt-fl.k24-v { display:flex; align-items:center; gap:12px; text-align:left; white-space:normal; height:auto; min-height:51px; padding-top:12px; padding-bottom:12px; line-height:1.35; } #aktPop .k24-pop .k24-v .akt-ck { flex:none; margin-left:4px; } #aktPop .k24-pop .k24-prik { width:12px; height:12px; border-radius:50%; flex:none; } #aktPop .k24-pop .k24-vt { flex:1; }
 #aktPop .k24-pop .k24-lst { margin:0 0 14px; }
 #aktPop .k24-pop .k24-kat { font:400 13px/18px Poppins,sans-serif; color:#686868; margin:0 0 4px; }
+html body:not(#ok1):not(#ok2):not(#ok3):not(#ok4):not(#ok5):not(#ok6):not(#ok7):not(#ok8):not(#ok9):not(#ok10):not(#ok11):not(#ok12):not(#ok13):not(#ok14):not(#ok15):not(#ok16):not(#ok17):not(#ok18):not(#ok19):not(#ok20):not(#ok21):not(#ok22):not(#ok23):not(#ok24):not(#ok25):not(#ok26):not(#ok27):not(#ok28):not(#ok29):not(#ok30) #aktPop .k24-pop .k24-valg { font:400 14px/19.6px Poppins,sans-serif !important; color:#1A1A1A !important; margin:0 0 12px !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }   /* Ida 14/12: teksten over farverne i menuens skrift, uden kasse */
 @media (max-width:899px) { body.akt-aaben .lk-oev-kn { visibility:hidden; } }   /* telefonen: arket dækker aldrig tekst — knaprækken under skemaet står skjult, mens arket er åbent (Le Chef 14/12) */
 #aktPop .akt-pop { width:560px; max-width:100%; max-height:calc(100vh - 40px); overflow:auto; background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07); padding:30px 30px 26px; box-sizing:border-box; }
 #aktPop .akt-hd { margin-bottom:22px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
@@ -115385,7 +115391,7 @@ html body.nyt-b2b.mb-hjem.hjem-uge:not(.dash-mode) .content { background:#FFFFFF
 /* ===== 2.3 · KONTOUDTOGET SOM KALENDER (Ida 3/12) — hvid flise, husets kant og skygge, ingen lyseblå og ingen sandfarve; toppen = ugekalenderens .uge-top/.uge-dn/.uge-dato ===== */
 html body .lk-flise.lk-skema.lk-skema-intro.kok-plads { background:none !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }   /* ingen kasse at rulle i (Ida 3/12: »Det her dur jo ikke med, at kunden ikke kan se det hele og skal scrolle«) — opgavepladsen har ellers videoens 16:9 */
 html body #lekVis #lekOevPlads.kok-plads.lk-flise.lk-skema.lk-skema-intro, html body #lekOevPlads.kok-plads.lk-flise.lk-skema.lk-skema-intro { background:none !important; box-shadow:none !important; border:0 !important; padding:0 !important; border-radius:0 !important; aspect-ratio:auto !important; height:auto !important; max-height:none !important; overflow:visible !important; }
-html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok-plads > .lsi-e-rk { margin:0 0 14px !important; padding:0 4px !important; border:0 !important; }   /* ingen streg under etiketten (ÉN STREG) — kalenderen er den eneste flise */
+html body #lekVis .lk-oev.k24-side2 > .lsi-e-rk, html body .lk-oev.k24-side2 > .lsi-e-rk, html body #lekVis #lekOevPlads.kok-plads > .lsi-e-rk, html body #lekOevPlads.kok-plads > .lsi-e-rk { margin:0 0 14px !important; padding:0 4px !important; border:0 !important; }   /* ingen streg under etiketten (ÉN STREG) — kalenderen er den eneste flise */
 .kok-flise { background:#fff; border:1px solid #DEDEDE; border-radius:20px; box-shadow:var(--mb-skygge); padding:18px 16px 16px 8px; position:relative; }
 .kok-kal { position:relative; font-family:Poppins,sans-serif; }
 .kok-gitter { overflow-x:auto; }
