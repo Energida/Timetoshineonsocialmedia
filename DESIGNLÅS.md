@@ -9,6 +9,14 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 14. december · POPUPPERNE I OPGAVERNE: LISTEN ØVERST · LUKKER KUN PÅ × OG KNAPPERNE · LANGE KNAPPER · KNAPPERNE OVER HINANDEN PÅ TELEFONEN (Ida 14/12 om live 1440: »drop down kommer op bagved og knapper i pop up skal altid være de lange og centreret?« · »jeg kan faktisk heller ikke klikke på noget i dropdownen selvom den er bagved? Så forsvinder popuppen bare. sørg for at pop uppen ikke kan forsvinde uden man enten har klikket på kryds eller tilføj« · »knapper på mobilen skal også altid være de brede og stå over hinanden«)
+- **Rullelisten ligger altid øverst.** Husets rullemenu (`#eVaelgPop`) åbnet fra et popupkort ligger over kortet og kan trykkes. Telefonen bruger telefonens egen vælger.
+- **Et popupkort i en opgave lukker kun på × og sine egne knapper** (»Tilføj«/»Gem«, »Slet aktivitet«, »Fortryd«/»Slet dag«, »Færdig« i 2.4). Et tryk ved siden af og Esc lukker det ikke.
+- **Knapperne i et popupkort er altid lange og centrerede:** den røde øverst i kortets fulde indre bredde (52 høj), den hvide under, 12 imellem (låsen 23/11). »Slet aktivitet« står som tekstknap centreret nederst.
+- **Under 768 px står ALLE knapper i opgaverne i fuld bredde, én pr. linje, 12 imellem.** Rækkefølgen er den røde (»Marker opgave som færdig«/»Videre«/»Start opgaven«), så »Gem ændringer«, så »Jeg gør det senere«, og »Forrige« nederst. Det er én regel for `.lk-oev-kn`, så alle opgaver følger med.
+- **VÆLTER:** »Knaprækken på telefonen: Forrige · Jeg gør det senere · Videre på én linje« (13/12), KTFLISE's »de tre små knapper på én linje på 390«, og »Fortryd« til venstre for »Slet dag« i »Slet dag?«.
+Holdes af `probe-ktpop.js` (360/390/1440, museklik på koordinaterne) og `probe-opgknap.js` (360/390: fuld bredde, ingen to på samme linje, rækkefølgen) i `koer.sh`.
+
 ## LÅST · 14. december · KALENDEREN I 2.3: »GEM ÆNDRINGER« · ÉN SKRIFTSTØRRELSE · HELE LINJER · INGEN LYSEBLÅ POST (Ida 14/12 om live: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«)
 
 Vælter samme dags »skriften bliver mindre (ned til 9 px) i stedet for »…««, »ingen »Gem ændringer« — alt gemmer af sig selv« og »feltet i en tom dag er lys blå #F4F7FA med kant #C9DBE7«.

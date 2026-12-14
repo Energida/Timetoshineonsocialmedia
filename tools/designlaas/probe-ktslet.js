@@ -68,7 +68,8 @@
     try { ktGemAaben(true); } catch (e) {}
     var raekker = function () { var t = {}; [].forEach.call(document.querySelectorAll('.lk-oev-kn > *:not(.kn-lang)'), function (b) {   /* en lang rød knap står alene i fuld bredde (Le Chef 14/12); resten følger side 1 */ var r = b.getBoundingClientRect(); if (r.width) { var k = Math.round(r.top); t[k] = (t[k] || 0) + 1; } }); return Object.keys(t).sort(function (a, b) { return a - b; }).map(function (k) { return t[k]; }).join('+'); };   /* knapper pr. linje, fx »2+1« */
     var r3 = raekker(); ktTil(String(l.id), 1); await V(600); var r1 = raekker(); ktTil(String(l.id), 3); await V(600);
-    if (/\+/.test(r3) || /\+/.test(r1)) fejl.push('knaprækken står på flere linjer (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — de små knapper skal stå på én linje, kun en lang rød knap står alene');
+    if (innerWidth < 768) { if (/[2-9]/.test(r3) || /[2-9]/.test(r1)) fejl.push('knaprækken har to knapper på samme linje (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — på telefonen står hver knap for sig i fuld bredde (Ida 14/12: »knapper på mobilen skal også altid være de brede og stå over hinanden«)'); }
+    else if (/\+/.test(r3) || /\+/.test(r1)) fejl.push('knaprækken står på flere linjer (' + r3 + ' på kontoudtoget, ' + r1 + ' på side 1) — de små knapper skal stå på én linje, kun en lang rød knap står alene');
     /* 7 · DATOERNE UDEN VERSALER (Le Chef for Ida 14/12: »Lør 12 Dec«, ikke »LØR 12 DEC«) — i kontoudtoget og i eksemplet */
     var dn = [].filter.call(document.querySelectorAll('.kok-dh .uge-dn'), function (e) { return e.getBoundingClientRect().width > 0; });
     if (!dn.length) fejl.push('ingen datohoveder i kontoudtoget');

@@ -1294,7 +1294,7 @@ done
 # probe-opgknap.js hos kunden (hver lektion med en opgave: forside og beskrivelse; 2.3 ogsaa eksempel og kontoudtog) og i Studio (2.3, alle fire sider) paa 390 og 1440: knaprækken flugter med flisen over den (±1), afstandslåsens 16 px (computer) / 12 px (telefon) imellem,
 # beskrivelsens brødtekst = lektionsmenuens 14/19,6, ingen scroll i flisen. Modproevet: faldt paa 3671 (kunden 7/18 fund, Studio 5/1 paa 390/1440), bestaar med rettelsen.
 KOPGK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgknap.js")
-for OPGKV in kunde dash; do for OPGKB in "390 844" "1440 940"; do
+for OPGKV in kunde dash; do for OPGKB in "360 780" "390 844" "1440 940"; do
   set -- $OPGKB
   if [ "$OPGKV" = dash ]; then OPGKU="vis=dash&side=overblik&fil=index-sele.html"; else OPGKU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
   RAAOPGK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$OPGKU&bred=$1&hoej=$2&kode=$KOPGK" 2>&1)
@@ -1352,6 +1352,15 @@ for KTTB in "390 844" "1440 940"; do
   UDKTT=$(echo "$RAAKTT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTTOM')
   echo "${UDKTT:-SELE KTTOM FEJL $1: ingen maaling}"
   echo "$UDKTT" | grep -q "SELE KTTOM OK $1" || HERO_OK=0
+done
+# POPUPPERNE I OPGAVERNE (Ida 14/12: »drop down kommer op bagved og knapper i pop up skal altid være de lange og centreret?« · »sørg for at pop uppen ikke kan forsvinde uden man enten har klikket på kryds eller tilføj«): listerne ligger oeverst og kan klikkes (elementFromPoint + museklik paa koordinater), et klik ved siden af eller Esc lukker ikke, knapperne er lange, centrerede og over hinanden med den roede oeverst. 360, 390 og 1440.
+KKTPP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktpop.js")
+for KTPPB in "360 780" "390 844" "1440 940"; do
+  set -- $KTPPB
+  RAAKTPP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTPP" 2>&1)
+  UDKTPP=$(echo "$RAAKTPP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTPOP')
+  echo "${UDKTPP:-SELE KTPOP FEJL $1: ingen maaling}"
+  echo "$UDKTPP" | grep -q "SELE KTPOP OK $1" || HERO_OK=0
 done
 # STREGERNE HELE VEJEN OP OG INGEN AFSKAARET TEKST I 2.3 (Ida 14/12): datohovedets celler har venstre streg fra top til bund; ingen aktivitets tekst er skaaret af (eksemplet og kontoudtoget), 390 og 1440.
 KKTSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt23streg.js")

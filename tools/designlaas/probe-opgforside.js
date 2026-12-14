@@ -51,7 +51,7 @@
         tjek(paaLinje || lige_over, hvor + t + ': »Hvem kan se dit svar« står hverken på linje med mærket eller lige over det'); };
       tjek(!syn(f.querySelector('.lsi-hvem')) && !syn(f.querySelector('.lsi-hvem-spm')), hvor + 'forsiden viser »Hvem kan se dit svar« (skal først stå på næste side)');   /* Ida 14/12 */
       var kn = function (t) { var b = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil'), syn); if (b.length < 2) return; var vi = b[b.length - 1]; if (/kn-lang/.test(vi.className)) return;
-        var paa = b.filter(function (x) { return Math.abs(x.getBoundingClientRect().top - vi.getBoundingClientRect().top) < 4; }).length; tjek(paa > 1, hvor + t + ': »' + ren(vi.textContent) + '« står alene på sin linje'); };
+        var paa = b.filter(function (x) { return Math.abs(x.getBoundingClientRect().top - vi.getBoundingClientRect().top) < 4; }).length; if (innerWidth < 768) tjek(paa === 1, hvor + t + ': »' + ren(vi.textContent) + '« deler linje med en anden knap (Ida 14/12: på telefonen står knapperne brede og over hinanden)'); else tjek(paa > 1, hvor + t + ': »' + ren(vi.textContent) + '« står alene på sin linje'); };
       kn('forsiden');
       var vb = [].filter.call(document.querySelectorAll('.lk-oev-kn .lk-pil.roed'), syn).pop(); if (vb) vb.click(); await V(600);
       var s2 = document.querySelector('.lk-flise.lk-oev');

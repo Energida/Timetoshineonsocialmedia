@@ -18,6 +18,12 @@
       if (!bedst || r.width > bedst.getBoundingClientRect().width + 0.5) bedst = e; }); return bedst; };
   var maal = function (rod, hvor, beskr) {
     var kn = [].filter.call(rod.querySelectorAll('.lk9-under'), syn)[0]; tjek(!!kn, hvor + ': ingen knaprække'); if (!kn) return;
+    if (innerWidth < 768) {   /* Ida 14/12: »knapper på mobilen skal også altid være de brede og stå over hinanden« — fuld bredde, én pr. linje; rød øverst · Gem ændringer · Jeg gør det senere · Forrige nederst */
+      var kb = [].filter.call(kn.children, syn), kr = kn.getBoundingClientRect();
+      kb.forEach(function (b) { var r = b.getBoundingClientRect(); tjek(Math.abs(r.left - kr.left) <= 1 && Math.abs(r.right - kr.right) <= 1, hvor + ': »' + ren(b.textContent) + '« er ' + Math.round(r.width) + ' bred, knaprækken ' + Math.round(kr.width) + ' (telefonen: fuld bredde)'); });
+      kb.forEach(function (b, i) { kb.forEach(function (c, j) { if (j > i && Math.abs(b.getBoundingClientRect().top - c.getBoundingClientRect().top) < 4) tjek(false, hvor + ': »' + ren(b.textContent) + '« og »' + ren(c.textContent) + '« står på samme linje (telefonen: over hinanden)'); }); });
+      var rk = function (b) { return /roed/.test(b.className) ? 0 : /kt-gem/.test(b.className) ? 1 : b.getAttribute('data-ov') === 'senere' ? 2 : /lsi-forrige/.test(b.className) ? 9 : 5; }, sort = kb.slice().sort(function (x, y) { return x.getBoundingClientRect().top - y.getBoundingClientRect().top; });
+      for (var q = 1; q < sort.length; q++) tjek(rk(sort[q - 1]) <= rk(sort[q]), hvor + ': rækkefølgen er ' + sort.map(function (b) { return ren(b.textContent); }).join(' / ') + ' (rød øverst, »Forrige« nederst)'); }
     var f = flise(rod, kn); tjek(!!f, hvor + ': ingen flise over knaprækken'); if (!f) return;
     var fr = f.getBoundingClientRect(), k = kn.getBoundingClientRect();
     tjek(Math.abs(fr.left - k.left) <= 1 && Math.abs(fr.right - k.right) <= 1, hvor + ': knaprækken ' + Math.round(k.left) + '–' + Math.round(k.right) + ' flugter ikke med flisen ' + Math.round(fr.left) + '–' + Math.round(fr.right));
