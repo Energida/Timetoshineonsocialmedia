@@ -1311,6 +1311,16 @@ for OPGKV in kunde dash; do for OPGKB in "360 780" "390 844" "1440 940"; do
   echo "${UDOPGK:-SELE OPGKNAP FEJL $1: ingen maaling ($OPGKV)}" | sed "s/^/[$OPGKV $1] /"
   echo "$UDOPGK" | grep -q "SELE OPGKNAP OK $1" || HERO_OK=0
 done; done
+# EN FÆRDIG OPGAVE KAN ÅBNES IGEN FRA MENUEN, OGSÅ PÅ TELEFONEN (Hans og Mette-fund 4, 14/12: Hans kom ikke tilbage til den færdige 2.3 på telefonen; Ida 9/12: »klikke på opgaven i menuen«):
+# probe-opgtilbage.js — 2.3 færdig, kunden på lektion 2.3 (390 som forløbskunde med bundmenu B, 1440): opgaverækken findes i menuen og åbner 2.3. Modproevet: faldt paa 3682 (390), bestaar med rettelsen.
+KOTB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgtilbage.js")
+for OTB in "390 844" "1440 940"; do
+  set -- $OTB
+  RAAOTB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOTB" 2>&1)
+  UDOTB=$(echo "$RAAOTB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGTILBAGE')
+  echo "${UDOTB:-SELE OPGTILBAGE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDOTB" | grep -q "SELE OPGTILBAGE OK $1" || HERO_OK=0
+done
 # IDAS RIGTIGE TEKSTER INDEN FOR FLISEN (Ida 14/12 ca. 20.12: »selvom det skal gå hurtigt skal vi jo ikke bygge med røven« — »GOD FORNØJELSE!« stod uden for flisen, prøvefladens korte tekster skjulte det):
 # probe-rigtigtekst.js lægger et øjebliksbillede af Idas tekster (3-3, 3-4) ind og måler 2.3-beskrivelsen, 2.3-skemaet og 2.4-beskrivelsen hos kunden paa 360, 390, 1024 og 1440: ingen tekst uden for flisen
 # eller over knapperne, ingen rul i flisen, ét afsnitsmellemrum, intet vandret rul. Modproevet: faldt paa 3680, bestaar med rettelsen.
