@@ -49,6 +49,7 @@
     var roede = function () { return [].filter.call(p.querySelectorAll('button'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === ROED; }); };
     tjek(roede().length === 1 && roede()[0].textContent.trim() === 'Tilføj', hvor + 'der er ikke præcis én rød knap »Tilføj«');
     if (B < 900) { var pr = p.getBoundingClientRect(); tjek(Math.abs(pr.width - innerWidth) <= 1 && Math.abs(pr.bottom - innerHeight) <= 1, hvor + 'pop-uppen er ikke et ark nedefra i fuld bredde'); var kr = roede()[0].getBoundingClientRect(); tjek(kr.width >= pr.width - 2 * 20 - 2, hvor + '»Tilføj« går ikke i fuld bredde på telefonen'); }
+    if (innerWidth < 900) { var kr = document.querySelector('.lk-oev-kn'), pq = pop() && pop().getBoundingClientRect(); if (kr && pq) { kr.scrollIntoView({ block: 'end' }); await V(250); var kq2 = kr.getBoundingClientRect(); tjek(kq2.bottom > pq.top, hvor + 'prøven fik ikke knaprækken ind under arket (' + Math.round(kq2.bottom) + ' / ' + Math.round(pq.top) + ')'); } }   /* værste fald: knaprækken står lige under arkets top */
     daekker('trin 1');
     mal('trin 1', { '.akt-ti': [31, 36], '.akt-dd': [89, 55], '.akt-knp': [166, 49] });
     var sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();

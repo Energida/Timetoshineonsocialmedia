@@ -75,7 +75,15 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     tjek(!!kol, 'K3 dagen står ikke i kalenderen');
     if (kol) {
       var tom = kol.querySelector('.kok-klar textarea');
-      if (tom) { tom.focus(); tom.value = 'Kunder i butikken'; ktTomFokus(d1, KT_HVAD3_KL[0]); ktTast(new KeyboardEvent('keydown', { key: 'Enter' })); await V(500); }
+      if (typeof aktTil === 'function' && aktTil()) {   /* 14/12: kontakten tændt — et tryk på timen åbner aktivitetsvalget; aktiviteten oprettes med »Tilføj«, og resten af K3 måles uændret */
+        tjek(!tom || !tom.getClientRects().length, 'K3 det frie felt i timen står der stadig, selv om aktivitetsvalget er tændt');
+        var kq = kol.getBoundingClientRect(); kol.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: kq.left + kq.width / 2, clientY: kq.top + (KT_HVAD3_KL[0] - KT_FRA) * ktH() + 5 })); await V(400);
+        var ap = document.querySelector('#aktPop .akt-pop'); tjek(!!ap, 'K3 et tryk på timen åbner ikke aktivitetsvalget');
+        if (ap) { tjek(AKT && AKT.d === d1 && AKT.fra === KT_HVAD3_KL[0] * 60, 'K3 aktivitetsvalget åbner ikke på den trykkede time (' + (AKT ? AKT.d + ' ' + AKT.fra : 'intet') + ')');
+          aktKat(aktFaelles()[0].navn); await V(150); aktVaelg(0); await V(150); var af = document.getElementById('aktFelt'); if (af) { af.value = 'Kunder i butikken'; af.dispatchEvent(new Event('input', { bubbles: true })); aktFelt(); }
+          var tk = [].find.call(document.querySelectorAll('#aktPop button'), function (b) { return b.textContent.trim() === 'Tilføj'; }); tjek(!!tk, 'K3 aktivitetsvalget har ingen »Tilføj«'); if (tk) tk.click(); await V(600);
+          tjek(!document.querySelector('#aktPop'), 'K3 aktivitetsvalget lukker ikke efter »Tilføj«'); }
+      } else if (tom) { tom.focus(); tom.value = 'Kunder i butikken'; ktTomFokus(d1, KT_HVAD3_KL[0]); ktTast(new KeyboardEvent('keydown', { key: 'Enter' })); await V(500); }
       var fl = pl().querySelector('.kok-dag[data-d="' + d1 + '"] .kok-fl:not(.kok-ret)');
       tjek(!!fl && /Kunder i butikken/.test(tekst(fl)), 'K3 aktiviteten bliver ikke oprettet');
       if (fl) { fl.scrollIntoView({ block: 'center' }); await V(200); var gu = fl.querySelector('.kok-gr-u'), q = gu.getBoundingClientRect(), H = ktH();
