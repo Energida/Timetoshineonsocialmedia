@@ -39184,7 +39184,14 @@ const AKT_STD = [
   { navn: "Fritid og tid til dig selv", akt: ["Trænede", "Gik en tur", "Læste", "Så en serie", "Scrollede på telefonen", "Lavede noget kreativt"] }
 ];
 /* ÉN fælles liste: den, Ida har publiceret i Studio (2.3 · akt), ellers startforslagene */
-function aktFaelles() { try { const it = rdItem("synlig"), l = it && Array.isArray(it.akt) ? it.akt.filter(function (k) { return k && k.navn && Array.isArray(k.akt); }) : []; if (l.length) return l; } catch (e) {} return AKT_STD; }
+/* ÉN fælles liste (kalender nu; beskrivelse og PDF i senere udgaver): rækken lektion_oevelser · akt:kontoudtog, som kun Ida skriver (»Føj til fælles forslag«), ellers startforslagene.
+   Egen række som ygt:dage, så Idas 2.3-række med hendes tekst aldrig skrives om. spm = { kat: [{ navn, akt: [...] }], beh: [forslagets id, ...] } */
+let AKT_DB = null, AKT_DB_HENTET = false;
+async function aktFaellesHent(frisk) {
+  if ((AKT_DB_HENTET && !frisk) || typeof sb === "undefined" || !sb) return false;
+  try { const r = await sb.from("lektion_oevelser").select("spm").eq("lektion_id", "akt:kontoudtog").limit(1); if (r.error) return false; AKT_DB_HENTET = true; AKT_DB = r.data && r.data[0] && r.data[0].spm && typeof r.data[0].spm === "object" ? r.data[0].spm : null; return true; } catch (e) { return false; }
+}
+function aktFaelles() { try { const l = AKT_DB && Array.isArray(AKT_DB.kat) ? AKT_DB.kat.filter(function (k) { return k && k.navn && Array.isArray(k.akt); }) : []; if (l.length) return l; } catch (e) {} return AKT_STD; }
 function aktMine() { try { const d = rdSvar("synlig"); return Array.isArray(d.mine) ? d.mine : []; } catch (e) { return []; } }
 function aktLinjer(kat) {
   const k = aktFaelles().find(function (x) { return x.navn === kat; }), ud = [];
@@ -39192,7 +39199,7 @@ function aktLinjer(kat) {
   ((k && k.akt) || []).forEach(function (a) { if (ud.indexOf(a) < 0) ud.push(a); });
   return ud;
 }
-function aktAabn(d, fra) { AKT = { d: d, fra: fra, kat: "", valgt: "", tekst: "", ny: false, navn: "", pid: rdNyId(), fid: "f" + rdNyId(), gemt: false }; aktTegn(); }
+function aktAabn(d, fra) { AKT = { d: d, fra: fra, kat: "", valgt: "", tekst: "", ny: false, navn: "", pid: rdNyId(), fid: "f" + rdNyId(), gemt: false }; aktTegn(); if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); }); }
 function aktLuk() { AKT = null; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
 function aktVoks() { try { const f = document.getElementById("aktFelt"); if (!f) return; f.style.height = "auto"; f.style.height = (f.scrollHeight + 2) + "px"; } catch (e) {} }
 function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } }
@@ -39241,6 +39248,64 @@ async function aktForslagSend(f) {
     if (r.data) await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", currentKode).eq("navn", "config").eq("skema", "aktforslag").select();
     else await sb.from("skema_svar").insert({ kode: currentKode, navn: "config", skema: "aktforslag", svar: { liste: liste } }).select();
   } catch (e) {}
+}
+/* ===== NYE AKTIVITETSFORSLAG I IDAS INDBAKKE (Ida 14/12: »Send én besked med titlen ›Nyt aktivitetsforslag‹ … Vis kun forslagets navn og kategori« · »Jeg publicerer det med ›Føj til fælles forslag‹«).
+   Læser kundernes rækker skema_svar · config · aktforslag (samme tabel og adgang som kundens beskeder til Ida) og viser KUN navn og kategori — aldrig kunden, datoen eller posten.
+   Et forslag er færdigt, når dets id står i akt:kontoudtog · beh (føjet til eller slettet). Ingen ny tabel. */
+async function aktForslagAlle() {
+  if (typeof sb === "undefined" || !sb) return [];
+  await aktFaellesHent(true);
+  const beh = (AKT_DB && Array.isArray(AKT_DB.beh)) ? AKT_DB.beh : [], ud = [];
+  try { const { data } = await sb.from("skema_svar").select("svar").eq("navn", "config").eq("skema", "aktforslag");
+    (data || []).forEach(function (r) { ((r.svar && r.svar.liste) || []).forEach(function (f) { if (f && f.id && f.navn && beh.indexOf(f.id) < 0 && !ud.some(function (x) { return x.id === f.id; })) ud.push({ id: String(f.id), navn: String(f.navn), kat: String(f.kat || ""), dato: String(f.dato || "") }); }); });
+  } catch (e) {}
+  window.__AKT_FS = ud; return ud;
+}
+async function aktIndbakkeHtml(ib3) {
+  const l = await aktForslagAlle(); if (!l.length) return "";
+  const fl = l.map(function (f) { const q = esc(f.id).replace(/'/g, ""); return ib3 ? ib3Pkt(f.kat, esc(f.navn), "", ib3Knap("Føj til fælles forslag", "aktFsAabn('" + q + "')") + ib3Knap("Slet", "aktFsSlet('" + q + "')")) : ib2Fl(f.kat, esc(f.navn), "", [["Føj til fælles forslag", "aktFsAabn('" + q + "')"], ["Slet", "aktFsSlet('" + q + "')"]]); }).join("");
+  return ib3 ? ib3Ramme("ib3Akt", "Nyt aktivitetsforslag", l.length, fl) : ib2Ramme("Nyt aktivitetsforslag", l.length, fl);
+}
+let AKT_FS = null;
+function aktFsAabn(id) {
+  const f = (window.__AKT_FS || []).find(function (x) { return x.id === id; }); if (!f) return;
+  const kats = aktFaelles().map(function (k) { return k.navn; });
+  AKT_FS = { id: id, navn: f.navn, kat: kats.indexOf(f.kat) > -1 ? f.kat : (kats[0] || "") }; aktFsTegn();
+}
+function aktFsTegn() {
+  if (!AKT_FS) return; let m = document.getElementById("aktPop");
+  if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) aktFsLuk(); }; document.body.appendChild(m); }
+  const kats = aktFaelles().map(function (k) { return k.navn; }), A = AKT_FS;
+  m.innerHTML = '<div class="akt-pop" role="dialog" aria-modal="true" aria-label="Føj til fælles forslag"><div class="akt-hd"><p class="akt-ti">Føj til fælles forslag</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktFsLuk()">×</button></div>'
+    + '<label class="akt-dd"><span>' + esc(A.kat) + '</span><span class="akt-p" aria-hidden="true"></span><select aria-label="Kategori" onchange="AKT_FS.kat=this.value;aktFsFelt();aktFsTegn()">' + kats.map(function (k) { return '<option' + (k === A.kat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join("") + '</select></label>'
+    + '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFsFelt()">' + esc(A.navn) + '</textarea>'
+    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktFsGem()">Føj til fælles forslag</button></div></div>';
+  aktVoks();
+}
+function aktFsFelt() { const f = document.getElementById("aktFelt"); if (f && AKT_FS) AKT_FS.navn = f.value; aktVoks(); }
+function aktFsLuk() { AKT_FS = null; const m = document.getElementById("aktPop"); if (m) m.remove(); }
+async function aktFaellesSkriv(fn) {
+  if (typeof sb === "undefined" || !sb) return false;
+  if (!(await aktFaellesHent(true))) return false;
+  const ud = JSON.parse(JSON.stringify(AKT_DB || {})); if (!Array.isArray(ud.kat) || !ud.kat.length) ud.kat = JSON.parse(JSON.stringify(AKT_STD)); if (!Array.isArray(ud.beh)) ud.beh = [];
+  if (fn(ud) === false) return false;
+  const nu = new Date().toISOString();
+  let u = await sb.from("lektion_oevelser").update({ spm: ud, opdateret: nu }).eq("lektion_id", "akt:kontoudtog").select("lektion_id");
+  if (!u.error && !(u.data && u.data.length)) u = await sb.from("lektion_oevelser").insert({ lektion_id: "akt:kontoudtog", spm: ud, opdateret: nu }).select("lektion_id");
+  if (u.error || !(u.data && u.data.length)) return false;
+  AKT_DB = ud; return true;
+}
+async function aktFsGem() {
+  if (!AKT_FS || AKT_FS.gemmer) return; aktFsFelt(); const A = AKT_FS, navn = String(A.navn || "").trim(); if (!navn || !A.kat) { const f = document.getElementById("aktFelt"); if (f) f.focus(); return; }
+  A.gemmer = true;
+  const ok = await aktFaellesSkriv(function (ud) { const k = ud.kat.find(function (x) { return x.navn === A.kat; }); if (!k) return false; if (!k.akt.some(function (x) { return String(x).toLowerCase() === navn.toLowerCase(); })) k.akt.push(navn.slice(0, 80)); if (ud.beh.indexOf(A.id) < 0) ud.beh.push(A.id); });
+  if (!ok) { A.gemmer = false; try { visSyncFejl("akt:kontoudtog"); } catch (e) {} return; }   /* ved en fejl bliver det stående */
+  aktFsLuk(); try { indbakkeTegn(); } catch (e) {}
+}
+async function aktFsSlet(id) {
+  const ok = await aktFaellesSkriv(function (ud) { if (ud.beh.indexOf(id) < 0) ud.beh.push(id); });
+  if (!ok) { try { visSyncFejl("akt:kontoudtog"); } catch (e) {} return; }
+  try { indbakkeTegn(); } catch (e) {}
 }
 function ktFokus() { setTimeout(function () { try { const f = document.getElementById("ktFelt"); if (f) { f.focus(); f.selectionStart = f.selectionEnd = f.value.length; } } catch (e) {} }, 30); }
 function ktTast(e) { if ((e.key === "Backspace" || e.key === "Delete") && e.target && !String(e.target.value || "").length && (KT_RET || KT_NY)) { e.preventDefault(); if (KT_RET) ktSlet(KT_RET); else { KT_NY = null; rdTegn(); } return; }   /* computeren: en tom aktivitet slettes med Backspace/Delete (Ida 14/12: ingen skraldespand) */
@@ -101277,8 +101342,9 @@ async function ib2Tegn() {
   const rBeskeder = ib2Ramme("Beskeder til kunder", beskeder.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
   const rNoter = ib2Ramme("Jeg skal bare have skrevet det ned", noter.length, noterHtml);
   const rProd = udenProd.length ? ib2Ramme("Mangler et produkt", udenProd.length, udenProdHtml) : '';
+  let rAkt = ''; try { rAkt = await aktIndbakkeHtml(false); } catch (e) { rAkt = ''; }   /* Nyt aktivitetsforslag (Ida 14/12): kun navn og kategori */
   el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2">'
-    + (bf3Tlf() ? rKunder + rBeskeder + rNoter + rProd : '<div class="bs3-to"><div>' + rKunder + rProd + '</div><div>' + rBeskeder + rNoter + '</div></div>')
+    + (bf3Tlf() ? rKunder + rAkt + rBeskeder + rNoter + rProd : '<div class="bs3-to"><div>' + rKunder + rAkt + rProd + '</div><div>' + rBeskeder + rNoter + '</div></div>')
     + '</div>';
   if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
   try { bf3BaandKnapVis(""); } catch (e) {}   /* intet plus: beskeden skrives i feltet på siden, og to-do står under Get shit done */
@@ -101450,7 +101516,8 @@ async function ib3Tegn() {
   const fb = ib3FbListe();
   const rFb = ib3Ramme("ib3Feedback", "Feedback på lektioner", fb.length, ib3FbHtml(fb));
   const rNoter = ib3Ramme("ib3Noter", "Jeg skal bare lige have skrevet det ned", noter.length + udenProd.length, ib3NoterHtml(noter, udenProd));
-  el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2 ib3">' + rBesk + '<div class="ib3-to">' + rFb + rNoter + '</div></div>';
+  let rAkt = ''; try { rAkt = await aktIndbakkeHtml(true); } catch (e) { rAkt = ''; }
+  el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2 ib3">' + rBesk + '<div class="ib3-to">' + rFb + rAkt + rNoter + '</div></div>';
   if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
   try { bf3BaandKnapVis(""); } catch (e) {}
   bf3Swipe(el);

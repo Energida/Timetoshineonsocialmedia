@@ -1308,6 +1308,15 @@ for AKTVB in "390 844" "1440 940"; do
   echo "${UDAKTV:-SELE AKTVALG FEJL $1: ingen maaling}"
   echo "$UDAKTV" | grep -q "SELE AKTVALG OK $1" || HERO_OK=0
 done
+# NYT AKTIVITETSFORSLAG I INDBAKKEN + »FØJ TIL FÆLLES FORSLAG« (Ida 14/12): mod en falsk base i hukommelsen — kun navn og kategori, ét skriv (dobbelttryk) KUN i akt:kontoudtog, aldrig Idas 2.3-række, forslaget i alle kunders valg, »Slet« føjer intet til. 390 og 1440.
+KAKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-aktfs.js")
+for AKFSB in "390 844" "1440 940"; do
+  set -- $AKFSB
+  RAAAKFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KAKFS" 2>&1)
+  UDAKFS=$(echo "$RAAAKFS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTFS')
+  echo "${UDAKFS:-SELE AKTFS FEJL $1: ingen maaling}"
+  echo "$UDAKFS" | grep -q "SELE AKTFS OK $1" || HERO_OK=0
+done
 # IDAS STUDIO-TEKST ORDRET + DEN TOMME START I 2.3 (Ida 14/12: »så er det altså den tekst, at den skal tage udgangspunkt i, no matter what« · »det første og det eneste, de skal, det er, at de skal vælge den første dag«): ret_ind/ret_brug står tegn for tegn med linjeskift; ingen KT_BESK-tekst; 0 dage = ingen dagkolonner, kun »Tilføj dag«; første dag giver én kolonne. 390 og 1440.
 KKTT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kttom.js")
 for KTTB in "390 844" "1440 940"; do
