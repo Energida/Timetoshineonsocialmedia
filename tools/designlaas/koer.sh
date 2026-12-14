@@ -1341,6 +1341,16 @@ for RTB in "360 780" "390 844" "1024 900" "1440 940"; do
   echo "${UDRT:-SELE RIGTIGTEKST FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDRT" | grep -q "SELE RIGTIGTEKST OK $1" || HERO_OK=0
 done
+# »HVAD LAVEDE DU HER?« TAGER ESC OG KLIK-IGENNEM (Hans og Mette 14/12: Esc på 1440 lukkede opgaven bagved; et dobbelttryk på »Tilføj« på telefonen ramte »Værktøjskassen« og smed kunden ud):
+# probe-aktesc.js — Esc lukker hverken kortet eller opgaven, det andet tryk lige efter Tilføj når ikke frem, og efter 400 ms virker tryk igen; med dagens kort og de slukkede forslag. Faldt på 3682 (3 fund), består med rettelsen.
+KAE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktesc.js")
+for AEB in "390 844" "1440 940"; do
+  set -- $AEB
+  RAAAE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAE" 2>&1)
+  UDAE=$(echo "$RAAAE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTESC')
+  echo "${UDAE:-SELE AKTESC FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDAE" | grep -q "SELE AKTESC OK $1" || HERO_OK=0
+done
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.

@@ -39236,7 +39236,16 @@ function aktLinjer(kat) {
   return ud;
 }
 function aktAabn(d, fra) { AKT = { d: d, fra: fra, kat: "", valgt: "", tekst: "", ny: false, navn: "", pid: rdNyId(), fid: "f" + rdNyId(), gemt: false }; aktTegn(); if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); }); }
-function aktLuk() { AKT = null; const m = document.getElementById("aktPop"); if (m) m.remove(); try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+function aktLuk() { AKT = null; const m = document.getElementById("aktPop"); if (m) { aktSkjold(); m.remove(); } try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+/* KLIK IGENNEM SPÆRRES (Hans og Mette 14/12, telefon: et dobbelttryk på »Tilføj« lukkede arket, og andet tryk ramte »Værktøjskassen« i bundmenuen): i 400 ms efter, at kortet er lukket, når intet tryk frem til det, der lå bag kortet */
+function aktSkjold() { try { const k = document.querySelector("#aktPop .akt-pop"), q = k ? k.getBoundingClientRect() : null; if (!q) return;
+  /* kun RIGTIGE tryk (isTrusted) inden for det sted, hvor kortet lå — et bevidst tryk andre steder og appens egne klik går igennem (byggetråden 14/12: skjoldet må ikke ramme andre tryk) */
+  const til = Date.now() + 400, inde = function (e) { const p = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]) || e; return p && p.clientX != null && p.clientX >= q.left && p.clientX <= q.right && p.clientY >= q.top && p.clientY <= q.bottom; };
+  const stop = function (e) { if (Date.now() > til) return fjern(); if (!(e.isTrusted || window.__AKT_SKJOLD_PROEVE) || !inde(e)) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if (e.type === "click" || e.type === "dblclick") fjern(); };   /* kun ét tryk: når det er slugt, er skjoldet væk (Le Chef 14/12) */
+  const typer = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "dblclick"], fjern = function () { typer.forEach(function (t) { window.removeEventListener(t, stop, true); }); };
+  typer.forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: false }); }); setTimeout(fjern, 420); } catch (e) {} }
+/* ESC LUKKER HVERKEN KORTET ELLER OPGAVEN (Hans og Mette 14/12, 1440: Esc i »Hvad lavede du her?« lukkede opgaven bagved): mens kortet står, tager kortet Esc — kun en åben rulleliste lukkes; kortet lukkes kun på × eller Tilføj */
+window.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !document.getElementById("aktPop")) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try { eVaelgLuk(); } catch (x) {} }, true);
 function aktVoks() { try { const f = document.getElementById("aktFelt"); if (!f) return; f.style.height = "auto"; f.style.height = (f.scrollHeight + 2) + "px"; } catch (e) {} }
 function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } }
 function aktKat(v) { aktFelt(); AKT.kat = v; AKT.valgt = ""; AKT.tekst = ""; AKT.ny = false; aktTegn(); }
