@@ -83,10 +83,19 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
           ktTil(String(l.id), 3); await V(700); tjek(!PP().querySelector('.kok-fl[data-id="' + sid + '"]'), 'kunden: den slettede flise er der igen, når kalenderen tegnes forfra'); }
         else { var lx = pop() && pop().querySelector('.akt-x'); if (lx) lx.click(); await V(150); } }
       tjek(set === ids.length, 'kunden: ' + set + ' af ' + ids.length + ' fliser viste »Slet aktivitet«');
+      /* 5b · det er AKTIVITETSVALGETS kort (Le Chef 14/12): kategori og aktivitetsfliser, den valgte markeret, ingen lyseblå felter */
+      try { var K0 = aktFaelles()[0].navn, A0 = aktLinjer(K0)[0], kid = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-fl[data-id]'), syn)[0].dataset.id;
+        rdRet(function (d) { (d.p || []).forEach(function (q) { if (String(q.id) === kid) { q.kat = K0; q.t = A0; } }); }, false); ktTil(String(l.id), 3); await V(700);
+        var kf = PP().querySelector('.kok-fl[data-id="' + kid + '"]'); tryk(kf); await V(300); var m5 = pop();
+        tjek(!!m5 && !!m5.querySelector('.akt-dd') && ren((m5.querySelector('.akt-dd span') || {}).textContent) === K0, 'kunden: kortet viser ikke aktivitetsvalgets kategori »' + K0 + '«');
+        var vf = m5 && m5.querySelector('.akt-fl.valgt'); tjek(!!vf && ren(vf.textContent) === A0, 'kunden: den valgte aktivitet »' + A0 + '« er ikke markeret i kortet');
+        tjek(!!knap(/^Slet aktivitet$/), 'kunden: aktivitetsvalgets kort har ingen »Slet aktivitet«');
+        [].forEach.call(m5 ? m5.querySelectorAll('*') : [], function (e) { if (!syn(e)) return; var b = getComputedStyle(e).backgroundColor.match(/\d+(\.\d+)?/g).map(Number); if (b.length >= 3 && (b.length < 4 || b[3] > 0) && b[2] > b[0] + 4 && b[1] > 200) tjek(false, 'kunden: kortet har en lyseblå flade (' + getComputedStyle(e).backgroundColor + ')'); });
+        var lx5 = m5 && m5.querySelector('.akt-x'); if (lx5) lx5.click(); await V(150); } catch (e) { tjek(false, 'kunden: aktivitetsvalgets kort kunne ikke prøves (' + e.message + ')'); }
       if (TLF) { var sw = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-fl[data-id]'), syn)[0]; tjek(!!sw, 'kunden: ingen flise at swipe');
         if (sw) { var wid = sw.dataset.id, r0 = sw.getBoundingClientRect(), y = r0.top + r0.height / 2, o9 = function (x) { return { bubbles: true, clientX: x, clientY: y, pointerId: 2, button: 0, pointerType: 'touch' }; };
           sw.dispatchEvent(new PointerEvent('pointerdown', o9(r0.right - 10))); for (var q = 1; q <= 6; q++) { sw.dispatchEvent(new PointerEvent('pointermove', o9(r0.right - 10 - q * 25))); await V(16); } sw.dispatchEvent(new PointerEvent('pointerup', o9(r0.right - 160))); await V(600);
-          tjek(!har(wid), 'kunden: swipe til venstre sletter ikke flisen på telefonen'); try { aktRetLuk(); } catch (e) {} } }
+          tjek(!har(wid), 'kunden: swipe til venstre sletter ikke flisen på telefonen'); try { aktLuk(); } catch (e) {} } }
       /* 6 · slet dag med × */
       var hov = [].filter.call(PP().querySelectorAll('.kok-kal:not(.kok-eks) .kok-dh'), syn), mx = TLF ? hov.filter(function (h) { return h.classList.contains('on'); }) : hov;
       tjek(mx.length >= 1, 'kunden: ingen dagshoveder'); mx.forEach(function (h) { var x9 = h.querySelector('.kok-dx'), cx = x9 && getComputedStyle(x9), rx = x9 && x9.getBoundingClientRect();

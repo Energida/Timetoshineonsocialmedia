@@ -39123,7 +39123,7 @@ function m2tAnvend() {
   til("kontrol", "hj_handling", "Hjælpeteksten ved sidste trin", "Vælg ét lille næste skridt, hvis der er noget, du kan handle på. Skriv gerne, hvad du vil gøre og hvornår. Det behøver ikke løse hele situationen.");
 }
 /* brugsvejledningen ved skemaet (Idas ordre 13/12: »skrevet ud fra, hvordan det faktisk virker«) — én linje pr. handling, som kalenderen gør det */
-const M2T_BRUG = ["Tilføj en dag: Tryk på »Tilføj dag«, og vælg datoen.", "Opret en aktivitet: Tryk på klokkeslættet i dagen, og skriv, hvad du lavede.", "Ændr tiden: Træk i aktivitetens øverste eller nederste kant. Træk i midten for at flytte den.", "Slet en aktivitet: Tryk på den, og tryk på »Slet aktivitet«.", "Fjern en dag: Tryk på × ved datoen."];   /* 14/12: alt gemmes af sig selv — ingen »Gem ændringer« */   /* Ida 14/12: »jeg skal kunne slette alt jeg skriver ind og fakisk skal jeg også kunne slette dage og tilføje nye dage« */
+const M2T_BRUG = ["Tilføj en dag: Tryk på »Tilføj dag«, og vælg datoen.", "Opret en aktivitet: Tryk på et tidspunkt i skemaet. Vælg først en kategori og derefter en aktivitet. Vælg ›Opret ny aktivitet‹ nederst på listen, hvis du vil tilføje din egen. Tryk på ›Tilføj aktivitet‹ for at gemme.", "Ændr tiden: Træk i aktivitetens øverste eller nederste kant. Træk i midten for at flytte den.", "Slet en aktivitet: Tryk på den, og tryk på »Slet aktivitet«.", "Fjern en dag: Tryk på × ved datoen."];   /* 14/12: alt gemmes af sig selv — ingen »Gem ændringer« */   /* Ida 14/12: »jeg skal kunne slette alt jeg skriver ind og fakisk skal jeg også kunne slette dage og tilføje nye dage« */
 function ktBrugHtml() { if (!m2tTil()) return ""; try { const it = rdItem("synlig"), v = it ? String(it.ret_brug || "").replace(/\s+$/, "") : ""; if (v.trim()) return '<div class="rd-ind kt-brug kt-ind-ida">' + esc(v) + '</div>'; } catch (e) {}   /* Idas tekst fra Studio, ordret (14/12) */ return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
 /* en kort reference til det, kunden har valgt (aktiviteten i 2.5, tanken i 2.7 og 2.8): husets post med sin farve, over spørgsmålet */
 function rdRef(t, f) { t = String(t || "").trim(); if (!t) return ""; return '<div class="rd-ref"><div class="rd-post rd-ref-post' + (KONTO_F[f] && KONTO_F[f].farve ? ' farvet' : ' rd-pu') + '"' + rdPostStil(f) + '>' + esc(t) + '</div></div>'; }
@@ -39168,30 +39168,23 @@ function ktFjernDag(x, ja) {
 function ktKort(html, luk) {
   let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; document.body.appendChild(m); }
   m.onclick = function (e) { if (e.target === m) luk(); }; try { document.body.classList.add("akt-aaben"); } catch (e) {}
-  m.innerHTML = '<div class="akt-pop kt-kort" role="dialog" aria-modal="true">' + html + '</div>'; try { aktVoks(); aktPlacer(m); } catch (e) {} return m;
+  m.innerHTML = '<div class="akt-pop kt-kort kt-dagkort" role="dialog" aria-modal="true">' + html + '</div>'; try { aktVoks(); aktPlacer(m); } catch (e) {} return m;
 }
-function ktKortLuk() { AKT_R = null; KT_DSLET = ""; try { aktLuk(); } catch (e) { const m = document.getElementById("aktPop"); if (m) m.remove(); } }
-let KT_DSLET = "", AKT_R = null;
+function ktKortLuk() { KT_DSLET = ""; try { aktLuk(); } catch (e) { const m = document.getElementById("aktPop"); if (m) m.remove(); } }
+let KT_DSLET = "";
 function ktDagSletAabn(x) {   /* Le Chef for Ida 14/12: »Slet [ugedag] [dato]?« · »Dagens aktiviteter slettes også.« · rød »Slet dag« og hvid »Fortryd« */
   try { ktGemAaben(false); } catch (e) {} KT_VAELG = ""; KT_DSLET = x; const dt = rdDato(x);
   ktKort('<div class="akt-hd"><p class="akt-ti">Slet ' + RD_UGEDAG[dt.getDay()].toLowerCase() + ' ' + dt.getDate() + '. ' + RD_MD[dt.getMonth()] + '?</p><button type="button" class="akt-x" aria-label="Luk" onclick="ktKortLuk()">×</button></div>'
     + '<p class="akt-tx">Dagens aktiviteter slettes også.</p><div class="akt-knp kt-dslet"><button type="button" class="akt-k" onclick="ktKortLuk()">Fortryd</button><button type="button" class="akt-k r" onclick="ktDagSlet()">Slet dag</button></div>', ktKortLuk);
 }
 function ktDagSlet() { const x = KT_DSLET; ktKortLuk(); if (x) ktFjernDag(x, true); }
-function aktRetAabn(id) {   /* Ida 14/12: »man kan ikke slette fliserne??« — et tryk på en flise åbner kortet med aktiviteten; »Slet aktivitet« står nederst og sletter med det samme */
+function aktRetAabn(id) {   /* Ida 14/12: »man kan ikke slette fliserne??« — et tryk på en flise åbner AKTIVITETSVALGETS kort med aktiviteten valgt; »Slet aktivitet« står nederst */
   let p = null; try { p = (rdSvar("synlig").p || []).find(function (x) { return String(x.id) === String(id); }); } catch (e) {} if (!p) return;
-  AKT_R = { id: String(id), tekst: p.t || "" };
-  ktKort('<div class="akt-hd"><p class="akt-ti">Hvad lavede du her?</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktRetLuk()">×</button></div>'
-    + '<p class="akt-lb">Din tekst</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Din tekst" oninput="aktRetFelt()">' + esc(AKT_R.tekst) + '</textarea>'
-    + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktRetLuk()">Gem</button></div><button type="button" class="akt-slet" onclick="aktRetSlet()">Slet aktivitet</button>', aktRetLuk);
+  const kat = p.kat && aktFaelles().some(function (k) { return k.navn === p.kat; }) ? p.kat : "", valgt = kat && aktLinjer(kat).indexOf(p.t) > -1 ? p.t : "";
+  AKT = { d: p.d, fra: p.fra, kat: kat, valgt: valgt, tekst: p.t || "", ny: false, navn: "", pid: String(p.id), fid: "f" + rdNyId(), gemt: false, ret: true }; aktTegn();
+  if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); });
 }
-function aktRetFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT_R) AKT_R.tekst = f.value; }
-function aktRetLuk() {
-  const A = AKT_R; ktKortLuk(); if (!A) return; const t = String(A.tekst || "").trim();
-  if (!t) { ktSlet(A.id); return; }   /* en tømt tekst sletter, som før */
-  rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.id) p.t = t; }); }, true);
-}
-function aktRetSlet() { const A = AKT_R; ktKortLuk(); if (A) ktSlet(A.id); }
+function aktRetSlet() { const A = AKT; aktLuk(); if (A && A.ret) ktSlet(A.pid); }
 let KT_HVAD3 = true; const KT_HVAD3_KL = [6];   /* feltet i en tom dag: ét sted øverst, én time højt, uden mikrofon, lys blå (Ida 8/12: »kun 1 sted og kan du give den baggrundsfarve« · klik »1 · Lys blå«) */
 function ktTomFokus(x, kl) { if (kl) { KT_NY = { d: x, fra: kl * 60, tom: true, felt: "ktTom_" + x + "_" + kl }; return; } KT_NY = { d: x, fra: KT_FRA * 60, tom: true, felt: "ktTom_" + x }; }
 function ktKlikDag(e, el) {
@@ -39248,12 +39241,13 @@ function aktTegn() {
   if (!m) { m = document.createElement("div"); m.id = "aktPop"; m.onclick = function (e) { if (e.target === m) aktLuk(); }; document.body.appendChild(m); }
   try { document.body.classList.add("akt-aaben"); } catch (e) {}
   const kats = aktFaelles().map(function (k) { return k.navn; }), A = AKT;
-  let h = '<div class="akt-pop" role="dialog" aria-modal="true" aria-label="Hvad lavede du her?"><div class="akt-hd"><p class="akt-ti">Hvad lavede du her?</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktLuk()">×</button></div>'
+  let h = '<div class="akt-pop' + (A.ret ? ' kt-kort kt-ret' : '') + '" role="dialog" aria-modal="true" aria-label="Hvad lavede du her?"><div class="akt-hd"><p class="akt-ti">Hvad lavede du her?</p><button type="button" class="akt-x" aria-label="Luk" onclick="aktLuk()">×</button></div>'
     + '<label class="akt-dd' + (A.kat ? '' : ' tom') + '"><span>' + esc(A.kat || "Vælg kategori") + '</span><span class="akt-p" aria-hidden="true"></span><select aria-label="Vælg kategori" onchange="aktKat(this.value)">' + (A.kat ? '' : '<option value="" selected disabled>Vælg kategori</option>') + kats.map(function (k) { return '<option' + (k === A.kat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join("") + '</select></label>';
   if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea><p class="akt-lille">Skriv et generelt navn. Energida modtager forslagets navn og kategori.</p>';
   else if (A.kat && A.valgt) h += '<div class="akt-lst"><button type="button" class="akt-fl valgt" onclick="aktVaelg(' + aktLinjer(A.kat).indexOf(A.valgt) + ')">' + esc(A.valgt) + '<span class="akt-ck" aria-hidden="true"></span></button></div><p class="akt-lb">Din tekst</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Din tekst" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';
   else if (A.kat) h += '<div class="akt-lst">' + aktLinjer(A.kat).map(function (n, i) { return '<button type="button" class="akt-fl" onclick="aktVaelg(' + i + ')">' + esc(n) + '</button>'; }).join("") + '</div><button type="button" class="akt-ny" onclick="aktNy()"><b>+</b>Opret ny aktivitet</button>';
-  h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">Tilføj</button></div></div>';
+  if (A.ret && !A.valgt && !A.ny) h += '<p class="akt-lb">Din tekst</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Din tekst" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';   /* en ældre aktivitet uden kategori: teksten står, så den kan rettes */
+  h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">' + (A.ret ? 'Gem' : 'Tilføj') + '</button></div>' + (A.ret ? '<button type="button" class="akt-slet" onclick="aktRetSlet()">Slet aktivitet</button>' : '') + '</div>';
   m.innerHTML = h; aktVoks(); aktPlacer(m);
 }
 /* computeren: kortet står midt over skemaet, det hører til (ikke over lektionslisten); telefonen: arket nedefra (CSS) */
@@ -39270,12 +39264,15 @@ function aktTilfoej() {
   if (!AKT) return; aktFelt(); const A = AKT;
   if (A.gemt) return;   /* dobbeltklik: anden gang gør intet */
   const t = String(A.ny ? A.navn : A.tekst).trim();
+  if (A.ret && !t) { aktRetSlet(); return; }   /* en tømt tekst sletter */
+  if (A.ret && !A.ny) { A.gemt = true; rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); if (A.kat) p.kat = A.kat; } }); }, true); aktLuk(); return; }
   if (!A.kat || !t) { const f = document.getElementById("aktFelt"); if (f) f.focus(); return; }
   A.gemt = true;
   try {
     rdRet(function (d) {
       d.dage = ktDage(d); if (d.dage.indexOf(A.d) < 0) d.dage.push(A.d); d.dage.sort(); d.p = Array.isArray(d.p) ? d.p : [];
-      if (!d.p.some(function (p) { return p && p.id === A.pid; })) d.p.push({ id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat });
+      if (A.ret) (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); p.kat = A.kat; } });
+      else if (!d.p.some(function (p) { return p && p.id === A.pid; })) d.p.push({ id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat });
       if (A.ny) { d.mine = Array.isArray(d.mine) ? d.mine : []; if (!d.mine.some(function (m) { return m && m.kat === A.kat && String(m.navn).toLowerCase() === t.toLowerCase(); })) d.mine.push({ id: A.fid, navn: t.slice(0, 80), kat: A.kat }); }
     }, true);
   } catch (e) { A.gemt = false; return; }   /* ved en fejl bliver indtastningen stående */
@@ -115060,7 +115057,7 @@ html body .k24 .kok-fl.k24-fl[data-f="g"] .kok-t, html body .k24 .kok-fl.k24-fl[
 #aktPop .akt-ny { justify-content:flex-start; gap:10px; margin-top:10px; }
 #aktPop .akt-ny b { font-weight:400; font-size:20px; line-height:1; }
 #aktPop .akt-lb { font-size:14px; color:#686868; margin:16px 0 0; }
-html body #aktPop textarea.akt-felt { display:block !important; width:100% !important; resize:none !important; background:#F4F7FA !important; border:1px solid #DEDEDE !important; border-radius:14px !important; padding:14px 16px !important; font-size:16px !important; line-height:1.4 !important; margin:6px 0 0 !important; font-family:inherit !important; color:#1A1A1A !important; outline:none !important; box-shadow:none !important; min-height:0 !important; overflow:hidden !important; }
+html body #aktPop textarea.akt-felt { display:block !important; width:100% !important; resize:none !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:14px !important; padding:14px 16px !important; font-size:16px !important; line-height:1.4 !important; margin:6px 0 0 !important; font-family:inherit !important; color:#1A1A1A !important; outline:none !important; box-shadow:none !important; min-height:0 !important; overflow:hidden !important; }
 #aktPop .akt-lille { font-size:14px; color:#686868; margin:8px 0 0; }
 #aktPop .akt-knp { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
 #aktPop .akt-k { border-radius:999px; padding:12px 22px; font-size:15px; border:1px solid #DEDEDE; background:#fff; font-family:inherit; cursor:pointer; }

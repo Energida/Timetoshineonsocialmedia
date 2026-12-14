@@ -42,7 +42,7 @@
         sw.dispatchEvent(new PointerEvent('pointerdown', o(r0.right - 10))); for (var q = 1; q <= 6; q++) { sw.dispatchEvent(new PointerEvent('pointermove', o(r0.right - 10 - q * 25))); await V(16); } sw.dispatchEvent(new PointerEvent('pointerup', o(r0.right - 160))); await V(600);
         if (har(sid)) fejl.push('swipe til venstre sletter ikke aktiviteten på telefonen'); else if (sid === 'k3') { try { ktDagTlf(d1); } catch (e) {} await V(400); } } }
     /* 3 · tømt tekst sletter */
-    if (fl('k2') && har('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt') || document.getElementById('aktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); if (document.querySelector('#aktPop .kt-kort')) aktRetLuk(); else ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
+    if (fl('k2') && har('k2')) { tryk(fl('k2')); await V(500); var f = document.getElementById('ktFelt') || document.getElementById('aktFelt'); if (!f) fejl.push('feltet åbnede ikke ved tryk'); else { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); if (document.querySelector('#aktPop .kt-kort')) aktTilfoej(); else ktGemAaben(false); await V(500); if (har('k2')) fejl.push('en tømt tekst sletter ikke aktiviteten'); } }
     /* 4 · en dag kan fjernes, og »Tilføj dag« findes */
     var w = window.confirm; window.confirm = function () { return true; };
     if (tlf) { try { ktDagTlf(d2); } catch (e) {} await V(400); }   /* Ida 14/12: »slet dag er slet ikke kundevenligt« — × på dagshovedet → »Slet dag« */
