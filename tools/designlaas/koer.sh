@@ -26,7 +26,11 @@ ROD="$(cd "$(dirname "$0")/../.." && pwd)"
 [ -x "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh" ] && bash "$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper.sh"   # Chrome-mapperne ryddes, ellers fyldte de disken (Ida 9/12)
 # PORTENS RESULTAT (R10, sikkerhedsplanen del 1, Idas klik 9/12): porten skriver til sidst udgave, aftryk af index.html, commit, tid og grøn/rød i
 # ~/Energida-byg-logs/port-resultater/, så morgentjekkets løfte 9 læser det i stedet for at starte en port nummer to. Kun på Macen (på GitHub er grenen produktion beviset).
-if [ -z "${GITHUB_ACTIONS:-}" ]; then trap 'R_SLUT=$?; python3 "$ROD/tools/sikkerhedschefen/port_resultat.py" skriv "$ROD" "${PORT_RESULTAT_MAPPE:-$HOME/Energida-byg-logs/port-resultater}" "$R_SLUT" >/dev/null 2>&1 || true; exit $R_SLUT' EXIT; fi
+# ÉN EXIT-TRAP (Le Chef 14/12): »trap ryd EXIT« laengere nede erstattede denne trap — bash har kun een EXIT-trap — saa resultatet blev aldrig skrevet, naar porten
+# naaede forbi oprydningen (altsaa altid ved en rigtig maaling). Nu kalder den ene trap baade ryd (naar den findes) og skriveren, ved groen OG roed port. Spaerre: PORTSLUT.
+PORT_SKRIV=""; [ -z "${GITHUB_ACTIONS:-}" ] && PORT_SKRIV=1
+portSlut() { local r=$?; if [ "$(type -t ryd)" = "function" ]; then ryd; fi; if [ -n "$PORT_SKRIV" ]; then python3 "$ROD/tools/sikkerhedschefen/port_resultat.py" skriv "$ROD" "${PORT_RESULTAT_MAPPE:-$HOME/Energida-byg-logs/port-resultater}" "$r" >/dev/null 2>&1 || true; fi; exit $r; }
+trap portSlut EXIT
 MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
@@ -70,8 +74,10 @@ ryd() { kill "$SERVER" >/dev/null 2>&1; if [ -z "${SELE_MAPPE:-}" ] && [ -f "$MA
 # blev fuld, og porten faldt med »ingen maaling fra browseren«. Kun test-Chromes egne mapper slettes, og kun dem, der er over 15 min.
 # gamle: en maaling varer hoejst et par minutter, saa en anden traads port, der koerer samtidig, mister ikke sin mappe.
 rydChrome() { for d in "$HOME/Library/Caches/Google/Chrome-headless" "$HOME/.cache/google-chrome-headless"; do [ -d "$d" ] && find "$d" -maxdepth 1 -type d -name 'scoped_dir*' -mmin +15 -exec rm -rf {} + 2>/dev/null; done; return 0; }
-trap ryd EXIT
+# ryd kaldes af portSlut (den ene EXIT-trap oeverst) — her saettes ingen ny trap, den ville erstatte skriveren af portens resultat
 rydChrome
+# PROEVEKROGEN TIL PORTSLUT: tjek_portslut.py afslutter porten her med en given kode for at se, at resultatet skrives ved groen og roed
+if [ -n "${PORT_PROEVE_SLUT:-}" ]; then exit "$PORT_PROEVE_SLUT"; fi
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null "http://127.0.0.1:$PORT/sele.html" && break; sleep 0.4; done
 LEVERET=$(curl -s "http://127.0.0.1:$PORT/index-sele.html" | grep -c "const APP_VERSION = \"$VER\"")
 [ "$LEVERET" = "0" ] && { echo "SELE LAAS FEJL: serveren paa port $PORT leverer ikke v$VER — maalingen ville have vaeret paa en anden kopi"; exit 1; }
@@ -415,6 +421,11 @@ for BVB in "390 844" "1440 940"; do
   echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
   echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
 done; fi
+# PORTENS RESULTAT SKRIVES VED GROEN OG ROED (Le Chef 14/12): to EXIT-traps — den sidste erstattede skriveren, saa port_resultat aldrig blev skrevet efter en rigtig maaling.
+# tjek_portslut.py koerer porten med proevekrogen PORT_PROEVE_SLUT=0 og =1 og en tom resultatmappe: exitkoden foeres igennem, og filen siger GROEN hhv. ROED. Modproevet: faldt paa 8ac1f468 (intet skrevet).
+UDPS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portslut.py" "$ROD" 2>&1 | grep -a "SELE PORTSLUT")
+echo "${UDPS:-SELE PORTSLUT FEJL: ingen maaling}"
+echo "$UDPS" | grep -q "SELE PORTSLUT OK" || HERO_OK=0
 # MELLEMTILSTANDE I PORTEN (Ida 22/11: »GRUNDIGT gennemgår at alle klik på siden går naturligt og der ikke kommer alle de forstyrrende elementer«, sikkerhedschefens loefte 57):
 # et klik giver ÉT skift. tjek_mellemtilstande.py filmer i RIGTIG tid (realtid.mjs) menuen, Forsiden, hver popup, briefen, moedesiden, lektionen og Backstage paa 390 og 1440
 # og navngiver tre slags brud: forskydning · blink · ufaerdigt indhold. Et fund taeller foerst, naar det er set i to koersler. Kendte fund (mt-grundlinje.json) vises, men vaelter ikke porten;
