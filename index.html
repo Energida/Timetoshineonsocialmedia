@@ -38975,7 +38975,7 @@ function rdNyFelt(fid, ph, vaerdi) { return '<div class="lk-felt-ramme sbm-felt-
 function rdSpmHtml(q, key, d, hjaelp, ph) { return '<div class="rd-fl"><div class="rd-spm">' + esc(q) + '</div>' + (hjaelp ? '<p class="rd-hj">' + esc(hjaelp) + '</p>' : '') + rdFeltHtml(key, d[key], ph) + '</div>'; }
 function rdDagVaelg(dage, dag, fn) { return '<label class="rd-dd"><select aria-label="Dag" onchange="' + fn + '(this.value)">' + dage.map(function (x) { return '<option value="' + x + '"' + (x === dag ? ' selected' : '') + '>' + esc(rdDagNavn(x)) + '</option>'; }).join("") + '</select></label>'; }
 function rdAktivDag(dage) { return dage.indexOf(RD_DAG) > -1 ? RD_DAG : dage[0]; }
-function rdTomKonto(tekst) { const id = rdLekId("synlig"); return '<div class="rd-fl rd-tom"><p>' + esc(tekst) + '</p>' + (id ? '<button type="button" class="rd-handle" onclick="ebRet(\'' + id + '\')">Gå til dit kontoudtog</button>' : '') + '</div>'; }
+function rdTomKonto(tekst, kn) { const id = rdLekId("synlig"); return '<div class="rd-fl rd-tom"><p>' + esc(tekst) + '</p>' + (id ? '<button type="button" class="rd-handle" onclick="ebRet(\'' + id + '\')">' + esc(kn || "Gå til dit kontoudtog") + '</button>' : '') + '</div>'; }
 /* ---- gem: hvert redskab skriver sit eget svar ---- */
 function rdRet(fn, tegn) {
   const o = OVELSE; if (!o) return;
@@ -39171,6 +39171,8 @@ function m2tAnvend() {
   til("usynlig", "over", "Teksten over felterne", "Skriv én tanke eller bekymring ad gangen, gerne med de ord, du brugte inde i hovedet. Du behøver ikke huske et præcist tidspunkt.");
   til("usynlig", "farver", "Farverne for tanker", "Grøn: Tanken gav dig ro eller energi.\nGul: Tanken tog energi som del af nødvendig planlægning eller en beslutning.\nRød: Tanken drænede dig eller blev ved med at køre i ring.\nUsikker: Du ved endnu ikke, hvordan den påvirkede dig.");
   til("usynlig", "knap", "Knappen", "Tilføj tanke");
+  /* Ida 14/12: »JEg skal kunne rette i alt« — det første spørgsmål på side 1 og teksten, når kontoudtoget er tomt, rettes i Studio */
+  ["usynlig", "aendre"].forEach(function (t) { til(t, "tom", "Teksten, når kontoudtoget er tomt", RD_TOM); til(t, "kn_tom", "Knappen, når kontoudtoget er tomt", "Gå til dit kontoudtog"); });
   (function () { const l = RD_TEKST.usynlig, i = l.findIndex(function (x) { return x[0] === "et_farve"; }); if (i > -1) l.splice(i, 1); })();   /* »Vælg en farve for at tilføje tanken« passer ikke længere: farverne forklares, og knappen tilføjer */
   /* 2.7 */
   til("vedantager", "hj_tanke", "Hjælpeteksten ved valg af tanke", "Vælg én tanke om én bestemt situation. Hvis tanken er meget bred, fx ‘jeg er bagud med det hele’, så begynd med én ting: Hvad er det konkret, du er bagud med?");
@@ -39662,7 +39664,7 @@ function farveSaet(id, f) { RD_AABEN = id; rdRet(function (d) { d.f = d.f || {};
 /* ---- 2.5 · det usynlige forbrug på de samme dage, uden tid ---- */
 function usynligHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), dage = k.dage, dag = rdAktivDag(dage), p = Array.isArray(d.p) ? d.p : [];
-  if (!dage.length) return '<div class="rd">' + rdTomKonto(RD_TOM) + '</div>';
+  if (!dage.length) return '<div class="rd">' + (m2tTil() ? rdTomKonto(rdT("usynlig", "tom"), rdT("usynlig", "kn_tom")) : rdTomKonto(RD_TOM)) + '</div>';
   if (m2xTil() && m2tTil()) return usynligM2x(d, k, p);
   const rk = p.filter(function (x) { return x.d === dag; }).map(function (x) {
     const tekst = esc(x.t) + (x.sam ? ' · ' + esc(x.sam) : '') + (x.f === "u" ? ' · Usikker' : '');
@@ -39769,7 +39771,7 @@ function usynligSlet(id) { RD_AABEN = ""; rdRet(function (d) { d.p = (d.p || [])
 /* ---- 2.6 · undersøg, hvad du kan ændre ---- */
 function aendreHtml(it, v) {
   const d = rdJson(v), k = kontoHent(), syn = k.p.filter(function (p) { return p.s === "tid"; });
-  if (!syn.length) return '<div class="rd">' + rdTomKonto(RD_TOM) + '</div>';
+  if (!syn.length) return '<div class="rd">' + (m2tTil() ? rdTomKonto(rdT("aendre", "tom"), rdT("aendre", "kn_tom")) : rdTomKonto(RD_TOM)) + '</div>';
   /* kontoudtoget med farveknapper står ikke her længere: Idas tekst siger »Behold farven på den oprindelige aktivitet« (8/12). Felterne foerefter, plan og opfølgningen vises ikke; svar i dem ligger urørt og ses i »Dine svar«. */
   const roede = syn.filter(function (p) { return p.f === "r"; }), kandidater = roede;   /* kundetesten 9/12: overskriften siger »Vælg én rød aktivitet« — gule vises ikke som valg */
   const valg = '<div class="rd-fl">'
@@ -39800,7 +39802,7 @@ function m2xTil() { try { return M2X_TAENDT || /[?&]m2x=1/.test(location.search)
 const M2X_TYPER = ["aendre", "usynlig", "vedantager", "kontrol"];
 /* Le Chef 14/12: det faste hoved er opgavens overordnede spørgsmål — Idas Studio-overskrift (ret_spm), ellers lektionens eget spørgsmål (titlen). Kodens første spørgsmål står frit på side 1. */
 function m2xHoved(l, it) { try { if (!m2xTil() || !it || typeof it !== "object" || M2X_TYPER.indexOf(it.type) < 0) return ""; const r = String(it.ret_spm || "").trim(); return r || String(l.titel || "").replace(/^\s*\d+\.\d+\s*·\s*/, "").trim(); } catch (e) { return ""; } }
-function m2xForste(type) { return String((REDSKAB_OV[type] || {}).spm || "").trim(); }
+function m2xForste(type) { const l = RD_TEKST[type]; if (l && !l.some(function (x) { return x[0] === "spm1"; })) { const j = l.findIndex(function (x) { return x[0] === "slut"; }); l.splice(j > -1 ? j : l.length, 0, ["spm1", "Det første spørgsmål", String((REDSKAB_OV[type] || {}).spm || "")]); } return String(rdT(type, "spm1") || "").trim(); }   /* Ida 14/12: »JEg skal kunne rette i alt« — det første spørgsmål på side 1 rettes i Studio (kodens spørgsmål er standarden) */
 function m2xMin(m) { m = +m; if (!isFinite(m)) return ""; return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
 function m2xUnder(p) { const t = []; try { if (p.d) t.push(rdDagNavn(p.d)); } catch (e) {} const tid = p.tid || (p.fra != null && p.til != null ? m2xMin(p.fra) + "–" + m2xMin(p.til) : ""); if (tid) t.push(tid); if (p.kat) t.push(p.kat); if (p.sam) t.push(p.sam); return t.join(" · "); }
 function m2xFlise(p) { if (!p || !String(p.t || "").trim()) return ""; const f = KONTO_F[p.f] && KONTO_F[p.f].farve ? p.f : ""; const u = m2xUnder(p);
@@ -39916,13 +39918,15 @@ let RD_PAGER_STUDIO = false;   /* Studio tegner kundens side nr. RD_SIDE[type] (
 function rdPager() { if (RD_PAGER_STUDIO) return true; try { return !!(LEK_OEV && LEK_OEV.trin === "spm" && OVELSE); } catch (e) { return false; } }
 function rdSiderUd(type, sider) { if (!rdPager()) return sider.join(""); RD_SIDE_N[type] = sider.length; const i = Math.max(0, Math.min(sider.length - 1, RD_SIDE[type] || 0)); RD_SIDE[type] = i; return sider[i]; }
 function rdSideGaa(type, d) { try { ovelseGem(); } catch (e) {} RD_SIDE[type] = (RD_SIDE[type] || 0) + d; try { lekOevTegn(); } catch (e) {} try { const p = document.getElementById("lekOevPlads"); if (p && p.getBoundingClientRect().top < 0) p.scrollIntoView({ block: "start" }); } catch (e) {} }
+/* Studio: teksten, kunden ser, når kontoudtoget er tomt, står under opgaven, så den kan rettes (Ida 14/12: »JEg skal kunne rette i alt«) */
+function rdTomStudio(t) { if (!RD_STUDIO || !m2tTil()) return ""; return '<div class="rd-fl rd-tom kw-kort kw-tom"><p>' + rdT(t, "tom") + '</p><span class="rd-handle">' + rdT(t, "kn_tom") + '</span></div>'; }
 function redskabHtml(it, v, k) {
   if (!it || typeof it !== "object") return "";
   RD_SIDE_N[it.type] = 1;
   if (it.type === "synlig") return synligHtml(it, v);
   if (it.type === "farve") return farveHtml(it, v);
-  if (it.type === "usynlig") return usynligHtml(it, v);
-  if (it.type === "aendre") return aendreHtml(it, v);
+  if (it.type === "usynlig") return usynligHtml(it, v) + rdTomStudio("usynlig");
+  if (it.type === "aendre") return aendreHtml(it, v) + rdTomStudio("aendre");
   if (it.type === "vedantager") return vedantagerHtml(it, v);
   if (it.type === "kontrol") return kontrolHtml(it, v);
   return "";

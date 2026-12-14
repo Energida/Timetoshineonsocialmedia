@@ -1,6 +1,6 @@
 /* STUDIO VISER OG RETTER ALT I 2.3–2.8 (Ida 10/12: »Vil du ikke sørge for jeg kan ændre i alt ift opgaverne=? og se eksemplerne mm!!« · 2.4: »dette kan jeg jo heller ikke se i energida studio« ·
    2.5: »det er virkelig problematisk at jeg ikke kan ændre i denne tekst! altså under overskriften!!!« · »Når opgaven er gennemført«: »jeg skal også kunne ændre i dette!«).
-   A · Studio står aldrig med »Dit kontoudtog er tomt endnu«, heller ikke når Ida selv har en tom kladde eller opgaven åben · B · hver tekst fra kilden er et felt, Ida kan rette ·
+   A · Studio står aldrig med »Dit kontoudtog er tomt endnu« i stedet for eksemplet (blokken .kw-tom under eksemplet, hvor Ida retter den tekst, tæller ikke, 14/12), heller ikke når Ida selv har en tom kladde eller opgaven åben · B · hver tekst fra kilden er et felt, Ida kan rette ·
    C · eksemplet har en rød aktivitet (2.6), en tanke (2.5, 2.7) og tre farvede aktiviteter (2.4) · D · »Godt gået« og »Dine svar er gemt.« rettes i Studio og står rettet hos kunden. */
 (async function () {
   var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -22,7 +22,7 @@
         var ls = rdLek('synlig'), tom = {}; tom[ovNoegle(ls, 0)] = JSON.stringify({ dage: [], p: [] });
         OVELSE_KLADDE = {}; OVELSE_KLADDE[ls.id] = tom; OVELSE = { id: ls.id, svar: Object.assign({}, tom) }; KURSUS_SVAR = {};
         hold[hi].forEach(function (t) { if ((t === 'synlig' || t === 'usynlig') && hi) return; var l = rdLek(t); if (!l) { fejl.push(t + ': lektionen findes ikke'); return; }
-          var el = alle(l), html = el.innerHTML, nr = t + ' (' + lekVisNr(l.id) + ')';
+          var el = alle(l), html = (function () { var k = el.cloneNode(true); Array.prototype.forEach.call(k.querySelectorAll('.kw-tom'), function (x) { x.remove(); }); return k.innerHTML; })(), nr = t + ' (' + lekVisNr(l.id) + ')';
           /* A */ tjek(html.indexOf('tomt endnu') < 0, nr + ': Studio viser »Dit kontoudtog er tomt endnu« i stedet for eksemplet');
           /* B */ var felter = [].map.call(el.querySelectorAll('.kw-1til1 [contenteditable="true"][data-felt]'), function (e) { return e.getAttribute('data-felt'); });
           (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { tjek(!document.querySelector('#lekOevPlads .kok-klar textarea'), nr + ': det frie felt i timen står hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget tændt findes feltet ikke længere — dets pladsholder har intet sted i Studio */ tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
