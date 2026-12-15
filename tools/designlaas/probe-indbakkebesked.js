@@ -37,9 +37,11 @@
     try { document.dispatchEvent(new Event("visibilitychange")); } catch (e) {}
     await V(3000);
     var synlig = function (e) { return e && e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; };
-    var prik = function () { return [].filter.call(document.querySelectorAll(".hf-klokke:not(.hf-mappe):not(.hf-fejl) .hf-prik"), synlig).length; };
+    /* Klokkens tegn: prikken, eller — med klokken tændt (IB_KLOKKE_TIL, Idas ja 15/12) — husets røde tal ≥ 1, som erstatter prikken. Et SYNLIGT tegn kræves stadig. */
+    var prik = function () { return [].filter.call(document.querySelectorAll(".hf-klokke:not(.hf-mappe):not(.hf-fejl) .hf-prik"), synlig).length
+      + [].filter.call(document.querySelectorAll(".hf-klokke:not(.hf-mappe):not(.hf-fejl) .ib-klokke-tal"), function (e) { return synlig(e) && (parseInt(e.textContent, 10) || 0) >= 1; }).length; };
     var tal = function () { var b = document.getElementById(B < 900 ? "burgerIndbakBadge" : "snIndbakBadge"); return b && b.style.display !== "none" ? String(b.textContent).trim() : ""; };
-    if (B < 900 && !prik()) F("klokken på Hjem har ingen prik, selv om Ida har skrevet en besked");
+    if (B < 900 && !prik()) F("klokken på Hjem har hverken prik eller tal, selv om Ida har skrevet en besked");
     var t1 = parseInt(tal(), 10) || 0;
     if (!(t1 >= 1)) F("Indbakken i " + (B < 900 ? "Mere-menuen" : "sidemenuen") + " har intet tal (»" + tal() + "«)");
     if (B >= 900) { var sn = document.getElementById("snIndbakBadge"); if (!synlig(sn)) F("tallet ved Indbakken i sidemenuen kan ikke ses"); }
@@ -48,7 +50,7 @@
     try { ibSetMark("besked:" + BESKED.id); } catch (e) { F("Set kunne ikke trykkes: " + e.message); }
     await V(500); try { hjemFacitTegn(); } catch (e) {} await V(300);
     var rest = 0; try { var r = indbakkeRegn() || {}; rest = (r.handling || []).concat(r.tildig || [], r.postet || [], r.orientering || []).length; } catch (e) {}
-    if (prik() && !rest) F("prikken på klokken står stadig, efter beskeden er læst");
+    if (prik() && !rest) F("prikken eller tallet på klokken står stadig, efter beskeden er læst");
     var t2 = parseInt(tal(), 10) || 0;
     if (t1 >= 1 && t1 - t2 !== 1) F("tallet i menuen faldt ikke med én, da beskeden blev læst (" + t1 + " → " + t2 + ")");
     try { Object.keys(localStorage).filter(function (k) { return /ib_set/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
