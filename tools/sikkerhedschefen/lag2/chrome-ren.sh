@@ -13,10 +13,11 @@ er_indpakning() { [ -f "$1" ] && head -c 4096 "$1" 2>/dev/null | grep -aq 'CHROM
 rigtig_chrome() {
   local k; for k in "$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium 2>/dev/null | tail -1)" \
     "$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux/chrome 2>/dev/null | tail -1)" "$(ls -d /opt/pw-browsers/chromium-*/chrome-linux/chrome 2>/dev/null | tail -1)" \
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+    "$(ls -d "$HOME"/Energida-byg-logs/maale-chrome/chrome-mac-*/"Google Chrome for Testing.app"/Contents/MacOS/"Google Chrome for Testing" 2>/dev/null | tail -1)" \
     "$(command -v chromium 2>/dev/null)" "$(command -v chromium-browser 2>/dev/null)" "$(command -v google-chrome 2>/dev/null)"; do
     [ -n "$k" ] && [ -x "$k" ] && ! er_indpakning "$k" && { echo "$k"; return 0; }; done; return 1; }
 EKTE="${CHROME_EKTE:-}"
+case "$EKTE" in *"/Applications/Google Chrome.app"*) echo "chrome-ren.sh: CHROME_EKTE peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome" >&2; exit 2;; esac   # MAALE_CHROME_VAGT (Ida 15/12)
 [ -z "$EKTE" ] && { echo "chrome-ren.sh: CHROME_EKTE er ikke sat" >&2; exit 2; }
 if er_indpakning "$EKTE"; then EKTE=$(rigtig_chrome) || { echo "chrome-ren.sh: CHROME_EKTE peger på en indpakning, og ingen rigtig Chrome blev fundet" >&2; exit 2; }; export CHROME_EKTE="$EKTE"; fi
 for a in "$@"; do case "$a" in --user-data-dir=*) exec "$EKTE" "$@";; esac; done

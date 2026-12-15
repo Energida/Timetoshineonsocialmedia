@@ -4,7 +4,9 @@ import os, sys, json, time, socket, shutil, subprocess, tempfile, urllib.parse, 
 MIG = os.path.dirname(os.path.abspath(__file__))
 repo = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(MIG))
 HER = os.path.join(repo, "tools", "sikkerhedschefen")
-c = os.environ.get("CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+import glob
+c = os.environ.get("CHROME") or (sorted(glob.glob(os.path.expanduser("~/Energida-byg-logs/maale-chrome/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"))) or [""])[-1]   # MÅLE-CHROME (Ida 15/12)
+if not c or "/Applications/Google Chrome.app" in c: sys.exit("SELE BRIEFRT FEJL: ingen måle-Chrome (Idas egen Chrome.app bruges aldrig) — Chrome for Testing i ~/Energida-byg-logs/maale-chrome")   # MAALE_CHROME_VAGT
 KODE = "SPOEGELSE2026"
 DEF = {"virksomhed": "Opdigtet butik", "type": "contentplanner", "funktioner": ["indbakke", "content", "strategi", "resultat"]}
 brief = {"format": "Reel", "beskrivelse": "Vis de tre gryder, kunderne spørger mest efter.", "hook": "Tre gryder til hele december", "hookTekst": "Tre gryder til hele december", "caption": "Julemaden begynder i gryden.", "cta": "Kom forbi butikken i denne uge", "hashtags": "#isenkram", "tid": "17:00",

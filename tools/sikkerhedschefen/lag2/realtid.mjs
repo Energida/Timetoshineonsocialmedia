@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 const [chrome, url, b, h, sek, filmDir] = process.argv.slice(2);
+if (String(chrome || "").indexOf("/Applications/Google Chrome.app") > -1) { console.log("REALTID: peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome (Ida 15/12)"); process.exit(1); }   // MAALE_CHROME_VAGT
 if (typeof WebSocket === "undefined") { console.log("REALTID: Node " + process.version + " har ingen WebSocket — kræver Node 22 eller nyere"); process.exit(1); }
 const prof = mkdtempSync(join(tmpdir(), "rt-prof-"));
 const port = 9300 + Math.floor(Math.random() * 500);

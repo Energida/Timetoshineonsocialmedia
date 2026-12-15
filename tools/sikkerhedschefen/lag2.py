@@ -26,19 +26,24 @@ def er_indpakning(sti):
         with open(sti, "rb") as f: return b"CHROME_EKTE" in f.read(4096)
     except Exception: return False
 
+IDAS_CHROME = "/Applications/Google" + " Chrome.app"   # MAALE_CHROME_VAGT
+
 def _chromium_ekte():
     # SAMME BROWSER SOM PORTEN (22/10: jaegeren kom i porten — paa GitHub fandt den ingen Chromium, sagde IKKE TESTET, og v2874 blev stoppet):
     # CHROME fra koer.sh foerst, saa Mac, saa Linux (playwright), aldrig headless_shell (kender ikke --headless=new, 15/9)
     for v in ("CHROME", "CHROME_EKTE"):
         c = os.environ.get(v)
+        if c and IDAS_CHROME in c: raise SystemExit("MÅLE-CHROME: %s peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome" % v)   # MAALE_CHROME_VAGT
         if c and os.access(c, os.X_OK) and "headless_shell" not in c and not er_indpakning(c): return c
+    # MÅLE-CHROME (Ida 15/12 »Ja, hent den«): på Mac kun Chrome for Testing i ~/Energida-byg-logs/maale-chrome — aldrig Idas egen Chrome.app, der låste hendes Chrome
+    c = sorted(glob.glob(os.path.expanduser("~/Energida-byg-logs/maale-chrome/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")))
+    if c: return c[-1]
     for m in ("~/Library/Caches/ms-playwright/chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium", "~/.cache/ms-playwright/chromium-*/chrome-linux/chrome", "/opt/pw-browsers/chromium-*/chrome-linux/chrome"):
         c = sorted(glob.glob(os.path.expanduser(m)))
         if c: return c[-1]
     # v3416 (21/11): Chrome paa Idas Mac. MAALT 19/11: 47 af 85 tjek sagde »Chromium findes ikke«, fordi playwright-mappen var vaek og
     # /Applications aldrig blev proevet — morgentjekket var blindt uden at sige det hoejt.
-    for m in ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"):
-        if os.access(m, os.X_OK): return m
+    # (v3416's fald tilbage til /Applications er fjernet 15/12: den låste Idas egen Chrome. Mangler måle-Chromen på Mac, siger tjekket IKKE TESTET med navnet.)
     for n in ("chromium", "chromium-browser", "google-chrome"):
         c = shutil.which(n)
         if c: return c

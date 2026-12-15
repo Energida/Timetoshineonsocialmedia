@@ -33,6 +33,9 @@ portSlut() { local r=$?; if [ "$(type -t ryd)" = "function" ]; then ryd; fi; if 
 trap portSlut EXIT
 MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
+# MÅLE-CHROME (Ida 15/12 »Ja, hent den«: målingerne kørte fra Idas egen Chrome i Programmer, og så kunne hun ikke åbne sin Chrome): maale-chrome-vagt.py fejler, hvis et måleværktøj
+# kan starte Idas Chrome.app (repoets tools og .github, og på Idas Mac husets vaerktoej). Modproevet: faldt paa 6818f62e (7 fund), bestaar.
+UDMC=$(python3 "$ROD/tools/designlaas/maale-chrome-vagt.py" "$ROD"); echo "$UDMC"; echo "$UDMC" | grep -q "SELE MAALECHROME OK" || { echo "SELE LAAS FEJL: et måleværktøj kan starte Idas egen Chrome.app"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
@@ -59,8 +62,12 @@ C="${CHROME:-}"
 er_indpakning() { [ -f "$1" ] && head -c 4096 "$1" 2>/dev/null | grep -aq 'CHROME_EKTE'; }
 if [ -n "$C" ] && er_indpakning "$C"; then
   C="${CHROME_EKTE:-}"; { [ -n "$C" ] && [ -x "$C" ] && ! er_indpakning "$C"; } || C=""
-  [ -z "$C" ] && for k in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "/Applications/Chromium.app/Contents/MacOS/Chromium"; do [ -x "$k" ] && { C="$k"; break; }; done
+  [ -z "$C" ] && C=$(ls -d "$HOME"/Energida-byg-logs/maale-chrome/chrome-mac-*/"Google Chrome for Testing.app"/Contents/MacOS/"Google Chrome for Testing" 2>/dev/null | tail -1)
 fi
+# MAALE-CHROME (Ida 15/12 »Ja, hent den«; Le Chef: målingerne låste Idas egen Chrome — macOS troede, Chrome kørte, og hendes klik på ikonet gjorde intet):
+# på Mac måles der KUN med Chrome for Testing i ~/Energida-byg-logs/maale-chrome. Peger CHROME/CHROME_EKTE på Idas Chrome.app, stoppes porten med en fejl. MAALE_CHROME_VAGT
+case "$C$CHROME_EKTE" in *"/Applications/Google Chrome.app"*) echo "SELE LAAS FEJL: måleværktøjet peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome"; exit 1;; esac   # MAALE_CHROME_VAGT
+if [ -z "$C" ] && [ "$(uname)" = Darwin ]; then C=$(ls -d "$HOME"/Energida-byg-logs/maale-chrome/chrome-mac-*/"Google Chrome for Testing.app"/Contents/MacOS/"Google Chrome for Testing" 2>/dev/null | tail -1); [ -z "$C" ] && { echo "SELE LAAS FEJL: Chrome for Testing mangler i ~/Energida-byg-logs/maale-chrome (Idas egen Chrome bruges aldrig)"; exit 1; }; fi
 # DEN FULDE CHROMIUM FOERST (15/9): porten paa GitHub faldt efter 4 sek. siden 13/9 — playwright 1.47 lægger BAADE
 # chromium-1134 og chromium_headless_shell-1134, og scriptet tog headless_shell foerst. Den kender ikke --headless=new
 # paa samme maade, og saa kom der ingen CONSOLE-linjer, og maalingen sagde »ikke OK« uden at have maalt. Nu tages den
