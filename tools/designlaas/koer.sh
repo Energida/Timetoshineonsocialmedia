@@ -1504,6 +1504,12 @@ for BHB in "390 844" "1440 940"; do
   echo "${UDBH:-SELE BRIEFHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDBH" | grep -q "SELE BRIEFHAK OK $1" || HERO_OK=0
 done
+# FRYS OVER VINDUET (fejltråden 15/12 for Le Chef: MELLEMTILSTANDE 390 »Kalenderen (rullet ned) → briefen« — hele ugen rykkede 158 px ned i holdet, målt på live 3709).
+# skFrys sprang elementer helt over vinduet over; båndet over kanten skiftede højde, da briefen ændrede body-klasserne. probe-frysover.js i rigtig tid med kunde2-dataene:
+# kalenderen rulles ned, der trykkes på et opslag, båndet over vinduet får en anden højde — dagkortene må ikke flytte sig 1 px, mens kalenderen holdes. Uafhængig af klokken.
+# Modproevet: faldt paa 3709 (162 px), bestaar med rettelsen.
+UDFO=$(CHROME="$C" python3 "$ROD/tools/designlaas/frysover.py" "$ROD" 2>&1 | grep -a "SELE FRYSOVER"); echo "${UDFO:-SELE FRYSOVER FEJL: ingen maaling}"
+echo "$UDFO" | grep -q "SELE FRYSOVER OK" || HERO_OK=0
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.
