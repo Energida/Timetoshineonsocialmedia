@@ -1501,6 +1501,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDM2XR:-SELE M2XRET FEJL $1: ingen maaling}"
   echo "$UDM2XR" | grep -q "SELE M2XRET OK $1" || HERO_OK=0
 done
+# OPGDOBBELT (Le Chef 15/12 for Ida): samme tekst står aldrig to gange på en side i 2.5–2.8 — to sætninger i hver sin blok med mere end 70 % ord til fælles får porten til at falde
+KDOB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgdobbelt.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAADOB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KDOB" 2>&1)
+  UDDOB=$(echo "$RAADOB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGDOBBELT')
+  echo "${UDDOB:-SELE OPGDOBBELT FEJL $1: ingen maaling}"
+  echo "$UDDOB" | grep -q "SELE OPGDOBBELT OK $1" || HERO_OK=0
+done
 # 2.4 I SAMME LAYOUT SOM 2.3 (Ida 14/12 via Le Chef: »kontoudtog, man laver i 2.3, selvfølgelig bliver naturligt ført over i 2.4«): 2.3's kontoudtog (også en post fra aktivitetsvalget) står identisk i 2.4 — samme dage, fliser og ramme; forside D; tryk → farvevalg → farven gemmes på posten; 2.3 urørt; tomt 2.3 = én flise tilbage. 390 og 1440.
 KKT24=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt24.js")
 for KT24B in "390 844" "1440 940"; do

@@ -169,7 +169,9 @@
       var ok8 = await naeste(); tjek(ok8, '2.8: kan ikke gå til side ' + (s8 + 2)); pl = document.getElementById('lekOevPlads');
       menuTjek('2.8 side ' + (s8 + 2)); ingenTitel('2.8 side ' + (s8 + 3));
       var r8 = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r8 && /regnskabet/.test(r8.textContent), '2.8 side ' + (s8 + 2) + ': tanken står ikke øverst');
-      var q8 = pl.querySelector('.m2x-spm'); tjek(!!q8 && ren(q8.textContent) === ren(Q8[s8]) && !iKasse(q8), '2.8 side ' + (s8 + 2) + ': spørgsmålet står ikke frit (' + (q8 ? ren(q8.textContent).slice(0, 40) : 'intet') + ')');
+      var q8 = pl.querySelector('.m2x-spm'), h8 = pl.querySelector('.m2x-hj-spm');
+      if (s8 === 4) { tjek(!q8 && !!h8 && ren(h8.textContent) === ren(rdT('kontrol', 'hj_handling')) && !iKasse(h8), '2.8 side 6: »' + ren(Q8[4]).slice(0, 30) + '« og Idas hjælpetekst siger det samme — kun hjælpeteksten skal stå (OPGDOBBELT 15/12)'); }
+      else tjek(!!q8 && ren(q8.textContent) === ren(Q8[s8]) && !iKasse(q8), '2.8 side ' + (s8 + 2) + ': spørgsmålet står ikke frit (' + (q8 ? ren(q8.textContent).slice(0, 40) : 'intet') + ')');
       tjek(!pl.querySelector('.rd-mini, .rd-cspm'), '2.8 side ' + (s8 + 2) + ': radio-prikken står der stadig');
       if (s8 < 3) tjek(!!pl.querySelector('.rd-cirkler'), '2.8 side ' + (s8 + 2) + ': kontrolcirklen mangler');
       IKKE_ROED('2.8 side ' + (s8 + 2));
