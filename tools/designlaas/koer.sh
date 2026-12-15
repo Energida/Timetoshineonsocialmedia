@@ -66,7 +66,7 @@ if [ -n "$C" ] && er_indpakning "$C"; then
 fi
 # MAALE-CHROME (Ida 15/12 »Ja, hent den«; Le Chef: målingerne låste Idas egen Chrome — macOS troede, Chrome kørte, og hendes klik på ikonet gjorde intet):
 # på Mac måles der KUN med Chrome for Testing i ~/Energida-byg-logs/maale-chrome. Peger CHROME/CHROME_EKTE på Idas Chrome.app, stoppes porten med en fejl. MAALE_CHROME_VAGT
-case "$C$CHROME_EKTE" in *"/Applications/Google Chrome.app"*) echo "SELE LAAS FEJL: måleværktøjet peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome"; exit 1;; esac   # MAALE_CHROME_VAGT
+case "$C${CHROME_EKTE:-}" in *"/Applications/Google Chrome.app"*) echo "SELE LAAS FEJL: måleværktøjet peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome"; exit 1;; esac   # MAALE_CHROME_VAGT
 if [ -z "$C" ] && [ "$(uname)" = Darwin ]; then C=$(ls -d "$HOME"/Energida-byg-logs/maale-chrome/maale-chrome.sh 2>/dev/null); [ -z "$C" ] && { echo "SELE LAAS FEJL: Chrome for Testing mangler i ~/Energida-byg-logs/maale-chrome (Idas egen Chrome bruges aldrig)"; exit 1; }; fi
 # DEN FULDE CHROMIUM FOERST (15/9): porten paa GitHub faldt efter 4 sek. siden 13/9 — playwright 1.47 lægger BAADE
 # chromium-1134 og chromium_headless_shell-1134, og scriptet tog headless_shell foerst. Den kender ikke --headless=new
