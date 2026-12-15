@@ -21,10 +21,15 @@
     /* slukket: som før */
     var pl = await vis(rdLek('farve')); tjek(!pl.classList.contains('lk-afrund') && !pl.querySelector('.afr'), 'AFRUND står der, selv om kontakten er slukket');
     AFRUND_TAENDT = true;
+    var STR = [];
     var TY = ['synlig', 'farve', 'aendre', 'usynlig', 'vedantager', 'kontrol'];
     for (var i = 0; i < TY.length; i++) { var l = rdLek(TY[i]); if (!l) { tjek(false, TY[i] + ': opgaven findes ikke'); continue; }
       pl = await vis(l); var nv = 'Opgave ' + opgNr(l.id);
-      tjek(pl.classList.contains('lk-afrund') && getComputedStyle(pl).backgroundColor === 'rgb(252, 36, 4)', nv + ': afrundingen er ikke den røde forside-flise');
+      /* HVID OG LIGE STOR (Ida 15/12 via Le Chef: »Det er alfa og omega, at de fliser har samme størrelse. Og det er kun forsiden, der skal have den røde farve. Resten skal være hvide.«) */
+      var cs = getComputedStyle(pl), rr = pl.getBoundingClientRect(); STR.push([nv, Math.round(rr.width), Math.round(rr.height)]);
+      tjek(pl.classList.contains('lk-afrund') && cs.backgroundColor === 'rgb(255, 255, 255)' && cs.borderTopColor === 'rgb(222, 222, 222)' && parseFloat(cs.borderTopWidth) >= 1 && cs.boxShadow && cs.boxShadow !== 'none', nv + ': afrundingen er ikke en hvid flise med grå ramme og skygge (' + cs.backgroundColor + ', ' + cs.borderTopColor + ' ' + cs.borderTopWidth + ')');
+      tjek(pl.scrollHeight <= pl.clientHeight + 1, nv + ': indholdet er højere end flisen (' + pl.scrollHeight + ' > ' + pl.clientHeight + ')');
+      [].forEach.call(pl.querySelectorAll('.lof-nr, .lof-navn, .afr-ph, .afr-pct'), function (e) { var c = getComputedStyle(e).color; tjek(c === 'rgb(26, 26, 26)', nv + ': teksten »' + ren(e.textContent).slice(0, 20) + '« er ikke mørk (' + c + ')'); });
       tjek(ren((pl.querySelector('.lof-nr') || {}).textContent) === nv && !!pl.querySelector('.lof-streg') && ren((pl.querySelector('.lof-navn') || {}).textContent) === ren(lekOevForsideNavn(l)), nv + ': forsidens del (Opgave N · streg · navnet) mangler');
       /* Le Chef 15/12: »ingen pladsholdere uden Idas tekst« — kun hvor Idas egne ord findes (AFRUND_PH), og så tydeligt markeret; aldrig »… skrives her« */
       var ph = [].slice.call(pl.querySelectorAll('.afr-ph')), harIda = !!(AFRUND_PH[TY[i]]); tjek(harIda ? (ph.length === 1 && /^Pladsholder/.test(ren(ph[0].textContent)) && ren(ph[0].textContent).indexOf(AFRUND_PH[TY[i]]) > -1) : ph.length === 0, nv + ': ' + (harIda ? 'Idas ord står ikke som tydelig pladsholder' : 'en pladsholder uden Idas tekst står på siden'));
@@ -34,8 +39,11 @@
       var roed = [].filter.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { return syn(b) && getComputedStyle(b).backgroundColor === 'rgb(252, 36, 4)'; }); tjek(roed.length === 1, nv + ': ' + roed.length + ' røde knapper under afrundingen (én)');
       if (TY[i] === 'farve') { var tl = [].slice.call(pl.querySelectorAll('.afr-tal')), p = {}; tl.forEach(function (t) { p[t.getAttribute('data-f')] = parseInt(ren((t.querySelector('.afr-pct') || {}).textContent), 10); });
         tjek(tl.length === 4 && p.r === 40 && p.y === 20 && p.g === 20 && p.a === 20, nv + ': fordelingen er ikke kundens egen (' + JSON.stringify(p) + '; skal være rød 40, gul 20, grøn 20, uden farve 20)');
+        var tr = tl.map(function (t) { var r = t.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }); tjek(tr.every(function (x) { return Math.abs(x[0] - tr[0][0]) <= 1 && Math.abs(x[1] - tr[0][1]) <= 1; }), nv + ': procentfliserne er ikke lige store (' + tr.map(function (x) { return x.join('×'); }).join(', ') + ')');
         tl.forEach(function (t) { var c = getComputedStyle(t); tjek(c.backgroundColor === 'rgb(255, 255, 255)' && c.borderTopColor === 'rgb(222, 222, 222)', nv + ': tallet står ikke i sin egen hvide flise med grå ramme'); }); }
     }
+    n++; if (!(STR.length === 6 && STR.every(function (x) { return Math.abs(x[1] - STR[0][1]) <= 1 && Math.abs(x[2] - STR[0][2]) <= 1; }))) fejl.unshift(hvor + 'afrundingens fliser er ikke lige store: ' + STR.map(function (x) { return x[0] + ' ' + x[1] + '×' + x[2]; }).join(', '));   /* først, så målene altid ses */
+    if (0) tjek(STR.length === 6 && STR.every(function (x) { return Math.abs(x[1] - STR[0][1]) <= 1 && Math.abs(x[2] - STR[0][2]) <= 1; }), 'afrundingens fliser er ikke lige store: ' + STR.map(function (x) { return x[0] + ' ' + x[1] + '×' + x[2]; }).join(', '));
     AFRUND_TAENDT = false;
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   console.log(fejl.length ? 'SELE AFRUND FEJL ' + B + ' (' + fejl.length + ' fund) | ' + fejl.map(function (f) { return 'SELE AFRUND FEJL ' + f; }).join(' | ') : 'SELE AFRUND OK ' + B + ' (' + n + ' tjek)');
