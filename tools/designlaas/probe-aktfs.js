@@ -24,7 +24,7 @@
     try { AKT_DB = null; AKT_DB_HENTET = false; } catch (e) { throw new Error('den fælles liste findes ikke (AKT_DB)'); }
     var h = await aktIndbakkeHtml(false), d = document.createElement('div'); d.innerHTML = h;
     tjek(/Nyt aktivitetsforslag/.test(d.textContent), hvor + 'Indbakken har ingen »Nyt aktivitetsforslag«');
-    tjek(/Gik med hunden/.test(d.textContent) && /Driftsudgifter/.test(d.textContent) && /Ryddede op i garagen/.test(d.textContent), hvor + 'forslagets navn og kategori står ikke i Indbakken');
+    tjek(/Gik med hunden/.test(d.textContent) && /Driftsudgifter|Praktiske opgaver/.test(d.textContent) && /Ryddede op i garagen/.test(d.textContent), hvor + 'forslagets navn og kategori står ikke i Indbakken');
     tjek(!/KUNDEA|KUNDEB|13\.12|12\.12|hej/.test(d.textContent + h), hvor + 'Indbakken viser kunden, datoen eller en besked sammen med forslaget');
     var ovs = d.querySelector('.ib2-ovs, h2'); tjek(!!ovs && ovs.textContent.trim() === 'Nyt aktivitetsforslag', hvor + 'overskriften har en tæller eller andet end »Nyt aktivitetsforslag«: »' + (ovs ? ovs.textContent.trim() : '') + '«');
     tjek(!d.querySelector('select, .ib2-ddw, .hf-rul') && !/Vælg/.test(d.textContent), hvor + 'fliserne har stadig en »Vælg«-dropdown');
@@ -38,7 +38,7 @@
     var lo = SKREV.filter(function (x) { return /^lektion_oevelser/.test(x); });
     tjek(lo.length === 1 && /akt:kontoudtog/.test(lo[0]), hvor + '»Føj til fælles forslag« (dobbelttryk) skrev ' + lo.length + ' gange: ' + lo.join(' · '));
     tjek(!SKREV.some(function (x) { return /3-3/.test(x); }) && JSON.stringify(DB.lektion_oevelser[0].spm) === JSON.stringify([{ type: 'synlig', ret_ind: 'Idas tekst' }]), hvor + 'Idas 2.3-række blev skrevet om');
-    var fri = (AKT_DB.kat || []).find(function (x) { return x.navn === 'Fritid og tid til dig selv'; }), dr = (AKT_DB.kat || []).find(function (x) { return x.navn === 'Driftsudgifter'; });
+    var fri = (AKT_DB.kat || []).find(function (x) { return x.navn === 'Fritid og tid til dig selv'; }), dr = (AKT_DB.kat || []).find(function (x) { return x.navn === 'Driftsudgifter' || x.navn === 'Praktiske opgaver'; });   /* AKTKAT7 (Idas klik 15/12): de syv navne */
     tjek(!!fri && fri.akt.filter(function (x) { return x === 'Gik tur med hunden'; }).length === 1 && dr && dr.akt.indexOf('Gik med hunden') < 0, hvor + 'den redigerede version står ikke én gang under den valgte kategori');
     tjek(aktLinjer('Fritid og tid til dig selv').indexOf('Gik tur med hunden') > -1, hvor + 'forslaget står ikke i kundernes aktivitetsvalg efter publiceringen');
     tjek(!document.querySelector('#aktPop'), hvor + 'vinduet lukker ikke efter »Føj til fælles forslag«');

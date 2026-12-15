@@ -1,4 +1,5 @@
 /* AKTKAT7 (Ida 15/12 via Le Chef: »Praktiske opgaver« i stedet for Driftsudgifter, »Familie og venner«, »synes ikke at måltider og søvn hører sammen - så måske ro og hvile og måltider?«):
+   0 · TÆNDT som standard (Idas klik 15/12: »Ja, læg det ud«)
    A · kontakten slukket: alt som før (de gamle navne)
    B · tændt: syv kategorier i rækkefølge; Idas fælles liste (akt:kontoudtog, her som kopi) står først under de nye navne; ekspertens nye lægges oven i, men ikke hvor hun har noget tilsvarende
    C · kundens GAMLE poster og egne forslag vises under de nye navne: i kontoudtoget, i kortet på posten, i valgets liste og i Backstages »Føj til fælles forslag« — »Måltider og pauser« deles: kaffepause/lur under »Ro og hvile«, frokost under »Måltider«
@@ -21,6 +22,8 @@
     KURSUS_SVAR[l.id] = {}; KURSUS_SVAR[l.id][ovNoegle(l, ix)] = JSON.stringify(svar); try { localStorage.removeItem(ovelseKladdeKey()); OVELSE_KLADDE = null; OVELSE = null; } catch (e) {}
     var svarFoer = JSON.stringify(KURSUS_SVAR[l.id]);
     var navne = function () { return aktFaelles().map(function (k) { return k.navn; }); };
+    /* TÆNDT (Idas klik 15/12: »Ja, læg det ud«) */
+    var std = AKT_KAT7; tjek(std === true, 'kontakten AKT_KAT7 står ikke tændt — kunderne ser ikke de syv kategorier');
     /* A */
     AKT_KAT7 = false; tjek(navne().join('|') === IDA.map(function (k) { return k.navn; }).join('|'), 'slukket: kategorierne er ikke Idas liste som før (' + navne().join(', ') + ')');
     tjek(kontoHent().p.some(function (p) { return p.kat === 'Driftsudgifter'; }), 'slukket: kontoudtoget viser ikke længere det gamle navn');
@@ -50,7 +53,7 @@
     /* D */
     tjek(JSON.stringify(KURSUS_SVAR[l.id]) === svarFoer, 'data: kundens svar er skrevet om');
     tjek(JSON.stringify(AKT_DB) === dbFoer, 'data: Idas fælles liste er skrevet om');
-    AKT_KAT7 = false;
+    AKT_KAT7 = std;
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }
   console.log(fejl.length ? 'SELE AKTKAT7 FEJL ' + B + ' (' + fejl.length + ' fund af ' + n + ' tjek) | ' + fejl.slice(0, 12).map(function (f) { return 'SELE AKTKAT7 FEJL ' + B + ': ' + f; }).join(' | ') : 'SELE AKTKAT7 OK ' + B + ' (' + n + ' tjek)');
 })();
