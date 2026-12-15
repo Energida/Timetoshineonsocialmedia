@@ -1707,6 +1707,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDHVS:-SELE HVEMSVAR FEJL $1: ingen maaling}"
   echo "$UDHVS" | grep -q "SELE HVEMSVAR OK $1" || HERO_OK=0
 done
+# 26VIDERE (Ida 15/12 via Le Chef: »her ved 2.6 skal knappen hedde videre til næste lektion«): sidste røde knap i 2.6 hedder »Videre til næste lektion«, markerer opgaven som færdig og åbner næste lektion; Idas udgivne ord står på knappen; blyant i Studio; 2.7 og 2.8 beholder »Marker opgave som færdig«
+K26V=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-26videre.js")
+for V26RB in "390 844" "1440 940"; do
+  set -- $V26RB
+  RAA26V=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$K26V" 2>&1)
+  UD26V=$(echo "$RAA26V" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE 26VIDERE')
+  echo "${UD26V:-SELE 26VIDERE FEJL $1: ingen maaling}"
+  echo "$UD26V" | grep -q "SELE 26VIDERE OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do

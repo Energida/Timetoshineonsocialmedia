@@ -17,7 +17,7 @@
   var fuldRoede = function () { return [].filter.call(document.querySelectorAll('#lekOevPlads button'), function (b) { return syn(b) && !b.classList.contains('m2x-akt') && getComputedStyle(b).backgroundColor === ROED; }).map(function (b) { return ren(b.textContent).slice(0, 30); }); };
   var ingenTitel = function (hvor) { var p2 = document.getElementById('lekOevPlads'); tjek(!titel() && !p2.querySelector('h1, .lsi-t'), hvor + ': der står en stor overskrift (»' + titel() + '«) — titlen står kun på forsiden');
     /* SIDSTE SIDE (Ida 14/12 22.10): den røde knap, der afslutter opgaven, hedder »Marker opgave som færdig« som i 2.3 */
-    Array.from(document.querySelectorAll('.lk-pil.roed[data-ov="done"]')).filter(function (b) { return b.getBoundingClientRect().height > 0; }).forEach(function (b) { tjek(ren(b.textContent) === 'Marker opgave som færdig', hvor + ': den røde knap på sidste side hedder »' + ren(b.textContent) + '« (skal være »Marker opgave som færdig«)'); });
+    Array.from(document.querySelectorAll('.lk-pil.roed[data-ov="done"]')).filter(function (b) { return b.getBoundingClientRect().height > 0; }).forEach(function (b) { var skal = /^2\.6/.test(hvor) ? 'Videre til næste lektion' : 'Marker opgave som færdig'; tjek(ren(b.textContent) === skal, hvor + ': den røde knap på sidste side hedder »' + ren(b.textContent) + '« (skal være »' + skal + '«)'); });
     /* STREG KUN MELLEM TEKST (14/12): uden titel ingen streg under »Hvem kan se dit svar« */
     var rk = p2.querySelector('.lsi-e-rk'); if (rk) { var cs = getComputedStyle(rk); tjek(!(parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none') && !(parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none'), hvor + ': streg under »Hvem kan se dit svar« over ingenting (titlen er væk)'); }
     /* LIGE LUFT (14/12): indledning, spørgsmål og hjælpetekst har samme mellemrum */
@@ -121,14 +121,14 @@
     tjek(!pl.querySelector('.kok-kal, .m2x-tf, .u26-farver, .u26-post, .rd-dd, select, input, .rd-vaelg, .rd-post'), '2.6: noget fra den gamle opgave (dag, tanker, farver, kalender) står der stadig');
     tjek(!/regnskabet|Halvskrevet|Tilføj tanke|Hvad fyldte|Grøn:/.test(ren(pl.textContent)), '2.6: gamle tanker eller tekster vises stadig');
     var kn6 = [].filter.call(document.querySelectorAll('.lk-oev-kn button'), syn).map(function (b) { return ren(b.textContent); });
-    tjek(['Forrige', 'Jeg gør det senere', 'Gem ændringer', 'Marker opgave som færdig'].every(function (x) { return kn6.indexOf(x) > -1; }) && kn6.length === 4, '2.6: knaprækken er ' + kn6.join(' · '));
+    tjek(['Forrige', 'Jeg gør det senere', 'Gem ændringer', 'Videre til næste lektion'].every(function (x) { return kn6.indexOf(x) > -1; }) && kn6.length === 4, '2.6: knaprækken er ' + kn6.join(' · '));   /* 2.6: »Videre til næste lektion« (Ida 15/12, kundeportens »Ja, læg det ud«) */
     /* tom: grå knap og én linje; skrevet: gemt i svaret, de gamle tanker ligger urørt */
     var dk6 = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6 && dk6.getAttribute('aria-disabled') === 'true', '2.6 tom: den røde knap står ikke grå');
     if (dk6) { var hb6 = document.getElementById('husBesked'); if (hb6) hb6.textContent = ''; dk6.click(); await V(500); hb6 = document.getElementById('husBesked'); tjek(!!hb6 && /refleksion/.test(hb6.textContent), '2.6 tom: trykket er stille'); }
     if (ta6[0]) { ta6[0].value = 'Finalen er content, og kvalifikationskampen har været hård'; ta6[0].dispatchEvent(new Event('input', { bubbles: true })); await V(500); }
     var sv6 = rdSvar('usynlig') || {}; tjek(sv6.refl === 'Finalen er content, og kvalifikationskampen har været hård', '2.6: refleksionen er ikke gemt (' + JSON.stringify(sv6.refl || null) + ')');
     tjek(Array.isArray(sv6.p) && sv6.p.length === 1 && sv6.p[0].t === 'Jeg er bagud med regnskabet', '2.6: de gamle tanker er slettet fra svaret (' + JSON.stringify(sv6.p || null) + ')');
-    var dk6b = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6b && dk6b.getAttribute('aria-disabled') !== 'true' && getComputedStyle(dk6b).backgroundColor === ROED, '2.6: med en refleksion står »Marker opgave som færdig« ikke rød');
+    var dk6b = [].find.call(document.querySelectorAll('.lk-oev-kn [data-ov=done]'), syn); tjek(!!dk6b && dk6b.getAttribute('aria-disabled') !== 'true' && getComputedStyle(dk6b).backgroundColor === ROED, '2.6: med en refleksion står »Videre til næste lektion« ikke rød');
     /* Idas tekst i Studio (ret_refl) erstatter pladsholderen hos kunden */
     var it6 = (l6.ovelse || []).find(function (x) { return x && x.type === 'usynlig'; }); if (it6) it6.ret_refl = 'Hvilke finaleopgaver forventer du at spille lige nu?\nHvordan har semifinalen været?';
     try { LEK_OEV = null; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800); pl = document.getElementById('lekOevPlads');

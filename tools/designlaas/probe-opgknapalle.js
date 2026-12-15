@@ -41,7 +41,8 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         var foer = ren(p.innerText).slice(0, 400) + '|' + ren(roed.textContent); roed.click(); await V(800);
         if (ren(pl().innerText).slice(0, 400) + '|' + ((kn().filter(function (x) { return /\broed\b/.test(x.className); }).pop() || {}).textContent || '') === foer) { tjek(false, hvor + ': »' + ren(roed.textContent) + '« førte ikke videre'); break; } }
       tjek(!!sidst, nr + ': sidste side blev ikke nået (ingen knap med data-ov=done)');
-      if (sidst) tjek(ren(sidst.textContent) === 'Marker opgave som færdig', nr + ': sidste sides røde knap hedder »' + ren(sidst.textContent) + '« (skal være »Marker opgave som færdig«)'); };
+      var skal = /\(usynlig\)/.test(nr) ? 'Videre til næste lektion' : 'Marker opgave som færdig';   /* 2.6: Ida 15/12 »her ved 2.6 skal knappen hedde videre til næste lektion« (spærre 26VIDERE) */
+      if (sidst) tjek(ren(sidst.textContent) === skal, nr + ': sidste sides røde knap hedder »' + ren(sidst.textContent) + '« (skal være »' + skal + '«)'); };
     for (var g = 0; g < grupper.length && ll.length >= 4; g++) {
       grupper[g].forEach(function (t, k) { ll[k].titel = TT[t]; ll[k].video = ll[k].video || 'x'; KURSUS_SET[ll[k].id] = true; }); oevelserFlet(); KT_TRIN = {}; RD_SIDE = {};
       ll.forEach(function (x) { delete KURSUS_SVAR[x.id]; }); try { var kl = ovelseKladdeHent(); ll.forEach(function (x) { delete kl[x.id]; }); localStorage.setItem('ovelse_kladde_' + (currentKode || 'X'), JSON.stringify(kl)); } catch (e) {}

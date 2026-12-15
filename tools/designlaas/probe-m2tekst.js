@@ -59,7 +59,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
           var krav = [["h", S.h]].concat(S.ind.map(function (x, i) { return ["ind" + i, x]; }), S.spm.map(function (x, i) { return ["spm" + i, x]; }));
           krav.forEach(function (kv) { if (UNDT.alt || UNDT[kv[0]]) return; n++; if (tekst.indexOf(ren(kv[1])) < 0) fejl.push(NR + ": Idas tekst står ikke ordret på siderne: »" + ren(kv[1]).slice(0, 80) + "«"); });
           var kk = [].filter.call(document.querySelectorAll('.lk-oev-kn [data-ov="done"]'), function (b) { return b.getBoundingClientRect().height > 0; })[0]; n++;
-          if (!kk || ren(kk.textContent) !== "Marker opgave som færdig") fejl.push(NR + ": den sidste knap hedder »" + (kk ? ren(kk.textContent) : "(ingen)") + "« (skal være »Marker opgave som færdig«, Ida 14/12 22.12)");
+          var skalS = T === "usynlig" ? "Videre til næste lektion" : "Marker opgave som færdig";   /* 2.6: Ida 15/12 »her ved 2.6 skal knappen hedde videre til næste lektion« (kundeportens »Ja, læg det ud«) */ if (!kk || ren(kk.textContent) !== skalS) fejl.push(NR + ": den sidste knap hedder »" + (kk ? ren(kk.textContent) : "(ingen)") + "« (skal være »" + skalS + "«)");
           try { OVELSE = null; } catch (e) {} try { var g2 = JSON.parse(glSvar); Object.keys(KURSUS_SVAR).forEach(function (q) { delete KURSUS_SVAR[q]; }); Object.keys(g2).forEach(function (q) { KURSUS_SVAR[q] = g2[q]; }); } catch (e) {}
           continue;
         }
@@ -90,7 +90,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         var et = pl.querySelector(".lsi-e span"); n++; if (et && /\d+\.\d+/.test(ren(et.textContent))) fejl.push(NR + ": etiketten viser et lektionsnummer: »" + ren(et.textContent) + "« (Ida 14/12: aldrig lektionsnummer ved opgaven)");
         var k = document.querySelector('[data-ov="done"]'); n++;
         if (!k || k.getBoundingClientRect().width < 1) fejl.push(NR + ": den røde knap er der ikke"); else {
-          var skalK = "Marker opgave som færdig";   /* IDAS REGEL 14/12 22.12: sidste knap i ALLE opgaver — aldrig »Videre til næste lektion« */ if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 14/12 22.12)");
+          var skalK = T === "usynlig" ? "Videre til næste lektion" : "Marker opgave som færdig";   /* 2.6: Ida 15/12 */   /* IDAS REGEL 14/12 22.12: sidste knap i ALLE opgaver — aldrig »Videre til næste lektion« */ if (ren(k.textContent) !== skalK) fejl.push(NR + ": knappen hedder »" + ren(k.textContent) + "« (skal være »" + skalK + "«, Ida 14/12 22.12)");
           var rg = document.createRange(); rg.selectNodeContents(k); var ys = {}, tops = []; [].forEach.call(rg.getClientRects(), function (r) { if (r.width > 1 && !tops.some(function (y) { return Math.abs(y - r.top) < 4; })) { tops.push(r.top); ys[tops.length] = 1; } });   /* 13/12: linjer samles med 4 px tolerance — pilen står 1 px lavere end teksten, og top/6 rundede dem til to linjer */ if (Object.keys(ys).length > 1) fejl.push(NR + ": knappens tekst står på " + Object.keys(ys).length + " linjer");
         }
         if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push(NR + ": vandret rul");

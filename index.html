@@ -39922,7 +39922,7 @@ function m2xForste(type) { m2xNoegle(type, "spm1", "Det første spørgsmål", St
    tekstknude byttes (»>Forrige<«), så Idas egne tekster aldrig røres. Modul 1 er uændret (ingen redskab = kodens ord). Spærre: M2BLYANT. */
 const RD_UI = [["ui_hvem", "Hvem kan se dit svar", "Overskriften ved mærket"], ["ui_kun", "Kun dig", "Mærket, når kun kunden ser svaret"], ["ui_ida", "Ida kan se", "Mærket, når Ida kan se svaret"],
   ["ui_opgave", "Opgave", "Ordet før opgavens nummer"], ["kn_forrige", "Forrige", "Knappen Forrige"], ["kn_senere", "Jeg gør det senere", "Knappen Jeg gør det senere"], ["kn_videre", "Videre", "Knappen Videre"],
-  ["kn_gem", "Gem ændringer", "Knappen Gem ændringer"], ["kn_faerdig", "Marker opgave som færdig", "Den røde knap til sidst"], ["kn_vaelgdag", "Vælg dag", "Knappen Vælg dag"], ["kn_tilfoejdag", "Tilføj dag", "Knappen Tilføj dag"],
+  ["kn_gem", "Gem ændringer", "Knappen Gem ændringer"], ["kn_faerdig", "Marker opgave som færdig", "Den røde knap til sidst"], ["kn_naestelek", "Videre til næste lektion", "Den røde knap til sidst i 2.6"], ["kn_vaelgdag", "Vælg dag", "Knappen Vælg dag"], ["kn_tilfoejdag", "Tilføj dag", "Knappen Tilføj dag"],
   ["kn_sesvar", "Se dine svar", "Knappen Se dine svar"], ["kn_startopg", "Start opgaven", "Knappen Start opgaven"], ["f_roed", "Rød", "Farven rød"], ["f_gul", "Gul", "Farven gul"], ["f_groen", "Grøn", "Farven grøn"], ["f_uden", "Uden farve", "Uden farve"]];
 function tekstLinjeskift(rod) {   /* LINJESKIFT HOS KUNDEN (Ida 15/12): en tekst med \n (Enter i Studio) står med linjeskift; teksten er escapet, kun visningen ændres (white-space: pre-line) */
   try { if (!rod) return; const w = document.createTreeWalker(rod, NodeFilter.SHOW_TEXT), ps = []; while (w.nextNode()) { const n = w.currentNode; if (n.nodeValue.indexOf("\n") > -1 && n.nodeValue.trim().indexOf("\n") > -1 && n.parentElement) ps.push(n.parentElement); }
@@ -51766,7 +51766,7 @@ function lekOevTegn() {
 function ovKundeKnPar(l, sd0, sidst) {
   const sd = [sd0];
   return [(sd[0] > 0 ? '<button type="button" class="lk-pil lsi-forrige" onclick="ovelseGem();OVELSE.i=' + (sd[0] - 1) + ';renderOvelse()">Forrige</button>' : '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Forrige</button>') + '<button type="button" class="lsi-knap lsi-hvid" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>',
-    '<button type="button" class="lsi-knap"' + (sidst ? ' data-ov="done"' : '') + ' onclick="ovelseNaeste()">' + (sidst ? oevAfslutOrd(l.id) : 'Videre') + '</button>'];
+    '<button type="button" class="lsi-knap"' + (sidst ? ' data-ov="done"' : '') + ' onclick="' + (sidst && ovNaesteLekHer(l) ? 'ovelseNaesteLek()' : 'ovelseNaeste()') + '">' + (sidst ? (ovNaesteLekHer(l) ? OV_NAESTE_LEK_ORD : oevAfslutOrd(l.id)) : 'Videre') + '</button>'];
 }
 function ovKundeKn(l, sd0, sidst) { const kp = ovKundeKnPar(l, sd0, sidst); return String(kp[0]).replace('class="lsi-knap lsi-hvid"', 'class="lk-pil"') + String(kp[1]).replace('class="lsi-knap"', 'class="lk-pil roed"'); }   /* som kundens par(): samme klasser */
 /* »GEM ÆNDRINGER« SÆTTES IND, HVOR KUNDEN KAN SKRIVE ELLER VÆLGE (Ida 14/12 22.12) — samme regel hos kunden og i Studios forhåndsvisning */
@@ -51777,7 +51777,13 @@ function ovGemIndsaet(kn, ind) {
 function rdKundeKn(l, tS, iS, nS) {
   return (iS > 0 ? '<button type="button" class="lk-pil lsi-forrige" onclick="rdSideGaa(\'' + tS + '\',-1)">Forrige</button>' : '<button type="button" class="lk-pil lsi-forrige" onclick="try{ovelseGem()}catch(e){};LEK_OEV=null;renderLektionVis()">Forrige</button>')
     + '<button type="button" class="lk-pil" data-ov="senere" onclick="lekOevSenere()">Jeg gør det senere</button>'
-    + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + KT_FAERDIG_ORD + '</button>');   /* Ida 14/12 22.10: sidste side »Marker opgave som færdig« som i 2.3 — samme tryk: opgaven markeres udført, kunden går videre; 2.4 side 2 det samme (Ida 14/12) */
+    + (iS < nS - 1 ? '<button type="button" class="lk-pil roed" onclick="rdSideGaa(\'' + tS + '\',1)">Videre</button>' : (tS === "usynlig" ? '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaesteLek()">' + OV_NAESTE_LEK_ORD + '</button>' : '<button type="button" class="lk-pil roed" data-ov="done" onclick="ovelseNaeste()">' + KT_FAERDIG_ORD + '</button>'));
+}
+/* 2.6 (Ida 15/12 via Le Chef: »her ved 2.6 skal knappen hedde videre til næste lektion«): sidste knap markerer opgaven som færdig som før (samme ovelseNaeste) og går så direkte til næste lektion. Ordet rettes med blyant i Studio (kn_naestelek). Afløser for 2.6 Idas regel 14/12 22.12 om »Marker opgave som færdig«. */
+const OV_NAESTE_LEK_ORD = "Videre til næste lektion";
+function ovNaesteLekHer(l) { try { return !!(l && (l.ovelse || []).some(function (q) { return q && typeof q === "object" && q.type === "usynlig"; })); } catch (e) { return false; } }   /* 2.6 = opgaven med det usynlige forbrug */
+let OV_TIL_NAESTE = false;
+async function ovelseNaesteLek() { OV_TIL_NAESTE = true; try { await ovelseNaeste(); } finally { OV_TIL_NAESTE = false; }
 }
 /* OPGAVENS EGET NUMMER (Ida 14/12: »jeg kan se du stadig skriver lektionsnummeret - det skal være opgave nummeret« · senere samme dag: »opgavenummeret er forkert?? Opgave 1 er jo Hvem er du? så tallene skal følge!!!«):
    opgaverne tælles fortløbende gennem HELE forløbet i kursets rækkefølge, ikke pr. modul — »Hvem er du?« (1.2) er Opgave 1, og kontoudtoget i 2.3 får nummeret efter Modul 1's opgaver. Menuen, forsiden, Studio og Backstage bruger alle denne ene funktion. */
@@ -53415,6 +53421,7 @@ async function ovelseNaeste() {
   /* v3414 (gennemgang 20/11): har øvelsen en besked til kunden, når den er gennemført (fx »Dit Shinebarometer ligger nu i Værktøjskassen«), vises »gennemført«-fladen FØR næste lektion — ellers så ingen beskeden. */
   /* MODULETS SIDSTE OPGAVE ER GEMT: Idas popup kommer på lektionen, FØR appen går videre af sig selv (modulafslutning 23/11) */
   try { if (!oOpg && !oGent && modulAfslTjek(oBasis)) { if (LEK_OEV && String(LEK_OEV.id) === String(oBasis)) LEK_OEV.trin = "gjort"; renderKursusHjem(); if (LEK_AABEN) renderLektionVis(); if (modulAfslVisVenter()) return; } } catch (e) {}
+  if (OV_TIL_NAESTE && LEK_AABEN && String(LEK_AABEN) === String(oBasis)) { LEK_OEV = null; renderKursusHjem(); lekNaesteGaa(); return; }   /* 2.6: »Videre til næste lektion« — opgaven er gemt og markeret færdig ovenfor */
   const harEfter = (function () { try { return String(oBasis) === String(SBM_LEK) || !!lekOevEfter(KURSUS_LEKTIONER.find(function (x) { return x.id === oBasis; })); } catch (e) { return false; } })();
   if (!harEfter && LEK_OEV && String(LEK_OEV.id) === String(oBasis) && lekOevHarNaeste(oBasis) && !lekLaastAfForrige((function () { const a = kursusLektionerAktive(); return (a[a.findIndex(function (x) { return x.id === oBasis; }) + 1] || {}).id; })())) { LEK_OEV = null; renderKursusHjem(); lekNaesteGaa(); return; }
   if (LEK_OEV && String(LEK_OEV.id) === String(oBasis)) { LEK_OEV.trin = "gjort"; renderKursusHjem(); if (LEK_AABEN) renderLektionVis(); return; }   /* »Godt gået« bliver stående i flisen (19/11) */
