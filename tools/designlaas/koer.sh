@@ -1500,6 +1500,17 @@ for EBB in "390 844" "1440 940"; do
   echo "${UDEB:-SELE EGENBESKED FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDEB" | grep -q "SELE EGENBESKED OK $1" || HERO_OK=0
 done
+# KLOKKEN PAA COVERET RINGER + NY BESKED TIL IDA (Ida 15/12 via Le Chef: »Jeg mangler klokken i højre hjørne på coverbilledet som skal stå og ringe … og hun skal kunne svare mig og skrive ny besked til mig!«), slukket bag IB_KLOKKE_TIL.
+# probe-ibklokke.js hos YOU GOT THIS-proevekunden: slukket intet; taendt klokke i coverets hoejre hjoerne (computer) / Hjems klokke (telefon) med husets roede tal, ringer een gang pr. login, laest taeller ikke,
+# »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (3729 cab1658f), bestaar (28 tjek x 2). Udgaven: klokken TAENDT (Idas »Ja, læg det ud« 15/12), »Ny besked til Ida« SLUKKET for sig selv (IB_NYBESKED_TIL).
+KIK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibklokke.js")
+for IKB in "390 844" "1440 940"; do
+  set -- $IKB
+  RAAIK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DRINGKOBING2026&bred=$1&hoej=$2&kode=$KIK" 2>&1)
+  UDIK=$(echo "$RAAIK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBKLOKKE')
+  echo "${UDIK:-SELE IBKLOKKE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDIK" | grep -q "SELE IBKLOKKE OK $1" || HERO_OK=0
+done
 # EN BESKED FRA IDA FORSVINDER IKKE VED KLIK (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): et klik paa flisen skjulte beskeden for altid (ibSetMark + filter).
 # probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
 KBL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibbeskedlaest.js")
