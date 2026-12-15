@@ -93,6 +93,16 @@ if os.path.isdir(MC) and sys.platform == "darwin":
         except subprocess.TimeoutExpired: p2.kill()
         time.sleep(1)
         if os.path.exists(d2): fejl.append("en kørsel, der blev stoppet med TERM, efterlod sin Chrome-profil (" + os.path.basename(d2) + ")"); subprocess.run(["pkill", "-9", "-f", "--", "--user-data-dir=" + d2]); subprocess.run(["rm", "-rf", d2])
+        # SIGKILL (15/12: realtid.mjs dræber indpakningen med SIGKILL — dens trap kan ikke køre, og 47 rigtige Chromes stod forældreløse tilbage): Chrome og profilen skal væk alligevel
+        d3 = tempfile.mkdtemp(prefix="vagt-", dir=prof)
+        p3 = subprocess.Popen([start, "--user-data-dir=" + d3, "--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=0", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(3); p3.kill(); p3.wait()
+        for _ in range(16):
+            if not subprocess.run(["pgrep", "-f", "--", "--user-data-dir=" + d3], capture_output=True).stdout.strip(): break
+            time.sleep(0.5)
+        if subprocess.run(["pgrep", "-f", "--", "--user-data-dir=" + d3], capture_output=True).stdout.strip(): fejl.append("en kørsel, hvis indpakning blev dræbt med SIGKILL, efterlod Chrome kørende (forældreløs)"); subprocess.run(["pkill", "-9", "-f", "--", "--user-data-dir=" + d3])
+        time.sleep(1)
+        if os.path.exists(d3): fejl.append("en kørsel, hvis indpakning blev dræbt med SIGKILL, efterlod sin Chrome-profil (" + os.path.basename(d3) + ")"); subprocess.run(["rm", "-rf", d3])
 w = os.path.expanduser("~/Energida-byg-logs/maale-chrome/maale-chrome.sh")
 if os.path.isfile(w):
     wk = open(w, encoding="utf-8").read()
