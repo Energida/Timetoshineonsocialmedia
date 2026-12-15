@@ -23,6 +23,7 @@ setTimeout(async function () {
     HAENG = [{ id: "hf1", t: "Svare Acendic Influencer", dato: "2026-12-07" }, { id: "hf2", t: "Medlemsportal", dato: "2026-12-08" }];
     MR_RUM = [{ id: "hfr", navn: "Udvikling", aktiv: true, felter: { hjem: { tid: "2026-12-12T10:00" } } }]; MR_RUM_HENTET = true; MR_FELTER_KLAR = true;
     MR_NOTER = [{ id: "hfn", rum_id: "hfr", slags: "tjekliste", t: "Biblioteket som komplet vidensbank", tekst: "Biblioteket som komplet vidensbank" }]; MR_NOTER_HENTET = true; MR_NOTER_KLAR = true;
+    tjek(HJ_FANER_TIL === true, "kontakten HJ_FANER_TIL er ikke tændt (Idas klik 15/12 »Ja, læg det ud«)");
     visDashSide("overblik"); await vent(800);
     HJ_FANER_TIL = false; await tegn();
     tjek(!document.getElementById("hjFaner") && !document.querySelector(".hj-faner"), "slukket: fanerne er der alligevel");
