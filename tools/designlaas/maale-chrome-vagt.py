@@ -51,7 +51,7 @@ LOGS = os.path.expanduser("~/Energida-byg-logs")
 if os.path.isdir(LOGS) and sys.platform == "darwin":
     SPRING = ("vaerktoej-foer", "chrome-profiler", "maale-chrome", "sele-", "en-proeve-", "sc-mt-", "billedskridt")
     for d, ds, fs in os.walk(LOGS):
-        ds[:] = [x for x in ds if not x.startswith(SPRING) and not x.startswith(".")]
+        ds[:] = [x for x in ds if not x.startswith(SPRING) and not x.startswith(".") and not os.path.isfile(os.path.join(d, x, "tools/designlaas/koer.sh"))]   # KUN PORTENS EGET TRÆ (Le Chef 15/12 kl. 22.30: en anden tråds kopi af live i logmappen, live3729, fik alle lokale porte til at falde) — en kopi af repoet tjekkes af sin egen port, når den køres
         for f in fs:
             if not f.endswith((".py", ".sh", ".js", ".mjs")) or ".foer" in f or "FOER" in f: continue
             sti = os.path.join(d, f)
