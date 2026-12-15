@@ -46,15 +46,41 @@ if "--use-mock-keychain" not in rtk or "--password-store=basic" not in rtk: fejl
 for crp in [cr] + ([os.path.join(v, "chrome-ren.sh")] if os.path.isfile(os.path.join(v, "chrome-ren.sh")) else []):
     for i, l in enumerate(open(crp, encoding="utf-8").read().split("\n"), 1):
         if '"$EKTE"' in l and ("exec " in l or l.lstrip().startswith('"$EKTE"')) and "--use-mock-keychain" not in l: fejl.append("%s:%d starter Chrome uden --use-mock-keychain (nøgleringen)" % (os.path.basename(os.path.dirname(crp)) + "/chrome-ren.sh", i))
-# selve programstien er en indpakning med flaget, så ingen kan starte måle-Chromen uden (Le Chef 15/12: tre starter gik uden om maale-chrome.sh)
-for prg in glob.glob(os.path.expanduser("~/Energida-byg-logs/maale-chrome/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")):
-    with open(prg, "rb") as fh: hoved = fh.read(4096)
-    if not hoved.startswith(b"#!") or b"--use-mock-keychain" not in hoved or b"--password-store=basic" not in hoved:
-        fejl.append("måle-Chromens programsti er selve programmet, ikke indpakningen med --use-mock-keychain (en direkte start beder om Idas nøglering)")
+# selve programstien og maale-chrome.sh går begge gennem start.sh, som giver flaget og sletter profilen (Le Chef 15/12: tre starter gik uden om; disken løb tom med 272 efterladte profiler)
+MC = os.path.expanduser("~/Energida-byg-logs/maale-chrome")
+start = os.path.join(MC, "start.sh")
+def kode(sti):
+    try: return "\n".join(l for l in open(sti, encoding="utf-8", errors="replace").read().split("\n") if not l.lstrip().startswith("#"))
+    except Exception: return ""
+if os.path.isdir(MC) and sys.platform == "darwin":
+    sk = kode(start)
+    if not sk: fejl.append("start.sh mangler — måle-Chromen har ingen fælles start (flaget og oprydningen)")
+    else:
+        for need, hvad in (("--use-mock-keychain", "--use-mock-keychain"), ("--password-store=basic", "--password-store=basic"), ("rm -rf", "sletning af profilen"), ("trap ", "oprydning ved TERM/INT")):
+            if need not in sk: fejl.append("start.sh mangler " + hvad)
+    for prg in glob.glob(os.path.join(MC, "chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")):
+        with open(prg, "rb") as fh: hoved = fh.read(4096)
+        if not hoved.startswith(b"#!") or b"start.sh" not in hoved: fejl.append("måle-Chromens programsti er selve programmet eller går uden om start.sh (en direkte start beder om Idas nøglering og efterlader sin profil)")
+    if os.path.isfile(os.path.join(MC, "maale-chrome.sh")) and "start.sh" not in kode(os.path.join(MC, "maale-chrome.sh")): fejl.append("maale-chrome.sh går uden om start.sh")
+    # EFTERLADER INGEN PROFIL: en rigtig kørsel og en kørsel, der stoppes med TERM — begge med deres egen profilmappe, som skal være væk bagefter
+    if sk and os.access(start, os.X_OK):
+        import tempfile, time
+        prof = os.path.expanduser("~/Energida-byg-logs/chrome-profiler"); os.makedirs(prof, exist_ok=True)
+        d1 = tempfile.mkdtemp(prefix="vagt-", dir=prof)
+        try: subprocess.run([start, "--user-data-dir=" + d1, "--headless=new", "--no-sandbox", "--disable-gpu", "--dump-dom", "about:blank"], capture_output=True, timeout=60)
+        except subprocess.TimeoutExpired: pass
+        if os.path.exists(d1): fejl.append("en kørsel efterlod sin Chrome-profil (" + os.path.basename(d1) + ")"); subprocess.run(["rm", "-rf", d1])
+        d2 = tempfile.mkdtemp(prefix="vagt-", dir=prof)
+        p2 = subprocess.Popen([start, "--user-data-dir=" + d2, "--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=0", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(3); p2.terminate()
+        try: p2.wait(timeout=20)
+        except subprocess.TimeoutExpired: p2.kill()
+        time.sleep(1)
+        if os.path.exists(d2): fejl.append("en kørsel, der blev stoppet med TERM, efterlod sin Chrome-profil (" + os.path.basename(d2) + ")"); subprocess.run(["pkill", "-9", "-f", "--", "--user-data-dir=" + d2]); subprocess.run(["rm", "-rf", d2])
 w = os.path.expanduser("~/Energida-byg-logs/maale-chrome/maale-chrome.sh")
 if os.path.isfile(w):
     wk = open(w, encoding="utf-8").read()
     if "--use-mock-keychain" not in wk or "--password-store=basic" not in wk: fejl.append("maale-chrome.sh giver ikke --use-mock-keychain og --password-store=basic (nøgleringen)")
 for f in fejl[:15]: print("SELE MAALECHROME FEJL: " + f)
-print("SELE MAALECHROME FEJL: %d fund" % len(fejl) if fejl else "SELE MAALECHROME OK: ingen måleværktøjer kan starte Idas egen Chrome.app eller spørge efter nøgleringen (repo%s)" % (" + vaerktoej" if os.path.isdir(v) else ""))
+print("SELE MAALECHROME FEJL: %d fund" % len(fejl) if fejl else "SELE MAALECHROME OK: ingen måleværktøjer kan starte Idas egen Chrome.app, spørge efter nøgleringen eller efterlade en profil (repo%s)" % (" + vaerktoej" if os.path.isdir(v) else ""))
 sys.exit(1 if fejl else 0)
