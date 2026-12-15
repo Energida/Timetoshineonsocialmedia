@@ -47,14 +47,9 @@ setTimeout(async function () {
     try { visDashSide("overblik"); } catch (e) {} await V(600); try { await dashForsideTegn(); } catch (e) {} await V(1500);
     var g = document.getElementById("hjNy"); n++;
     if (!g) fejl.push("det nye Hjem er ikke tegnet (#hjNy mangler)"); else {
-      /* FANERNE (Idas klik 15/12 »Ja, læg det ud«): To-do og Udvikling er faner i ÉN flise (data-doer hjafd-todo), og computeren har to faste spalter: venstre I dag · Køb i dag · Kapløbet, højre Aktive kunder · fanerne · genveje · Kommende aftaler */
-      var FAN = typeof hjFanerTil === "function" && hjFanerTil(), boks = document.getElementById("hjFaner");
-      var boern = FAN && W >= 900 ? [].concat([].slice.call((document.getElementById("hjKolV") || {}).children || []), [].slice.call((document.getElementById("hjKolH") || {}).children || [])) : [].slice.call(g.children);
-      var orden = boern.map(function (x) { return x.dataset.doer || ""; }).filter(function (k) { var e = g.querySelector('[data-doer="' + k + '"]'); return e && e.getClientRects().length; });
+      var orden = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }).filter(function (k) { var e = g.querySelector('[data-doer="' + k + '"]'); return e && e.getClientRects().length; });
       var TLF = W < 900;
-      var forv = FAN ? (TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-inde", "hjafd-todo", "hjafd-genveje", "hjafd-aftaler"])
-        : TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "hjafd-aftaler", "gsd-prv-udv"];
-      if (FAN) { n++; if (!boks || !boks.querySelector(':scope > [data-doer="gsd-prv-udv"]') || !boks.querySelector(":scope > #bsTodoHjem")) fejl.push("To-do og Udvikling står ikke som faner i den ene flise"); }
+      var forv = TLF ? ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-kap", "hjafd-genveje", "gsd-prv-udv", "hjafd-ygt", "hjafd-aftaler", "hjafd-forr"] : ["hjafd-idag", "hjafd-todo", "hjafd-inde", "hjafd-genveje", "hjafd-aftaler", "gsd-prv-udv"];
       forv = forv.filter(function (k) { if (k === "hjafd-ygt") { var y = document.getElementById("bsNuRes"), y2 = document.getElementById("bsNu"); return !!((y && y.textContent.trim()) || (y2 && y2.textContent.trim())); } return k !== "hjafd-genveje" || (typeof KUNDE_PINS !== "undefined" && KUNDE_PINS.length); });
       var ix = forv.map(function (k) { return orden.indexOf(k); }); n++;
       if (ix.some(function (i) { return i < 0; }) || ix.some(function (i, j) { return j && i < ix[j - 1]; })) fejl.push("rækkefølgen er ikke " + forv.join(" · ") + " (" + orden.join(" ") + ")");
@@ -75,12 +70,11 @@ setTimeout(async function () {
         if ([].some.call(document.querySelectorAll("#bsKap :is(.kap-spor, .kap-uge)"), function (x) { return x.getClientRects().length; })) fejl.push("den lille Kapløbet har stadig spor eller ugetekst"); }
       else if (!t2 || g.compareDocumentPosition(t2) & 2) fejl.push("tallene står ikke under det, hun skal gøre");
       /* 3 · hver afdeling er én hvid flise */
-      [].forEach.call(document.querySelectorAll("#hjNy > [data-doer]:not(.hj-gv):not(#bsLive), #hjNy > .hj-kol > [data-doer]:not(.hj-gv):not(#bsLive), #hjNyTal > [data-doer]:not(#bsLive), #bsLive .lv-foer, #bsLive .lv-rest .lv-afd"), function (a) { if (!a.getClientRects().length || !a.textContent.trim()) return; var cs = getComputedStyle(a); n++;
+      [].forEach.call(document.querySelectorAll("#hjNy > [data-doer]:not(.hj-gv):not(#bsLive), #hjNyTal > [data-doer]:not(#bsLive), #bsLive .lv-foer, #bsLive .lv-rest .lv-afd"), function (a) { if (!a.getClientRects().length || !a.textContent.trim()) return; var cs = getComputedStyle(a); n++;
         var roedR = !!a.querySelector(":scope > .bs3-roed");
         if (!a.dataset.doer) a.dataset.doer = a.className.split(" ")[0];
         if ((!roedR && cs.backgroundColor !== "rgb(255, 255, 255)") || cs.borderTopWidth !== "1px" || (!roedR && cs.borderTopColor !== "rgb(222, 222, 222)") || !/0px 28px 56px/.test(cs.boxShadow)) fejl.push("afdelingen " + a.dataset.doer + " er ikke én hvid flise med kant og dyb skygge (" + cs.backgroundColor + ", " + cs.borderTopWidth + " " + cs.borderTopColor + ")"); });
       /* 4 · Udvikling-flisen */
-      if (FAN) { hjFaneVaelg("gsd-prv-udv"); await V(150); }
       var u = g.querySelector('[data-doer="gsd-prv-udv"]'); n++;
       if (!u) fejl.push("listen »Udvikling« står ikke på Hjem"); else {
         var ver = u.querySelector(".bs3-ver"); n++; if (!ver || ver.textContent.trim().indexOf("Udvikling") !== 0) fejl.push("flisens overskrift er ikke rummets navn (" + (ver ? ver.textContent.trim() : "ingen") + ")");
@@ -89,7 +83,7 @@ setTimeout(async function () {
         n++; var sa = u.querySelector(".gsd-alle-k"); if (!sa || !sa.getClientRects().length || !/Se alle/.test(sa.textContent)) fejl.push("Udvikling har ikke »Se alle« under de 3 punkter (Le Chef 13/12: højst 3 på alle bredder)");
         var r0 = u.querySelector(".hjt-rk"), rc = r0 && getComputedStyle(r0); n++; if (rc && (rc.boxShadow === "none" || rc.borderTopWidth !== "1px" || rc.borderTopColor !== "rgb(222, 222, 222)")) fejl.push("punkterne står ikke som hver sin hvide flise med kant og skygge (låsen 13/12: hver besked i egen flise)");
         n++; if (!u.querySelector(".brief-mik")) fejl.push("tilføj-feltet har ikke den grå mikrofon");
-        var rk0 = u.querySelector(".hjt-rk"), rr = rk0 && rk0.getBoundingClientRect(), ur = (u.closest("#hjFaner") || u).getBoundingClientRect(); n++;
+        var rk0 = u.querySelector(".hjt-rk"), rr = rk0 && rk0.getBoundingClientRect(), ur = u.getBoundingClientRect(); n++;
         if (rr && (rr.left < ur.left + 12 || rr.right > ur.right - 12)) fejl.push("punkterne står ikke inde i flisen");
         /* tilføj */
         var f = document.getElementById("gsdNy_prv-udv"); f.value = "PRØVE nyt punkt"; await gsdPunktNy("prv-udv"); await V(200); n++;
@@ -107,23 +101,19 @@ setTimeout(async function () {
         gsdRulVaelg("prv-udv", "lavet"); await V(150); n++;
         if (!/Energida på Facebook/.test(g.querySelector('[data-doer="gsd-prv-udv"]').textContent)) fejl.push("det klarede punkt står ikke under »Lavet«");
         GSD_FILTER = {}; gsdHjemTegnEt("prv-udv");
-        if (FAN) { hjFaneVaelg("todo"); await V(150); }
       }
       /* 5 · hold og træk: To-do flyttes efter Aktive kunder, og rækkefølgen gemmes */
       var todo = g.querySelector('[data-doer="hjafd-todo"]'), inde = g.querySelector('[data-doer="hjafd-inde"]');
-      /* FANERNE på computeren (15/12): fanerne står allerede efter Aktive kunder i højre spalte, så her trækkes Aktive kunder ned efter fanerne — samme træk, samme gem (doer_orden.hjemh) */
-      if (FAN && !TLF && todo && inde) { var bytte = todo; todo = inde; inde = bytte; }
       if (todo && inde) {
         try { var dk = document.getElementById("dagensKort"); if (dk) dk.remove(); } catch (e) {} window.scrollTo(0, todo.getBoundingClientRect().top + scrollY - 10); await V(150);
-        var a = (FAN && todo.querySelector(":scope > .hj-faner-chips")) || todo.querySelector(".bs3-ver") || todo, ra = a.getBoundingClientRect(), x0 = ra.left + 8, y0 = ra.top + ra.height / 2;
+        var a = todo.querySelector(".bs3-ver") || todo, ra = a.getBoundingClientRect(), x0 = ra.left + 8, y0 = ra.top + ra.height / 2;
         var ev = function (typ, x, y, tg) { (tg || a).dispatchEvent(new PointerEvent(typ, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: "touch", isPrimary: true, button: 0 })); };
         ev("pointerdown", x0, y0); await V(550);
         var ri = inde.getBoundingClientRect(), x1 = ri.left + ri.width / 2, y1 = ri.top + ri.height * 0.7;
-        var gg = todo.parentElement; ev("pointermove", x0 + 2, y0 + 12, gg); await V(40); ev("pointermove", x1, y1, gg); await V(60); ev("pointerup", x1, y1, gg); await V(400);
-        var efter = [].map.call(todo.parentElement.children, function (x) { return x.dataset.doer || ""; }); n++;
-        var kF = todo.dataset.doer, kM = inde.dataset.doer;
-        if (efter.indexOf(kF) < efter.indexOf(kM)) fejl.push("hold og træk flyttede ikke To-do efter Aktive kunder (" + efter.join(" ") + " · a " + Math.round(y0) + " inde " + Math.round(y1) + " vh " + innerHeight + " under " + ((document.elementFromPoint(x1, y1) || {}).className || "") + ")");
-        var ok = gemtOrden && gemtOrden[TLF ? "hjemtlf" : (FAN ? "hjemh" : "hjem")]; n++; if (!ok || ok.indexOf(kF) < ok.indexOf(kM)) fejl.push("den nye rækkefølge blev ikke gemt pr. bruger (doer_orden.hjem)");
+        ev("pointermove", x0 + 2, y0 + 12, g); await V(40); ev("pointermove", x1, y1, g); await V(60); ev("pointerup", x1, y1, g); await V(400);
+        var efter = [].map.call(g.children, function (x) { return x.dataset.doer || ""; }); n++;
+        if (efter.indexOf("hjafd-todo") < efter.indexOf("hjafd-inde")) fejl.push("hold og træk flyttede ikke To-do efter Aktive kunder (" + efter.join(" ") + " · a " + Math.round(y0) + " inde " + Math.round(y1) + " vh " + innerHeight + " under " + ((document.elementFromPoint(x1, y1) || {}).className || "") + ")");
+        var ok = gemtOrden && gemtOrden[TLF ? "hjemtlf" : "hjem"]; n++; if (!ok || ok.indexOf("hjafd-todo") < ok.indexOf("hjafd-inde")) fejl.push("den nye rækkefølge blev ikke gemt pr. bruger (doer_orden.hjem)");
       }
       /* 7 · Idas udviklingsliste (Le Chef 13/12): de otte punkter lægges ind én gang i »Udvikling« uden frister, et punkt der står der i forvejen lægges ikke ind igen, og anden gang sker intet */
       var vr = window.vaneRow, vg = window.vaneGemRow, maerke = null;

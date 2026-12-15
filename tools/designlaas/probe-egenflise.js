@@ -113,8 +113,7 @@ setTimeout(async function () {
     try { DT.kunder = ["Prøve Blomster", "Prøve Optik", "Prøve Smykker"].map(function (f, i) { return { k: "PRV" + i, firma: f, navn: f, status: "spor", aabne: 20, setAabne: 10 - i, uge7: 2, sidstDage: 0, laengst: "2." + (6 - i), laengstN: 2006 - i, laengstP: 0.5 - i / 10 }; }); DT.hentet = Date.now(); } catch (e) {}
     try { visDashSide("overblik"); } catch (e) {} await V(600); try { await dashForsideTegn(); } catch (e) {} await V(1500); try { kapTegn(); } catch (e) {} await V(300);
     var hj = function () { return document.querySelector(".bs-hjem-c") || document.getElementById("hjNy"); };   /* på 1440 står Kapløbet i Hjems tal-afdeling uden for #hjNy */
-    var hjFane = function (sel) { try { if (typeof hjFaneVaelg !== "function" || !document.getElementById("hjFaner")) return; if (/#bsTodoHjem/.test(sel)) hjFaneVaelg("todo"); else if (/hj-gsd/.test(sel)) { var gs = document.querySelector('.hj-gsd[data-doer^="gsd-"]'); if (gs) hjFaneVaelg(gs.dataset.doer); } } catch (e) {} };   /* HJFANER 15/12: To-do og Udvikling er faner i én flise — prøven åbner fanen, før den måler punkterne (samme krav, intet lempet) */
-    var hjPkt = function (sel) { hjFane(sel); var g = hj(); return g ? [].filter.call(g.querySelectorAll(sel), function (p) { return p.getClientRects().length && p.getBoundingClientRect().height > 0; }) : []; };
+    var hjPkt = function (sel) { var g = hj(); return g ? [].filter.call(g.querySelectorAll(sel), function (p) { return p.getClientRects().length && p.getBoundingClientRect().height > 0; }) : []; };
     var GR = { "to-do": "#bsTodoHjem .hjt-liste .hjt-rk", "Udvikling": ".hj-gsd .hjt-liste .hjt-rk", "Kapløbet": "#bsKap .kap-bane" };
     if (!hj()) fejl.push("Hjem blev ikke tegnet");
     Object.keys(GR).forEach(function (gn) { var L = hjPkt(GR[gn]); n++; if (L.length < 2) { fejl.push("Hjem: kun " + L.length + " punkter i " + gn + " at måle"); return; }
