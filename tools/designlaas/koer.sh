@@ -1631,6 +1631,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDKBK:-SELE KBUKNAP FEJL $1: ingen maaling}"
   echo "$UDKBK" | grep -q "SELE KBUKNAP OK $1" || HERO_OK=0
 done
+# OPGTITEL (Ida 15/12 via Le Chef: »det må simpelthen ikke være muligt at en opgavetitel ikke er sync i både menu og på selve opgaven« · »sørg for at jeg i energida studio kun kan rette det et sted så det aldrig kan gå galt OG sørg for det altid synkroniserer!!«): hver opgave i alle moduler — menuens titel = opgavens forside, ét felt i Studio, Udgiv står med det samme begge steder
+KOTI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgtitel.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAAOTI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOTI" 2>&1)
+  UDOTI=$(echo "$RAAOTI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGTITEL')
+  echo "${UDOTI:-SELE OPGTITEL FEJL $1: ingen maaling}"
+  echo "$UDOTI" | grep -q "SELE OPGTITEL OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do
