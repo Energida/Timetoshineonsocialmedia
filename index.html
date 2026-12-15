@@ -58592,7 +58592,7 @@ function kbLekIdeerHtml(o) {
   /* TILFOEJ IDÉ FRA LEKTIONEN (Ida 27/9: »så jeg også under lektionen selv kan tilføje ideer til manus«): husets graa knap → det lille ark; idéen lander paa lektionen */
   const knap = '<div style="display:flex;justify-content:flex-end;margin-top:var(--luft-1);"><button type="button" class="dbtn mq-tap" onclick="kbLekIdeNy(\'' + id + '\')">Tilføj idé til manus</button></div>';   /* nederst til hoejre som »Tilføj spørgsmål« (4/8) */
   return '<div id="kbLekIdeer" style="margin:var(--luft-4) 0;">' + bf3Ver("Idéer til manus")
-    + (liste.length ? liste.map(function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + esc(r.t || "").replace(/\n/g, "<br>") + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; }).join('') + knap
+    + (liste.length ? liste.map(function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; }).join('') + knap
        : tomKortHtml("Er der en idé til manus?", "Tilføj idé til manus", "kbLekIdeNy('" + id + "')"))
     + '</div>';
 }
@@ -90213,6 +90213,20 @@ function miPaaLektion(id) {
   return (typeof MANUS_IDEER !== "undefined" ? MANUS_IDEER : []).filter(function (x) { return x && String(x.lek || "") === String(id); });
 }
 /* MIN PLACERING I ROEDT (Ida 27/9: »under hver ide må du gerne skrive med rød hvilken lektion og hvor i lektionen du ville indsætte det eller om du ville lade denne ide udgå«) — r.forslag */
+/* LINJESKIFT I IDÉERNE (FEJL 15/12, Ida via Le Chef: »UdtrykOg sætte … derOg apparater … sagtMen …« — også i »Ret idéen«).
+   MAALT i Idas data 16/12 (kun laest): teksten er gemt uden linjeskift, og ordene klæber sammen. Kilden var mikrofonen, der limede talegenkendelsens bidder
+   sammen (rettet 12/12, TALELED); idéer indtalt foer da staar stadig sammen i basen. Intet skrives om i data: VISNINGEN skiller et ord, der klæber til
+   et nyt ord med stort begyndelsesbogstav (»energiUdtryk« → linjeskift), og viser gemte linjeskift som linjeskift. Kendte navne (TikTok, LinkedIn …) skilles aldrig. */
+const MI_HELE_NAVNE = /^(linkedin|tiktok|youtube|whatsapp|chatgpt|powerpoint|facetime|facebook|onedrive|mailchimp|hubspot|indesign|some|iphone|ipad|imovie|capcut|mcdonalds?|gopro|playstation|airpods|macbook|instagram|snapchat|pinterest|canva|claude|notion|shopify|woocommerce|wordpress|yougotthis|getyourguide)$/i;
+function miTekstVis(t) {
+  return String(t || "").replace(/\r/g, "").replace(/[A-Za-zÆØÅæøåÉé]+/g, function (ord) {
+    if (MI_HELE_NAVNE.test(ord)) return ord;
+    const dele = ord.split(/(?<=[a-zæøåé])(?=[A-ZÆØÅÉ][a-zæøåé])/);
+    if (dele.length < 2 || dele.some(function (d) { return d.length < 2; })) return ord;
+    return dele.join("\n");
+  });
+}
+function miTekstHtml(t) { return esc(miTekstVis(t)).replace(/\n/g, "<br>"); }
 function miForslagHtml(r) { return (r && r.forslag) ? '<div class="mi-forslag">' + esc(String(r.forslag)) + '</div>' : ''; }
 function miLekKortHtml(o) {
   const liste = miPaaLektion(o.id);
@@ -90220,7 +90234,7 @@ function miLekKortHtml(o) {
   const rk = liste.map(function (x) {
     /* Et tryk aabner idéen igen — derfra kan den flyttes til en anden lektion eller tilbage i rummet */
     return '<div role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(x.id)) + '\')" style="padding:13px 22px;border-top:1px solid var(--border);font-size:13px;line-height:1.55;color:var(--black);cursor:pointer;">'
-      + esc(String(x.t || "")).replace(/\n/g, "<br>")
+      + miTekstHtml(x.t)
       + miForslagHtml(x) + '<div style="font-size:11px;color:var(--gray3);margin-top:4px;">' + esc(String(x.dato || "")) + '</div></div>';
   }).join("");
   return '<div style="background:#fff;border:1px solid var(--border);border-radius:20px;overflow:hidden;">'
@@ -90237,7 +90251,7 @@ function manusIdeRet(id) {
   const r = MANUS_IDEER.find(x => x.id === id); if (!r) return;
   const pidR = r.produkt ? String(r.produkt) : (((PROD_LISTE || []).find(function (p) { return miHoererTil(r, p.id); }) || {}).id || "");   /* produktet, den hoerer til (11/10) */
   miPlaceringSaet(String(pidR || ""), String(r.lekModul || ""), String(r.lek || ""));
-  arkAabn({ titel: "Ret idéen", ph: "Idéen …", tekst: String(r.t || ""), send: "Gem", chips: [],
+  arkAabn({ titel: "Ret idéen", ph: "Idéen …", tekst: miTekstVis(r.t),   /* linjeskiftene vises (15/12); gemmes kun, hvis Ida trykker Gem */ send: "Gem", chips: [],
     knap: { slet: true, tekst: "Slet idéen", klik: "arkLuk();manusIdeSlet('" + String(id).replace(/'/g, "") + "')" },   /* slet, uanset hvor idéen ligger (Ida 27/9) */
     ekstraAf: function () { return miPlaceringHtml(String(pidR || ""), String(r.lekModul || ""), String(r.lek || "")); },
     gem: async function (tekst) { return await manusIdeRetGem(id, tekst); } });
@@ -90291,7 +90305,7 @@ function renderManusIdeer() {
     ? MANUS_IDEER.map(r =>
         '<div style="display:flex;gap:9px;align-items:flex-start;border-top:1px solid var(--gray);padding:9px 0;font-size:12.5px;">'
         + '<span style="width:5px;height:5px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:7px;"></span>'
-        + '<span style="flex:1;min-width:0;line-height:1.5;cursor:pointer;" title="Ret idéen" onclick="manusIdeRet(\'' + r.id + '\')">' + esc(r.t || "") + '</span>'
+        + '<span style="flex:1;min-width:0;line-height:1.5;cursor:pointer;" title="Ret idéen" onclick="manusIdeRet(\'' + r.id + '\')">' + miTekstHtml(r.t) + '</span>'
         + ((r.kursus || r.dato) ? '<span style="font-size:10.5px;color:var(--gray3);flex-shrink:0;">' + esc([r.kursus, r.dato ? dkDatoKort(String(r.dato)) : ""].filter(Boolean).join(" · ")) + '</span>' : '')
         + '<button class="row-btn" onclick="manusIdeSlet(\'' + r.id + '\')">Slet</button>'
         + '</div>').join("")
@@ -101901,7 +101915,7 @@ async function indbakkeTegn() {
   for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } }
   const udenProd = bf3UdenProdListe();
   const udenProdHtml = udenProd.length ? '<div class="bs3-afsnit">' + bf3Ver("Mangler et produkt · " + udenProd.length) + '</div>' + udenProd.map(function (u) {
-      return bf3Etfl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), esc(String(u.r.t || "")), "", [], ' data-klik="1" role="button" tabindex="0" onclick="bf3UdenProdArk(\'' + u.type + '\',\'' + esc(String(u.r.id)).replace(/'/g, "") + '\')"');
+      return bf3Etfl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), (u.type === "ideer" ? miTekstHtml(u.r.t) : esc(String(u.r.t || ""))), "", [], ' data-klik="1" role="button" tabindex="0" onclick="bf3UdenProdArk(\'' + u.type + '\',\'' + esc(String(u.r.id)).replace(/'/g, "") + '\')"');
     }).join('') : '';
   /* INGEN PILLER PAA FLISERNE (Ida 21/9 kl. 12.10: »det skal komme op som valgmulighed når jeg klikker på flisen! Der skal stå klokkeslet på hvornår den er kommet ind«):
      hele flisen er trykket, valgene staar i det lille ark; klokkeslaettet staar i etiketten, naar raekken har det */
@@ -102112,7 +102126,7 @@ async function ib2Tegn() {
       return ib2Fl((dato || "Jeg skal bare have skrevet det ned") + (r.tid ? " · kl. " + String(r.tid).slice(0, 5) : ""), esc(String(r.t || r.tekst || "")), "", [["Flyt", "bf3FlytAabn('" + id + "')"], ["Slet", "ib2NoteSlet('" + id + "')"]], ' data-ib2="1" data-slet="ib2NoteSlet(\'' + id + '\')"');
     }).join('') : bf3Tom("Ingenting at placere.");
   const udenProdHtml = udenProd.map(function (u) {
-      return ib2Fl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), esc(String(u.r.t || "")), "", [["Vælg produkt", "bf3UdenProdArk('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"], ["Slet", "ib2UdenProdSlet('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"]]);
+      return ib2Fl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), (u.type === "ideer" ? miTekstHtml(u.r.t) : esc(String(u.r.t || ""))), "", [["Vælg produkt", "bf3UdenProdArk('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"], ["Slet", "ib2UdenProdSlet('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"]]);
     }).join('');
   const rKunder = ib2Ramme("Opgaver fra kunder", venter.length, kunderHtml);
   const rBeskeder = ib2Ramme("Beskeder til kunder", beskeder.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
@@ -102258,7 +102272,7 @@ function ib3NoterHtml(noter, udenProd) {
   });
   const b = udenProd.map(function (u) {
     const id = ib3Kq(u.r.id);
-    return ib3Pkt(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), esc(String(u.r.t || "")), "",
+    return ib3Pkt(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), (u.type === "ideer" ? miTekstHtml(u.r.t) : esc(String(u.r.t || ""))), "",
       ib3Knap("Mangler placering", "bf3UdenProdArk('" + u.type + "','" + id + "')") + ib3SletKnap("placering", u.type, u.r.id), ' data-ib3="placering"' + ib3SletAttr("placering", u.type, u.r.id));
   });
   return (a.length || b.length) ? a.concat(b).join('') : bf3Tom("Ingenting at placere.");
@@ -105141,6 +105155,9 @@ function miStudioPid(v) {
   const hit = sp.find(function (p) { return crmPrVis(String(p.navn || "")).trim().toLowerCase() === navn; });
   return hit ? String(hit.id) : "";
 }
+/* PLACERET = paa et af produktets egne moduler i Studio (MAALT i Idas data 16/12: de 2 flyttede idéer ligger paa »Modul 11 · Værktøjskassen«, som ikke er et
+   af YOU GOT THIS' moduler — de skal staa paa produktets forside, ellers ses de intet sted). */
+function miPlaceretI(r, pid) { const m = String((r && r.lekModul) || "").trim(); if (!m) return false; try { return bf3ProdModuler(pid).has(klipModulGruppe(m)); } catch (e) { return false; } }
 function miHoererTil(r, pid) { if (!r || !pid) return false; if (r.produkt) { const sP = miStudioPid(r.produkt); return sP ? sP === String(pid) : String(r.produkt) === String(pid); } if (String(r.kursus || "").trim()) return String(r.kursus).trim().toLowerCase() === bf3ProdNavn(pid).trim().toLowerCase();   /* Tøm hovedet gemte produktets NAVN (21/9) */ if (String(r.lekModul || "").trim()) return bf3ProdModuler(pid).has(klipModulGruppe(String(r.lekModul))); return false; }
 function miUdenProdukt(r) { if (!r) return false; return !studioProdukter().some(function (p) { return miHoererTil(r, p.id); }); }   /* også et punkt paa et produkt, der ikke staar i Studio (15/12) */
 async function bf3ProdSikr() {
@@ -105363,7 +105380,7 @@ function klipIdeerTegn(el) {
   const rummet = (MANUS_IDEER || []).filter(function (r) { return !String((r && (r.lek || r.lekModul)) || "").trim(); });
   const n = rummet.length;
   const fliser = n ? rummet.map(function (r) {
-    return '<div class="bs3-fl bs3-klik" data-slet="manusIdeSlet(\'' + esc(String(r.id)) + '\')" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + esc(r.t || "") + '</div>' + miForslagHtml(r)
+    return '<div class="bs3-fl bs3-klik" data-slet="manusIdeSlet(\'' + esc(String(r.id)) + '\')" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r)
       /* LIGGER IDEEN PAA EN LEKTION, STAAR DEN DER (Ida 23/9) — foerst, for det er dens plads */
       + ((r.lekNavn || r.kursus || r.dato) ? '<div class="bs3-s">' + esc([r.lekNavn, r.kursus, r.dato ? dkDatoKort(String(r.dato)) : ""].filter(Boolean).join(" · ")) + '</div>' : '')
       + '</div>' + (tlf ? '' : '<button type="button" class="bs-skrald bs3-skrald" aria-label="Slet idéen" title="Slet idéen" onclick="event.stopPropagation();manusIdeSlet(\'' + esc(String(r.id)) + '\')">' + BS_SKRALD_SVG + '</button>') + '</div></div>';
@@ -105443,7 +105460,7 @@ function klipBud6Tegn(el) {
   const modIdeer = KLIP_MODUL_CHIP ? (MANUS_IDEER || []).filter(function (r) { return r && !String(r.lek || "").trim() && klipModulGruppe(String(r.lekModul || "")) === String(KLIP_MODUL_CHIP); }) : [];   /* lekModul gemmes med modulets fulde navn — sammenlign paa gruppen (MAALT 24/9) */
   /* ALLE MODULETS IDÉER PAA MODULSIDEN (Idas klik 27/9 »Ja, delt op pr. lektion«: »hvorfor ser jeg kun 3 ideer til manus når jeg står på modul 1?«) — foerst dem paa modulet,
      saa hver lektions idéer under lektionens navn i lektionernes raekkefoelge. De staar ogsaa stadig inde i lektionen. */
-  const miFl = function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + esc(r.t || "") + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; };
+  const miFl = function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; };
   const lekIdeGrp = KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp).map(function (o) { return { o: o, rr: (MANUS_IDEER || []).filter(function (r) { return r && String(r.lek || "") === String(o.id); }) }; }).filter(function (g) { return g.rr.length; }) : [];
   const modIdeHtml = (modIdeer.length || lekIdeGrp.length) ? '<div style="margin-top:var(--luft-4);">' + bf3Ver("Idéer til manus")
     + (modIdeer.length ? (lekIdeGrp.length ? '<div class="bs3-mi-lek">Modulet</div>' : '') + modIdeer.map(miFl).join('') : '')
@@ -105484,7 +105501,7 @@ function klipBud6Tegn(el) {
     }
     if (fane === "ideer" || fane === "kilder") {
       const tlfP = bf3Tlf(); let krop = "";
-      if (fane === "ideer") { const rr = (MANUS_IDEER || []).filter(function (r) { return miHoererTil(r, px0.id) && !String(r.lek || r.lekModul || "").trim(); });   /* KUN DET, DER IKKE ER PLACERET (Ida 15/12: »når en ide er tilknytttet et modul … her skal der kun ligge ting der endenu ikkke er placeret!«) — en idé paa et modul staar under modulet */ krop = bf3Ver("Idéer til manus") + (rr.length ? rr.map(miFl).join("") : bf3Tom("Ingen idéer til manus endnu.")); }
+      if (fane === "ideer") { const rr = (MANUS_IDEER || []).filter(function (r) { return miHoererTil(r, px0.id) && !miPlaceretI(r, px0.id); });   /* KUN DET, DER IKKE ER PLACERET (Ida 15/12: »når en ide er tilknytttet et modul … her skal der kun ligge ting der endenu ikkke er placeret!«) — en idé paa et modul staar under modulet */ krop = bf3Ver("Idéer til manus") + (rr.length ? rr.map(miFl).join("") : bf3Tom("Ingen idéer til manus endnu.")); }
       else { if (!BF3_SL_HENTET.kilder && !window.__BF3_SL_HENT_kilder) { window.__BF3_SL_HENT_kilder = 1; bf3SlHent("kilder").then(function () { try { renderKlipperum(); } catch (e) {} }); } const rr = (BF3_SL.kilder || []).filter(function (r) { return r && String(r.produkt || "") === String(px0.id); }); krop = bf3Ver("Kildehenvisninger") + (rr.length ? rr.map(function (r) { return bf3SlFlise("kilder", r, tlfP); }).join("") : bf3Tom("Ingen kildehenvisninger endnu.")); }
       el.innerHTML = '<div class="bs3">' + prodTop + krop + '<div class="bs3-ideer-knap"><button type="button" class="dbtn mq-tap" onclick="klipVisningSaet(\'studie\')">Tilbage til Overblik</button></div></div>';
       try { bf3BaandKnapVis("prod_" + fane); } catch (e) {}
