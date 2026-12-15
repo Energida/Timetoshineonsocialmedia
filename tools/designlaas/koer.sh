@@ -58,7 +58,7 @@ VER=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | head -1 | grep 
 C="${CHROME:-}"
 # CHROMERING (Le Chef 15/12: byggetrådens port i byg-276 og Studios port kl. 08.33 hang for evigt): stod CHROME til en indpakning (husets vaerktoej/chrome-ren.sh eller lag2/chrome-ren.sh),
 # satte porten CHROME_EKTE til indpakningen selv og lagde sin egen udenom — den indre kaldte sig selv i ring. En indpakning kendes på mærket CHROME_EKTE i filens start;
-# porten bruger da den rigtige Chrome bag den (CHROME_EKTE, hvis den er rigtig, ellers søges der som nedenfor, plus Chrome i /Applications).
+# porten bruger da den rigtige Chrome bag den (CHROME_EKTE, hvis den er rigtig, ellers måle-Chromen). ALDRIG Idas Chrome.app som reserve (Le Chef 15/12): findes måle-Chromen ikke, falder porten med en fejl.
 er_indpakning() { [ -f "$1" ] && head -c 4096 "$1" 2>/dev/null | grep -aq 'CHROME_EKTE'; }
 if [ -n "$C" ] && er_indpakning "$C"; then
   C="${CHROME_EKTE:-}"; { [ -n "$C" ] && [ -x "$C" ] && ! er_indpakning "$C"; } || C=""
