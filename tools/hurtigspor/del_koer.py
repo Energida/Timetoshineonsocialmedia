@@ -27,7 +27,8 @@ KOER = os.path.join(ROD, "tools", "designlaas", "koer.sh")
 KENDTE = os.path.join(HER, "kendte-proever.txt")
 KARANTAENE = os.path.join(HER, "karantaene.json")
 VAEGTE = os.path.join(HER, "vaegte.json")
-DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "6"))
+MAKS_GRUPPEVAEGT = 2000
+DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "8"))   # 15/12: 6 → 8 — design-4 tog 36 af 45 min med M2X (3703); samme prøver, samme krav
 
 
 def fejl(t):
@@ -284,6 +285,11 @@ def main():
     tjek_kendte(afsnit)
     tjek_laant_base(afsnit)
     grupper = fordel(afsnit)
+    # GRUPPELOFT (15/12): design-4 tog 36 af GitHubs 45 min på 3703 (vægt 2074), og 3692/3693 blev afbrudt ved loftet.
+    # Ingen designgruppe må veje over MAKS_GRUPPEVAEGT (ca. 35 min hos GitHub). Vokser porten, hæves DESIGNGRUPPER — kravene lempes aldrig.
+    for n, g in grupper.items():
+        if n.startswith("design-") and sum(a["vaegt"] for a in g) > MAKS_GRUPPEVAEGT:
+            fejl("gruppen %s vejer %d (over %d ≈ 35 min hos GitHub) — hæv DESIGNGRUPPER" % (n, sum(a["vaegt"] for a in g), MAKS_GRUPPEVAEGT))
     if hvad == "liste":
         for n, g in grupper.items():
             print("== %s · %d prøver · vægt %d" % (n, len(g), sum(a["vaegt"] for a in g)))
