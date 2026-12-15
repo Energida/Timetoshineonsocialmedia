@@ -46,6 +46,22 @@ if "--use-mock-keychain" not in rtk or "--password-store=basic" not in rtk: fejl
 for crp in [cr] + ([os.path.join(v, "chrome-ren.sh")] if os.path.isfile(os.path.join(v, "chrome-ren.sh")) else []):
     for i, l in enumerate(open(crp, encoding="utf-8").read().split("\n"), 1):
         if '"$EKTE"' in l and ("exec " in l or l.lstrip().startswith('"$EKTE"')) and "--use-mock-keychain" not in l: fejl.append("%s:%d starter Chrome uden --use-mock-keychain (nøgleringen)" % (os.path.basename(os.path.dirname(crp)) + "/chrome-ren.sh", i))
+# HELE LOGMAPPEN (15/12: hakprof/ og 90 andre ældre skripter faldt tilbage til Idas Chrome, når CHROME ikke var sat): ingen fil i ~/Energida-byg-logs må starte Idas Chrome-program
+LOGS = os.path.expanduser("~/Energida-byg-logs")
+if os.path.isdir(LOGS) and sys.platform == "darwin":
+    SPRING = ("vaerktoej-foer", "chrome-profiler", "maale-chrome", "sele-", "en-proeve-", "sc-mt-", "billedskridt")
+    for d, ds, fs in os.walk(LOGS):
+        ds[:] = [x for x in ds if not x.startswith(SPRING) and not x.startswith(".")]
+        for f in fs:
+            if not f.endswith((".py", ".sh", ".js", ".mjs")) or ".foer" in f or "FOER" in f: continue
+            sti = os.path.join(d, f)
+            try:
+                if os.path.getsize(sti) > 3_000_000: continue
+                t = open(sti, encoding="utf-8", errors="replace").read()
+            except Exception: continue
+            if IDA_BIN in t:
+                for i, l in enumerate(t.split("\n"), 1):
+                    if IDA_BIN in l and "MAALE_CHROME_VAGT" not in l: fejl.append("logmappen/%s:%d kan starte Idas egen Chrome.app" % (os.path.relpath(sti, LOGS), i)); break
 # selve programstien og maale-chrome.sh går begge gennem start.sh, som giver flaget og sletter profilen (Le Chef 15/12: tre starter gik uden om; disken løb tom med 272 efterladte profiler)
 MC = os.path.expanduser("~/Energida-byg-logs/maale-chrome")
 start = os.path.join(MC, "start.sh")
