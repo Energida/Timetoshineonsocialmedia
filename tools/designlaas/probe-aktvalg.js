@@ -3,7 +3,7 @@
    Som kunde på 390 og 1440, med kontakten tændt: tryk på et tidspunkt → pop-uppen »Hvad lavede du her?« (Didot, ×, ingen klokkeslætslinje, ingen skillestreg) →
    »Vælg kategori« (husets feltboks med rulleliste, grå ramme) → derunder ÉN rulleliste mere, »Vælg aktivitet«, med ALLE kategoriens aktiviteter og »Opret ny aktivitet« nederst; INGEN enkelte fliser →
    valgt aktivitet står i rullelisten, intet rødt om det valgte; etiketten »Tilpas din aktivitet« (ordret) med feltet udfyldt → ÉN rød »Tilføj« (fuld bredde på 390) gemmer ÉN post; dobbelttryk giver stadig én.
-   Kortet lukker KUN på × eller Tilføj (et klik ved siden af og Esc lukker intet). »Opret ny aktivitet« → navnefelt + Idas sætning; dobbelttryk = én post, ét personligt forslag, én besked til Energida
+   Kortet lukker KUN på × eller Tilføj (et klik ved siden af og Esc lukker intet). »Opret ny aktivitet« → navnefelt UDEN hjælpelinje (Ida 15/12: »slet linjen her med skriv et generelt navn«); dobbelttryk = én post, ét personligt forslag, én besked til Energida
    (kun navn og kategori). Genbrug af forslaget = ingen ny besked. Kundens eksisterende post bliver stående. Faldt på 3681 (fliserne og »Din tekst«). Intet gemmes: skrivning til basen er slået fra under prøven. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth, hvor = B + ': ';
@@ -83,7 +83,9 @@
     klik(9); await V(300); p = pop(); sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
     p.querySelector('.akt-dd-2 .akd-nyk').click(); await V(200); p = pop();
     var lbs = [].map.call(p.querySelectorAll('.akt-lb'), function (e) { return e.textContent.trim(); }); f = document.getElementById('aktFelt');
-    tjek(lbs.indexOf('Navn på aktiviteten') > -1 && !!f && /Skriv et generelt navn\. Energida modtager forslagets navn og kategori\./.test(p.textContent), hvor + '»Opret ny aktivitet« åbner ikke »Navn på aktiviteten« med Idas sætning');
+    tjek(lbs.indexOf('Navn på aktiviteten') > -1 && !!f, hvor + '»Opret ny aktivitet« åbner ikke »Navn på aktiviteten« med feltet');
+    /* Ida 15/12 (via Le Chef): »slet linjen her med skriv et generelt navn« — hjælpelinjen under feltet står ALDRIG (heller ingen anden .akt-lille under navnet); forslaget sendes stadig til Energida (måles nedenfor) */
+    tjek(!/generelt navn|Energida modtager forslagets/i.test(p.textContent) && !p.querySelector('.akt-lille'), hvor + '»Opret ny aktivitet«: hjælpelinjen »Skriv et generelt navn …« står der stadig');
     f.value = 'Gik med hunden'; f.dispatchEvent(new Event('input', { bubbles: true }));
     k = roede()[0]; if (!k) throw new Error('ingen rød Tilføj ved ny aktivitet: ' + p.innerHTML.slice(-300)); k.click(); k.click(); await V(400);
     d = rdSvar('synlig');
