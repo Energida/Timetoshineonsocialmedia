@@ -59,7 +59,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       [].forEach.call(document.querySelectorAll('.lk-oev-kn button'), function (b) { if (!syn(b)) return; var r = b.getBoundingClientRect(), tx = ren(b.textContent);
         tjek(r.left >= -0.5 && r.right <= W + 0.5, hvor + ': knappen »' + tx + '« går ud over siden (' + Math.round(r.right) + ' > ' + W + ' px)');
         tjek(b.scrollWidth <= b.clientWidth + 1, hvor + ': knappen »' + tx + '« er skåret over (' + b.scrollWidth + '/' + b.clientWidth + ' px)'); }); }
-    var kn = [].filter.call((rod.querySelector('.lk9-under') || rod).querySelectorAll('button'), syn), nv = kn.map(function (b) { return ren(b.textContent); });
+    var kn = [].filter.call((rod.querySelector('.lk9-under') || rod).querySelectorAll(kunde ? 'button' : 'button, .kw-1kn'), syn)   /* M2BLYANT: i Studio er kundens knapper felter med blyant (div.kw-1kn) */, nv = kn.map(function (b) { return ren(b.textContent); });
     var gi = nv.indexOf('Gem ændringer'), si = nv.indexOf('Jeg gør det senere'), ri = nv.findIndex(function (x) { return /Marker opgave som færdig/.test(x); });
     tjek(gi > -1, hvor + ': knappen »Gem ændringer« mangler (knaprækken: ' + nv.join(' · ') + ')');
     if (gi > -1) { var g = kn[gi], cg = getComputedStyle(g); tjek(si < gi && gi < ri, hvor + ': »Gem ændringer« står ikke mellem »Jeg gør det senere« og den røde');

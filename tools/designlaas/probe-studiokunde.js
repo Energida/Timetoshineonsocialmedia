@@ -5,7 +5,7 @@
    Studio › Opgave for 2.3 har lige så mange sider som kunden (forsiden + 3), og hver side har kundens tekst og kundens knapper. Bjælken over eksemplet siger »Eksempel på et kontoudtog« uden versaler og kan rettes i Studio. */
 (async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   var ren = function (el) { if (!el) return ''; var k = el.cloneNode(true); Array.prototype.forEach.call(k.querySelectorAll('.lsi-e-rk, .kw-1ph'), function (x) { x.remove(); }); return String(k.textContent || '').replace(/\s+/g, ''); };   /* mellemrum tæller ikke: kundens afsnit er <p>, Studios felt har linjeskift */
-  var knp = function (el) { return el ? Array.prototype.map.call(el.querySelectorAll('button'), function (b) { return String(b.textContent || '').trim(); }).filter(Boolean).join(' | ') : ''; };
+  var knp = function (el) { return el ? Array.prototype.map.call(el.querySelectorAll('button, .kw-1kn'), function (b) { return String(b.textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean).join(' | ') : ''; };
   try {
     try { dagensKortLuk(); } catch (e) {}
     var mm = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (l) { return String(l.id).split('-')[0] === EB_MODUL; }); });
