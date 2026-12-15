@@ -1511,7 +1511,7 @@ for ADB in "390 844" "1440 940"; do
   echo "${UDAD:-SELE AKTDD FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDAD" | grep -q "SELE AKTDD OK $1" || HERO_OK=0
 done
-# DET VALGTE FELT STÅR MARKERET (Ida 15/12: »… feltet man har klikket på hvor pop uppen spørger "hvad laverde du her?" være markeret så man kan se hvad den snakker om«), slukket bag AKT_MARK.
+# DET VALGTE FELT STÅR MARKERET (Ida 15/12: »… feltet man har klikket på hvor pop uppen spørger "hvad laverde du her?" være markeret så man kan se hvad den snakker om«), TÆNDT 15/12 (Idas »Ja, læg det ud«).
 # probe-aktmark.js — tryk i skemaet kl. første time, 9, 13 og sidste time: timen står markeret (lyseblå, 2 px rød, runde hjørner), kortet dækker den ikke, intet ligger over den; × og Tilføj fjerner den. Faldt på 3709 (12 fund), består med rettelsen.
 KAM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktmark.js")
 for AMB in "390 844" "1440 940"; do

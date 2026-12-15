@@ -43,6 +43,8 @@
         var ap = document.getElementById('aktPop'), apB = getComputedStyle(ap).backgroundColor; tjek(/rgba\(0, 0, 0, 0\)|transparent/.test(apB), tt + 'kortets baggrundslag er ikke gennemsigtigt (' + apB + ')'); ap.style.pointerEvents = 'none'; k.style.pointerEvents = 'auto';   /* laget er gennemsigtigt (ingen hinde, Le Chef 14/12) — men kortet selv tæller */
         var p = document.elementFromPoint(Math.round(b.left + b.width / 2), Math.round(b.top + b.height / 2)); ap.style.pointerEvents = ''; k.style.pointerEvents = ''; tjek(!!p && (p === mk || p.closest('.kok-dag') === kol()), tt + 'noget ligger over markeringen: ' + (function (e) { var u = []; for (var i = 0; e && i < 4; i++, e = e.parentElement) u.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).join('.') : (e.className && e.className.baseVal ? '.' + e.className.baseVal : ''))); return u.join(' < '); })(p));
         tjek(a.top >= -1 && a.bottom <= innerHeight + 1, tt + 'kortet står ikke helt på skærmen');
+        /* kortet dækker aldrig knapperne under skemaet (AKTVALG 1440 15/12: kortet under feltet lå over »Jeg gør det senere« · »Gem ændringer« · »Marker opgave som færdig«) */
+        [].forEach.call(document.querySelectorAll('.lk-oev-kn button, .lk-oev-kn a'), function (kn) { var r = kn.getBoundingClientRect(); if (r.height < 1 || getComputedStyle(kn).visibility === 'hidden') return; tjek(!(a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top), tt + 'kortet dækker knappen »' + kn.textContent.trim() + '«'); });
         var fx = k.querySelector('.akt-x'); tjek(!!fx && fx.getBoundingClientRect().top >= 0, tt + 'kortets × kan ikke ses');
         if (!trin) { aktKat('Driftsudgifter'); await V(350); }
       }
@@ -54,7 +56,7 @@
     }
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   finally { if (KONTAKT !== null) AKT_MARK = KONTAKT; try { aktLuk(); } catch (e) {} }
-  tjek(KONTAKT === false, 'kontakten AKT_MARK er ikke slukket i koden — den skal stå slukket til Idas klik');
+  tjek(KONTAKT === true, 'kontakten AKT_MARK er slukket i koden — Ida sagde »Ja, læg det ud« 15/12, den skal stå tændt');
   fejl.slice(0, 40).forEach(function (x) { console.log('SELE AKTMARK FEJL ' + B + ': ' + x); });
   console.log('SELE AKTMARK ' + (fejl.length ? 'FEJL ' + B + ': ' + fejl.length + ' fund' : 'OK ' + B + ': ' + n + ' tjek (det valgte felt står markeret og fri af kortet)'));
 })();
