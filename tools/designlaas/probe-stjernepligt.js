@@ -8,6 +8,7 @@ setTimeout(async function () {
   try {
     for (var v = 0; v < 80 && !document.body.classList.contains("app-klar"); v++) await V(150);
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
+    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) window.webkitSpeechRecognition = function () {};   /* selens Chrome kan mangle talegenkendelsen */
     gl.skriv = window.skemaSvarSkriv; window.skemaSvarSkriv = async function (sk, sv) { skrevet.push([sk, sv]); return true; };
     try { STJERNEPLIGT = true; } catch (e) { window.STJERNEPLIGT = true; }
     gl.nav = CUSTOMER_NAV; CUSTOMER_NAV = true; gl.set = Object.assign({}, KURSUS_SET);
@@ -44,7 +45,13 @@ setTimeout(async function () {
     tjek(kort.length === 1 && kort[0].getAttribute("data-stj-vent") === String(A.id), "2: den sete lektion uden stjerner (" + A.id + ") blev ikke spurgt som ét kort ved åbningen");
     tjek(!document.querySelector("#lekPopKort .modal-close"), "2: ventekortet har et kryds");
     lukLekPop(); tjek(aaben(), "2: ventekortet lukkede uden stjerner");
-    reflStjerne(4); var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(200);
+    reflStjerne(4);
+    /* MIKROFONEN (Idas regel: aldrig fjernet fra fritekstfelter): kommentarfeltet har husets grå mikrofon inde i feltet, og den peger på feltet */
+    var ta = document.getElementById("lekMomentKom"), mk = document.getElementById("taleKnap_lekMomentKom");
+    tjek(ta && getComputedStyle(ta).display !== "none", "2: kommentarfeltet kom ikke frem efter stjernerne");
+    tjek(mk && mk.getBoundingClientRect().width > 0 && ta && ta.parentElement === mk.parentElement, "2: kommentarfeltet har ingen mikrofon (husets grå, inde i feltet)");
+    if (mk && ta) { var a1 = mk.getBoundingClientRect(), b1 = ta.getBoundingClientRect(); tjek(a1.left >= b1.left && a1.right <= b1.right + 1 && a1.top >= b1.top && a1.bottom <= b1.bottom + 1, "2: mikrofonen står ikke inde i kommentarfeltet"); }
+    var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(200);
     tjek(!aaben(), "2: »Videre« med stjerner lukkede ikke kortet");
     tjek(skrevet.some(function (x) { return x[0] === "lektion_feedback_" + A.id && +x[1].stjerner === 4; }), "2: stjernerne blev ikke gemt");
     tjek(document.getElementById("lekVis").classList.contains("on") && LEK_AABEN === Bl.id, "2: den åbnede lektion står ikke bagefter");
