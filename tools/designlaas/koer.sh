@@ -311,6 +311,16 @@ for IOK in "390 1200" "1440 940"; do
   echo "$UDIO" | sed "s/^/[$1] /"
   echo "$UDIO" | grep -q "SELE INDBAKKEOVS OK" || BS_OK=0
 done
+# INDBAKKEN GAAR ALDRIG UD OVER SKAERMEN (Ida 15/12: »hvad helvede er dette??« · »layoutet går ud over skærmen!!«): probe-ibbred.js med lange links og navne paa 390, 768, 1000, 1440 og 1920 — taeller med i Backstage-udfaldet.
+KIB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ibbred.js")
+for IBB in "390 844" "768 900" "1000 900" "1440 940" "1920 1080"; do
+  set -- $IBB
+  RAAIB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/ibbred-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIB" 2>&1)
+  UDIB=$(echo "$RAAIB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBBRED')
+  [ -z "$UDIB" ] && UDIB="SELE IBBRED FEJL: ingen maaling fra browseren"
+  echo "$UDIB" | sed "s/^/[$1] /"
+  echo "$UDIB" | grep -q "SELE IBBRED OK" || BS_OK=0
+done
 [ "$BS_OK" = "1" ] && echo "SELE BACKSTAGE OK: alle sider holder laasen paa 390 og 1440" || echo "SELE BACKSTAGE FEJL: fund staar ovenfor"
 # GENSTARTEN (28/9, Ida: »Det her må ikke ske« — »Appen kunne ikke starte« i Backstage): admin startes RIGTIGT med hver side gemt; taeppet skal lette uden fejlfladen.
 RAAG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=400000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/genstart.html" 2>&1)
