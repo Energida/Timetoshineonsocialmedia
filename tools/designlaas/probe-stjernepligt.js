@@ -51,6 +51,7 @@ setTimeout(async function () {
     tjek(ta && getComputedStyle(ta).display !== "none", "2: kommentarfeltet kom ikke frem efter stjernerne");
     tjek(mk && mk.getBoundingClientRect().width > 0 && ta && ta.parentElement === mk.parentElement, "2: kommentarfeltet har ingen mikrofon (husets grå, inde i feltet)");
     if (mk && ta) { var a1 = mk.getBoundingClientRect(), b1 = ta.getBoundingClientRect(); tjek(a1.left >= b1.left && a1.right <= b1.right + 1 && a1.top >= b1.top && a1.bottom <= b1.bottom + 1, "2: mikrofonen står ikke inde i kommentarfeltet"); }
+    if (mk && ta) { var pr = parseFloat(getComputedStyle(ta).paddingRight) || 0, kEl = ta.closest("#lekPopKort") || ta.parentElement.parentElement, kb = kEl.getBoundingClientRect(), tb = ta.getBoundingClientRect(); tjek(pr >= mk.getBoundingClientRect().width, "2: teksten i kommentarfeltet løber ind under mikrofonen (padding-right " + pr + " px)"); tjek(tb.width >= (kb.width - 2 * 40) * 0.9, "2: kommentarfeltet er ikke fuld bredde i kortet (" + Math.round(tb.width) + " af " + Math.round(kb.width) + " px)"); }
     var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(200);
     tjek(!aaben(), "2: »Videre« med stjerner lukkede ikke kortet");
     tjek(skrevet.some(function (x) { return x[0] === "lektion_feedback_" + A.id && +x[1].stjerner === 4; }), "2: stjernerne blev ikke gemt");
