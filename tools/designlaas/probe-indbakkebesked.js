@@ -37,11 +37,14 @@
     try { document.dispatchEvent(new Event("visibilitychange")); } catch (e) {}
     await V(3000);
     var synlig = function (e) { return e && e.getClientRects().length && getComputedStyle(e).display !== "none" && getComputedStyle(e).visibility !== "hidden"; };
-    /* Klokkens tegn: prikken, eller — med klokken tændt (IB_KLOKKE_TIL, Idas ja 15/12) — husets røde tal ≥ 1, som erstatter prikken. Et SYNLIGT tegn kræves stadig. */
-    var prik = function () { return [].filter.call(document.querySelectorAll(".hf-klokke:not(.hf-mappe):not(.hf-fejl) .hf-prik"), synlig).length
-      + [].filter.call(document.querySelectorAll(".hf-klokke:not(.hf-mappe):not(.hf-fejl) .ib-klokke-tal"), function (e) { return synlig(e) && (parseInt(e.textContent, 10) || 0) >= 1; }).length; };
+    /* KLOKKEN MED TAL (Idas klik 15/12 »Ja, læg det ud«, IB_KLOKKE_TIL): på Hjem står husets røde tal på klokken i stedet for prikken (prikken skjules, når tallet står der).
+       Mærket på klokken er derfor prikken ELLER tallet — og tallet skal være antallet af ulæste beskeder (fejltråden 15/12: prøven kendte kun prikken og faldt på 390, selv om klokken viste »1«). */
+    var klokker = function () { return [].filter.call(document.querySelectorAll("#screen3 .hf-klokke:not(.hf-mappe):not(.hf-fejl), #screen3 > .mb-baand > .mb-klokke"), synlig); };
+    var kTal = function () { var t = klokker().map(function (k) { return k.querySelector(":scope > .ib-klokke-tal"); }).filter(synlig)[0]; return t ? String(t.textContent).trim() : ""; };
+    var prik = function () { return klokker().filter(function (k) { var p = k.querySelector(".hf-prik"); return synlig(p) || synlig(k.querySelector(":scope > .ib-klokke-tal")); }).length; };
     var tal = function () { var b = document.getElementById(B < 900 ? "burgerIndbakBadge" : "snIndbakBadge"); return b && b.style.display !== "none" ? String(b.textContent).trim() : ""; };
-    if (B < 900 && !prik()) F("klokken på Hjem har hverken prik eller tal, selv om Ida har skrevet en besked");
+    if (!prik()) F("klokken på Hjem har hverken prik eller tal, selv om Ida har skrevet en besked");
+    if (document.documentElement.classList.contains("ib-klokke-til") && !(parseInt(kTal(), 10) >= 1)) F("klokken på Hjem har intet tal (»" + kTal() + "«), selv om Ida har skrevet en besked");
     var t1 = parseInt(tal(), 10) || 0;
     if (!(t1 >= 1)) F("Indbakken i " + (B < 900 ? "Mere-menuen" : "sidemenuen") + " har intet tal (»" + tal() + "«)");
     if (B >= 900) { var sn = document.getElementById("snIndbakBadge"); if (!synlig(sn)) F("tallet ved Indbakken i sidemenuen kan ikke ses"); }
@@ -50,7 +53,7 @@
     try { ibSetMark("besked:" + BESKED.id); } catch (e) { F("Set kunne ikke trykkes: " + e.message); }
     await V(500); try { hjemFacitTegn(); } catch (e) {} await V(300);
     var rest = 0; try { var r = indbakkeRegn() || {}; rest = (r.handling || []).concat(r.tildig || [], r.postet || [], r.orientering || []).length; } catch (e) {}
-    if (prik() && !rest) F("prikken eller tallet på klokken står stadig, efter beskeden er læst");
+    if (prik() && !rest) F("prikken eller tallet på klokken står stadig, efter beskeden er læst (»" + kTal() + "«)");
     var t2 = parseInt(tal(), 10) || 0;
     if (t1 >= 1 && t1 - t2 !== 1) F("tallet i menuen faldt ikke med én, da beskeden blev læst (" + t1 + " → " + t2 + ")");
     try { Object.keys(localStorage).filter(function (k) { return /ib_set/.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
