@@ -560,6 +560,17 @@ for BCB in "390 844" "1440 940"; do
   echo "[$1] ${UDBC:-SELE BRANCHECHIP FEJL: ingen maaling}"
   echo "$UDBC" | grep -q "SELE BRANCHECHIP OK" || HERO_OK=0
 done
+# MENUAFSTAND (FEJL 15/12, Ida paa live 3709: »jeg vil ikke se forskellige afstande her i højden i menuen«): pilen ved Værktøjskassen gjorde punktet 54 px hoejt mod 42.
+# probe-menuafstand.js tegner kundens sidemenu (1440) og Mere-menuen (390) for kursus i modul 2 og 7, kursus med alt aabent, Content Planner / SoMe med forloeb (rejsen laast og aaben) og kunden som den er:
+# alle synlige naboer har samme hoejde og samme afstand (±1 px). Modproevet: faldt paa 3710 (5781eb5d) paa 1440 (Værktøjskassen 54 px), bestaar med rettelsen.
+KMA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-menuafstand.js")
+for PMA in "390 844" "1440 940"; do
+  set -- $PMA
+  RAAMA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMA" 2>&1)
+  UDMA=$(echo "$RAAMA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MENUAFSTAND')
+  echo "${UDMA:-SELE MENUAFSTAND FEJL $1: ingen maaling}"
+  echo "$UDMA" | grep -q "SELE MENUAFSTAND OK $1" || HERO_OK=0
+done
 # ET TRYK RAMMER KNAPPEN (v3447, Ida 23/11: briefens top reagerede ikke paa telefon — »Tilbage«s usynlige trykfelt daekkede Skriv/Optag/Post, status, prikkerne og blyanten).
 # probe-brieftop.js spoerger browseren, hvad der ligger i hver knaps midte (elementFromPoint), paa 390 og 1440 i en aaben brief.
 KBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brieftop.js")
