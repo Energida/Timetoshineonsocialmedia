@@ -49,6 +49,15 @@
         var fx = k.querySelector('.akt-x'); tjek(!!fx && fx.getBoundingClientRect().top >= 0, tt + 'kortets × kan ikke ses');
         if (!trin) { aktKat('Driftsudgifter'); await V(350); }
       }
+      /* VINDUET ÆNDRER STØRRELSE, MENS KORTET ER ÅBENT (billedet 15/12 på 1440 × 1256: skemaet tegnede timerne om, og kortet blev stående over markeringen): rammen gøres 300 px højere og så tilbage — markeringen står stadig fri */
+      if (window.frameElement) { var fe = window.frameElement, h0 = fe.style.height, hp = fe.getBoundingClientRect().height;
+        for (var rs = 0; rs < 2; rs++) { fe.style.height = (rs ? hp : hp + 300) + 'px'; await V(300); window.dispatchEvent(new Event('resize')); await V(1500);   /* rammens egen resize-hændelse kommer upålideligt i prøvens virtuelle tid; en rigtig browser sender den straks */
+          var mk2 = maerke(), k2 = document.querySelector('#aktPop .akt-pop'), t2 = hv + (rs ? 'tilbage efter ændret vindue: ' : 'vinduet 300 px højere: ');
+          tjek(!!mk2 && !!k2, t2 + 'markeringen eller kortet forsvandt'); if (mk2 && k2) { var a2 = k2.getBoundingClientRect(), b2 = mk2.getBoundingClientRect();
+            tjek(!(a2.left < b2.right && a2.right > b2.left && a2.top < b2.bottom && a2.bottom > b2.top), t2 + 'kortet dækker markeringen');
+            tjek(b2.top >= 0 && b2.bottom <= innerHeight, t2 + 'markeringen står ikke på skærmen');
+            var ny2 = k2.querySelector('.akd-nyk'); if (ny2) { var n2 = ny2.getBoundingClientRect(); tjek(n2.bottom <= a2.bottom + 0.5 && n2.bottom <= innerHeight + 0.5, t2 + '»Opret ny aktivitet« kan ikke ses'); } } }
+        fe.style.height = h0; await V(500); } else tjek(false, 'prøven kører ikke i en ramme — vinduets størrelse kan ikke ændres');
       if (ti % 2 === 0) { document.querySelector('#aktPop .akt-x').click(); await V(450); tjek(!document.querySelector('.kok-akt-mark'), hv + '× fjerner ikke markeringen'); tjek(!document.body.classList.contains('akt-kn-skjul') && [].every.call(document.querySelectorAll('.lk-oev-kn'), function (e) { return getComputedStyle(e).visibility !== 'hidden' || innerWidth < 900; }), hv + 'knaprækken under skemaet kommer ikke tilbage efter ×'); }
       else { try { var f1 = document.querySelector('#aktPop .akt-dd-2 .akd-fl'), s = document.querySelector('#aktPop .akt-dd-2 select'); if (f1) f1.click(); else if (s) { s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); } } catch (e) {} await V(200); tjek(!!AKT.valgt, hv + 'en aktivitet kunne ikke vælges før »Tilføj«');
         aktTilfoej(); await V(700); tjek(!document.querySelector('.kok-akt-mark'), hv + '»Tilføj« fjerner ikke markeringen'); tjek(!document.getElementById('aktPop'), hv + '»Tilføj« lukker ikke kortet'); tjek(!document.body.classList.contains('akt-kn-skjul'), hv + 'knaprækken under skemaet kommer ikke tilbage efter »Tilføj«');
