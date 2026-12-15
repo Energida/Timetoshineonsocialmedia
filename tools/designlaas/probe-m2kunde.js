@@ -45,10 +45,11 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       try { datoArkLuk(); } catch (e) {} }
 
     /* K2 + K4 + K5 · 2.6 med en dag og tanker */
-    brug('farve'); ryd(); konto(); sat('usynlig', { p: [{ id: 't1', d: d1, t: 'Er jeg for gammel til det her, og hvad tænker de andre', f: 'u' }] });
+    var ren = function (x) { return String(x || '').replace(/\s+/g, ' ').trim(); }, M2XP = typeof m2xTil === 'function' && m2xTil();   /* 15/12 (Idas klik »Ja, læg det ud«, M2X tændt): 2.6 er én refleksionsflise — et svar er refleksionen; tankerne, farverne og skraldespanden (K4/K5) findes ikke længere, og 2.5 har ingen »ingen røde« (Ida 14/12 19.30) — det nye layout måles af M2X, M2XRET og OPGDOBBELT */
+    brug('farve'); ryd(); konto(); sat('usynlig', M2XP ? { refl: 'Er jeg for gammel til det her, og hvad tænker de andre' } : { p: [{ id: 't1', d: d1, t: 'Er jeg for gammel til det her, og hvad tænker de andre', f: 'u' }] });
     pl = await aabn('usynlig'); done = document.querySelector('.lk-oev-kn [data-ov=done]');
     tjek(!!done && !done.classList.contains('ov-tom'), 'K2 »Færdig« står grå, selv om opgaven har et svar (2.6)');
-    if (tlf) { [].forEach.call(pl.querySelectorAll('.rd-ramme .rd-vaelg .rd-vk'), function (b) { var r = document.createRange(); r.selectNodeContents(b); var luft = (b.getBoundingClientRect().width - r.getBoundingClientRect().width) / 2; tjek(luft >= 5, 'K4 »' + b.textContent + '« har ' + luft.toFixed(1) + ' px luft i sin knap (mindst 5)'); });
+    if (tlf && !M2XP) { [].forEach.call(pl.querySelectorAll('.rd-ramme .rd-vaelg .rd-vk'), function (b) { var r = document.createRange(); r.selectNodeContents(b); var luft = (b.getBoundingClientRect().width - r.getBoundingClientRect().width) / 2; tjek(luft >= 5, 'K4 »' + b.textContent + '« har ' + luft.toFixed(1) + ' px luft i sin knap (mindst 5)'); });
       var po = pl.querySelector('.rd-poster .rd-post'); if (po) { po.click(); await V(500); } var aa = document.querySelector('#lekOevPlads .rd-post.aaben');
       tjek(!!aa, 'K5 tanken åbner ikke');
       if (aa) { var ti = aa.querySelector('.rd-post-t'), sl = aa.querySelector('.rd-slet').getBoundingClientRect(), bund = Math.max.apply(null, [].map.call(aa.querySelectorAll('.rd-vk'), function (b) { return b.getBoundingClientRect().bottom; }));
@@ -63,17 +64,24 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     [].forEach.call(pl.querySelectorAll('.rd-fpost .rd-vk'), function (b, i) { if (!tlf || i > 3) return; var r = document.createRange(); r.selectNodeContents(b); var luft = (b.getBoundingClientRect().width - r.getBoundingClientRect().width) / 2; tjek(luft >= 4, 'K4 »' + b.textContent + '« i 2.4 har ' + luft.toFixed(1) + ' px luft i sin knap (mindst 4)'); });
 
     /* K7 · 2.5 */
-    brug('farve', 'aendre'); ryd(); konto({ a1: { f: 'y' }, a2: { f: 'y' }, a3: { f: 'g' } }); pl = await aabn('aendre');
+    if (!M2XP) { brug('farve', 'aendre'); ryd(); konto({ a1: { f: 'y' }, a2: { f: 'y' }, a3: { f: 'g' } }); pl = await aabn('aendre');
     var ch = [].map.call(pl.querySelectorAll('.rd-chip'), function (b) { return b.textContent; });
     tjek(ch.length === 1 && /ingen røde/.test(ch[0]), 'K7 2.5 uden røde aktiviteter viser andre valg under »Vælg én rød aktivitet«: ' + ch.join(' | '));
     ryd(); konto({ a1: { f: 'r' }, a2: { f: 'y' } }); pl = await aabn('aendre'); aendreVaelg('a1'); await V(400); aendreIngen(); await V(400);
-    var akt = document.getElementById('rd_akt'); tjek((typeof m2tTil === 'function' && m2tTil()) ? (!akt || !String(akt.value).trim()) : (!!akt && !String(akt.value).trim()), 'K7 »Jeg har ingen røde aktiviteter« lader den valgte aktivitet stå i feltet: ' + (akt ? akt.value : 'intet felt'));
+    var akt = document.getElementById('rd_akt'); tjek((typeof m2tTil === 'function' && m2tTil()) ? (!akt || !String(akt.value).trim()) : (!!akt && !String(akt.value).trim()), 'K7 »Jeg har ingen røde aktiviteter« lader den valgte aktivitet stå i feltet: ' + (akt ? akt.value : 'intet felt')); }
 
     /* K3 + K6 · 2.8 med en lang tanke */
     brug('farve', 'vedantager', 'kontrol'); ryd(); konto(); sat('vedantager', { tanke: LANG }); pl = await aabn('kontrol'); await V(300);
     var et8 = pl.querySelector('.lsi-e span'); tjek(!(et8 && /\d+\.\d+/.test(et8.textContent)), 'K10 etiketten viser et lektionsnummer: »' + (et8 ? et8.textContent : '') + '« (Ida 14/12)');
+    if (M2XP) {   /* M2X: tanken fra 2.7 står øverst som flise på 2.8 — den må ikke klippe sin tekst; uden tanke i 2.7 skriver kunden den i ét felt, der vokser med teksten */
+      var rf = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!rf && rf.scrollWidth <= rf.clientWidth + 1 && rf.scrollHeight <= rf.clientHeight + 2 && ren(rf.textContent).indexOf(ren(LANG).slice(0, 40)) > -1, 'K6 tanken fra 2.7 klipper sin tekst på 2.8 eller står der ikke');
+      tjek(pl.querySelectorAll('textarea').length === 0, 'K10 2.8 viser tekstfelter på første side, selv om tanken kommer fra 2.7');
+      sat('vedantager', {}); pl = await aabn('kontrol'); await V(300); var ta0 = document.getElementById('rd_tanke'); if (ta0) { ta0.value = LANG; ta0.dispatchEvent(new Event('input', { bubbles: true })); await V(300); }
+      tjek([].filter.call(pl.querySelectorAll('textarea'), function (x) { return x.getBoundingClientRect().height > 0; }).length === 1, 'K10 2.8 uden tanke i 2.7 viser ikke ét tekstfelt');
+      tjek(!!ta0 && ta0.scrollHeight <= ta0.clientHeight + 2, 'K6 feltet med tanken klipper teksten (' + (ta0 ? ta0.scrollHeight + ' px tekst i ' + ta0.clientHeight + ' px felt' : 'intet felt') + ')');
+    } else {
     tjek(pl.querySelectorAll('textarea.rd-felt').length === 1, 'K10 2.8 viser ' + pl.querySelectorAll('textarea.rd-felt').length + ' tekstfelter på første side (ét pr. side)');
-    var ta = document.getElementById('rd_tanke'); tjek(!!ta && ta.scrollHeight <= ta.clientHeight + 2, 'K6 feltet med tanken klipper teksten (' + (ta ? ta.scrollHeight + ' px tekst i ' + ta.clientHeight + ' px felt' : 'intet felt') + ')');
+    var ta = document.getElementById('rd_tanke'); tjek(!!ta && ta.scrollHeight <= ta.clientHeight + 2, 'K6 feltet med tanken klipper teksten (' + (ta ? ta.scrollHeight + ' px tekst i ' + ta.clientHeight + ' px felt' : 'intet felt') + ')'); }
     if (!tlf) tjek(pl.scrollHeight <= pl.clientHeight + 4, 'K3 opgaven ligger i et rullevindue (' + pl.clientHeight + ' px synligt af ' + pl.scrollHeight + ')');
 
     /* ryd op */

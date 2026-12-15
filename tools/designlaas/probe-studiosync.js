@@ -24,6 +24,9 @@
         var id0 = REDSKAB_OV[t].id;
         /* A */
         var o = rdOvMedRet(t, [{ type: t, id: 'forkert', ret_spm: 'X', ret_ind: 'Y' }]); tjek(o.spm === 'X' && o.ret_ind === 'Y' && o.id === id0, t + ': indlæsningen taber en rettelse eller skifter opgavens id');
+        /* 15/12 · M2X TÆNDT: B og C for 2.5–2.8 måles af STUDIOM2X (hver tekst kunden ser på hver side, i hver tilstand, har en blyant — og ingen blyant uden tekst hos kunden; en rettelse står hos kunden). A og E måles her som før. */
+        var M2XS = typeof m2xTil === 'function' && m2xTil() && M2X_TYPER.indexOf(t) > -1;
+        if (!M2XS) {
         /* B */
         var el = alle(l), felter = [].map.call(el.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent); });
         tjek(felter.indexOf(ren(ovSpm(l.ovelse[0]))) > -1, t + ': overskriften står ikke i Studio');
@@ -48,10 +51,12 @@
         tjek(ovSpm(l.ovelse[0]) === 'PRØVE ' + t + ' spm', t + ': kundens overskrift følger ikke rettelsen');
         (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
         l.ovelse[0] = gl;
+        }
         /* E · svarnøglen */
         tjek(ovNoegle(l, 0) === id0, t + ': kundens svar ligger ikke længere under ' + id0);
         KBU.lekId = l.id; KBU.oev = { art: 'opgave', spm: ['Et gammelt spørgsmål fra september', { id: 'gl1', spm: 'Endnu et' }] }; kbuOpgListe();
-        tjek(KBU.oev.spm.length === 1 && KBU.oev.spm[0].id === id0 && KBU.oev.spm[0].type === t, t + ': en gammel kladde giver Studio en anden opgave end kundens (id ' + (KBU.oev.spm[0] && KBU.oev.spm[0].id) + ')');
+        var egneOK = typeof m2xTil === 'function' && m2xTil();   /* M2X (14/12): Idas egne spørgsmål uden type bliver stående i kladden og gemmes med — de skæres aldrig væk; opgaven selv står først med sit id */
+        tjek(KBU.oev.spm[0] && KBU.oev.spm[0].id === id0 && KBU.oev.spm[0].type === t && (egneOK ? KBU.oev.spm.slice(1).every(function (y) { return typeof y === 'string' || (y && !y.type); }) : KBU.oev.spm.length === 1), t + ': en gammel kladde giver Studio en anden opgave end kundens (id ' + (KBU.oev.spm[0] && KBU.oev.spm[0].id) + ')');
       } }
     /* D · ret i Studios felt → kunden */
     brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('aendre'), gla = Object.assign({}, la.ovelse[0]);

@@ -38,8 +38,31 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         if (ls) sat(ls, "synlig", { dage: [d1], p: [{ id: "pa1", d: d1, t: "PRØVE et", fra: 360, til: 420, tid: "06.00–07.00" }, { id: "pa2", d: d1, t: "PRØVE to", fra: 540, til: 600, tid: "09.00–10.00" }] });
         if (lu && T !== "usynlig") sat(lu, "usynlig", { p: [{ id: "pt1", d: d1, t: "PRØVE tanke", f: "r" }] });
         if (T === "aendre") sat(l, "aendre", { just: { pa2: "r" } });
+        var M2XT = typeof m2xTil === "function" && m2xTil() && ["aendre", "usynlig", "vedantager", "kontrol"].indexOf(T) > -1;
+        if (M2XT) { var lf = fnd("farve"), lv = fnd("vedantager"); if (lf) sat(lf, "farve", { f: { pa2: { f: "r" } } }); if (T === "aendre") sat(l, "aendre", { valgt: "pa2", akt: "PRØVE to" }); if (lv && (T === "vedantager" || T === "kontrol")) sat(lv, "vedantager", { tanke: "PRØVE tanke" }); }
         l.video = l.video || "x"; visLektion(l.id); await V(1100); LEK_OEV = { id: l.id, trin: "spm", startet: true }; KURSUS_SET[l.id] = true; startOvelse(l.id); try { renderLektionVis(); } catch (e) {} await V(1100);
         var pl = document.getElementById("lekOevPlads"); if (!pl) { fejl.push(NR + ": opgaven kom ikke frem"); continue; }
+        /* 15/12 · M2X TÆNDT (Idas klik »Ja, læg det ud« kl. 08.0x på 2.5–2.8): siderne er i 2.3's sprog. Idas godkendte ord ovenfor skal stadig stå ordret et sted på opgavens sider —
+           undtagen de tekster, hun SELV senere har erstattet (hver med sin ordre). Højst ét skrivefelt pr. side, ingen »At …«-linje, ingen vandret rul, sidste knap »Marker opgave som færdig«.
+           Layoutet (spørgsmål frit, ingen kasser, luft) måles af M2X; dobbelte linjer af OPGDOBBELT; Studio af STUDIOM2X. */
+        if (M2XT) {
+          var UNDT = { aendre: { h: "titlen står kun på forsiden (Le Chef for Ida 14/12)", ind0: "Idas vejledning på side 2 erstatter den (Ida 14/12 ca. 19.30–19.40)" },
+            usynlig: { alt: "2.6 er én refleksionsflise (Ida 14/12 23.5x, bekræftet 15/12 00.0x)" },
+            kontrol: { h: "titlen står kun på forsiden (Le Chef for Ida 14/12)", ind0: "Idas indledning fra kundetesten 13/12 (RD_IND.kontrol) erstatter den", spm5: "siger det samme som Idas hjælpetekst — OPGDOBBELT (15/12)" } }[T] || {};
+          var tekst = "", fmax = 0;
+          for (var sx = 0; sx < 9; sx++) { pl = document.getElementById("lekOevPlads"); tekst += " " + ren(pl.innerText);
+            fmax = Math.max(fmax, [].filter.call(pl.querySelectorAll("textarea"), function (e) { return e.getBoundingClientRect().height > 0; }).length);
+            [].forEach.call(pl.querySelectorAll("p"), function (e) { if (/^At /.test(ren(e.textContent))) fejl.push(NR + ": en formålslinje begynder med »At …«: »" + ren(e.textContent).slice(0, 70) + "«"); });
+            if (document.documentElement.scrollWidth > innerWidth + 1) fejl.push(NR + ": vandret rul");
+            var vb2 = [].filter.call(document.querySelectorAll(".lk-oev-kn .lk-pil.roed"), function (b) { return !b.hasAttribute("data-ov") && /Videre/.test(b.textContent) && b.getBoundingClientRect().height > 0; })[0]; if (!vb2) break; vb2.click(); await V(450); }
+          n++; if (fmax > 1) fejl.push(NR + ": en side har " + fmax + " tekstfelter (højst ét pr. side)");
+          var krav = [["h", S.h]].concat(S.ind.map(function (x, i) { return ["ind" + i, x]; }), S.spm.map(function (x, i) { return ["spm" + i, x]; }));
+          krav.forEach(function (kv) { if (UNDT.alt || UNDT[kv[0]]) return; n++; if (tekst.indexOf(ren(kv[1])) < 0) fejl.push(NR + ": Idas tekst står ikke ordret på siderne: »" + ren(kv[1]).slice(0, 80) + "«"); });
+          var kk = [].filter.call(document.querySelectorAll('.lk-oev-kn [data-ov="done"]'), function (b) { return b.getBoundingClientRect().height > 0; })[0]; n++;
+          if (!kk || ren(kk.textContent) !== "Marker opgave som færdig") fejl.push(NR + ": den sidste knap hedder »" + (kk ? ren(kk.textContent) : "(ingen)") + "« (skal være »Marker opgave som færdig«, Ida 14/12 22.12)");
+          try { OVELSE = null; } catch (e) {} try { var g2 = JSON.parse(glSvar); Object.keys(KURSUS_SVAR).forEach(function (q) { delete KURSUS_SVAR[q]; }); Object.keys(g2).forEach(function (q) { KURSUS_SVAR[q] = g2[q]; }); } catch (e) {}
+          continue;
+        }
         var hs = pl.querySelectorAll(".lsi-spm"); n++;
         if (hs.length !== 1 || ren(hs[0].textContent) !== S.h) fejl.push(NR + ": overskriften er »" + (hs.length ? ren(hs[0].textContent) : "(ingen)") + "« (skal være »" + S.h + "«, og kun én)");
         [].forEach.call(pl.querySelectorAll("p"), function (e) { if (/^At /.test(ren(e.textContent))) fejl.push(NR + ": en formålslinje begynder med »At …«: »" + ren(e.textContent).slice(0, 70) + "«"); });

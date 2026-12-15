@@ -1510,6 +1510,24 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDDOB:-SELE OPGDOBBELT FEJL $1: ingen maaling}"
   echo "$UDDOB" | grep -q "SELE OPGDOBBELT OK $1" || HERO_OK=0
 done
+# OPG27TEKST (Ida 15/12 08.1x: »fjerne de konkrete tanker den forsslår så det også kun er tekst«): 2.7 foreslår aldrig tanker — hos kunden og i Studio; Studio viser de nye 2.5–2.8
+KO27=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opg27tekst.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAAO27=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KO27" 2>&1)
+  UDO27=$(echo "$RAAO27" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPG27TEKST')
+  echo "${UDO27:-SELE OPG27TEKST FEJL $1: ingen maaling}"
+  echo "$UDO27" | grep -q "SELE OPG27TEKST OK $1" || HERO_OK=0
+done
+# STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
+KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAASM2X=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSM2X" 2>&1)
+  UDSM2X=$(echo "$RAASM2X" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOM2X')
+  echo "${UDSM2X:-SELE STUDIOM2X FEJL $1: ingen maaling}"
+  echo "$UDSM2X" | grep -q "SELE STUDIOM2X OK $1" || HERO_OK=0
+done
 # 2.4 I SAMME LAYOUT SOM 2.3 (Ida 14/12 via Le Chef: »kontoudtog, man laver i 2.3, selvfølgelig bliver naturligt ført over i 2.4«): 2.3's kontoudtog (også en post fra aktivitetsvalget) står identisk i 2.4 — samme dage, fliser og ramme; forside D; tryk → farvevalg → farven gemmes på posten; 2.3 urørt; tomt 2.3 = én flise tilbage. 390 og 1440.
 KKT24=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kt24.js")
 for KT24B in "390 844" "1440 940"; do

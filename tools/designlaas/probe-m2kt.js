@@ -131,6 +131,51 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       rk1 = [].filter.call(p.querySelectorAll('.rd-fpost'), function (x) { return /Stod i butikken/.test(tekst(x)); })[0];
       tjek(!!rk1 && getComputedStyle(rk1).backgroundColor === 'rgb(252, 36, 4)', 'K5 den røde farve står ikke på aktiviteten efter genåbning');
     }
+    var M2XK = typeof m2xTil === 'function' && m2xTil();
+    if (M2XK) {   /* 15/12 · M2X TÆNDT (Idas klik »Ja, læg det ud« kl. 08.0x på 2.5–2.8). Kontrolpunkterne i det nye layout; det, Ida SELV har erstattet, står med sin ordre:
+       K1 »ingen røde« og teksten efter den er væk (Ida 14/12 ca. 19.30–19.40: »ingen røde« og fliselisten væk); 2.5's »Behold farven …« er erstattet af Idas vejledning (samme ordre);
+       K6/K8 i 2.6 (tanker, farver, »Tilføj tanke«) er væk — 2.6 er én refleksionsflise (Ida 14/12 23.5x, bekræftet 15/12 00.0x), og 2.7 skriver sin egen tanke. */
+      var ROED = 'rgb(252, 36, 4)', refE = function () { return pl().querySelector('.m2x-ref .m2x-fl'); };
+      /* K5 · den røde farve fra 2.4 følger med til 2.5's kontoudtog, og kun den kan vælges */
+      p = await aabn('aendre'); var k5 = p.querySelector('.m2x-kal .kok-fl[data-id="a1"]'), k5b = p.querySelector('.m2x-kal .kok-fl[data-id="a2"]');
+      tjek(!!k5 && getComputedStyle(k5).backgroundColor === ROED, 'K5 den røde aktivitet fra 2.4 står ikke rød i 2.5');
+      tjek(!!k5b && getComputedStyle(k5b).backgroundColor === 'rgb(255, 255, 255)', 'K5 en aktivitet uden farve i 2.4 står ikke hvid i 2.5');   /* Idas vejledning: »Har du ingen røde aktiviteter, så vælg en gul« — alle kan vælges, farven viser, hvilken der er rød */
+      if (k5) { k5.click(); await V(400); } tjek((rdSvar('aendre') || {}).valgt === 'a1', 'K5 den røde aktivitet kan ikke vælges i 2.5');
+      rul('2.5');
+      /* K2 · den valgte røde aktivitet står over begge spørgsmål */
+      var Q5 = ['Hvad gjorde den krævende?', 'Er der én lille ændring, du kan prøve næste gang, som måske gør den mindre drænende?'];
+      for (var s5 = 0; s5 < 2; s5++) { p = await side('aendre', 1); var r5 = refE(), q5 = [].find.call(p.querySelectorAll('.m2x-spm'), function (x) { return tekst(x).trim() === Q5[s5]; });
+        tjek(!!r5 && /Stod i butikken/.test(tekst(r5)) && getComputedStyle(r5).backgroundColor === ROED, 'K2 den valgte røde aktivitet står ikke øverst på side ' + (s5 + 3));
+        tjek(!!q5, 'K2 spørgsmålet »' + Q5[s5] + '« mangler'); if (r5 && q5) tjek(r5.getBoundingClientRect().bottom <= q5.getBoundingClientRect().top + 1, 'K2 aktiviteten står ikke over spørgsmålet'); rul('2.5 side ' + (s5 + 3)); }
+      dk = doneKn(); tjek(!!dk && dk.textContent.trim() === 'Marker opgave som færdig', 'K1 2.5\'s sidste knap er ikke »Marker opgave som færdig« (Ida 14/12 22.12)');
+      /* K6/K8 erstattet: 2.6 er refleksionen — tom kan den ikke afsluttes, med en refleksion kan den, og intet andet gemmes */
+      saet(B); ryd(); konto(); p = await aabn('usynlig'); dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') === 'true', 'K8 2.6 kan afsluttes uden en refleksion');
+      var rf6 = document.getElementById('rd_refl'); tjek(!!rf6, 'K6 2.6 har intet felt til refleksionen'); if (rf6) { rf6.value = 'Finalen fylder mest'; rf6.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
+      tjek(JSON.stringify(rdSvar('usynlig')) === JSON.stringify({ refl: 'Finalen fylder mest' }), 'K6 refleksionen gemmes ikke præcist én gang: ' + JSON.stringify(rdSvar('usynlig')));
+      dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') !== 'true', 'K8 2.6 kan ikke afsluttes med en refleksion'); rul('2.6');
+      /* K7 · tanken skrives i 2.7 og står undervejs i 2.7 og 2.8 */
+      p = await aabn('vedantager');
+      har(p, 'Vælg én tanke om én bestemt situation. Hvis tanken er meget bred, fx ‘jeg er bagud med det hele’, så begynd med én ting: Hvad er det konkret, du er bagud med?', '2.7');
+      har(p, 'Du skal ikke tvinge tanken til at blive positiv. Undersøg, om den bygger på viden eller antagelser.', '2.7');
+      tjek(!/Finalen fylder mest/.test(tekst(p)), 'K7 refleksionen fra 2.6 står som en tanke i 2.7');
+      var ft = document.getElementById('rd_tanke'); tjek(!!ft, 'K7 2.7 har intet felt til tanken'); if (ft) { ft.value = 'Jeg er bagud med momsen'; ft.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
+      for (var s7 = 1; s7 <= 3; s7++) { p = await side('vedantager', 1); var r7 = refE();
+        tjek(!!r7 && tekst(r7).trim() === 'Jeg er bagud med momsen', 'K7 2.7 trin ' + (s7 + 1) + ' viser ikke tanken som reference');
+        if (s7 === 3) har(p, 'Du må gerne opdage, at noget faktisk er svært, eller at der er et reelt problem. Opgaven er at skelne mellem det, du ved, og det, du forestiller dig.', '2.7 forventningen'); rul('2.7 trin ' + (s7 + 1)); }
+      try { ovelseGem(); } catch (e) {}
+      p = await aabn('kontrol');
+      har(p, 'Nu ser du på situationen bag din tanke. Også hvis noget af tanken viste sig at være en antagelse, kan du undersøge, hvad du faktisk kan gøre herfra.', '2.8');
+      har(p, 'En situation kan indeholde dele, du selv kan kontrollere, dele du kan påvirke og dele, der ligger uden for din kontrol.', '2.8');
+      tjek(!!refE() && tekst(refE()).trim() === 'Jeg er bagud med momsen', 'K7 tanken fra 2.7 står ikke i 2.8');
+      var HJ = ['Det, du selv kan beslutte eller gøre.', 'Det, du kan bidrage til, men hvor udfaldet også afhænger af andre.', 'Det, du ikke kan bestemme eller ændre. Du må gerne skrive, at der ikke er noget relevant her.',
+        'Hvad har du ansvar for i situationen? At du kan hjælpe, betyder ikke automatisk, at du skal løse det hele.', 'Vælg ét lille næste skridt, hvis der er noget, du kan handle på. Skriv gerne, hvad du vil gøre og hvornår. Det behøver ikke løse hele situationen.'];
+      for (var s8 = 1; s8 <= 5; s8++) { p = await side('kontrol', 1);
+        tjek(!!refE() && tekst(refE()).trim() === 'Jeg er bagud med momsen', 'K7 2.8 trin ' + (s8 + 1) + ' viser ikke tanken som reference');
+        har(p, HJ[s8 - 1], '2.8 trin ' + (s8 + 1)); if (s8 === 1) { var fk = document.getElementById('rd_kontrol'); if (fk) { fk.value = 'Ringe til revisoren'; fk.dispatchEvent(new Event('input', { bubbles: true })); } } rul('2.8 trin ' + (s8 + 1)); }
+      har(p, 'Ligger det uden for din kontrol, så øv dig i at lade tanken passere. Den må gerne dukke op igen.', '2.8 afslutningen');
+      dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') !== 'true', 'K8 2.8 kan ikke afsluttes uden en handling');
+      tjek(!String(rdJson(raa('kontrol')).handling || '').trim(), 'K8 handlingen er udfyldt af appen');
+    } else {
     p = await aabn('aendre'); var ch = [].map.call(p.querySelectorAll('.rd-chip'), function (b) { return b.textContent.trim(); });
     tjek(ch.indexOf('Stod i butikken') > -1 && ch.indexOf('Bogføring') < 0, 'K5 den røde aktivitet følger ikke med til 2.5 (valg: ' + ch.join(' | ') + ')');
     rul('2.4');
@@ -210,6 +255,8 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     har(p, 'Ligger det uden for din kontrol, så øv dig i at lade tanken passere. Den må gerne dukke op igen.', '2.8 afslutningen');
     dk = doneKn(); tjek(!!dk && !dk.classList.contains('ov-tom'), 'K8 2.8 kan ikke afsluttes uden en handling');
     tjek(!String(rdJson(raa('kontrol')).handling || '').trim(), 'K8 handlingen er udfyldt af appen');
+
+    }
 
     /* K9 · eksisterende svar skrives ikke om ved blot at åbne opgaverne (A: 2.3–2.6, B: 2.7 og 2.8) */
     for (var fase = 0; fase < 2; fase++) { saet(fase ? B : A); ryd(); konto({ a1: { f: 'r', b: 'gammel bemærkning' } });

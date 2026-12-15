@@ -44,7 +44,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     tjek(gjort('farve'), '2.4 med en farve: den røde knap gjorde INGENTING — 3-4 er ikke i KURSUS_GJORT (Hans og Mette 14/12)');
     try { tjek(!lekLaastAfForrige(lek('aendre').id), '2.5 åbner ikke efter 2.4'); } catch (e) {}
     /* 2.5–2.8: svar givet → sidste side → rød knap → opgaven er udført */
-    var SV = { aendre: { akt: 'Stod i butikken', hvad: 'Kunderne kom samtidig', aendring: 'Fast pause kl. 12' }, usynlig: { p: [{ id: 'u1', d: d1, t: 'Bekymret for regnskabet', f: 'r' }] }, vedantager: { tanke: 'Jeg er bagud med regnskabet', ved: 'Jeg mangler to bilag', antager: 'At alt er galt' }, kontrol: { tanke: 'Jeg er bagud med regnskabet', kan: 'Sætte en time af fredag', handling: 'Ring til revisor' } };
+    var SV = { aendre: { akt: 'Stod i butikken', hvad: 'Kunderne kom samtidig', aendring: 'Fast pause kl. 12' }, usynlig: (typeof m2xTil === 'function' && m2xTil()) ? { refl: 'Bekymret for regnskabet' } : { p: [{ id: 'u1', d: d1, t: 'Bekymret for regnskabet', f: 'r' }] },   /* 15/12: med M2X tændt er 2.6's svar refleksionen */ vedantager: { tanke: 'Jeg er bagud med regnskabet', ved: 'Jeg mangler to bilag', antager: 'At alt er galt' }, kontrol: { tanke: 'Jeg er bagud med regnskabet', kan: 'Sætte en time af fredag', handling: 'Ring til revisor' } };
     for (var gr of [['aendre', 'usynlig', A], ['vedantager', 'kontrol', B]]) {
       saet(gr[2]); ryd(); konto(['r', 'y', 'g']);
       for (var t of [gr[0], gr[1]]) { delete KURSUS_GJORT[lek(t).id]; sat(t, SV[t]); p = await aabn(t); for (var s = 0; s < 8 && !(doneKn() && doneKn().getBoundingClientRect().height > 0); s++) { try { rdSideGaa(t, 1); } catch (e) {} await V(400); }

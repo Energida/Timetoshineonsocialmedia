@@ -24,14 +24,23 @@
         hold[hi].forEach(function (t) { if ((t === 'synlig' || t === 'usynlig') && hi) return; var l = rdLek(t); if (!l) { fejl.push(t + ': lektionen findes ikke'); return; }
           var el = alle(l), html = (function () { var k = el.cloneNode(true); Array.prototype.forEach.call(k.querySelectorAll('.kw-tom'), function (x) { x.remove(); }); return k.innerHTML; })(), nr = t + ' (' + lekVisNr(l.id) + ')';
           /* A */ tjek(html.indexOf('tomt endnu') < 0, nr + ': Studio viser »Dit kontoudtog er tomt endnu« i stedet for eksemplet');
+          var M2XA = typeof m2xTil === 'function' && m2xTil() && M2X_TYPER.indexOf(t) > -1;   /* 15/12 · M2X tændt: B og »teksten under overskriften« for 2.5–2.8 måles af STUDIOM2X side for side, tilstand for tilstand; eksemplet (C) måles her i det nye layout */
+          if (!M2XA) {
           /* B */ var felter = [].map.call(el.querySelectorAll('.kw-1til1 [contenteditable="true"][data-felt]'), function (e) { return e.getAttribute('data-felt'); });
           (RD_TEKST[t] || []).forEach(function (e) { if (!rdTStd(t, e[0])) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { tjek(!document.querySelector('#lekOevPlads .kok-klar textarea'), nr + ': det frie felt i timen står hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget tændt findes feltet ikke længere — dets pladsholder har intet sted i Studio */ tjek(felter.indexOf('ret_' + e[0]) > -1, nr + ': »' + e[1] + '« (' + e[0] + ') kan ikke rettes i Studio'); });
           var ind = el.querySelector('.kw-1til1 [data-felt="ret_ind"]'); tjek(!!ind && ind.getAttribute('contenteditable') === 'true', nr + ': teksten under overskriften kan ikke rettes');
+          }
           /* C */ var tx = el.innerText || el.textContent;
           if (t === 'farve') tjek(el.querySelectorAll('.kw-1til1 ' + (typeof k24Til === 'function' && k24Til() ? '.k24-flise .kok-fl' : '.rd-fpost')).length >= 3 && /Stod i butikken/.test(tx), nr + ': eksemplet viser ikke aktiviteterne fra kontoudtoget');   /* 14/12: med 2.4 tændt står eksemplet som 2.3's kalender */
+          if (M2XA) {
+            if (t === 'usynlig') tjek(!!el.querySelector('.kw-1til1 [data-felt="ret_refl"]'), nr + ': Idas tekst til refleksionen kan ikke skrives i Studio');
+            if (t === 'aendre') { var e1 = el.querySelector('.kw-1til1 .m2x-kal .kok-fl[data-id="e1"]'); tjek(!!e1 && getComputedStyle(e1).backgroundColor === 'rgb(252, 36, 4)', nr + ': eksemplet har ingen rød aktivitet at vælge'); tjek([].some.call(el.querySelectorAll('.kw-1til1 .m2x-ref .m2x-fl'), function (c) { return /Stod i butikken/.test(c.textContent); }), nr + ': eksemplets valgte røde aktivitet står ikke øverst som hos kunden'); }
+            if (t === 'vedantager' || t === 'kontrol') { tjek(!/Bekymring om regnskabet/.test(tx) && !el.querySelector('.kw-1til1 .m2x-v, .kw-1til1 .m2x-ref .m2x-fl'), nr + ': Studio viser en konkret tanke (Ida 15/12 08.1x: »så det også kun er tekst«)'); tjek(!!el.querySelector('.kw-1til1 [data-felt="ret_ph_tanke"]'), nr + ': feltet til tanken kan ikke rettes i Studio'); }
+          } else {
           if (t === 'usynlig') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke');
           if (t === 'aendre') tjek([].some.call(el.querySelectorAll('.kw-1til1 .rd-chip'), function (c) { return /Stod i butikken/.test(c.textContent); }), nr + ': eksemplet har ingen rød aktivitet at vælge');
           if (t === 'vedantager' || t === 'kontrol') tjek(/Bekymring om regnskabet/.test(tx), nr + ': eksemplet viser ingen tanke at vælge');
+          }
           tjek(!/QA MODUL|Gåtur\b(?! med hunden)/.test(tx), nr + ': Studio viser Idas egne svar i stedet for eksemplet');
           el.remove();
         });

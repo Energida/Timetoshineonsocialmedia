@@ -39880,7 +39880,8 @@ function aendreM2x(d, syn) {
   let kal = "";
   if (syn.length) { K24_F = {}; KT_AKT_VAELG = { valgt: vp ? vp.id : "", fn: "aendreVaelg" }; syn.forEach(function (p) { K24_F[p.id] = { f: p.f }; });
     try { kal = '<div class="k24 m2x-k24"><div class="kok-flise k24-flise m2x-kal">' + ktKalHtml(rdSvar("synlig"), true) + '</div></div>';   /* .k24: 2.4's flise-regler (hvid tekst på farven) */ } finally { K24_F = null; KT_AKT_VAELG = null; } }
-  const vl = rdLinjer("aendre", "vejl"), valg = rdInd(vl.length ? vl : String(rdT("aendre", "vejl")).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean)) + (kal || '<div class="m2x-blok">' + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2) + '</div>');
+  const vl = rdLinjer("aendre", "vejl"), valg = rdInd(vl.length ? vl : String(rdT("aendre", "vejl")).split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean)) + (kal || '<div class="m2x-blok">' + rdFeltHtml("akt", d.akt, rdT("aendre", "ph_akt"), false, 2) + '</div>')
+    + (RD_STUDIO && kal ? '<div class="m2x-blok kw-tom">' + rdFeltHtml("akt", "", rdT("aendre", "ph_akt"), false, 2) + '</div>' : '');   /* Studio: feltet, kunden ser uden aktiviteter, kan også rettes (som teksten ved tomt kontoudtog; STUDIOM2X 15/12) */
   return '<div class="rd m2x">' + rdSiderUd("aendre", [valg,
     ref + m2xSpm(rdT("aendre", "spm_hvad"), "hvad", d, rdT("aendre", "ph_hvad")),
     ref + m2xSpm(rdT("aendre", "spm_aendring"), "aendring", d, rdT("aendre", "ph_aendring")) + rdSlut("aendre")].concat(m2xStudioSider("aendre", d))) + '</div>';
@@ -39908,8 +39909,8 @@ function m2xTankeLev(d) { d = d || {}; const tk = m2xTanker(), id = String(d.tid
   if (!t) return {}; const p = tk.find(function (x) { return x.t === t; }); return p ? { p: p } : { egen: t }; }   /* kun teksten (gammelt svar eller skrevet selv) */
 function m2xTankeTekst(d) { const r = m2xTankeLev(d); return r.p ? r.p.t : (r.egen || ""); }
 function m2xTankeRef(d) { const r = m2xTankeLev(d); return r.p ? m2xFlise(r.p) : (r.egen ? m2xFlise({ t: r.egen, f: "" }) : ""); }
-function m2xTankeValgHtml(d, fn) { const r = m2xTankeLev(d), tk = m2xTanker();
-  return m2xValg(tk, r.p ? r.p.id : "", fn) + '<div class="m2x-blok">' + rdFeltHtml("tanke", r.egen || "", rdT("vedantager", "ph_tanke"), false, 2) + '</div>'; }
+function m2xTankeValgHtml(d, fn, ty) { const r = m2xTankeLev(d), tk = m2xTanker();   /* ty: opgaven, feltets tekst hører til — 2.8 bruger sin egen »Skriv tanken«, så Studio på 2.8 retter det, kunden ser (STUDIOM2X 15/12) */
+  return m2xValg(tk, r.p ? r.p.id : "", fn) + '<div class="m2x-blok">' + rdFeltHtml("tanke", r.egen || "", rdT(ty || "vedantager", "ph_tanke"), false, 2) + '</div>'; }
 /* 2.7 I 2.3'S SPROG (M2X, Le Chef 14/12): fast hoved = lektionens spørgsmål; spørgsmålene frit; tankerne fra 2.6 som fliser med grå ramme (farve, dag, hvornår); den valgte tanke øverst som flise. */
 function vedantagerM2x(d) {
   const ref = m2xTankeRef(d);
@@ -39951,7 +39952,7 @@ const RD_CIRKLER = '<div class="rd-cirkler"><svg viewBox="0 0 330 330" role="img
 function kontrolM2x(d, tanke, fra) {
   const ref = m2xTankeRef({ tanke: tanke }), q = function (k, key, ph) { return m2xSpmH(rdT("kontrol", "spm_" + k), rdT("kontrol", "hj_" + k), key, d, ph || ""); };
   const s1 = m2xInd(rdIndFor("kontrol"), '<p class="m2x-spm m2x-spm1">' + esc(rdT("kontrol", "spm_tanke")) + '</p>')
-    + (fra ? ref : m2xTankeValgHtml({ tanke: tanke }, "rdTankeVaelg"));
+    + (fra ? ref + (RD_STUDIO ? '<div class="m2x-blok kw-tom">' + rdFeltHtml("tanke", "", rdT("kontrol", "ph_tanke"), false, 2) + '</div>' : '') : m2xTankeValgHtml({ tanke: tanke }, "rdTankeVaelg", "kontrol"));   /* Studio: feltet, kunden ser uden tanke fra 2.7, kan også rettes (STUDIOM2X 15/12) */
   return '<div class="rd m2x">' + rdSiderUd("kontrol", [s1,
     ref + RD_CIRKLER + q("kontrol", "kontrol", rdT("kontrol", "ph_kontrol")),
     ref + RD_CIRKLER + q("paavirk", "paavirk", rdT("kontrol", "ph_paavirk")),
@@ -39998,7 +39999,7 @@ function redskabHtml(it, v, k) {
   RD_SIDE_N[it.type] = 1;
   if (it.type === "synlig") return synligHtml(it, v);
   if (it.type === "farve") return farveHtml(it, v);
-  if (it.type === "usynlig") return usynligHtml(it, v) + rdTomStudio("usynlig");
+  if (it.type === "usynlig") return usynligHtml(it, v) + (m2xTil() ? "" : rdTomStudio("usynlig"));   /* M2X: 2.6 er refleksionen — teksten om det tomme kontoudtog findes ikke hos kunden (STUDIOM2X 15/12) */
   if (it.type === "aendre") return aendreHtml(it, v) + (m2xTil() ? "" : rdTomStudio("aendre"));
   if (it.type === "vedantager") return vedantagerHtml(it, v);
   if (it.type === "kontrol") return kontrolHtml(it, v);
@@ -57213,7 +57214,7 @@ let KBU_RD_1TIL1 = null;
 function kbuRdEksempel() { const d = rdPlus(rdIdag(), -1), sv = {}, saet = function (t, o) { const l = rdLek(t); if (!l) return; sv[l.id] = sv[l.id] || {}; sv[l.id][ovNoegle(l, 0)] = JSON.stringify(o); };
   /* eksemplet har en aktivitet i hver farve og en tanke, så hver opgave 2.4–2.8 står med alle sine felter i Studio (Ida 10/12: »Vil du ikke sørge for jeg kan ændre i alt ift opgaverne=? og se eksemplerne mm!!«) */
   saet("synlig", { dage: [d], p: [{ id: "e1", d: d, t: "Stod i butikken", fra: 540, til: 720, tid: "09.00–12.00", s: "tid", f: "r" }, { id: "e2", d: d, t: "Gåtur med hunden", fra: 780, til: 840, tid: "13.00–14.00", s: "tid" }, { id: "e3", d: d, t: "Indkøb og madlavning", fra: 1020, til: 1110, tid: "17.00–18.30", s: "tid" }] });
-  saet("farve", { f: { e1: { f: "r" }, e2: { f: "g" }, e3: { f: "y" } } }); saet("usynlig", { p: [{ id: "u1", d: d, t: "Bekymring om regnskabet", f: "r", sam: "Om aftenen" }] }); saet("aendre", { akt: "" }); saet("vedantager", {}); return sv; }
+  saet("farve", { f: { e1: { f: "r" }, e2: { f: "g" }, e3: { f: "y" } } }); saet("usynlig", { p: [{ id: "u1", d: d, t: "Bekymring om regnskabet", f: "r", sam: "Om aftenen" }] }); saet("aendre", m2xTil() ? { valgt: "e1", akt: "" } : { akt: "" }); saet("vedantager", {}); return sv; }   /* M2X (15/12): 2.5 med den røde aktivitet valgt, så Studio viser flisen øverst som kunden; 2.7/2.8 UDEN eksempeltanke (Ida 15/12 08.1x: »fjerne de konkrete tanker den forsslår så det også kun er tekst«) */
 /* hvor mange sider kunden ser i en opgave fra Modul 2: 2.3 har tre (beskrivelsen · eksemplet · kalenderen), de andre så mange, som kundens redskab deler sig i */
 function kbuRdKundeSider(it) {
   try { if (it.type === "synlig") return KT_VEJL2 ? 4 : 3;   /* 2.3 med vejledningen på egen side (KT_VEJL2): beskrivelsen · eksemplet · vejledningen · kalenderen */
@@ -57230,7 +57231,9 @@ function kbuRd1til1(el, o) {
   [].forEach.call(rod.querySelectorAll("textarea[placeholder], input[placeholder]"), function (f) { const m = M.exec(f.getAttribute("placeholder") || ""); if (m) f.parentNode.replaceChild(felt(m[2], true), f); });
   [].forEach.call(rod.querySelectorAll("button"), function (b) { if (M.test(b.textContent)) { const d = document.createElement("div"); d.className = b.className + " kw-1kn"; while (b.firstChild) d.appendChild(b.firstChild); b.parentNode.replaceChild(d, b); } });
   const w = document.createTreeWalker(rod, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) if (M.test(w.currentNode.nodeValue)) ns.push(w.currentNode);
-  ns.forEach(function (n) { const m = M.exec(n.nodeValue), e = felt(m[2], false), p = n.parentNode; p.replaceChild(e, n); if (m[2] === "ind" || m[2] === "slut") e.classList.add("kw-rdind"); });
+  ns.forEach(function (n) { const p = n.parentNode, dele = String(n.nodeValue).split(/(\u2058\w+\|\w+\u2058)/), fr = document.createDocumentFragment();   /* 15/12 (STUDIOM2X): flere tekster i samme afsnit (2.7: spørgsmålet og hjælpeteksten) får HVER sin blyant — før fik kun den første en, og resten stod som rå mærke */
+    dele.forEach(function (x) { const m = M.exec(x); if (m && m[0] === x) { const e = felt(m[2], false); if (m[2] === "ind" || m[2] === "slut") e.classList.add("kw-rdind"); fr.appendChild(e); } else if (x) fr.appendChild(document.createTextNode(x)); });
+    p.replaceChild(fr, n); });
   [].forEach.call(rod.querySelectorAll("button, a, input, textarea, select"), function (b) { b.setAttribute("tabindex", "-1"); b.setAttribute("aria-hidden", "true"); });
 }
 function kbuRdEnKilde() {
