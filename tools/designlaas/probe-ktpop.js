@@ -56,9 +56,10 @@
       sel.value = maal0; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(400); tjek(aaben() && AKT && AKT.kat === maal0, hvor + 'kategorien blev ikke valgt på telefonen'); }
     /* 2 · AKTIVITETSLISTEN i kortet: hver valgmulighed ligger øverst og kan trykkes */
     /* to rullelister (Ida 14/12, forslag A): aktivitetens rulleliste ligger øverst i kortet og kan trykkes, og et valg sætter aktiviteten */
-    if (aaben()) { var s2 = pop().querySelector('.akt-dd-2 select'), o2 = s2 ? [].filter.call(s2.options, function (o) { return !o.disabled && o.value !== '__ny'; }) : []; tjek(o2.length > 0, hvor + 'aktivitetslisten er tom');
-      if (s2) { var m2 = midt(s2.closest('.akt-dd')), r2 = document.elementFromPoint(m2[0], m2[1]); tjek(!!r2 && s2.closest('.akt-dd').contains(r2), hvor + 'aktivitetens rulleliste ligger bag noget andet');
-        if (o2.length) { var nv = o2[0].textContent.trim(); s2.value = nv; s2.dispatchEvent(new Event('change', { bubbles: true })); await V(400); tjek(aaben() && AKT && AKT.valgt === nv, hvor + 'et valg af aktiviteten »' + nv + '« valgte den ikke'); } } }
+    /* Ida 15/12 valgte forslag C: listen folder sig ud under »Vælg aktivitet«, og hver aktivitet er en flise, der kan trykkes */
+    if (aaben()) { var o2 = [].slice.call(pop().querySelectorAll('.akt-dd-2 .akd-fl')); tjek(o2.length > 0, hvor + 'aktivitetslisten er tom');
+      if (o2.length) { var m2 = midt(o2[0]), r2 = document.elementFromPoint(m2[0], m2[1]); tjek(!!r2 && o2[0].contains(r2), hvor + 'aktivitetens liste ligger bag noget andet');
+        var nv = o2[0].textContent.trim(); o2[0].click(); await V(400); tjek(aaben() && AKT && AKT.valgt === nv, hvor + 'et valg af aktiviteten »' + nv + '« valgte den ikke'); } }
     /* 3 · ET KLIK VED SIDEN AF LUKKER IKKE (Ida 14/12: »ikke kan forsvinde uden man enten har klikket på kryds eller tilføj«); heller ikke Esc */
     var udenfor = function (navn) { var k = pop().getBoundingClientRect(), pkt = [[8, 8], [innerWidth - 8, innerHeight - 8], [8, innerHeight / 2], [innerWidth - 8, 8]].filter(function (q) { return !(q[0] > k.left && q[0] < k.right && q[1] > k.top && q[1] < k.bottom); })[0] || [2, 2];
       musKlik(pkt[0], pkt[1]); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };

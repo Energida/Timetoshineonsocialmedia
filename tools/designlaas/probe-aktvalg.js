@@ -58,15 +58,17 @@
     (document.activeElement || document).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await V(200); tjek(!!pop(), hvor + 'Esc lukkede kortet (kun × eller Tilføj må lukke)');
     if (!pop()) { klik(7); await V(300); } p = pop();
     var sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
-    var akt2 = function () { return p.querySelector('.akt-dd-2 select'); }, aktTekst = function () { var s2 = akt2(); return s2 ? [].filter.call(s2.options, function (o) { return !o.disabled; }).map(function (o) { return o.textContent.trim(); }) : []; };
-    tjek(p.querySelectorAll('.akt-dd select').length === 2 && !!akt2(), hvor + 'efter kategorien står der ikke en rulleliste mere til aktiviteten');
+    /* Ida 15/12 valgte forslag C (»denne«): aktivitetens liste folder sig ud under »Vælg aktivitet« — fliser og »Opret ny aktivitet« fast under listen */
+    var akt2 = function () { return p.querySelector('.akt-dd-2 .akd'); }, aktTekst = function () { var l2 = akt2(); return l2 ? [].map.call(l2.querySelectorAll('.akd-fl, .akd-nyk'), function (o) { return o.textContent.trim(); }) : []; };
+    var vaelgAkt = async function (navn) { var b = [].find.call(pop().querySelectorAll('.akt-dd-2 .akd-fl'), function (e) { return e.textContent.trim() === navn; }); if (b) b.click(); await V(200); p = pop(); return !!b; };
+    tjek(p.querySelectorAll('.akt-dd select').length === 1 && !!p.querySelector('.akt-dd-2 .akd-felt') && !!akt2(), hvor + 'efter kategorien folder aktivitetens liste sig ikke ud under »Vælg aktivitet«');
     tjek(aktTekst().join('|') === 'Gjorde mig klar|Handlede ind|Lavede mad|Vaskede tøj|Hentede børn|Var til tandlæge|Opret ny aktivitet', hvor + 'aktivitetslisten har ikke alle Driftsudgifters aktiviteter med »Opret ny aktivitet« nederst: ' + aktTekst().join('|'));
     tjek(/Vælg aktivitet/.test((p.querySelector('.akt-dd-2 .akt-dd') || {}).textContent || '') && getComputedStyle(p.querySelector('.akt-dd-2 .akt-dd')).borderTopColor === GRAA, hvor + '»Vælg aktivitet« er ikke husets feltboks med grå ramme');
-    tjek(!p.querySelector('.akt-fl, .akt-lst, .akt-ny, .akt-liste'), hvor + 'aktiviteterne står som enkelte fliser (Ida: »her skal det ikke være indivisuelle flise«)');
+    tjek(!p.querySelector('.akt-fl, .akt-lst, .akt-ny, .akt-liste') && p.querySelectorAll('.akd-nyk').length === 1 && p.querySelector('.akd').lastElementChild === p.querySelector('.akd-nyk'), hvor + 'listen er ikke forslag C (Ida 15/12 »denne«): »Opret ny aktivitet« står ikke fast under listen');
     tjek(!/Vis flere/i.test(p.textContent), hvor + '»Vis flere« står i pop-uppen');
     daekker('trin 2');
-    var s2 = akt2(); s2.value = 'Lavede mad'; s2.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
-    tjek(/Lavede mad/.test((p.querySelector('.akt-dd-2 .akt-dd') || {}).textContent || ''), hvor + 'den valgte aktivitet står ikke i rullelisten');
+    tjek(await vaelgAkt('Lavede mad'), hvor + '»Lavede mad« står ikke i listen');
+    tjek(/Lavede mad/.test((p.querySelector('.akt-dd-2 .akt-dd') || {}).textContent || '') && !akt2(), hvor + 'den valgte aktivitet står ikke i feltet, eller listen lukker ikke');
     var roedt = [].filter.call(p.querySelectorAll('*'), function (e) { if (!syn(e) || e.closest('.akt-knp')) return false; var c = getComputedStyle(e); return [c.borderTopColor, c.borderLeftColor, c.outlineColor].indexOf(ROED) > -1 && (parseFloat(c.borderTopWidth) > 0 || parseFloat(c.outlineWidth) > 0); });
     tjek(!roedt.length, hvor + 'det valgte har en rød ramme (Ida: »skal ikke have en rød ramme«): ' + roedt.map(function (e) { return e.className; }).join(', '));
     var lb = p.querySelector('.akt-lb'), f = document.getElementById('aktFelt'); tjek(!!lb && lb.textContent.trim() === 'Tilpas din aktivitet' && !!f && f.value === 'Lavede mad', hvor + '»Tilpas din aktivitet« står ikke ordret med feltet udfyldt (' + (lb ? lb.textContent.trim() : '–') + ')');
@@ -79,7 +81,7 @@
     tjek(!pop(), hvor + 'pop-uppen lukker ikke efter Tilføj');
     tjek(!AKT_UDBAKKE.length, hvor + 'et almindeligt valg sendte en besked til Energida');
     klik(9); await V(300); p = pop(); sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
-    var s3 = p.querySelector('.akt-dd-2 select'); s3.value = '__ny'; s3.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
+    p.querySelector('.akt-dd-2 .akd-nyk').click(); await V(200); p = pop();
     var lbs = [].map.call(p.querySelectorAll('.akt-lb'), function (e) { return e.textContent.trim(); }); f = document.getElementById('aktFelt');
     tjek(lbs.indexOf('Navn på aktiviteten') > -1 && !!f && /Skriv et generelt navn\. Energida modtager forslagets navn og kategori\./.test(p.textContent), hvor + '»Opret ny aktivitet« åbner ikke »Navn på aktiviteten« med Idas sætning');
     f.value = 'Gik med hunden'; f.dispatchEvent(new Event('input', { bubbles: true }));
@@ -89,8 +91,8 @@
     tjek((d.mine || []).filter(function (x) { return x.navn === 'Gik med hunden' && x.kat === 'Driftsudgifter'; }).length === 1, hvor + 'en ny aktivitet (dobbelttryk) gav ikke præcis ét personligt forslag');
     tjek(AKT_UDBAKKE.length === 1 && AKT_UDBAKKE[0].navn === 'Gik med hunden' && AKT_UDBAKKE[0].kat === 'Driftsudgifter' && Object.keys(AKT_UDBAKKE[0]).sort().join(',') === 'id,kat,navn', hvor + 'beskeden til Energida er ikke præcis én med kun navn og kategori: ' + JSON.stringify(AKT_UDBAKKE));
     klik(11); await V(300); p = pop(); sel = p.querySelector('.akt-dd select'); sel.value = 'Driftsudgifter'; sel.dispatchEvent(new Event('change', { bubbles: true })); await V(200); p = pop();
-    var s4 = p.querySelector('.akt-dd-2 select'), o4 = s4 ? [].filter.call(s4.options, function (o) { return !o.disabled; }) : []; tjek(o4.length && o4[0].textContent.trim() === 'Gik med hunden', hvor + 'kundens eget forslag står ikke øverst under kategorien');
-    if (o4.length) { s4.value = 'Gik med hunden'; s4.dispatchEvent(new Event('change', { bubbles: true })); await V(150); p = pop(); roede()[0].click(); await V(300); }
+    var o4 = aktTekst(); tjek(o4.length && o4[0] === 'Gik med hunden', hvor + 'kundens eget forslag står ikke øverst under kategorien');
+    if (o4.length && await vaelgAkt('Gik med hunden')) { roede()[0].click(); await V(300); }
     tjek(AKT_UDBAKKE.length === 1, hvor + 'genbrug af hendes forslag sendte en ny besked');
     delete KURSUS_SVAR[l.id][ovNoegle(l, ix)]; AKT_UDBAKKE.length = 0;
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }

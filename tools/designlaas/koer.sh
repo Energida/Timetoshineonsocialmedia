@@ -1482,6 +1482,16 @@ for AEB in "390 844" "1440 940"; do
   echo "${UDAE:-SELE AKTESC FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDAE" | grep -q "SELE AKTESC OK $1" || HERO_OK=0
 done
+# AKTIVITETSLISTEN I 2.3 (Ida 15/12: »opret ny aktivitet skal markes tydeligere … 3 designforslag … gerne i pinteresstil«; hun valgte forslag C: »denne«).
+# probe-aktdd.js — Idas aktiviteter som egne fliser med grå ramme, ingen skillestreger, manualens farver, »Opret ny aktivitet« som bred hvid knap med rød kant fast under listen, tryk vælger og lukker, ingen select og ingen kontakt AKT_DD.
+KAD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktdd.js")
+for ADB in "390 844" "1440 940"; do
+  set -- $ADB
+  RAAAD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAD" 2>&1)
+  UDAD=$(echo "$RAAAD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTDD')
+  echo "${UDAD:-SELE AKTDD FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDAD" | grep -q "SELE AKTDD OK $1" || HERO_OK=0
+done
 # MENUSKIFTET HAKKER IKKE (Le Chef 14/12: GitHubs HAK 1440 froes 310–407 ms ved Idébanken og Hjem; MAALT ubremset: showTab 43–59 ms i een opgave, ved GitHubs fart maa et stykke hoejst vaere ca. 25 ms):
 # probe-menuhak.js — mens holdet viser den gamle side, tegner klikket ikke baandet eller Hjems tilpasning paa den skjulte side; skHoldSlip koerer luftVagt een gang og placerer Idébankens raekke, foer siden vises.
 # Strukturel, saa den ikke svinger med maskinens fart. Faldt paa 3688 (5 og 6 fund), bestaar med rettelsen (showTab 16–23 ms, skHoldSlip 9–20 ms ubremset; HAK 1440 strup 12: alle menuscener groenne to gange).

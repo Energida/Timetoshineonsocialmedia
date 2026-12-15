@@ -39364,11 +39364,23 @@ function aktSkjold() { try { const k = document.querySelector("#aktPop .akt-pop"
 window.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !document.getElementById("aktPop")) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try { eVaelgLuk(); } catch (x) {} }, true);
 function aktVoks() { try { const f = document.getElementById("aktFelt"); if (!f) return; f.style.height = "auto"; f.style.height = (f.scrollHeight + 2) + "px"; } catch (e) {} }
 function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } }
-function aktKat(v) { aktFelt(); AKT.kat = v; AKT.valgt = ""; AKT.tekst = ""; AKT.ny = false; aktTegn(); }
+function aktKat(v) { aktFelt(); AKT.kat = v; AKT.valgt = ""; AKT.tekst = ""; AKT.ny = false; AKT.liste = true; aktTegn(); }
 function aktVaelg(i) { aktFelt(); const n = aktLinjer(AKT.kat)[i]; if (AKT.valgt === n) { AKT.valgt = ""; AKT.tekst = ""; } else { AKT.valgt = n; AKT.tekst = n; AKT.ny = false; } aktTegn(); }
 function aktNy() { aktFelt(); AKT.ny = true; AKT.valgt = ""; aktTegn(); setTimeout(function () { const f = document.getElementById("aktFelt"); if (f) f.focus(); }, 30); }
 function aktDd(tekst, tom, sel) { return '<label class="akt-dd' + (tom ? ' tom' : '') + '"><span>' + esc(tekst) + '</span><span class="akt-p" aria-hidden="true"></span>' + sel + '</label>'; }
-function aktValgNy(v) { if (v === "__ny") aktNy(); else { const i = aktLinjer(AKT.kat).indexOf(v); if (i > -1) { aktFelt(); AKT.valgt = v; AKT.tekst = v; AKT.ny = false; aktTegn(); } } }
+/* AKTIVITETSLISTEN (Ida 15/12: »opret ny aktivitet skal markes tydeligere send mig 3 designforslag af den dropdown - gerne i pinteresstil«; hun valgte forslag C: »denne«).
+   Når kategorien er valgt, folder listen sig ud i kortet under »Vælg aktivitet«: hver aktivitet i sin egen hvide flise med grå ramme og blød skygge, luft imellem, ingen skillestreger.
+   »Opret ny aktivitet« står fast under listen som en bred hvid knap med rød kant og plus, altid synlig; listen ruller for sig selv. Ens på telefon og computer (telefonens egen vælger kan ikke formes).
+   Et tryk vælger aktiviteten og lukker listen; feltet åbner den igen. Spærre: probe-aktdd.js (AKTDD). */
+function aktListeSkift() { aktFelt(); AKT.liste = !AKT.liste; aktTegn(); }
+function aktDdVaelg(i) { aktFelt(); const n = aktDdLinjer()[i]; if (!n) return; AKT.valgt = n; AKT.tekst = n; AKT.ny = false; AKT.liste = false; aktTegn(); }
+function aktDdNy() { AKT.liste = false; aktNy(); }
+function aktDdLinjer() { const akt = aktLinjer(AKT.kat).slice(); if (AKT.valgt && akt.indexOf(AKT.valgt) < 0) akt.unshift(AKT.valgt); return akt; }
+const AKT_PLUS = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function aktDdListe() {
+  const A = AKT, rk = aktDdLinjer().map(function (n, i) { const v = n === A.valgt && !A.ny; return '<button type="button" class="akd-fl' + (v ? ' valgt' : '') + '"' + (v ? ' aria-pressed="true"' : '') + ' onclick="aktDdVaelg(' + i + ')"><span>' + esc(n) + '</span></button>'; }).join("");
+  return '<div class="akd akd-c" role="group" aria-label="Aktiviteter"><div class="akd-rul">' + rk + '</div><button type="button" class="akd-nyk" onclick="aktDdNy()">' + AKT_PLUS + '<span>Opret ny aktivitet</span></button></div>';
+}
 function aktTegn() {
   if (!AKT) return; let m = document.getElementById("aktPop");
   if (!m) { m = document.createElement("div"); m.id = "aktPop"; document.body.appendChild(m); } m.onclick = null;   /* Ida 14/12: kortet lukker kun på × og knapperne — et klik ved siden af (eller i en liste, der lå bagved) lukkede det */
@@ -39378,9 +39390,9 @@ function aktTegn() {
     + aktDd(A.kat || "Vælg kategori", !A.kat, '<select aria-label="Vælg kategori" onchange="aktKat(this.value)">' + (A.kat ? '' : '<option value="" selected disabled>Vælg kategori</option>') + kats.map(function (k) { return '<option' + (k === A.kat ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join("") + '</select>');
   /* 2.3 AKTIVITETSVALG: TO RULLELISTER (Ida 14/12 kl. ca. 22.20, valgte forslag A: »når man har valgt en kategori - skal det bare være som en ny dropdown … her skal det ikke være indivisuelle flise«):
      kategorien og aktiviteten er hver husets feltboks med rullelisten (#eVaelgPop / telefonens vælger); »Opret ny aktivitet« står nederst i aktivitetslisten; ingen enkelte fliser, intet rødt om det valgte */
-  if (A.kat) { const akt = aktLinjer(A.kat).slice(), tom = !A.valgt && !A.ny; if (A.valgt && akt.indexOf(A.valgt) < 0) akt.unshift(A.valgt);
-    h += '<div class="akt-dd-2">' + aktDd(A.ny ? "Opret ny aktivitet" : (A.valgt || "Vælg aktivitet"), tom, '<select aria-label="Vælg aktivitet" onchange="aktValgNy(this.value)">' + (tom ? '<option value="" selected disabled>Vælg aktivitet</option>' : '') + akt.map(function (n) { return '<option' + (n === A.valgt && !A.ny ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join("") + '<option value="__ny"' + (A.ny ? ' selected' : '') + '>Opret ny aktivitet</option></select>') + '</div>'; }
-  if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea><p class="akt-lille">Skriv et generelt navn. Energida modtager forslagets navn og kategori.</p>';
+  if (A.kat) { const tom = !A.valgt && !A.ny;
+    h += '<div class="akt-dd-2"><button type="button" class="akt-dd akd-felt' + (tom ? ' tom' : '') + (A.liste ? ' aaben' : '') + '" aria-expanded="' + (A.liste ? 'true' : 'false') + '" onclick="aktListeSkift()"><span>' + esc(A.ny ? "Opret ny aktivitet" : (A.valgt || "Vælg aktivitet")) + '</span><span class="akt-p" aria-hidden="true"></span></button>' + (A.liste ? aktDdListe() : '') + '</div>'; }
+  if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea>';
   else if (A.valgt || A.ret) h += '<p class="akt-lb">Tilpas din aktivitet</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Tilpas din aktivitet" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';   /* Ida 14/12: »din tekst skal være Tilpas din aktivitet« */
   h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">' + (A.ret ? 'Gem' : 'Tilføj') + '</button></div>' + (A.ret ? '<button type="button" class="akt-slet" onclick="aktRetSlet()">Slet aktivitet</button>' : '') + '</div>';
   m.innerHTML = h; aktVoks(); aktPlacer(m);
@@ -115874,6 +115886,21 @@ html body:not(#ok1):not(#ok2):not(#ok3):not(#ok4):not(#ok5):not(#ok6):not(#ok7):
 #aktPop .akt-ny b { font-weight:400; font-size:20px; line-height:1; }
 #aktPop .akt-lb { font-size:14px; color:#686868; margin:16px 0 0; }
 #aktPop .akt-dd-2 { margin-top:12px; }   /* aktivitetens rulleliste under kategoriens (Ida 14/12, forslag A) */
+/* AKTIVITETSLISTEN (Ida 15/12, forslag C): husets hvide fliser med grå ramme og blød skygge, luft imellem, ingen skillestreger; kun manualens farver */
+#aktPop button.akd-felt { width:100%; text-align:left; font-family:inherit; color:#1A1A1A; }
+#aktPop button.akd-felt.tom { color:#686868; }
+#aktPop .akd-felt.aaben .akt-p { transform:rotate(-135deg); margin-top:4px; }
+#aktPop .akd { margin-top:12px; }
+#aktPop .akd-fl { display:flex; align-items:center; gap:12px; width:100%; min-height:52px; box-sizing:border-box; padding:14px 16px; background:#FFFFFF; border:1px solid #DEDEDE; border-radius:16px; box-shadow:0 1px 2px rgba(26,26,26,.05),0 6px 16px rgba(26,26,26,.07); font:400 15px/20px Poppins,sans-serif; color:#1A1A1A; text-align:left; cursor:pointer; transition:transform 140ms cubic-bezier(.23,1,.32,1); }
+#aktPop .akd-fl:active, #aktPop .akd-nyk:active { transform:scale(.98); }
+#aktPop .akd-fl.valgt { background:#F4F7FA; border-color:#DEDEDE; }
+#aktPop .akd-fl svg { flex:none; }
+/* fliserne under hinanden med 8 px luft; listen ruller for sig, knappen står altid synlig under den */
+#aktPop .akd-c .akd-rul { display:flex; flex-direction:column; gap:8px; }
+#aktPop .akd-c .akd-rul { max-height:440px; overflow-y:auto; padding:4px 24px 20px; margin:-4px -24px 0; }   /* luft til skyggerne, så rullefeltet aldrig klipper dem til en grå kasse */
+#aktPop .akd-nyk { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; margin-top:8px; background:#FFFFFF; border:1px solid #FC2404; border-radius:999px; color:#FC2404; font:400 15px Poppins,sans-serif; cursor:pointer; transition:transform 140ms cubic-bezier(.23,1,.32,1); }
+@media (max-width:899px) { #aktPop .akd-c .akd-rul { max-height:min(340px, 42vh); padding:4px 20px 20px; margin:-4px -20px 0; } }
+@media (hover:hover) and (pointer:fine) { #aktPop .akd-fl:hover { background:#F8F8F8; } #aktPop .akd-nyk:hover { background:#F8F8F8; } }
 html body #aktPop textarea.akt-felt { display:block !important; width:100% !important; resize:none !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:14px !important; padding:14px 16px !important; font-size:16px !important; line-height:1.4 !important; margin:6px 0 0 !important; font-family:inherit !important; color:#1A1A1A !important; outline:none !important; box-shadow:none !important; min-height:0 !important; overflow:hidden !important; }
 #aktPop .akt-lille { font-size:14px; color:#686868; margin:8px 0 0; }
 #aktPop .akt-knp { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
