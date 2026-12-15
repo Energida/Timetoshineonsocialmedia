@@ -1409,9 +1409,32 @@ done
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.
 KKTF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktflise.js")
-for KTFV in kunde dash; do for KTFB in "360 800" "390 844" "600 900" "700 900" "900 900" "1024 900" "1440 940"; do   # bredderne 360 og 600–1024 kun hos kunden (Ida 14/12: kalenderen gik ud over kanten ved ca. 670)
+for KTFV in kunde; do for KTFB in "360 800" "390 844" "600 900"; do
   set -- $KTFB
-  if [ "$KTFV" = dash ] && [ "$1" != 390 ] && [ "$1" != 1440 ]; then continue; fi
+  if [ "$KTFV" = dash ]; then KTFU="vis=dash&side=overblik&fil=index-sele.html"; else KTFU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  KTFTO="$TO"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KTFTO="${TO% *} 420"   # 7 bredder × 600 tjek: lokalt 7–16 s pr. bredde, hos GitHub over 180 s på 900–1440 (3677 rød 14/12 »ingen maaling«); samme tjek, kun længere ventetid
+  RAAKTF=$($KTFTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)
+  UDKTF=$(echo "$RAAKTF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTFLISE')
+  echo "${UDKTF:-SELE KTFLISE FEJL $1: ingen maaling ($KTFV)}" | sed "s/^/[$KTFV $1] /"
+  echo "$UDKTF" | grep -q "SELE KTFLISE OK $1" || HERO_OK=0
+done; done
+
+# KALENDEREN I 2.3, BREDE SKÆRME (15/12: samme prøve og samme krav som »KALENDEREN I 2.3« ovenfor — delt i tre afsnit, så GitHub kan køre dem i hver sin gruppe; design-1 ramte loftet på 45 min med alle 9 målinger i ét afsnit):
+KKTF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktflise.js")
+for KTFV in kunde; do for KTFB in "700 900" "900 900" "1024 900" "1440 940"; do
+  set -- $KTFB
+  if [ "$KTFV" = dash ]; then KTFU="vis=dash&side=overblik&fil=index-sele.html"; else KTFU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  KTFTO="$TO"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KTFTO="${TO% *} 420"   # 7 bredder × 600 tjek: lokalt 7–16 s pr. bredde, hos GitHub over 180 s på 900–1440 (3677 rød 14/12 »ingen maaling«); samme tjek, kun længere ventetid
+  RAAKTF=$($KTFTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)
+  UDKTF=$(echo "$RAAKTF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KTFLISE')
+  echo "${UDKTF:-SELE KTFLISE FEJL $1: ingen maaling ($KTFV)}" | sed "s/^/[$KTFV $1] /"
+  echo "$UDKTF" | grep -q "SELE KTFLISE OK $1" || HERO_OK=0
+done; done
+
+# KALENDEREN I 2.3 I STUDIO (15/12: samme prøve og samme krav som »KALENDEREN I 2.3« ovenfor, i Studio på 390 og 1440 — delt ud af afsnittet af samme grund):
+KKTF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktflise.js")
+for KTFV in dash; do for KTFB in "390 844" "1440 940"; do
+  set -- $KTFB
   if [ "$KTFV" = dash ]; then KTFU="vis=dash&side=overblik&fil=index-sele.html"; else KTFU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
   KTFTO="$TO"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KTFTO="${TO% *} 420"   # 7 bredder × 600 tjek: lokalt 7–16 s pr. bredde, hos GitHub over 180 s på 900–1440 (3677 rød 14/12 »ingen maaling«); samme tjek, kun længere ventetid
   RAAKTF=$($KTFTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$KTFU&bred=$1&hoej=$2&kode=$KKTF" 2>&1)

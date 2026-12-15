@@ -21,7 +21,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
   var maal = async function (rod, hvor, kunde) {
     var kal = rod.querySelector('.kok-kal'); tjek(!!kal, hvor + ': kalenderen står der ikke'); if (!kal) return;
     /* Le Chef for Ida 14/12: »29 no…« — ingen dag skæres over i fanerækken på telefonen; hver fane står helt inde, og intet i fanen er skåret */
-    [].forEach.call(kal.querySelectorAll('.kok-faner'), function (fr0) { if (!syn(fr0)) return; var R0 = fr0.getBoundingClientRect();
+    [].forEach.call(kal.querySelectorAll('.kok-faner'), function (fr0) { if (!syn(fr0)) return; var Rb = fr0.getBoundingClientRect(), R0 = { left: Rb.left + fr0.clientLeft, right: Rb.left + fr0.clientLeft + fr0.clientWidth };   /* ruden = det, man ser: inden for kanten (15/12: en fane under den 1 px kant tæller ikke som set) */
       var plk = [].find.call(fr0.children, function (k) { return !k.classList.contains('kok-dh'); }), HV = plk && syn(plk) ? plk.getBoundingClientRect().left : R0.right;
       [].forEach.call(fr0.children, function (k) { if (!syn(k)) return; var r = k.getBoundingClientRect(); if (k.classList.contains('kok-dh') && (r.right <= R0.left + 1 || r.left >= HV - 1)) { var PL = plk && syn(plk) ? plk.getBoundingClientRect() : null; [].forEach.call(k.querySelectorAll('.uge-dn, .uge-dato'), function (t) { if (!syn(t)) return; var tr = t.getBoundingClientRect();
           var vl = Math.max(tr.left, R0.left), vr = Math.min(tr.right, R0.right), ude = vr - vl <= 1, bag = PL && vl >= PL.left - 0.5 && vr <= PL.right + 0.5;   /* den del, ruden viser, skal ligge helt bag knappen */   /* helt uden for ruden, eller helt dækket af »Tilføj dag« (den hvide afdækning over og under den) */
