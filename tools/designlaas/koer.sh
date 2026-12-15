@@ -90,7 +90,7 @@ ryd() { kill "$SERVER" >/dev/null 2>&1; if [ -z "${SELE_MAPPE:-}" ] && [ -f "$MA
 # RYD TEST-CHROMES MELLEMLAGER (Ida 14/11): hver maaling efterlod en scoped_dir-mappe i Chrome-headless — 23 GB paa en dag, disken
 # blev fuld, og porten faldt med »ingen maaling fra browseren«. Kun test-Chromes egne mapper slettes, og kun dem, der er over 15 min.
 # gamle: en maaling varer hoejst et par minutter, saa en anden traads port, der koerer samtidig, mister ikke sin mappe.
-rydChrome() { for d in "$HOME/Library/Caches/Google/Chrome-headless" "$HOME/.cache/google-chrome-headless"; do [ -d "$d" ] && find "$d" -maxdepth 1 -type d -name 'scoped_dir*' -mmin +15 -exec rm -rf {} + 2>/dev/null; done; return 0; }
+rydChrome() { for d in "$HOME/Library/Caches/Google/Chrome-headless" "$HOME/Library/Caches/Google/Chrome for Testing-headless" "$HOME/.cache/google-chrome-headless"; do [ -d "$d" ] && find "$d" -maxdepth 1 -type d -name 'scoped_dir*' -mmin +15 -exec rm -rf {} + 2>/dev/null; done; return 0; }
 # ryd kaldes af portSlut (den ene EXIT-trap oeverst) — her saettes ingen ny trap, den ville erstatte skriveren af portens resultat
 rydChrome
 # PROEVEKROGEN TIL PORTSLUT: tjek_portslut.py afslutter porten her med en given kode for at se, at resultatet skrives ved groen og roed

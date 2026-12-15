@@ -7,7 +7,7 @@ import os, sys, time, glob, shutil, signal, socket, subprocess, tempfile, uuid
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sikkerhedschefen.lag2 import chromium
 
-CACHER = ("~/Library/Caches/Google/Chrome-headless", "~/.cache/google-chrome-headless", "~/Library/Caches/Chromium-headless", "~/.cache/chromium-headless")
+CACHER = ("~/Library/Caches/Google/Chrome-headless", "~/Library/Caches/Google/Chrome for Testing-headless", "~/.cache/google-chrome-headless", "~/Library/Caches/Chromium-headless", "~/.cache/chromium-headless")
 def vores(maerke, t0):
     ud = []
     for r in CACHER:
