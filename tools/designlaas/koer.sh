@@ -1550,6 +1550,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDO27:-SELE OPG27TEKST FEJL $1: ingen maaling}"
   echo "$UDO27" | grep -q "SELE OPG27TEKST OK $1" || HERO_OK=0
 done
+# KBUKNAP (Le Chef 15/12 for Ida — regel 14/12: »Sådan ser kunden det« kun, hvis 1:1): Studios forhåndsvisning har præcis kundens knaprække på hver side af hver opgave (»Gem ændringer« og »Marker opgave som færdig« med)
+KKBK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kbuknap.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAAKBK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=180000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKBK" 2>&1)
+  UDKBK=$(echo "$RAAKBK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KBUKNAP')
+  echo "${UDKBK:-SELE KBUKNAP FEJL $1: ingen maaling}"
+  echo "$UDKBK" | grep -q "SELE KBUKNAP OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do
