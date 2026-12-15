@@ -39354,7 +39354,7 @@ function aktLinjer(kat) {
   return ud;
 }
 function aktAabn(d, fra) { AKT = { d: d, fra: fra, kat: "", valgt: "", tekst: "", ny: false, navn: "", pid: rdNyId(), fid: "f" + rdNyId(), gemt: false }; aktTegn(); if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); }); }
-function aktLuk() { AKT = null; aktMarkFjern(); const m = document.getElementById("aktPop"); if (m) { aktSkjold(); m.remove(); } try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
+function aktLuk() { AKT = null; aktMarkFjern(); try { document.body.classList.remove("akt-kn-skjul"); } catch (e) {} const m = document.getElementById("aktPop"); if (m) { aktSkjold(); m.remove(); } try { document.body.classList.remove("akt-aaben"); } catch (e) {} }
 /* KLIK IGENNEM SPÆRRES (Hans og Mette 14/12, telefon: et dobbelttryk på »Tilføj« lukkede arket, og andet tryk ramte »Værktøjskassen« i bundmenuen): i 400 ms efter, at kortet er lukket, når intet tryk frem til det, der lå bag kortet */
 function aktSkjold() { try { const k = document.querySelector("#aktPop .akt-pop"), q = k ? k.getBoundingClientRect() : null; if (!q) return;
   /* kun RIGTIGE tryk (isTrusted) inden for det sted, hvor kortet lå — et bevidst tryk andre steder og appens egne klik går igennem (byggetråden 14/12: skjoldet må ikke ramme andre tryk) */
@@ -39416,7 +39416,16 @@ function aktRulBy(el, dy) { try {   /* ruller den nærmeste beholder, der kan ru
   for (let e = el.parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight + 1) { const f = e.scrollTop; e.scrollTop = f + dy; if (e.scrollTop !== f) return; } }
   window.scrollBy(0, dy);
 } catch (e) {} }
-function aktMarkFri(m) { try {   /* kortet må ikke dække markeringen: computeren flytter kortet ud for den (eller under den), telefonen ruller skemaet, så den står over arket */
+function aktKortPasser(m) { try {   /* kortet holder sig fri af feltet med en lavere højde: så krymper aktivitetslisten, så »Opret ny aktivitet« altid står synlig i kortet uden at rulle (byggetråden 15/12: AKTDD 1440) */
+  const k = m.querySelector(".akt-pop"), r = k && k.querySelector(".akd-rul"); if (!r) return;
+  r.style.maxHeight = ""; const over = k.scrollHeight - k.clientHeight; if (over <= 0) return;
+  r.style.maxHeight = Math.max(120, parseFloat(getComputedStyle(r).height) - over - 1) + "px"; k.scrollTop = 0;
+} catch (e) {} }
+function aktKnSkjul(k) { try {   /* computeren: ligger kortet over knaprækken under skemaet, skjules rækken, mens kortet er åbent (som på telefonen, Le Chef 14/12) — kortet dækker aldrig tekst */
+  const a = k.getBoundingClientRect(), over = [].some.call(document.querySelectorAll(".lk-oev-kn"), function (e) { const r = e.getBoundingClientRect(); return r.height > 0 && a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top; });
+  document.body.classList.toggle("akt-kn-skjul", over);
+} catch (e) {} }
+function aktMarkFri(m) { try { document.body.classList.remove("akt-kn-skjul");   /* kortet må ikke dække markeringen: computeren flytter kortet ud for den (eller under den), telefonen ruller skemaet, så den står over arket */
   const k = m.querySelector(".akt-pop"), mk = document.querySelector("#lekOevPlads .kok-akt-mark"); if (!k || !mk) return;
   const ov = function () { const a = k.getBoundingClientRect(), b = mk.getBoundingClientRect(); return a.left < b.right + 8 && a.right > b.left - 8 && a.top < b.bottom + 8 && a.bottom > b.top - 8; };
   const synlig = function () { const b = mk.getBoundingClientRect(); return b.top >= 8 && b.bottom <= innerHeight - 8; };
@@ -39435,16 +39444,17 @@ function aktMarkFri(m) { try {   /* kortet må ikke dække markeringen: computer
     else if (venstre >= Math.max(20, g.left)) k.style.marginLeft = (venstre - 20) + "px";
   }
   if (ov()) {   /* ingen plads ved siden af: kortet står under (eller over) feltet og inden for skemaflisen, så det aldrig dækker knapperne under skemaet */
-    const fl = mk.closest(".k24-flise, .kok-flise, .lk-flise") || mk.parentElement, hk = k.scrollHeight;
+    const fl = mk.closest(".k24-flise, .kok-flise, .lk-flise") || mk.parentElement, hk = k.scrollHeight, rul = k.querySelector(".akd-rul"), mindst = hk - (rul ? Math.max(0, rul.getBoundingClientRect().height - 120) : 0);   /* kortets mindste højde: listen kan krympe til ca. to fliser */
     let c = mk.getBoundingClientRect(); aktRulBy(mk, c.top - 24); c = mk.getBoundingClientRect();
-    let f = fl.getBoundingClientRect(), under = Math.min(innerHeight - 20, f.bottom - 12) - (c.bottom + 16);
+    let f = fl.getBoundingClientRect(), under = innerHeight - 20 - (c.bottom + 16);   /* kortet må gå ned over knaprækken under skemaet — den skjules så, mens kortet er åbent, som på telefonen (Le Chef 14/12) */
     m.style.alignItems = "flex-start";
-    if (under >= Math.min(hk, 320)) { k.style.marginTop = Math.max(0, c.bottom + 16 - 20) + "px"; k.style.maxHeight = under + "px"; return; }
+    if (under >= Math.min(hk, Math.max(320, mindst))) { k.style.marginTop = Math.max(0, c.bottom + 16 - 20) + "px"; k.style.maxHeight = under + "px"; aktKnSkjul(k); return; }
     /* ikke plads under feltet: feltet rulles ned mod skemaets bund, og kortet står over det */
     aktRulBy(mk, c.bottom - (innerHeight - 24)); c = mk.getBoundingClientRect(); f = fl.getBoundingClientRect();
     const top = Math.max(20, f.top + 12), over = c.top - 16 - top;
     k.style.maxHeight = Math.max(200, over) + "px"; k.style.marginTop = Math.max(0, c.top - 16 - Math.min(hk, Math.max(200, over)) - 20) + "px";
   }
+  aktKnSkjul(k);
 } catch (e) {} }
 function aktPlacer(m) { try {   /* Le Chef 14/12: kortet dækker ALDRIG tekst — det står ud for skemaet: toppen flugter med skemaflisens top; er der ikke plads, rulles skemaet op først */
   const k = m.querySelector(".akt-pop"), fl = document.querySelector("#lekOevPlads .k24-flise .kok-gitter") || document.querySelector("#lekOevPlads .kok-flise"), lm = document.getElementById("lekMain"); if (!k) return;
@@ -39454,7 +39464,7 @@ function aktPlacer(m) { try {   /* Le Chef 14/12: kortet dækker ALDRIG tekst �
   const q = lm.getBoundingClientRect(), b = Math.min(560, innerWidth - 40), x = Math.max(20, Math.min(innerWidth - b - 20, q.left + (q.width - b) / 2));
   m.style.justifyContent = "flex-start"; k.style.marginLeft = (x - 20) + "px";
   if (fl) { const t = fl.getBoundingClientRect().top; m.style.alignItems = "flex-start"; k.style.marginTop = Math.max(0, t - 20 + 12) + "px"; }   /* lidt inde i skemaflisen */
-} catch (e) {} finally { aktMarkFri(m); } }
+} catch (e) {} finally { aktMarkFri(m); aktKortPasser(m); } }
 function aktTilfoej() {
   if (!AKT) return; aktFelt(); const A = AKT;
   if (A.gemt) return;   /* dobbeltklik: anden gang gør intet */
@@ -116140,6 +116150,7 @@ html.k24-hak #aktPop .akt-fl.k24-v.valgt::after, html.k24-hak body .m2x-v.valgt:
 #aktPop .akd-nyk { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:52px; margin-top:8px; background:#FFFFFF; border:1px solid #FC2404; border-radius:999px; color:#FC2404; font:400 15px Poppins,sans-serif; cursor:pointer; transition:transform 140ms cubic-bezier(.23,1,.32,1); }
 @media (max-width:899px) { #aktPop .akd-c .akd-rul { max-height:min(340px, 42vh); padding:4px 20px 20px; margin:-4px -20px 0; } }
 @media (hover:hover) and (pointer:fine) { #aktPop .akd-fl:hover { background:#F8F8F8; } #aktPop .akd-nyk:hover { background:#F8F8F8; } }
+body.akt-kn-skjul .lk-oev-kn { visibility:hidden; }   /* kortet ligger over knaprækken: rækken står skjult, mens kortet er åbent (som på telefonen) */
 .kok-dag > .kok-akt-mark { position:absolute; left:4px; width:calc(100% - 8px); box-sizing:border-box; background:#F4F7FA; border:2px solid #FC2404; border-radius:10px; z-index:4; pointer-events:none; }   /* det valgte felt, mens »Hvad lavede du her?« er åbent (Ida 15/12, slukket bag AKT_MARK) */   /* aktivitetens rulleliste under kategoriens (Ida 14/12, forslag A) */
 html body #aktPop textarea.akt-felt { display:block !important; width:100% !important; resize:none !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:14px !important; padding:14px 16px !important; font-size:16px !important; line-height:1.4 !important; margin:6px 0 0 !important; font-family:inherit !important; color:#1A1A1A !important; outline:none !important; box-shadow:none !important; min-height:0 !important; overflow:hidden !important; }
 #aktPop .akt-lille { font-size:14px; color:#686868; margin:8px 0 0; }
