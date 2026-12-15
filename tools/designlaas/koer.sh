@@ -1968,6 +1968,14 @@ done
 # lektionslistens opgaveflise bygges for hver uset lektion med opgave, uden og med alt åbent. Låsen 11/12: uden flueben ingen opgaveflise; med flueben ingen hængelås. Tom måling består ikke.
 UDAA=$(CHROME="$C" python3 "$ROD/tools/designlaas/altaabent-laas.py" 2>&1); echo "$UDAA" | cut -c1-400
 echo "$UDAA" | grep -q "SELE ALT-ÅBENT OK" || HERO_OK=0
+# SELERYD + OPRYDNING (Le Chef 15/12: disken løb tom to gange samme dag — ca. 90 seler à 47 MB i $TMPDIR fra Hurtigspor-grupperne uden EXIT-trap, og gamle arbejdskopier).
+# tjek_seleryd.py: hvert gruppeskript har oprydningsfælden, og en rigtig gruppe, der stoppes med TERM, efterlader ingen sele (på Macen også en-proeve/koer-proeve/kun-probe-kunde).
+# tjek_oprydning.py: den natlige oprydning fjerner kun gamle, rene, ubrugte worktrees med git worktree remove (aldrig kloner, logmappen eller løse filer); under 5 GB fri er ALARM.
+# Modproevet: SELERYD faldt paa del_koer.py fra 3712; OPRYDNING faldt, da vagterne for processer og løsrevne commits blev taget ud.
+UDSR=$(CHROME="$C" python3 "$ROD/tools/hurtigspor/tjek_seleryd.py" "$ROD" 2>&1 | grep -a "SELE SELERYD"); echo "${UDSR:-SELE SELERYD FEJL: ingen maaling}" | cut -c1-400
+echo "$UDSR" | grep -q "SELE SELERYD OK" || HERO_OK=0
+UDOR=$(python3 "$ROD/tools/sikkerhedschefen/tjek_oprydning.py" 2>&1 | grep -a "SELE OPRYDNING"); echo "${UDOR:-SELE OPRYDNING FEJL: ingen maaling}" | cut -c1-400
+echo "$UDOR" | grep -q "SELE OPRYDNING OK" || HERO_OK=0
 # 1:1-KONTROLLEN (Ida 7/12: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«):
 # intet nummer kommer gennem porten uden en kontrolrapport for NETOP det nummer: tools/designlaas/kontrol/<nummer>.md. Rapporten laves af UX-politiet
 # (det byggede paa 390 og 1440 holdt op mod den godkendte tegning) og skal have linjen »UDGAVE <nummer>« og en linje, der begynder med »1:1-KONTROL:«.

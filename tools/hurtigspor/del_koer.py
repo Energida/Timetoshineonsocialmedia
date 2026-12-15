@@ -72,6 +72,10 @@ def laes():
             continue  # en gruppe er ikke en hel port: den skriver ikke portens resultat
         if re.match(r'^(ROD=|MAAL=|\[ -x "\$HOME/Energida-byg-logs/vaerktoej/ryd-chrome-mapper|python3 "\$ROD/tools/designlaas/byg-sele\.py")', l):
             opsaet_a.append(l)
+            if l.startswith("MAAL="):
+                # SELEN RYDDES OGSÅ I EN GRUPPE (Le Chef 15/12: disken løb tom — ca. 90 mapper tmp.* à 47 MB i $TMPDIR, én pr. gruppekørsel). koer.sh rydder selen i sin ene
+                # EXIT-trap (portSlut), men den trap er ikke med i en gruppe, så ryd() blev aldrig kaldt. Gruppen får sin egen: ryd, når den findes, ellers selen selv. Spærre SELERYD.
+                opsaet_a.append('trap \'r=$?; if [ "$(type -t ryd)" = "function" ]; then ryd; elif [ -z "${SELE_MAPPE:-}" ] && [ -n "${MAAL:-}" ] && case "${MAAL##*/}" in tmp.*) true;; *) false;; esac; then rm -rf "$MAAL"; fi; exit $r\' EXIT; trap \'exit 143\' TERM HUP INT   # SELERYD (15/12): også når gruppen stoppes')
         else:
             rest_a.append(l)
     opsaet_b = L[ver:lev + 1]
