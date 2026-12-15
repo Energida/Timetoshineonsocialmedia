@@ -105669,7 +105669,13 @@ let BF3_LEK_AABEN = null;
    Ida: »når jeg klikker på et modul skal layoutet blive ligesom når jeg står på modulet på kundens version … hele midtersiden af siden skal jeg kunne se alt om lektionen med fanerne«.
    Computer (fra 1000 px): lektionerne står til venstre som fliser med kundens tre tegn (rødt flueben = udgivet · tom cirkel = ikke udgivet · hængelås = skjult for kunderne),
    og midten viser den valgte lektion med de syv faner. »Om modulet« øverst til venstre viser modulets egne felter i midten. Felter, id'er, gem og udgiv er urørt. Telefonen er urørt. */
-function bf3Ms2Til() { return false; }   /* MODULSIDEN ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!«): computeren følger telefonens vej — én kolonne, lektionen folder ud på stedet. Vælter 3402 (to kolonner som kundens). */
+/* STUDIO I TO SPALTER IGEN (Ida 15/12 via Le Chef: »jeg vil gerne at vi ved lejlighed får energida studio tilbage i det gamle design hvor lektionerne stod i venstre side og det man står på i højre - det er alt for forvirrende at de andre moduler og lektioner ligger under og over. så fungerede det tidligere design bedre!«)
+   SLUKKET bag STUDIO_TOSP (?tosp=1), til Ida har klikket ja til det byggede. Tændt vælter 9/12-linjen nedenfor. Spærre STUDIOTOSP. */
+let STUDIO_TOSP = false;
+function studioTosp() { try { return STUDIO_TOSP || /[?&]tosp=1/.test(location.search); } catch (e) { return STUDIO_TOSP; } }
+function bf3Ms2Til() { return studioTosp(); }
+let BF3_TOSP_TLF = false;   /* telefonen: listen først — et tryk åbner lektionen (eller »Om modulet«) med Tilbage */
+function bf3TospTilbage() { BF3_TOSP_TLF = false; try { renderKlipperum(); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} }   /* MODULSIDEN ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!«): computeren følger telefonens vej — én kolonne, lektionen folder ud på stedet. Vælter 3402 (to kolonner som kundens). */
 /* ÉT STATUSORD PR. LEKTION (9/12): Udgivet, når kunderne ser lektionen som den er; ellers produktionstrinnet (Manus mangler · Klar til optagelse · Optaget · Færdig). Tæller ikke uudgivne lektioner som udgivet (fejlen 9/12 i »X af N udgivet«). */
 function bf3LekTrin(o) {
   try { const lid = klipLekIdFor(o); if (lid && LEK_PUB && LEK_PUB[lid] && !lekErKladde(o) && !(LEK_SKJULT_KUNDE && LEK_SKJULT_KUNDE[lid])) return "Udgivet"; } catch (e) {}
@@ -105702,8 +105708,8 @@ function bf3ModNaesteHtml(alle) {
   return '<div class="bs3-fl msv-naeste"><div class="msv-naeste-t"><div class="msv-n">' + esc(linje) + '</div>' + (under ? '<div class="msv-s">' + esc(under) + '</div>' : '') + '</div><div class="msv-knapper">' + roed + hvid + '</div></div>';
 }
 function bf3StartOptag(id) { try { if (briefErAaben()) closeModal(); } catch (e) {} if (BF3_LEK_AABEN) return; KLIP_BRIEF_ID = null; prompterAaben(id); }
-function bf3Ms2Lek(id) { window.__MS2_MOD = false; if (String(BF3_LEK_AABEN) === String(id)) return; bf3LekFold(id); try { window.scrollTo(0, 0); } catch (e) {} }
-function bf3Ms2Modul() { window.__MS2_MOD = true; if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; } renderKlipperum(); }
+function bf3Ms2Lek(id) { window.__MS2_MOD = false; if (String(BF3_LEK_AABEN) === String(id)) { if (!BF3_TOSP_TLF) { BF3_TOSP_TLF = true; renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} } return; } BF3_TOSP_TLF = true; bf3LekFold(id); try { window.scrollTo(0, 0); } catch (e) {} }
+function bf3Ms2Modul() { window.__MS2_MOD = true; BF3_TOSP_TLF = true; try { window.scrollTo(0, 0); } catch (e) {} if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; } renderKlipperum(); }
 function bf3Ms2Tegn(o) {
   try { const lid = klipLekIdFor(o); if (lid && LEK_SKJULT_KUNDE[lid]) return '<span class="lks-laas ms2-c">' + FTL_LAAS + '</span>'; if (lekErKladde(o) || (LEK_KLADDE_HENTET && lid && !(LEK_PUB && LEK_PUB[lid]))) return '<span class="lks-tom ms2-c"></span>'; return '<span class="ms2-c">' + LKS_FB + '</span>'; } catch (e) { return '<span class="lks-tom ms2-c"></span>'; }
 }
@@ -106632,7 +106638,7 @@ function klipBud6Tegn(el) {
       return bf3LekKortHtml(o, hd);
     };
     const krop = ms2
-      ? '<div class="bs3-modside ms2"><div class="ms2-v">' + bf3Ms2VenstreHtml(liste, nrK) + bf3SkemaRkHtml(liste) + '</div><div class="ms2-m">' + ms2Midt() + send + modIdeHtml + '</div></div>'
+      ? '<div class="bs3-modside ms2' + (BF3_TOSP_TLF ? ' ms2-tlf-aaben' : '') + '"><div class="ms2-v">' + bf3Ms2VenstreHtml(liste, nrK) + bf3SkemaRkHtml(liste) + '</div><div class="ms2-m"><button type="button" class="kbs-tilbage ms2-tilbage mq-tap" onclick="bf3TospTilbage()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Tilbage</button>' + ms2Midt() + send + modIdeHtml + '</div></div>'
       : modSide
       ? '<div class="bs3-modside msv">' + bf3ModStatusChips(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []) : []) + (BF3_LEK_AABEN ? '' : bf3ModNaesteHtml(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp) : [])) + '<div class="bs3-modsek"><h2 class="msv-ovs">Lektionerne' + (liste.length ? '<span class="msv-antal">' + liste.length + '</span>' : '') + '</h2>' + lekFl + bf3SkemaRkHtml(liste) + '</div>' + send + modIdeHtml + modTop + '</div>'
       : prodStatus + '<div class="bs3-modside">' + bf3Ver("Moduler") + (modulerVis.length ? modulerVis.map(modFold).join('') : bf3Tom("Ingen moduler i produktet endnu.")) + '</div>';
@@ -115622,6 +115628,20 @@ html body .tfl.tfl-velk .tfl-hk { background:#FC2404; color:#FFFFFF; }
 @media (max-width:899px) { html body .tfl.tfl-velk { padding:22px 20px; max-width:none; } }
 /* v3413 · STUDIOS LEKTIONSSIDE RYDDET OP: hver ting ét sted */
 html body .bs3-modside.ms2 { grid-template-columns:280px minmax(0,1fr); }
+/* STUDIO I TO SPALTER (Ida 15/12, slukket bag STUDIO_TOSP): telefonen viser listen først; et tryk åbner lektionen med Tilbage. Computeren: lektionerne til venstre, den valgte til højre. */
+html body .bs3-modside.ms2 .ms2-tilbage { display:none; }
+@media (max-width:999px) {
+  html body .bs3-modside.ms2 { display:block; }
+  html body .bs3-modside.ms2 > .ms2-v { position:static; }
+  html body .bs3-modside.ms2:not(.ms2-tlf-aaben) > .ms2-m { display:none; }
+  html body .bs3-modside.ms2.ms2-tlf-aaben > .ms2-v { display:none; }
+  html body .bs3-modside.ms2.ms2-tlf-aaben .ms2-tilbage { display:inline-flex; align-self:flex-start; }
+  html body:not(#lf1):not(#lf2):not(#lf3):not(#lf4):not(#lf5):not(#lf6):not(#lf7):not(#lf8):not(#lf9) .bs3-modside.ms2 .bs3-faner { overflow-x:auto; scrollbar-width:none; }   /* fanerne hele, rulles som i resten af Studio */
+  html body:not(#lf1):not(#lf2):not(#lf3):not(#lf4):not(#lf5):not(#lf6):not(#lf7):not(#lf8):not(#lf9) .bs3-modside.ms2 .bs3-faner::-webkit-scrollbar { display:none; }
+  html body:not(#lf1):not(#lf2):not(#lf3):not(#lf4):not(#lf5):not(#lf6):not(#lf7):not(#lf8):not(#lf9) .bs3-modside.ms2 .bs3-fane { flex:0 0 auto; }
+  html body .bs3-modside.ms2 .ms2-hd { flex-direction:column; align-items:stretch; padding-right:0; }   /* knapperne i fuld bredde over hinanden (Ida 14/12) */
+  html body .bs3-modside.ms2 .ms2-hd > .ms2-status, html body .bs3-modside.ms2 .ms2-hd > .ms2-sek { width:100%; justify-content:center; }
+}
 html body:not(#lf1):not(#lf2):not(#lf3):not(#lf4):not(#lf5):not(#lf6):not(#lf7):not(#lf8):not(#lf9) .ms2 .bs3-faner { flex-wrap:nowrap; gap:6px; margin:14px 0 14px; }
 html body:not(#lf1):not(#lf2):not(#lf3):not(#lf4):not(#lf5):not(#lf6):not(#lf7):not(#lf8):not(#lf9) .ms2 .bs3-fane { padding:0 12px; font-size:13px; flex:0 1 auto; min-width:0; }
 html body .bs3-valg-linje { display:flex; flex-wrap:wrap; gap:0 18px; margin:0 0 8px; }

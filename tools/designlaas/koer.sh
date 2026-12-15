@@ -2105,6 +2105,15 @@ for EJOB in "390 844" "1440 940"; do
   echo "${UDEJO:-SELE EJEROEV FEJL $1: ingen maaling}"
   echo "$UDEJO" | grep -q "SELE EJEROEV OK $1" || HERO_OK=0
 done
+# STUDIOTOSP (Ida 15/12 via Le Chef: Studio i to spalter igen, slukket bag STUDIO_TOSP): slukket = som i dag; tændt = lektionerne til venstre og den valgte med fanerne til højre, intet andet modul over/under; telefonen: listen først, et tryk åbner med Tilbage, fanerne hele
+KSTOSP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiotosp.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAATOSP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSTOSP" 2>&1)
+  UDTOSP=$(echo "$RAATOSP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOTOSP')
+  echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
+  echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do
