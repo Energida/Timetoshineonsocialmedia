@@ -44,6 +44,7 @@
       var keys = (RD_TEKST[t] || []).map(function (e) { return e[0]; }).filter(function (k) { return k === 'refl' || String(rdTStd(t, k) || rdRetV(gl, t, k) || '').trim(); }), mk = { type: t };   /* kun tekster, der findes (en tom afslutning står hverken hos kunden eller i Studio); 2.6's »refl« står altid — som pladsholder, til Ida skriver sin tekst */ keys.forEach(function (k) { mk['ret_' + k] = MK(t, k); });
       l.ovelse[0] = rdOvMedRet(t, [Object.assign({}, gl, mk)]);
       var K = tegnKunde(true);
+      try { if (afrundTil() && AFRUND_TYPER.indexOf(t) > -1) K.noegler.afr = ['afrundingssiden'];   /* AFRUND (15/12): afrundingens tekst står hos kunden på afrundingssiden efter opgaven, ikke i redskabet */ } catch (e) {}
       /* Studio: forsiden, kundens sider, »gennemført« */
       l.ovelse[0] = gl; KURSUS_SVAR = JSON.parse(foerSvar);
       KBU.lekId = l.id; KBU.oev = null; KBU.wySide = 0; kbuOpgTegn();

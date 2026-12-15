@@ -48,7 +48,11 @@
       /* D · »Når opgaven er gennemført« */
       brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('farve'); glPop = la.popup;
       /* AFRUND 1:1 (15/12): med afrundingen tændt viser Studios sidste side i Modul 2 afrundingssiden som kunden — »gennemført« prøves med kontakten slukket (siden står stadig i Modul 1) */
-      var AFG = AFRUND_TAENDT; AFRUND_TAENDT = true; try { var ea = studio(la, 99); tjek(!!ea.querySelector('.kw-kundeside > .lk-flise.lk-afrund .lof-navn') && !ea.querySelector('[onblur*="slut_titel"]'), 'AFRUND: Studios sidste side i Modul 2 viser ikke afrundingssiden som kunden'); } finally { AFRUND_TAENDT = AFG; }
+      var AFG = AFRUND_TAENDT; AFRUND_TAENDT = true; try { var ea = studio(la, 99); tjek(!!ea.querySelector('.kw-kundeside > .lk-flise.lk-afrund .lof-navn') && !ea.querySelector('[onblur*="slut_titel"]'), 'AFRUND: Studios sidste side i Modul 2 viser ikke afrundingssiden som kunden');
+        /* BLYANT PÅ HVER AFRUNDING (Le Chef 15/12): Studios sidste side i 2.3–2.8 har afrundingens tekst som blyant-flise (ret_afr på opgavens redskab); 2.3 med Idas ord */
+        ['synlig', 'farve', 'aendre', 'usynlig', 'vedantager', 'kontrol'].forEach(function (t) { var lt = rdLek(t); if (!lt) return; var eb = studio(lt, 99), fb = eb.querySelector('.lk-afrund [data-felt="ret_afr"][contenteditable="true"]'), oi = fb && /kbuSpmDirekte\(this,(\d+),'ret_afr'\)/.exec(fb.getAttribute('onblur') || '');
+          var li = kbuOpgListe() || []; tjek(!!fb && !!oi && li[+oi[1]] && li[+oi[1]].type === t, 'AFRUND ' + t + ': afrundingens tekst har ingen blyant-flise i Studio');
+          if (t === 'synlig') tjek(!!fb && /Mine redskaber/.test(fb.textContent), 'AFRUND synlig: 2.3\'s afrunding står ikke med Idas ord i Studio'); }); } finally { AFRUND_TAENDT = AFG; }
       AFRUND_TAENDT = false;
       var es = studio(la, 99);   /* Studios sidste side er »gennemført« (wySide lægges på den sidste) */
       var ft = es.querySelector('[onblur*="slut_titel"]'), fg = es.querySelector('[onblur*="slut_gemt"]');
