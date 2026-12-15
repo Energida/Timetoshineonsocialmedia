@@ -1580,15 +1580,6 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDKBK:-SELE KBUKNAP FEJL $1: ingen maaling}"
   echo "$UDKBK" | grep -q "SELE KBUKNAP OK $1" || HERO_OK=0
 done
-# M2BLYANT (Ida 15/12 via Le Chef, 2.3 side 4: »hallo - jeg kan netop IKKE rette i teksten. sørg for at jeg kan rette i alt tekst for pokker!!«): Studio side for side i hver Modul 2-opgave — hver synlig tekst i kundens del har en blyant (knapper, »Hvem kan se dit svar«, »Kun dig«, »Opgave«, farvernes navne); Idas udgivne ord står hos testkunden; kun »…« i 2.3
-KM2B=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2blyant.js")
-for M2XRB in "390 844" "1440 940"; do
-  set -- $M2XRB
-  RAAM2B=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2B" 2>&1)
-  UDM2B=$(echo "$RAAM2B" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2BLYANT')
-  echo "${UDM2B:-SELE M2BLYANT FEJL $1: ingen maaling}"
-  echo "$UDM2B" | grep -q "SELE M2BLYANT OK $1" || HERO_OK=0
-done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do

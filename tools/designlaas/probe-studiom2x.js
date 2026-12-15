@@ -56,7 +56,7 @@
       /* A · hver tekst kunden ser, har en blyant */
       Object.keys(K.noegler).forEach(function (k) { tjek(!!S[k], t + ': »' + k + '« står hos kunden (' + K.noegler[k][0] + ') men har ingen blyant i Studio'); });
       /* B · ingen blyant ved en tekst, kunden aldrig ser */
-      Object.keys(S).forEach(function (k) { if (k === 'spm' || /^(kn|ui|f)_|^ovs\d/.test(k)) return;   /* knapperne og mærkerne (M2BLYANT 15/12) står uden for redskabets egen tegning; M2BLYANT måler dem hos kunden */ tjek(!!K.noegler[k], t + ': Studio har en blyant ved »' + k + '« (' + S[k][0] + '), som kunden aldrig ser'); });
+      Object.keys(S).forEach(function (k) { if (k === 'spm') return; tjek(!!K.noegler[k], t + ': Studio har en blyant ved »' + k + '« (' + S[k][0] + '), som kunden aldrig ser'); });
       /* C · en rettelse i Studios felt står hos kunden */
       var kk = Object.keys(K.noegler).filter(function (k) { return S[k]; })[0];
       if (kk) { KBU.wySide = 1; kbuOpgTegn(); var fe = null; for (var w2 = 1; w2 <= sS && !fe; w2++) { KBU.wySide = w2; kbuOpgTegn(); fe = document.querySelector('#kbuOpg [data-felt="ret_' + kk + '"]'); }

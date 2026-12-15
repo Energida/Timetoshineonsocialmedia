@@ -49,7 +49,7 @@
         try { if (t === 'farve' && typeof k24Til === 'function' && k24Til()) { k24Aabn('a1'); var apS = document.getElementById('aktPop'); html += apS ? apS.innerHTML : ''; k24Luk(); } } catch (e) { fejl.push(t + ': farvekortet kunne ikke tegnes: ' + e.message); }   /* 14/12: med 2.4 tændt står bemærkningen i farvekortet, der åbner ved tryk på flisen */
         RD_AABEN = '';
         tjek(ovSpm(l.ovelse[0]) === 'PRØVE ' + t + ' spm', t + ': kundens overskrift følger ikke rettelsen');
-        (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; if (/^(kn|ui|f)_|^ovs\d/.test(e[0])) return;   /* knapperne og mærkerne (M2BLYANT 15/12) står uden for redskabets tegning; M2BLYANT måler dem hos kunden */ tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
+        (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
         l.ovelse[0] = gl;
         }
         /* E · svarnøglen */
