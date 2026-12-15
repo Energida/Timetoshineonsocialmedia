@@ -73683,8 +73683,24 @@ let KUNDE_PINS = [], KUNDE_PINS_HENTET = false;
 /* PINNENE HENTES EEN GANG, OG ALLE VENTER PAA DEN SAMME HENTNING (MAALT 23/9, Idas fund: »kun Acorns var pinnet«). Foer blev
    »hentet« sat, FOER svaret var i hus — saa fik kalder nr. 2 en tom liste og tegnede Hjem uden pins. Samme fejl som bsFlytHent 14/9. */
 let KUNDE_PINS_LOFTE = null;
-function kundePinsHent() { if (KUNDE_PINS_LOFTE) return KUNDE_PINS_LOFTE; KUNDE_PINS_HENTET = true; KUNDE_PINS_LOFTE = (async function () { try { const svar = (await vaneRow("kunde_pins")) || vaneLocal("kunde_pins", []); KUNDE_PINS = Array.isArray(svar) ? svar : []; } catch (e) { KUNDE_PINS = []; } })(); return KUNDE_PINS_LOFTE; }
+/* PINSTAB (Ida 15/12: »mine genveje er fjernet fra forsiden??«): hentningen huskede ALT, den fik — også et svar, basen aldrig gav (ingen forbindelse endnu,
+   fejl eller for langsom) — og Hjem stod uden de fastgjorte kunder og sider, til siden blev genindlæst. Nu huskes KUN et svar, basen har givet (VANE_LAEST);
+   ellers beholdes det, vi har (eller browserens kopi), løftet glemmes, og der prøves igen, til basen svarer — så tegnes Hjem og menuen på ny. */
+function pinsLaest(skema) { try { return !!(window.VANE_LAEST || {})[skema]; } catch (e) { return false; } }
+function pinsIgen(skema, hent) {
+  const n = (pinsIgen.n = pinsIgen.n || {}); n[skema] = (n[skema] || 0) + 1; if (n[skema] > 8) return;
+  setTimeout(function () { hent().then(function () { if (!pinsLaest(skema)) return; try { const f = document.getElementById("bsForside"); if (f && f.offsetParent !== null) dashForsideTegn(); } catch (e) {} try { dsbDoereTegn(); } catch (e) {} try { bsBaandTegn(); } catch (e) {} }); }, Math.min(1500 * n[skema], 8000));
+}
+function kundePinsHent() { if (KUNDE_PINS_LOFTE) return KUNDE_PINS_LOFTE; KUNDE_PINS_HENTET = true; const l = KUNDE_PINS_LOFTE = (async function () {
+  let svar = null; try { svar = await vaneRow("kunde_pins"); } catch (e) {}
+  if (pinsLaest("kunde_pins")) { KUNDE_PINS = Array.isArray(svar) ? svar : []; return; }
+  if (!(KUNDE_PINS || []).length) { const lok = vaneLocal("kunde_pins", null); if (Array.isArray(lok)) KUNDE_PINS = lok; }   /* basen har ikke svaret: browserens kopi, aldrig en tom liste */
+  if (KUNDE_PINS_LOFTE === l) KUNDE_PINS_LOFTE = null; pinsIgen("kunde_pins", kundePinsHent);
+})(); return l; }
+/* ET FASTGØR-KLIK SKRIVER ALDRIG, FØR LISTEN ER HENTET FRA BASEN (PINSTAB): svarer basen ikke, ændres intet, og den røde bjælke siger det. */
+async function pinsSikker(skema, hent) { try { await hent(); } catch (e) {} if (!pinsLaest(skema)) { try { await hent(); } catch (e) {} } if (pinsLaest(skema)) return true; try { visSyncFejl("skema_svar (" + skema + ") — listen kunne ikke hentes, så intet er ændret"); } catch (e) {} return false; }
 async function kundePinSkift(k) {
+  if (!(await pinsSikker("kunde_pins", kundePinsHent))) return;
   const i = KUNDE_PINS.indexOf(k); if (i > -1) KUNDE_PINS.splice(i, 1); else KUNDE_PINS.unshift(k);
   try { kunderneTegn(); } catch (e) {}
   try { const ok = await vaneGemRow("kunde_pins", KUNDE_PINS.slice()); if (ok === false) console.warn("kunde_pins: ikke gemt i basen (kun lokalt)"); } catch (e) {}
@@ -84046,10 +84062,15 @@ function coverKnapperUd(b, kand, inset, alignEl, rod) {
 /* PINNEDE SIDER (21/9): { id, navn } i vane-raekken side_pins — Hjem viser dem som doere ved siden af de pinnede kunder */
 let SIDE_PINS = [], SIDE_PINS_HENTET = false;
 let SIDE_PINS_LOFTE = null;   /* alle venter paa den samme hentning (23/9, som kundePinsHent) */
-function sidePinsHent() { if (SIDE_PINS_LOFTE) return SIDE_PINS_LOFTE; SIDE_PINS_HENTET = true; SIDE_PINS_LOFTE = (async function () { try { const svar = (await vaneRow("side_pins")) || vaneLocal("side_pins", []); SIDE_PINS = Array.isArray(svar) ? svar : []; } catch (e) { SIDE_PINS = []; } })(); return SIDE_PINS_LOFTE; }
+function sidePinsHent() { if (SIDE_PINS_LOFTE) return SIDE_PINS_LOFTE; SIDE_PINS_HENTET = true; const l = SIDE_PINS_LOFTE = (async function () {   /* PINSTAB: som kundePinsHent — kun basens svar huskes */
+  let svar = null; try { svar = await vaneRow("side_pins"); } catch (e) {}
+  if (pinsLaest("side_pins")) { SIDE_PINS = Array.isArray(svar) ? svar : []; return; }
+  if (!(SIDE_PINS || []).length) { const lok = vaneLocal("side_pins", null); if (Array.isArray(lok)) SIDE_PINS = lok; }
+  if (SIDE_PINS_LOFTE === l) SIDE_PINS_LOFTE = null; pinsIgen("side_pins", sidePinsHent);
+})(); return l; }
 function sidePinnet(id) { return (SIDE_PINS || []).some(function (x) { return x && x.id === id; }); }
 async function sidePinSkift(id, navn) {
-  await sidePinsHent();
+  if (!(await pinsSikker("side_pins", sidePinsHent))) return;
   if (sidePinnet(id)) SIDE_PINS = SIDE_PINS.filter(function (x) { return x.id !== id; }); else SIDE_PINS.unshift({ id: id, navn: navn });
   try { const ok = await vaneGemRow("side_pins", SIDE_PINS); if (ok === false) { try { visSyncFejl(); } catch (e) {} } } catch (e) {}
   try { vaneLocalGem && vaneLocalGem("side_pins", SIDE_PINS); } catch (e) {}
@@ -101045,7 +101066,7 @@ async function bf3AftaleGem(tekst, f) {
       try { dashForsideTegn(); } catch (e) {} if (f) f.value = "";
       return slags !== "aftale" && kunde ? ty.n + " står i kalenderen hos " + venterKundeNavn(kunde) + " " + dkDatoKort(dato) + (tid ? " kl. " + tid.replace(":", ".") : "") + "." : "Aftalen er i kalenderen.";
 }
-async function kundePinSkift(k) { const i = (KUNDE_PINS || []).indexOf(k); if (i > -1) KUNDE_PINS.splice(i, 1); else KUNDE_PINS.unshift(k); try { const ok = await vaneGemRow("kunde_pins", KUNDE_PINS.slice()); if (ok === false) console.warn("kunde_pins: ikke gemt i basen (kun lokalt)"); } catch (e) {} try { dashForsideTegn(); } catch (e) {} try { const ks = document.getElementById("dside-crm"); if (ks && ks.style.display !== "none") kunderneTegn(); } catch (e) {} try { const kd = document.getElementById("dside-kundeside"); if (kd && kd.style.display !== "none") kundeSideTegn(); } catch (e) {} }
+async function kundePinSkift(k) { if (!(await pinsSikker("kunde_pins", kundePinsHent))) return; const i = (KUNDE_PINS || []).indexOf(k); if (i > -1) KUNDE_PINS.splice(i, 1); else KUNDE_PINS.unshift(k); try { const ok = await vaneGemRow("kunde_pins", KUNDE_PINS.slice()); if (ok === false) console.warn("kunde_pins: ikke gemt i basen (kun lokalt)"); } catch (e) {} try { dashForsideTegn(); } catch (e) {} try { const ks = document.getElementById("dside-crm"); if (ks && ks.style.display !== "none") kunderneTegn(); } catch (e) {} try { const kd = document.getElementById("dside-kundeside"); if (kd && kd.style.display !== "none") kundeSideTegn(); } catch (e) {} }
 
 /* TO-DO UNDER DAGENS TJEK PÅ BACKSTAGES HJEM (Ida 22/11: »vil gerne have to-do på mit admin dashboard over under dagens tjek«):
    Idas egne to-dos (HAENG, samme gemmevej som Indbakken) i én hvid flise i højre spalte — cirklen sætter flueben på stedet, feltet nederst i samme flise tilføjer en ny. */
