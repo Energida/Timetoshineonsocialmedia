@@ -1628,6 +1628,18 @@ RAAMH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=430,1000 --virtual
 UDMH=$(echo "$RAAMH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MOEDEHOLD')
 echo "${UDMH:-SELE MOEDEHOLD FEJL 390: ingen maaling (kunde)}" | sed "s/^/[kunde 390] /"
 echo "$UDMH" | grep -q "SELE MOEDEHOLD OK 390" || HERO_OK=0
+# MODULMENU (Ida 15/12 via Le Chef: »jeg mente også under forløbet - så modulerne kommer derunder« · »ikke med cirkler bare tekst« · »det er kun til navigation«; kundeport: »Ja, læg det ud«) — TAENDT (FORLOEB_MODULMENU):
+# probe-modulmenu.js som YOU GOT THIS-kunde paa 390 og 1440 — de aabne moduler staar foldet ud under »Forløbet« i sidemenuen og i Mere-menuen med Forløbets modulnavne, som husets underpunkter (lige hoeje, samme luft, intet skaaret over),
+# KUN TEKST: ingen cirkel, intet flueben, intet ikon ved modulerne (fluebenet hoerer til Forløbets modulfliser, forloebModulGjort); klik aabner modulet; et modul, der aabner senere, staar ikke i menuen.
+# Modproevet: faldt paa cirkel-udgaven bf643daf (»har 2 cirkel/ikon i menuen«), bestaar paa rettelsen (93 tjek paa 390, 121 paa 1440).
+KMM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-modulmenu.js")
+for MMB in "390 844" "1440 940"; do
+  set -- $MMB
+  RAAMM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMM" 2>&1)
+  UDMM=$(echo "$RAAMM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODULMENU')
+  echo "${UDMM:-SELE MODULMENU FEJL $1: ingen maaling}"
+  echo "$UDMM" | grep -q "SELE MODULMENU OK $1" || HERO_OK=0
+done
 # STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
 # probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
 # KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden åbnes; mikrofonen står i kommentarfeltet. Skrivninger fanges i prøven.
