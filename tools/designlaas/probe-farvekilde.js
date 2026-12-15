@@ -29,7 +29,10 @@
       if (valg !== skal) fejl.push(hvor + ": valget i 2.4 er »" + valg + "«, skulle være »" + skal + "«");
       if (post.f !== skal) fejl.push(hvor + ": kontoudtoget (Energibanken og 2.5) har »" + (post.f || "") + "«, mens 2.4 har »" + skal + "«");
       ["g", "y", "r"].forEach(function (f) { if (tal[f] !== forvent[f]) fejl.push(hvor + ": tællingen i 2.4 siger " + tal[f] + " " + ORD[f] + ", valgene siger " + forvent[f]); });
-      if (i25 !== (skal === "r")) fejl.push(hvor + ": 2.5 " + (i25 ? "tilbyder" : "tilbyder ikke") + " »" + NAVN + "« som rød, men 2.4 siger " + ORD[skal]);
+      if (typeof m2xTil === "function" && m2xTil()) {   /* M2X (Ida 15/12 »Ja, læg det ud«): 2.5 viser hele kontoudtoget med 2.4's farver (»Har du ingen røde aktiviteter, så vælg en gul«) — flisen skal have 2.4's farve */
+        var f25 = (new RegExp('data-id="qa1" data-f="([gyr]?)"').exec(ae) || [])[1];
+        if (f25 !== skal) fejl.push(hvor + ": 2.5 viser »" + NAVN + "« som " + (ORD[f25] || "ingenting") + ", men 2.4 siger " + ORD[skal]);
+      } else if (i25 !== (skal === "r")) fejl.push(hvor + ": 2.5 " + (i25 ? "tilbyder" : "tilbyder ikke") + " »" + NAVN + "« som rød, men 2.4 siger " + ORD[skal]);
       if (dsF !== ORD[skal]) fejl.push(hvor + ": Dine svar viser »" + dsF + "«, 2.4 siger »" + ORD[skal] + "«");
     };
     var genindlaes = function () { KURSUS_SVAR = JSON.parse(JSON.stringify(KURSUS_SVAR)); try { OVELSE = null; } catch (e) {} RD_AABEN = ""; };
