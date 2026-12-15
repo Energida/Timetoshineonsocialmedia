@@ -65,7 +65,7 @@
             tjek(hr.bottom <= stY + 1, hvor + 'beskrivelsen: »Kun dig« står under skillestregen');
             tjek(Math.abs(top - tr.top) <= 12, hvor + 'beskrivelsen: »Hvem kan se dit svar« flugter ikke med overskriftens første linje (' + Math.round(top - tr.top) + ' px)');
             tjek(hr.left > tr.left + 40, hvor + 'beskrivelsen: »Kun dig« står ikke til højre for overskriften'); } })();
-        hj(s2, 'beskrivelsen'); var et = [].filter.call(s2.querySelectorAll('.lsi-e-rk > span:not(.lsi-hvem-spm):not(.lsi-hvem)'), syn); tjek(et.length === 0, hvor + 'beskrivelsen har stadig etiketten »' + (et[0] ? ren(et[0].textContent) : '') + '«'); kn('beskrivelsen'); }
+        if (([].some.call(s2.querySelectorAll('textarea, input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, .kok-tilfoej, .kok-dag[onclick*="ktKlikDag("], [onclick*="k24Aabn("]'), syn)) || typeof hvemSvarSync !== 'function') hj(s2, 'beskrivelsen');   /* HVEMSVAR (Ida 15/12): »Kun dig« kun, hvor der er et svar */ var et = [].filter.call(s2.querySelectorAll('.lsi-e-rk > span:not(.lsi-hvem-spm):not(.lsi-hvem)'), syn); tjek(et.length === 0, hvor + 'beskrivelsen har stadig etiketten »' + (et[0] ? ren(et[0].textContent) : '') + '«'); kn('beskrivelsen'); }
     }
     /* kontoudtoget (2.3): eksemplet og datoerne */
     var ks = null; try { ks = rdLek('synlig'); } catch (e) {} tjek(!!ks, 'kontoudtogets lektion findes ikke');

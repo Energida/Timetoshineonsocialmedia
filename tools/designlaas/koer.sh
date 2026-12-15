@@ -1697,6 +1697,16 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDM2B:-SELE M2BLYANT FEJL $1: ingen maaling}"
   echo "$UDM2B" | grep -q "SELE M2BLYANT OK $1" || HERO_OK=0
 done
+# HVEMSVAR (Ida 15/12 via Le Chef, 2.5: »når det er en reflektionsøvelse skal hvem kan se dit svar ikke være der - for der er ikke noget svar«): hver side i hver opgave i alle moduler, hos kunden og i Studio — »Hvem kan se dit svar« ses, hvis og kun hvis kunden kan skrive eller lave noget, der gemmes, på siden
+KHVS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvemsvar.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  KHVTO="$TO"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KHVTO="${TO% *} 420"   # alle opgaver i alle moduler: længere ventetid hos GitHub, samme tjek
+  RAAHVS=$($KHVTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHVS" 2>&1)
+  UDHVS=$(echo "$RAAHVS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HVEMSVAR')
+  echo "${UDHVS:-SELE HVEMSVAR FEJL $1: ingen maaling}"
+  echo "$UDHVS" | grep -q "SELE HVEMSVAR OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do

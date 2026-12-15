@@ -93,7 +93,7 @@
       var gl3 = {}; for (var q = 1; q < 10; q++) { gl3[q] = it3['ret_ovs' + q]; it3['ret_ovs' + q] = 'Overskrift ' + q + ' ' + ty3; }
       var fundet = 0;
       await gaaKunde(l3, function (pl, s) { var o = pl.querySelectorAll('.rd-ovs'); tjek(o.length <= 1, ty3 + ' side ' + (s + 1) + ': mere end én overskrift');
-        if (o.length) { fundet++; var hv = pl.querySelector('.lsi-hvem-spm, .lsi-hvem'), ro = o[0].getBoundingClientRect();
+        if (o.length) { fundet++; var hv = [].find.call(pl.querySelectorAll('.lsi-hvem-spm, .lsi-hvem'), function (e) { var r9 = e.getBoundingClientRect(); return r9.height > 0 && r9.width > 0; }), ro = o[0].getBoundingClientRect();
           tjek(/^Overskrift \d \w+$/.test(String(o[0].textContent).trim()), ty3 + ' side ' + (s + 1) + ': overskriften viser ikke Idas ord');
           tjek(ro.height > 0 && ro.width > 0, ty3 + ' side ' + (s + 1) + ': overskriften ses ikke');
           if (hv) { var rh = hv.getBoundingClientRect(); tjek(ro.left < rh.left && Math.abs((ro.top + ro.height / 2) - (rh.top + rh.height / 2)) < Math.max(30, ro.height), ty3 + ' side ' + (s + 1) + ': overskriften står ikke til venstre på linje med »Hvem kan se dit svar«'); } } });
