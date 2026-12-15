@@ -6,7 +6,7 @@ og når Ida klikkede på ikonet, skete der ingenting). Fejler, hvis et målevær
     ~/Energida-byg-logs/maale-chrome/maale-chrome.sh, der giver --use-mock-keychain og --password-store=basic; realtid.mjs og chrome-ren.sh giver selv flaget ved hver start;
  3) på Idas Mac også husets værktøjsmappe ~/Energida-byg-logs/vaerktoej (findes den ikke, som hos GitHub, springes den over).
 Kør: python3 tools/designlaas/maale-chrome-vagt.py [repo]   ·   skriver SELE MAALECHROME OK/FEJL"""
-import os, sys, subprocess
+import os, glob, sys, subprocess
 repo = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 IDA = "/Applications/Google" + " Chrome.app"
 IDA_BIN = IDA + "/Contents/MacOS/Google Chrome"
@@ -46,6 +46,11 @@ if "--use-mock-keychain" not in rtk or "--password-store=basic" not in rtk: fejl
 for crp in [cr] + ([os.path.join(v, "chrome-ren.sh")] if os.path.isfile(os.path.join(v, "chrome-ren.sh")) else []):
     for i, l in enumerate(open(crp, encoding="utf-8").read().split("\n"), 1):
         if '"$EKTE"' in l and ("exec " in l or l.lstrip().startswith('"$EKTE"')) and "--use-mock-keychain" not in l: fejl.append("%s:%d starter Chrome uden --use-mock-keychain (nøgleringen)" % (os.path.basename(os.path.dirname(crp)) + "/chrome-ren.sh", i))
+# selve programstien er en indpakning med flaget, så ingen kan starte måle-Chromen uden (Le Chef 15/12: tre starter gik uden om maale-chrome.sh)
+for prg in glob.glob(os.path.expanduser("~/Energida-byg-logs/maale-chrome/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")):
+    with open(prg, "rb") as fh: hoved = fh.read(4096)
+    if not hoved.startswith(b"#!") or b"--use-mock-keychain" not in hoved or b"--password-store=basic" not in hoved:
+        fejl.append("måle-Chromens programsti er selve programmet, ikke indpakningen med --use-mock-keychain (en direkte start beder om Idas nøglering)")
 w = os.path.expanduser("~/Energida-byg-logs/maale-chrome/maale-chrome.sh")
 if os.path.isfile(w):
     wk = open(w, encoding="utf-8").read()
