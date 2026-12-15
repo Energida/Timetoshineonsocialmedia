@@ -36,8 +36,8 @@ def _chromium_ekte():
         if c and IDAS_CHROME in c: raise SystemExit("MÅLE-CHROME: %s peger på Idas egen Chrome.app — brug Chrome for Testing i ~/Energida-byg-logs/maale-chrome" % v)   # MAALE_CHROME_VAGT
         if c and os.access(c, os.X_OK) and "headless_shell" not in c and not er_indpakning(c): return c
     # MÅLE-CHROME (Ida 15/12 »Ja, hent den«): på Mac kun Chrome for Testing i ~/Energida-byg-logs/maale-chrome — aldrig Idas egen Chrome.app, der låste hendes Chrome
-    c = sorted(glob.glob(os.path.expanduser("~/Energida-byg-logs/maale-chrome/chrome-mac-*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")))
-    if c: return c[-1]
+    c = os.path.expanduser("~/Energida-byg-logs/maale-chrome/maale-chrome.sh")   # indpakningen giver --use-mock-keychain (ingen nøglering, Le Chef 15/12)
+    if os.access(c, os.X_OK): return c
     for m in ("~/Library/Caches/ms-playwright/chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium", "~/.cache/ms-playwright/chromium-*/chrome-linux/chrome", "/opt/pw-browsers/chromium-*/chrome-linux/chrome"):
         c = sorted(glob.glob(os.path.expanduser(m)))
         if c: return c[-1]

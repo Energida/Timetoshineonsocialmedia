@@ -10,7 +10,7 @@ if (String(chrome || "").indexOf("/Applications/Google Chrome.app") > -1) { cons
 if (typeof WebSocket === "undefined") { console.log("REALTID: Node " + process.version + " har ingen WebSocket — kræver Node 22 eller nyere"); process.exit(1); }
 const prof = mkdtempSync(join(tmpdir(), "rt-prof-"));
 const port = 9300 + Math.floor(Math.random() * 500);
-const c = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, `--window-size=${b},${h}`, "about:blank"], { stdio: "ignore" });
+const c = spawn(chrome, ["--use-mock-keychain", "--password-store=basic", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, `--window-size=${b},${h}`, "about:blank"], { stdio: "ignore" });
 const slut = (kode) => { try { c.kill("SIGKILL"); } catch {} setTimeout(() => { try { rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(kode); }, 300); };
 setTimeout(() => { console.log("REALTID: tiden løb ud"); slut(1); }, (parseInt(sek, 10) + 20) * 1000);
 let mal = null;
