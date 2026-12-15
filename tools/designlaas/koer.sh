@@ -1543,6 +1543,17 @@ for BHB in "390 844" "1440 940"; do
   echo "${UDBH:-SELE BRIEFHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDBH" | grep -q "SELE BRIEFHAK OK $1" || HERO_OK=0
 done
+# STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
+# probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
+# og en set lektion uden stjerner spørges som ét kort, når en anden lektion åbnes. Skrivninger fanges i prøven. Faldt paa 3712, bestaar med rettelsen.
+KSTJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-stjernepligt.js")
+for STJB in "390 844" "1440 940"; do
+  set -- $STJB
+  RAASTJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTJ" 2>&1)
+  UDSTJ=$(echo "$RAASTJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STJERNEPLIGT')
+  echo "${UDSTJ:-SELE STJERNEPLIGT FEJL $1: ingen maaling}"
+  echo "$UDSTJ" | grep -q "SELE STJERNEPLIGT OK $1" || HERO_OK=0
+done
 # FRYS OVER VINDUET (fejltråden 15/12 for Le Chef: MELLEMTILSTANDE 390 »Kalenderen (rullet ned) → briefen« — hele ugen rykkede 158 px ned i holdet, målt på live 3709).
 # skFrys sprang elementer helt over vinduet over; båndet over kanten skiftede højde, da briefen ændrede body-klasserne. probe-frysover.js i rigtig tid med kunde2-dataene:
 # kalenderen rulles ned, der trykkes på et opslag, båndet over vinduet får en anden højde — dagkortene må ikke flytte sig 1 px, mens kalenderen holdes. Uafhængig af klokken.

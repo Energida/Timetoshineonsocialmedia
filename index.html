@@ -50305,7 +50305,7 @@ function somKundeSetGem() { if (!currentKode || !somKundeKigger()) return; try {
 function kursusGemLocal() { try { somKundeSetGem(); } catch (e) {} if (!currentKode) return; try { localStorage.setItem(kursusLocalKey(), JSON.stringify({ set: KURSUS_SET, svar: KURSUS_SVAR, noter: KURSUS_NOTER, pref: KURSUS_PREF, udsat: KURSUS_UDSAT, gjort: KURSUS_GJORT, svarGl: KURSUS_SVAR_GL })); } catch(e) {} }
 async function kursusHent() {
   KURSUS_SET = {}; KURSUS_SVAR = {}; KURSUS_NOTER = {}; KURSUS_PREF = {}; KURSUS_UDSAT = {}; KURSUS_GJORT = {}; KURSUS_SVAR_GL = {}; MODUL_SET = {};
-  KURSUS_VIS = {}; KURSUS_VIS_TID = {}; KURSUS_VISDAGE = {};   /* VISNINGERNE NULSTILLES OGSÅ (Ida 16/11: »jeg tror ikke på den statistik«) — før arvede næste kunde tallene, når appen skiftede kode */   /* frisk start pr. kunde — ingen arv fra cachen (Ida 27/7 nat) */
+  KURSUS_VIS = {}; KURSUS_VIS_TID = {}; KURSUS_VISDAGE = {}; KURSUS_STJ = {};   /* VISNINGERNE NULSTILLES OGSÅ (Ida 16/11: »jeg tror ikke på den statistik«) — før arvede næste kunde tallene, når appen skiftede kode */   /* frisk start pr. kunde — ingen arv fra cachen (Ida 27/7 nat) */
   /* IDA SOM TESTER (Ida 11/12: »det er stadig ikke rette at jeg som tester ikke har alt markeret som done?« · klik »Intet skal stå færdigt«): når Ida ser som kunden, sendes »set« aldrig til kunden, men det blev gemt på hendes enhed og læst igen her,
      så testprofilen stod med alt færdigt. Ser Ida som kunden, læses enhedens »set« og »gjort« ikke; kun kundens egne rækker tæller. */
   if (currentKode) try { const v = JSON.parse(localStorage.getItem(kursusLocalKey())); if (v) { KURSUS_SET = somKundeKigger() ? {} : (v.set || {}); KURSUS_SVAR = v.svar || {}; KURSUS_NOTER = v.noter || {}; KURSUS_PREF = v.pref || {}; KURSUS_UDSAT = v.udsat || {}; KURSUS_GJORT = somKundeKigger() ? {} : (v.gjort || {}); KURSUS_SVAR_GL = v.svarGl || {}; } } catch(e) {}
@@ -50331,6 +50331,7 @@ async function kursusHent() {
         if (r.skema.indexOf("lektion_svar_") === 0) { const sid = r.skema.slice(13), usendtNu = ovelseLsHent("usendt"), lokalSv = KURSUS_SVAR[sid]; KURSUS_SVAR[sid] = (usendtNu[sid] && lokalSv) ? svarFlet(lokalSv, r.svar || {}, ovelseLsHent("beroert")[sid] || {}, svarGrundlag()[sid] || null) : (r.svar || {}); svarKladdeMedBasen(sid, r.svar || {}); }   /* et usendt lokalt svar flettes med basen i stedet for at blive overskrevet (8/10, hul 2) */
         if (r.skema === "maalgrupper" && r.svar && Array.isArray(r.svar.liste)) { const lok = Array.isArray(MAALGRUPPER) ? MAALGRUPPER : []; const bas = r.svar.liste.slice(); lok.forEach(function (m) { if (m && !bas.some(function (x) { return String(x.id) === String(m.id); })) bas.push(m); }); MAALGRUPPER = bas; }   /* malgruppelisten laeses tilbage, saa maalgruppe 2 staar der efter genindlaesning (8/10, hul 3) */
         if (r.skema.indexOf("lektion_udsat_") === 0) KURSUS_UDSAT[r.skema.slice(14)] = true;
+        if (r.skema.indexOf("lektion_feedback_") === 0 && r.svar && +r.svar.stjerner > 0) KURSUS_STJ[r.skema.slice(17)] = +r.svar.stjerner;   /* STJERNEPLIGT (15/12) */
         if (r.skema.indexOf("lektion_gjort_") === 0) KURSUS_GJORT[r.skema.slice(14)] = !(r.svar && r.svar.gjort === false);   /* kunden klikkede selv af (23/10) — nyeste række vinder */
         if (r.skema === "lektion_noter" && r.svar) KURSUS_NOTER = r.svar;
         if (r.skema === "kursus_pref" && r.svar) KURSUS_PREF = r.svar;
@@ -51062,6 +51063,8 @@ function visLektion(id) {
   document.body.classList.add("lek-open");
   renderLektionVis();
   lv.scrollTop = 0;
+  /* STJERNEPLIGT (15/12): én set lektion uden stjerner spørges, før den åbnede lektion starter — højst ét kort pr. åbning */
+  try { if (stjPligt() && !document.querySelector("#lekPop.on")) { const mangler = kursusLektionerAktive().find(function (x) { return x.id !== id && stjMangler(x.id); }); if (mangler) stjVentKort(mangler.id); } } catch (e) {}
   /* LEKTIONSSIDENS EGEN RUNDVISNING STARTER ALDRIG AF SIG SELV (Idas klik 1/11 »Fjern den helt« + »bare vi sikrer at kunden får rundvisningen inden«): trinnene er med i den første rundvisning (26/10); lekTurStart(true) kan stadig kaldes med vilje */
 }
 /* MAN MÅ ALDRIG KUNNE BLIVE LÅST INDE I EN LEKTION (Ida 5/8: "jeg kan hverken klikke på
@@ -52416,9 +52419,32 @@ function lekSideFold(nr) {
 }
 
 /* ---------- pop-ups på lektionssiden (notevalg, opgave-valg, "Lover du det?") ---------- */
-function lekPop(html) { const p = document.getElementById("lekPop"); document.getElementById("lekPopKort").innerHTML ='<button type="button" class="modal-close" onclick="lukLekPop()" title="Luk" aria-label="Luk">&times;</button>' + html; p.classList.add("on"); }   // krydset følger ALLE popups (Idas regel 16/7)
+function lekPop(html, udenKryds) { const p = document.getElementById("lekPop"); document.getElementById("lekPopKort").innerHTML = (udenKryds ? '' : '<button type="button" class="modal-close" onclick="lukLekPop()" title="Luk" aria-label="Luk">&times;</button>') + html; p.classList.add("on"); }   /* udenKryds: kun STJERNEPLIGT-kortet (15/12) */   // krydset følger ALLE popups (Idas regel 16/7)
 const LEK_FB_MANGLER = {};
+/* STJERNEPLIGT (Ida 15/12 via Le Chef efter Lone-fundet: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«). KONTAKTEN STÅR SLUKKET, til Ida har set kortet.
+   Tændt: 1) stjernekortet efter en lektion lukkes ikke uden stjerner — intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« lukker kortet, og det kommer igen.
+   2) en set lektion uden stjerner (fx Lones 0.2–1.2) spørges, når kunden åbner en lektion — højst ét kort pr. åbning, aldrig en stak. 3) Intet andet spærres: redskaber, svar og alt andet virker som før.
+   »Mangler stjerner« læses af kundens egne rækker i basen (lektion_feedback_<id> med stjerner), ikke af enhedens »vist« (refl_vist_), som før markerede en lektion, også når kortet blev lukket uden stjerner. Spærre STJERNEPLIGT. */
+let STJERNEPLIGT = false;
+let KURSUS_STJ = {};   /* { lektion-id: stjerner } — personens egne, gemte vurderinger */
+function stjPligt() { try { return !!STJERNEPLIGT && typeof CUSTOMER_NAV !== "undefined" && !!CUSTOMER_NAV && !somKundeKigger(); } catch (e) { return false; } }
+function stjSpoerg(id) { return stjPligt() ? !KURSUS_STJ[id] : !reflSet()["lektion_" + id]; }
+function stjMangler(id) { try { const l = KURSUS_LEKTIONER.find(function (x) { return x.id === id; }); return !!(l && KURSUS_SET[id] && !KURSUS_STJ[id] && !lekPopTekst(l).fb.fra); } catch (e) { return false; } }
+function stjSeIgen() { window.__STJ_SE_IGEN = true; try { lukLekPop(); } finally { window.__STJ_SE_IGEN = false; } }
+function stjVentKort(id) {
+  const l = KURSUS_LEKTIONER.find(function (x) { return x.id === id; }); if (!l) return;
+  REFL_STJERNER = 0; LEK_MOMENT_ID = id;
+  lekPop('<div class="lek-moment lek-fb lek-fb-pligt" data-stj-vent="' + esc(id) + '">'
+    + '<div class="lek-moment-lbl">Lektion ' + esc(lekVisNr(l.id)) + ' · ' + esc(l.titel || "") + '</div>'
+    + '<div class="lek-moment-titel">' + esc(lekPopTekst(l).fb.spm) + '</div>'
+    + '<div class="lek-moment-stj"><div id="reflStjerner">' + reflStjerneHtml() + '</div>'
+    + '<textarea id="lekMomentKom" class="sk-input" style="display:none;width:100%;min-height:84px;background:#fff;font-size:16px;line-height:1.5;margin-top:12px;text-align:left;" placeholder="' + esc(lekPopTekst(l).fb.ph) + '"></textarea></div>'
+    + '<button type="button" class="dbtn primary lek-moment-knap lek-fb-knap" id="lekFbKnap" data-art="vent" aria-disabled="true" style="opacity:.4;cursor:default;" onclick="if(!REFL_STJERNER)return;window.__LEK_FB_VIDERE=true;try{lukLekPop()}finally{window.__LEK_FB_VIDERE=false}">Videre</button>'
+    + '</div>', true);
+}
 function lukLekPop() {
+  try { if (document.querySelector("#lekPop.on .lek-fb-pligt") && !REFL_STJERNER && !window.__LEK_FB_VIDERE && !window.__STJ_SE_IGEN) return; } catch (e) {}   /* STJERNEPLIGT: kryds, Escape og klik udenfor lukker ikke uden stjerner */
+  if (window.__STJ_SE_IGEN) { try { LEK_MOMENT_ID = null; REFL_STJERNER = 0; } catch (e) {} }   /* »Se lektionen igen«: intet gemmes, intet markeres — kortet kommer igen */
   /* v3479 (kundegennemgangen 26/11, fund 02): vurderingen er frivillig. Lukkes den uden stjerner (krydset, Escape, klik udenfor eller »Spring over«), gemmes ingen score, den kommer IKKE igen for den lektion, og kunden fortsætter til samme næste indhold som »Videre«. */
   let fbFortsaet = null;
   try { const fk = document.querySelector("#lekPop.on #lekFbKnap"); if (LEK_MOMENT_ID && fk) { delete LEK_FB_MANGLER[LEK_MOMENT_ID]; if (!REFL_STJERNER && !window.__LEK_FB_VIDERE) { reflMarker("lektion_" + LEK_MOMENT_ID); fbFortsaet = { id: LEK_MOMENT_ID, art: fk.getAttribute("data-art") || "faerdig" }; } } } catch (e) {}
@@ -52697,7 +52723,7 @@ function lekVidere(id) {
   /* VIDERE ÅBNER ØVELSEN I VIDEOENS FLISE — som »Næste« (20/11, tryghedskontrollen): v3389 fjernede den gamle opgaveflise, og »Videre« ventede stadig på den = blindgyde */
   /* FEEDBACKEN KOMMER FØR ØVELSEN (Ida 20/11: »så på en eller anden måde kommer feedback pop-uppen ikke«): før sprang appen direkte til øvelsen, når lektionen havde én */
   if (tilbydOv && lekMb()) {
-    let visFb = false; try { visFb = !!(typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && l && !reflSet()["lektion_" + id] && !lekPopTekst(l).fb.fra); } catch (e) {}
+    let visFb = false; try { visFb = !!(typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && l && stjSpoerg(id) && !lekPopTekst(l).fb.fra); } catch (e) {}
     if (visFb) { lekMoment(id, "faerdig"); if (document.querySelector("#lekPop.on #lekFbKnap")) return; try { lukLekPop(); } catch (e) {} }
     LEK_TEGN_VENTER = ""; LEK_OEV = { id: id, trin: "intro" }; renderLektionVis(); return;
   }
@@ -52741,12 +52767,13 @@ function lekMoment(id, art, svarId) {
   REFL_STJERNER = 0;
   /* STJERNERNE KOMMER ÉN GANG — LIGE NÅR VIDEOEN ER SLUT (Ida 23/10: »det skal jo komme når lektionen lige er slut — 1-5 stjerner og mulighed for at tilføje kommentar«;
      Mette-testen: »Det har jeg jo lige svaret på«). Kortet efter opgaven (svarId) spørger aldrig igen. */
-  const visStjerner = !!(typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && !svarId && !reflSet()["lektion_" + id]) && !lekPopTekst(l).fb.fra;   /* feedback slået fra på lektionen (Studio, 14/11) */
+  const visStjerner = !!(typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && !svarId && stjSpoerg(id)) && !lekPopTekst(l).fb.fra;   /* feedback slået fra på lektionen (Studio, 14/11) */
   const flueben = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   LEK_MOMENT_ID = id;
   /* FEEDBACK-POPUPPEN (Ida 9/11, bud 1 »Stjerner først«): etiket · titel · stjerner · kommentar (kommer frem ved første stjerne) · »Næste lektion«. Alt centreret, ingen ring, ingen fremdriftsbjælke, ingen »Bliv på lektionen« — krydset gemmer og bliver. Kun når lektionen ikke har en øvelse og ikke er sidste skridt. */
-  if (art === "faerdig" && visStjerner && !svarId && !(sidste && OB_EFTER !== true)) {
-    lekPop('<div class="lek-moment lek-fb">'
+  if ((art === "faerdig" || (stjPligt() && art === "oevelse")) && visStjerner && !svarId && !(sidste && OB_EFTER !== true)) {
+    const pligt = stjPligt();
+    lekPop('<div class="lek-moment lek-fb' + (pligt ? ' lek-fb-pligt' : '') + '">'
       + '<div class="lek-moment-lbl">Lektion ' + esc(lekVisNr(l.id)) + ' er gennemført</div>'
       + '<div class="lek-moment-titel">' + esc(lekPopTekst(l).fb.spm) + '</div>'
       + '<div class="lek-moment-stj"><div id="reflStjerner">' + reflStjerneHtml() + '</div>'
@@ -52754,7 +52781,8 @@ function lekMoment(id, art, svarId) {
       /* STJERNERNE SKAL KLIKKES, FØR MAN KAN GÅ VIDERE (Ida 20/11: »jeg skal ikke kunne gå videre til næste lektion før jeg har klikket på stjernerne« · »men det er ok de ikke udfylder feedback«): knappen er låst, til der er valgt stjerner; kommentaren er frivillig */
       + '<button type="button" class="dbtn primary lek-moment-knap lek-fb-knap" id="lekFbKnap" data-art="' + art + '" aria-disabled="true" style="opacity:.4;cursor:default;" onclick="if(!REFL_STJERNER)return;window.__LEK_FB_VIDERE=true;try{lekMomentVidere(\'' + id + '\',\'' + art + '\')}finally{window.__LEK_FB_VIDERE=false}">' + (lekOevVenter(id) ? 'Videre' : ((sidste || naesteLaast) && !lekSkemaErNaeste()) ? 'Tilbage til ' + esc(lekSideNavn().toLowerCase()) : 'Videre til næste lektion') + '</button>'
       /* »SPRING OVER« ER FJERNET (Ida 2/12: »fjern spring over knappen og lav videre om til Videre til næste lektion«); krydset i hjørnet lukker stadig popuppen */ + ''   /* v3479 (fund 02): vurderingen er frivillig */
-      + '</div>');
+      + (pligt ? '<button type="button" class="lek-moment-link" onclick="stjSeIgen()">Se lektionen igen</button>' : '')   /* STJERNEPLIGT (15/12): tilbage til lektionen; kortet kommer igen */
+      + '</div>', pligt);
     if (LEK_MOMENT_TIMER) clearTimeout(LEK_MOMENT_TIMER); LEK_MOMENT_TIMER = null;
     return;
   }
@@ -52816,6 +52844,7 @@ async function lekMomentFeedbackGem(id) {
   REFL_STJERNER = 0;
   if (!n && !kom) return;
   reflMarker("lektion_" + id);
+  if (n) KURSUS_STJ[id] = n;   /* STJERNEPLIGT: vurderet = spørges ikke igen */
   if (sb && currentKode) { try { await skemaSvarSkriv("lektion_feedback_" + id, { stjerner: n || 0, kommentar: kom, dato: dagsIdag(), lektion: String(id) }); } catch (e) {} }
 }
 function lekMomentSlutskema(id) {
@@ -52880,7 +52909,7 @@ function lekNaeste(fraPop) {
   const ix = aktive.findIndex(x => x.id === LEK_AABEN);
   /* LUKKEDE KUNDEN POPUPPEN UDEN STJERNER, KOMMER DEN IGEN, NÅR DER TRYKKES »NÆSTE LEKTION« PÅ SIDEN (Ida 20/11) */
   /* FEEDBACK KUN ÉN GANG PR. LEKTION (Ida 20/11: »så hvis kunden ser lektionen igen - så skal denne ikke komme op«): stjernerne kommer kun igen, hvis kunden lige har lukket popuppen uden at vælge (LEK_FB_MANGLER, kun i samme besøg) — aldrig når en gennemført lektion ses igen */
-  try { const c0 = aktive[ix]; if (!fraPop && c0 && KURSUS_SET[c0.id] && LEK_FB_MANGLER[c0.id] && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && !reflSet()["lektion_" + c0.id] && !lekPopTekst(c0).fb.fra) { lekMoment(c0.id, "faerdig"); if (document.querySelector("#lekPop.on #lekFbKnap")) return; lukLekPop(); } } catch (e) {}
+  try { const c0 = aktive[ix]; if (!fraPop && c0 && KURSUS_SET[c0.id] && LEK_FB_MANGLER[c0.id] && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && stjSpoerg(c0.id) && !lekPopTekst(c0).fb.fra) { lekMoment(c0.id, "faerdig"); if (document.querySelector("#lekPop.on #lekFbKnap")) return; lukLekPop(); } } catch (e) {}
   /* NÆSTE VISER FØRST ØVELSEN I VIDEOENS FLISE (Idas »ja - super design!« 19/11, bud 3bu5hqVVW2hd3fizZuAVNr): en lektion med en refleksionsøvelse eller opgave, der hverken er udført eller udskudt */
   const cur = aktive[ix];
   try { if (cur && cur.ovelse && cur.ovelse.length && !mgErGentagelig(cur.id) && !oevKlaret(cur.id) && !KURSUS_UDSAT[cur.id] && !(LEK_OEV && String(LEK_OEV.id) === String(cur.id)) && lekMb()) { LEK_OEV = { id: cur.id, trin: "intro" }; renderLektionVis(); return; } } catch (e) {}
