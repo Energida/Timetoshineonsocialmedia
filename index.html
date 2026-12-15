@@ -38747,6 +38747,7 @@ const SBM_IK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stro
    flisen findes ikke i Værktøjskassen, før opgaven er udført eller har mindst ét svar. Idas egen admin-visning (»Se som kunden«) følger kundens data. */
 function vkOpgaveLavet(lek) {
   try { if (oevKlaret(lek)) return true; } catch (e) {}
+  try { if (somKundeKigger() && KURSUS_SOMK_SVARET[lek]) return true; } catch (e) {}   /* »Se som kunde«: kundens oplåste redskaber står (FREMSYNK 15/12) */
   try { const sv = (KURSUS_SVAR || {})[lek]; if (sv && typeof sv === "object") return Object.keys(sv).some(function (k) { return !svarTom(sv[k]); }); } catch (e) {}
   return false;
 }
@@ -49158,6 +49159,7 @@ function forloebBarHtml(done, total) {
 function tidTilSek(t) { const d = String(t || "0:0").split(":"); return (parseInt(d[0], 10) || 0) * 60 + (parseInt(d[1], 10) || 0); }
 function fmtTid(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 function modulTid(m) { return fmtTid(m.lektioner.reduce((s, l) => s + tidTilSek(l.tid), 0)); }
+let KURSUS_SOMK_SVARET = {};   /* »Se som kunde«: de lektioner, kunden har svaret på (kun AT, aldrig hvad) — FREMSYNK 15/12 */
 let KURSUS_SET = {}, KURSUS_SVAR = {}, KURSUS_NOTER = {}, KURSUS_PREF = {}, KURSUS_UDSAT = {}, KURSUS_GJORT = {}, KURSUS_SVAR_GL = {};
 
 /* adgang pr. kode: def.lektion_adgang = liste af lektions-id'er — udeladt = alle lektioner */
@@ -50331,17 +50333,21 @@ async function kursusHent() {
       }
     } catch(e) {}
   }
-  /* FORSIDEN SYNKRONISERER MED KUNDEN (fejltråden 15/12 for Le Chef, Ida: »Den synkroniserer ikke!!« — Heidi (Wunderwear) via »Se som kunde«: forsiden sagde Lektion 0.1, 1 af 22,
-     0 af 8, mens Kapløbet sagde 1.2). Fremdriften ovenfor hentes med navn = CURRENT_NAVN; som kunden er det Idas eget navn, så kundens rækker blev aldrig fundet. Ser Ida som kunden,
-     eller er det et forløb (én kunde pr. kode), læses fremdriften for hele koden — set, afkrydset og hvornår der er svaret (aldrig svaret selv) — som Kapløbet gør. Spærre FREMSYNK. */
-  if (sb && currentKode && (somKundeKigger() || (CURRENT_DEF && CURRENT_DEF.type === "kursus"))) {
+  /* FORSIDEN, FORLØBET OG VÆRKTØJSKASSEN SYNKRONISERER MED KUNDEN I »SE SOM KUNDE« (fejltråden 15/12 for Le Chef, Ida: »Den synkroniserer ikke!!« · »Kunden kan heller ikke se sit shinebarometer???«
+     · »der skal automatisk komme et flueben ud for modulerne«). Heidi (Wunderwear) via »Se som kunde« på 3712: forsiden sagde 0.1 · 1 af 22 · 0 af 8, Forløbets Modul 0 stod tomt, Værktøjskassen havde kun
+     Mine noter — Kapløbet sagde 1.2. Fremdriften ovenfor hentes med navn = CURRENT_NAVN, og som kunden er det Idas eget navn. KUN når admin ser som kunden (SOM_KUNDE gives kun til admin, linje »Se som kunden
+     er KUN for admin«), læses kundens fremdrift for hele koden som Kapløbet: set, afkrydset og AT der er svaret (aldrig svaret selv — Idas beslutning 15/11). En kunde-person læser aldrig en anden persons rækker
+     her. Intet skrives: CURRENT_NAVN er stadig Idas, og »Se som kunden« skriver aldrig i kundens lektioner. Spærre FREMSYNK. */
+  KURSUS_SOMK_SVARET = {};
+  if (sb && currentKode && somKundeKigger()) {
     try {
       const fr = await sb.from("skema_svar").select("navn,skema,svar,created_at").eq("kode", currentKode).or("skema.like.lektion_set_%,skema.like.lektion_gjort_%").order("created_at", { ascending: true });
       if (!fr.error && fr.data) fr.data.forEach(function (r) { if (String(r.navn || "") === "config") return;
         if (r.skema.indexOf("lektion_set_") === 0) KURSUS_SET[r.skema.slice(12)] = true;
         if (r.skema.indexOf("lektion_gjort_") === 0) KURSUS_GJORT[r.skema.slice(14)] = !(r.svar && r.svar.gjort === false); });
       const fs = await sb.from("skema_svar").select("navn,skema,created_at").eq("kode", currentKode).like("skema", "lektion_svar_%");
-      if (!fs.error && fs.data) fs.data.forEach(function (r) { if (String(r.navn || "") !== "config" && r.created_at && String(r.created_at) < OEV_UDFOERT_SKEL) KURSUS_SVAR_GL[r.skema.slice(13)] = true; });
+      if (!fs.error && fs.data) fs.data.forEach(function (r) { if (String(r.navn || "") === "config") return; const sid = r.skema.slice(13); KURSUS_SOMK_SVARET[sid] = true;
+        if (r.created_at && String(r.created_at) < OEV_UDFOERT_SKEL) KURSUS_SVAR_GL[sid] = true; });
     } catch (e) {}
   }
   try { if (somKundeKigger()) Object.assign(KURSUS_SET, somKundeSetLaes()); } catch (e) {}   /* Idas egen fremdrift som kunden (13/12) */

@@ -39,19 +39,31 @@
     /* Kapløbets regel: alle personrækker på koden undtagen config */
     var kap = function () { var s = {}; DBR.forEach(function (r) { if (r.navn !== "config" && /^lektion_set_/.test(r.skema)) s[r.skema.slice(12)] = 1; }); return Object.keys(s).sort().join(","); };
     var forside = function () { return lek.filter(function (id) { return KURSUS_SET[id]; }).sort().join(","); };
-    var ture = [["Ida ser som kunden", "Heidi Prøve", true, null], ["kunden selv i et forløb, rækker under et andet stavet navn", "heidi prøve", false, "kursus"]];
-    for (var i = 0; i < ture.length; i++) { var T = ture[i];
-      laeg(T[1]); CURRENT_NAVN = "Ida Jessen";
-      try { SOM_KUNDE = T[2] ? currentKode : ""; } catch (e) {}
-      if (T[3] && CURRENT_DEF) CURRENT_DEF.type = T[3];
-      try { localStorage.removeItem(kursusLocalKey()); localStorage.removeItem(somKundeSetKey()); } catch (e) {}
+    /* 1) Ida ser som kunden: forsiden = Kapløbet, opgaven afsluttet, Shinebarometeret låst op (kunden har svaret på lektion SBM_LEK) — uden at svaret selv læses */
+    laeg("Heidi Prøve"); DBR.push({ __t: "skema_svar", kode: currentKode, navn: "Heidi Prøve", skema: "lektion_svar_" + SBM_LEK, svar: { "0": "kundens eget svar" }, created_at: ts(7) });
+    CURRENT_NAVN = "Ida Jessen"; SOM_KUNDE = currentKode;
+    try { localStorage.removeItem(kursusLocalKey()); localStorage.removeItem(somKundeSetKey()); } catch (e) {}
+    await kursusHent(); await V(200);
+    tjek(forside() === kap(), "Ida ser som kunden: forsidens gennemførte lektioner [" + forside() + "] ≠ Kapløbets [" + kap() + "]");
+    tjek(!KURSUS_SET[lek[3]], "Ida ser som kunden: en config-række talte som gennemført");
+    tjek(oevKlaret(lek[1]), "Ida ser som kunden: kundens afkrydsede opgave (" + lek[1] + ") står ikke afsluttet");
+    tjek(vkOpgaveLavet(SBM_LEK), "Ida ser som kunden: Shinebarometeret er ikke låst op i Værktøjskassen, selvom kunden har svaret på " + SBM_LEK);
+    tjek(!(KURSUS_SVAR[SBM_LEK] && JSON.stringify(KURSUS_SVAR[SBM_LEK]).indexOf("kundens eget svar") >= 0), "Ida ser som kunden: kundens svar blev læst (kun AT der er svaret må læses)");
+    /* 2) Kunden selv, to personer på samme kode: hver ser kun sin egen fremdrift */
+    DBR = []; var K = currentKode;
+    DBR.push({ __t: "skema_svar", kode: K, navn: "Anna Prøve", skema: "lektion_set_" + lek[0], svar: { set: true }, created_at: ts(1) });
+    DBR.push({ __t: "skema_svar", kode: K, navn: "Bo Prøve", skema: "lektion_set_" + lek[1], svar: { set: true }, created_at: ts(2) });
+    DBR.push({ __t: "skema_svar", kode: K, navn: "Bo Prøve", skema: "lektion_svar_" + SBM_LEK, svar: { "0": "Bos svar" }, created_at: ts(3) });
+    SOM_KUNDE = ""; if (CURRENT_DEF) CURRENT_DEF.type = "kursus";
+    var personer = [["Anna Prøve", lek[0], false], ["Bo Prøve", lek[1], true]];
+    for (var q = 0; q < personer.length; q++) { var P = personer[q]; CURRENT_NAVN = P[0];
+      try { localStorage.removeItem(kursusLocalKey()); } catch (e) {}
       await kursusHent(); await V(200);
-      tjek(forside() === kap(), T[0] + ": forsidens gennemførte lektioner [" + forside() + "] ≠ Kapløbets [" + kap() + "]");
-      tjek(!KURSUS_SET[lek[3]], T[0] + ": en config-række talte som gennemført");
-      tjek(oevKlaret(lek[1]), T[0] + ": kundens afkrydsede opgave (" + lek[1] + ") står ikke afsluttet på forsiden");
-      if (CURRENT_DEF) CURRENT_DEF.type = gl.def;
+      tjek(forside() === P[1], P[0] + " ser [" + forside() + "], ikke kun sin egen fremdrift [" + P[1] + "]");
+      tjek(vkOpgaveLavet(SBM_LEK) === P[2], P[0] + ": Shinebarometeret " + (P[2] ? "mangler, selvom personen har svaret" : "står åbent på en anden persons svar"));
     }
+    if (CURRENT_DEF) CURRENT_DEF.type = gl.def;
   } catch (er) { fejl.push("prøven fejlede: " + er.message); }
   try { sb.from = gl.from; CURRENT_NAVN = gl.navn; SOM_KUNDE = gl.som; if (CURRENT_DEF) CURRENT_DEF.type = gl.def; localStorage.removeItem(kursusLocalKey()); } catch (e) {}
-  console.log(fejl.length ? "SELE FREMSYNK FEJL " + B + ": " + fejl.join(" · ") : "SELE FREMSYNK OK " + B + ": " + n + " tjek (forsidens fremdrift = Kapløbets, som kunden og som Ida, der ser som kunden)");
+  console.log(fejl.length ? "SELE FREMSYNK FEJL " + B + ": " + fejl.join(" · ") : "SELE FREMSYNK OK " + B + ": " + n + " tjek (som kunden: forside, opgaver og Shinebarometer = Kapløbets; to personer på én kode ser hver sin egen)");
 })();
