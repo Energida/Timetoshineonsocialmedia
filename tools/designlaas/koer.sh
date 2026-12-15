@@ -917,6 +917,18 @@ for OFB in "390 844" "1440 940"; do
   echo "${UDOF:-SELE OPGFAERDIG FEJL $1: ingen maaling}"
   echo "$UDOF" | grep -q "SELE OPGFAERDIG OK $1" || HERO_OK=0
 done
+# MINE REDSKABER (Le Chefs beslutning 14/12 paa Idas ordre om Energi · Strategi · Resultat, Min notesbog og Kontoudtoget): probe-mineredskaber.js paa 390 og 1440 —
+# slukket maaler den, at appen er som foer; med kontakten taendt i proeven maaler den menuen (Min notesbog · Mine redskaber med Energi · Strategi · Resultat, ingen Vaerktoejskasse foer modulet, fire lige brede punkter paa telefonen),
+# afdelingerne (hvid, ramme 1px #DEDEDE, dyb skygge, kun manualens farver, ingen versaler), Energis fire redskaber i Idas raekkefoelge, »Laases op i modul N«, Kontoudtoget i kundens farver og »Lav et nyt kontoudtog«.
+# Faldt paa live (kontakten findes ikke) og med byttet raekkefoelge og fjernet ramme; bestaar efter. Proeven fejler ogsaa, hvis kontakten staar taendt i koden foer Idas klik.
+KMR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mineredskaber.js")
+for MRB in "390 844" "1440 940"; do
+  set -- $MRB
+  RAAMR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMR" 2>&1)
+  UDMR=$(echo "$RAAMR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MINEREDSKABER')
+  echo "${UDMR:-SELE MINEREDSKABER FEJL $1: ingen maaling}"
+  echo "$UDMR" | grep -q "SELE MINEREDSKABER OK $1" || HERO_OK=0
+done
 # DAGENS KOLONNE HAR LIGE HJOERNER SOM DE ANDRE (Ida 11/12: »der er en fejl på den dag man står på? der er hjørnet rundt?«): probe-idaghjoerne.js paa 390 og 1440 —
 # i Contentkalenderens uge har dagens kolonne samme hjoerner som de andre dage. Faldt paa 3610 (16 px mod 0 px), bestaar efter.
 KIH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-idaghjoerne.js")
