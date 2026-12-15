@@ -113,7 +113,9 @@
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
     pl = document.getElementById('lekOevPlads'); menuTjek('2.6'); ingenTitel('2.6');
     tjek(getComputedStyle(pl).backgroundColor === 'rgb(255, 255, 255)' && !pl.classList.contains('lk-opg-forside'), '2.6: opgaven står ikke i en almindelig hvid flise');
-    var ph6 = pl.querySelector('.u26-ph'); tjek(!!ph6 && /^Pladsholder/.test(ren(ph6.textContent)), '2.6: Idas tekst står ikke som tydeligt markeret pladsholder');
+    /* U26PH (Le Chef 15/12: »Pladsholderen på Opgave 12 hos kunden er en fejl«): uden Idas tekst ser kunden kun skrivefeltet — ingen pladsholder, intet »skrives her« */
+    tjek(!pl.querySelector('.u26-ph, .afr-ph') && !/Pladsholder|skrives her/i.test(ren(pl.textContent)), 'U26PH: 2.6 viser kunden en pladsholder uden Idas tekst (»' + ren(pl.textContent).slice(0, 80) + '«)');
+    tjek(!!document.getElementById('rd_refl'), 'U26PH: 2.6 har ikke skrivefeltet');
     var ta6 = [].filter.call(pl.querySelectorAll('textarea'), syn); tjek(ta6.length === 1 && ta6[0].id === 'rd_refl', '2.6: der er ' + ta6.length + ' skrivefelter (ét til refleksionen)');
     tjek(!!ta6[0] && !!ta6[0].parentElement.querySelector('button, [class*="tale"]'), '2.6: skrivefeltet har ingen mikrofon');
     tjek(!pl.querySelector('.kok-kal, .m2x-tf, .u26-farver, .u26-post, .rd-dd, select, input, .rd-vaelg, .rd-post'), '2.6: noget fra den gamle opgave (dag, tanker, farver, kalender) står der stadig');
