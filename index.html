@@ -39187,7 +39187,7 @@ function kontoHent() {
     /* 14/12 (Le Chef for Ida): farven gemmes på posten (p.f). Gamle farver i 2.4's række (f[post-id]) læses stadig, så ingen kundes farver går tabt; har posten fået en farve (også fravalgt = ""), vinder posten. */
     const fGl = (fv[p.id] && KONTO_F[fv[p.id].f]) ? fv[p.id].f : "", fP = Object.prototype.hasOwnProperty.call(p, "f") ? (KONTO_F[p.f] ? p.f : "") : fGl;
     const f = KONTO_F[just[p.id]] ? just[p.id] : fP;
-    return { id: String(p.id), d: String(p.d || ""), s: "tid", t: String(p.t).trim(), tid: String(p.tid || "").trim(), kat: String(p.kat || "").trim(), u: !!p.u, f: f, b: (fv[p.id] && fv[p.id].b) || "" };
+    return { id: String(p.id), d: String(p.d || ""), s: "tid", t: String(p.t).trim(), tid: String(p.tid || "").trim(), kat: aktKatVis(p.kat, p.t), u: !!p.u, f: f, b: (fv[p.id] && fv[p.id].b) || "" };
   });
   const usyn = (Array.isArray(u.p) ? u.p : []).filter(function (p) { return p && String(p.t || "").trim(); }).map(function (p) {
     return { id: String(p.id), d: String(p.d || ""), s: "tanke", t: String(p.t).trim(), f: KONTO_F[p.f] ? p.f : "", sam: String(p.sam || "").trim() };
@@ -39488,7 +39488,7 @@ function ktDagSletAabn(x) {   /* Le Chef for Ida 14/12: »Slet [ugedag] [dato]?�
 function ktDagSlet() { const x = KT_DSLET; ktKortLuk(); if (x) ktFjernDag(x, true); }
 function aktRetAabn(id) {   /* Ida 14/12: »man kan ikke slette fliserne??« — et tryk på en flise åbner AKTIVITETSVALGETS kort med aktiviteten valgt; »Slet aktivitet« står nederst */
   let p = null; try { p = (rdSvar("synlig").p || []).find(function (x) { return String(x.id) === String(id); }); } catch (e) {} if (!p) return;
-  const kat = p.kat && aktFaelles().some(function (k) { return k.navn === p.kat; }) ? p.kat : "", valgt = kat && aktLinjer(kat).indexOf(p.t) > -1 ? p.t : "";
+  const katV = aktKatVis(p.kat, p.t), kat = katV && aktFaelles().some(function (k) { return k.navn === katV; }) ? katV : "", valgt = kat && aktLinjer(kat).indexOf(p.t) > -1 ? p.t : "";
   AKT = { d: p.d, fra: p.fra, kat: kat, valgt: valgt, tekst: p.t || "", ny: false, navn: "", pid: String(p.id), fid: "f" + rdNyId(), gemt: false, ret: true }; aktTegn();
   if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); });
 }
@@ -39521,6 +39521,38 @@ const AKT_STD = [
   { navn: "Familie og sociale aftaler", akt: ["Ringede til familien", "Fik besøg", "Spiste med venner", "Var til fødselsdag", "Hjalp med lektier"] },
   { navn: "Fritid og tid til dig selv", akt: ["Trænede", "Gik en tur", "Læste", "Så en serie", "Scrollede på telefonen", "Lavede noget kreativt"] }
 ];
+/* KATEGORIERNE I 2.3, SYV (Ida 15/12 via Le Chef: »Praktiske opgaver« i stedet for Driftsudgifter · »Familie og venner« · »synes ikke at måltider og søvn hører sammen - så måske ro og hvile og måltider?«).
+   SLUKKET bag AKT_KAT7 (?kat7=1), til Ida har klikket ja til det byggede. Intet i data skrives om: gamle navne på kundernes poster, egne forslag og i Idas fælles liste (akt:kontoudtog) oversættes, når de LÆSES.
+   »Måltider og pauser«: en pause, en lur, søvn eller kaffe vises under »Ro og hvile«, alt andet under »Måltider«. Idas egne aktiviteter står først; ekspertens lægges oven i, hvor hun ikke har noget tilsvarende. Spærre: AKTKAT7. */
+let AKT_KAT7 = false;
+function aktKat7() { try { return AKT_KAT7 || /[?&]kat7=1/.test(location.search); } catch (e) { return AKT_KAT7; } }
+const AKT_KAT_OMDOEB = { "Driftsudgifter": "Praktiske opgaver", "Familie og sociale aftaler": "Familie og venner" };
+const AKT_RO = /pause|lur\b|\bsov|søvn|seng|kaffe|hvile|slap(pe|ped)? af/i;
+function aktKatVis(kat, t) {
+  const k = String(kat || "").trim(); if (!k || !aktKat7()) return k;
+  if (AKT_KAT_OMDOEB[k]) return AKT_KAT_OMDOEB[k];
+  if (k === "Måltider og pauser" || k === "Måltider, pauser og søvn") return AKT_RO.test(String(t || "")) ? "Ro og hvile" : "Måltider";
+  return k;
+}
+const AKT_STD7 = [
+  { navn: "Praktiske opgaver", akt: ["Gik i bad og gjorde mig klar", "Handlede ind", "Lavede mad", "Vaskede tøj", "Gjorde rent", "Var til læge eller tandlæge"] },
+  { navn: "Arbejde", akt: ["Åbnede butikken", "Betjente kunder", "Lavede opslag på sociale medier", "Svarede på mails", "Bestilte varer", "Lavede bogføring"] },
+  { navn: "Transport", akt: ["Kørte på arbejde", "Tog bussen", "Cyklede hjem", "Gik til en aftale", "Ventede på toget"] },
+  { navn: "Måltider", akt: ["Spiste morgenmad", "Spiste frokost", "Spiste aftensmad", "Spiste et mellemmåltid"] },
+  { navn: "Ro og hvile", akt: ["Holdt kaffepause", "Holdt en pause", "Tog en lur", "Gik i seng"] },
+  { navn: "Familie og venner", akt: ["Hyggede med min kæreste", "Hentede børn", "Hjalp med lektier", "Ringede til familien", "Fik besøg", "Spiste med venner"] },
+  { navn: "Fritid og tid til dig selv", akt: ["Trænede", "Gik en tur", "Læste", "Så en serie", "Scrollede på telefonen", "Lavede noget kreativt"] }
+];
+/* tilsvarende: samme ord, det ene indeholder det andet (»Sociale Medier« ~ »Lavede opslag på sociale medier«), eller samme hovedord (»Var til tandlæge« ~ »Var til læge eller tandlæge«) */
+function aktTilsvarende(a, b) { const x = String(a).toLowerCase().trim(), y = String(b).toLowerCase().trim(); if (!x || !y) return false; if (x === y || (x.length >= 6 && y.indexOf(x) > -1) || (y.length >= 6 && x.indexOf(y) > -1)) return true;
+  const hoved = ["tandlæge", "læge", "sociale medier", "bad"]; return hoved.some(function (h) { return new RegExp("\\b" + h + "\\b").test(x) && new RegExp("\\b" + h + "\\b").test(y); }); }
+function aktFaelles7(db) {
+  const ud = AKT_STD7.map(function (k) { return { navn: k.navn, akt: [] }; }), find = function (n) { let k = ud.find(function (x) { return x.navn === n; }); if (!k) { k = { navn: n, akt: [] }; ud.push(k); } return k; };
+  (db || []).forEach(function (k) { (k.akt || []).forEach(function (a) { const m = find(aktKatVis(k.navn, a)); if (m.akt.indexOf(a) < 0) m.akt.push(a); }); if (!(k.akt || []).length) find(aktKatVis(k.navn, "")); });   /* Idas egne først, under de nye navne */
+  const alle = function () { return ud.reduce(function (s9, k) { return s9.concat(k.akt); }, []); };
+  AKT_STD7.forEach(function (k) { const m = find(k.navn); k.akt.forEach(function (a) { if (!alle().some(function (x) { return aktTilsvarende(x, a); })) m.akt.push(a); }); });
+  return ud.filter(function (k) { return k.akt.length; });
+}
 /* ÉN fælles liste: den, Ida har publiceret i Studio (2.3 · akt), ellers startforslagene */
 /* ÉN fælles liste (kalender nu; beskrivelse og PDF i senere udgaver): rækken lektion_oevelser · akt:kontoudtog, som kun Ida skriver (»Føj til fælles forslag«), ellers startforslagene.
    Egen række som ygt:dage, så Idas 2.3-række med hendes tekst aldrig skrives om. spm = { kat: [{ navn, akt: [...] }], beh: [forslagets id, ...] } */
@@ -39529,11 +39561,11 @@ async function aktFaellesHent(frisk) {
   if ((AKT_DB_HENTET && !frisk) || typeof sb === "undefined" || !sb) return false;
   try { const r = await sb.from("lektion_oevelser").select("spm").eq("lektion_id", "akt:kontoudtog").limit(1); if (r.error) return false; AKT_DB_HENTET = true; AKT_DB = r.data && r.data[0] && r.data[0].spm && typeof r.data[0].spm === "object" ? r.data[0].spm : null; return true; } catch (e) { return false; }
 }
-function aktFaelles() { try { const l = AKT_DB && Array.isArray(AKT_DB.kat) ? AKT_DB.kat.filter(function (k) { return k && k.navn && Array.isArray(k.akt); }) : []; if (l.length) return l; } catch (e) {} return AKT_STD; }
+function aktFaelles() { let l = []; try { l = AKT_DB && Array.isArray(AKT_DB.kat) ? AKT_DB.kat.filter(function (k) { return k && k.navn && Array.isArray(k.akt); }) : []; } catch (e) {} if (aktKat7()) return aktFaelles7(l); return l.length ? l : AKT_STD; }
 function aktMine() { try { const d = rdSvar("synlig"); return Array.isArray(d.mine) ? d.mine : []; } catch (e) { return []; } }
 function aktLinjer(kat) {
   const k = aktFaelles().find(function (x) { return x.navn === kat; }), ud = [];
-  aktMine().forEach(function (m) { if (m && m.kat === kat && ud.indexOf(m.navn) < 0) ud.push(m.navn); });   /* hendes egne forslag øverst, så de er lette at finde */
+  aktMine().forEach(function (m) { if (m && aktKatVis(m.kat, m.navn) === kat && ud.indexOf(m.navn) < 0) ud.push(m.navn); });   /* hendes egne forslag øverst, så de er lette at finde */
   ((k && k.akt) || []).forEach(function (a) { if (ud.indexOf(a) < 0) ud.push(a); });
   return ud;
 }
@@ -39693,7 +39725,7 @@ async function aktForslagAlle() {
   await aktFaellesHent(true);
   const beh = (AKT_DB && Array.isArray(AKT_DB.beh)) ? AKT_DB.beh : [], ud = [];
   try { const { data } = await sb.from("skema_svar").select("svar").eq("navn", "config").eq("skema", "aktforslag");
-    (data || []).forEach(function (r) { ((r.svar && r.svar.liste) || []).forEach(function (f) { if (f && f.id && f.navn && beh.indexOf(f.id) < 0 && !ud.some(function (x) { return x.id === f.id; })) ud.push({ id: String(f.id), navn: String(f.navn), kat: String(f.kat || ""), dato: String(f.dato || "") }); }); });
+    (data || []).forEach(function (r) { ((r.svar && r.svar.liste) || []).forEach(function (f) { if (f && f.id && f.navn && beh.indexOf(f.id) < 0 && !ud.some(function (x) { return x.id === f.id; })) ud.push({ id: String(f.id), navn: String(f.navn), kat: aktKatVis(f.kat, f.navn), dato: String(f.dato || "") }); }); });
   } catch (e) {}
   window.__AKT_FS = ud; return ud;
 }
@@ -39724,7 +39756,7 @@ function aktFsLuk() { AKT_FS = null; const m = document.getElementById("aktPop")
 async function aktFaellesSkriv(fn) {
   if (typeof sb === "undefined" || !sb) return false;
   if (!(await aktFaellesHent(true))) return false;
-  const ud = JSON.parse(JSON.stringify(AKT_DB || {})); if (!Array.isArray(ud.kat) || !ud.kat.length) ud.kat = JSON.parse(JSON.stringify(AKT_STD)); if (!Array.isArray(ud.beh)) ud.beh = [];
+  const ud = JSON.parse(JSON.stringify(AKT_DB || {})); if (!Array.isArray(ud.kat) || !ud.kat.length) ud.kat = JSON.parse(JSON.stringify(aktKat7() ? AKT_STD7 : AKT_STD)); if (!Array.isArray(ud.beh)) ud.beh = [];
   if (fn(ud) === false) return false;
   const nu = new Date().toISOString();
   let u = await sb.from("lektion_oevelser").update({ spm: ud, opdateret: nu }).eq("lektion_id", "akt:kontoudtog").select("lektion_id");
@@ -39735,7 +39767,7 @@ async function aktFaellesSkriv(fn) {
 async function aktFsGem() {
   if (!AKT_FS || AKT_FS.gemmer) return; aktFsFelt(); const A = AKT_FS, navn = String(A.navn || "").trim(); if (!navn || !A.kat) { const f = document.getElementById("aktFelt"); if (f) f.focus(); return; }
   A.gemmer = true;
-  const ok = await aktFaellesSkriv(function (ud) { const k = ud.kat.find(function (x) { return x.navn === A.kat; }); if (!k) return false; if (!k.akt.some(function (x) { return String(x).toLowerCase() === navn.toLowerCase(); })) k.akt.push(navn.slice(0, 80)); if (ud.beh.indexOf(A.id) < 0) ud.beh.push(A.id); });
+  const ok = await aktFaellesSkriv(function (ud) { let k = ud.kat.find(function (x) { return x.navn === A.kat; }) || ud.kat.find(function (x) { return aktKatVis(x.navn, navn) === A.kat; }); if (!k && aktKat7()) { k = { navn: A.kat, akt: [] }; ud.kat.push(k); } if (!k) return false;   /* AKTKAT7: Idas liste kan have de gamle navne — et nyt navn findes via oversættelsen, ellers lægges kategorien til (intet omdøbes) */ if (!k.akt.some(function (x) { return String(x).toLowerCase() === navn.toLowerCase(); })) k.akt.push(navn.slice(0, 80)); if (ud.beh.indexOf(A.id) < 0) ud.beh.push(A.id); });
   if (!ok) { A.gemmer = false; try { visSyncFejl("akt:kontoudtog"); } catch (e) {} return; }   /* ved en fejl bliver det stående */
   aktFsLuk(); try { indbakkeTegn(); } catch (e) {}
 }
@@ -39949,7 +39981,7 @@ function k24Tegn() {
   const p = k24Post(K24); if (!p) { k24Luk(); return; }
   let m = document.getElementById("aktPop"); if (!m) { m = document.createElement("div"); m.id = "aktPop"; document.body.appendChild(m); } m.onclick = null;   /* Ida 14/12: lukker kun på × og »Gem« (Ida 22.35: »færdigknappen hedde gem i stedet«) */
   const f = p.f || "", bem = p.b || "";
-  m.innerHTML = '<div class="akt-pop k24-pop' + (k24HakTil() ? ' k24-hak' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><div>' + (p.kat ? '<div class="k24-kat">' + esc(p.kat) + '</div>' : '') + '<h2 class="akt-ti">' + esc(p.t) + '</h2></div><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
+  m.innerHTML = '<div class="akt-pop k24-pop' + (k24HakTil() ? ' k24-hak' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(p.t) + '"><div class="akt-hd"><div>' + (p.kat ? '<div class="k24-kat">' + esc(aktKatVis(p.kat, p.t)) + '</div>' : '') + '<h2 class="akt-ti">' + esc(p.t) + '</h2></div><button type="button" class="akt-x" aria-label="Luk" onclick="k24Luk()">×</button></div>'
     + '<div class="rd k24-rd">' + (K24_DEL ? '<p class="k24-valg">' + esc(K24_VALG) + '</p>' : '') + '<div class="akt-lst k24-lst">' + KONTO_RK.map(function (k) { const on = f === k; return '<button type="button" class="akt-fl k24-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" data-f="' + k + '" onclick="k24Farve(\'' + esc(p.id) + '\',\'' + k + '\')"><span class="k24-prik" style="background:' + KONTO_F[k].farve + '"></span><span class="k24-vt">' + esc(KONTO_F[k].ord + ": " + KONTO_F[k].besk) + '</span>' + (on ? '<span class="akt-ck" aria-hidden="true"></span>' : '') + '</button>'; }).join("") + '</div>'
     + (KONTO_RK.indexOf(f) > -1 ? '<div class="rd-bem k24-bem">' + rdFeltHtml("b_" + p.id, bem, rdT("farve", "ph_bem"), false, 2) + '</div>' : '') + '</div>'
     + '<div class="akt-knp"><button type="button" class="akt-k r" onclick="k24Luk()">' + (K24_DEL ? 'Gem' : 'Færdig') + '</button></div></div>';
@@ -40207,7 +40239,7 @@ function rdUiTekst(html, l, studio) {   /* studio = true: mærker (Studio gør d
   return h;
 }
 function m2xMin(m) { m = +m; if (!isFinite(m)) return ""; return String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0"); }
-function m2xUnder(p) { const t = []; try { if (p.d) t.push(rdDagNavn(p.d)); } catch (e) {} const tid = p.tid || (p.fra != null && p.til != null ? m2xMin(p.fra) + "–" + m2xMin(p.til) : ""); if (tid) t.push(tid); if (p.kat) t.push(p.kat); if (p.sam) t.push(p.sam); return t.join(" · "); }
+function m2xUnder(p) { const t = []; try { if (p.d) t.push(rdDagNavn(p.d)); } catch (e) {} const tid = p.tid || (p.fra != null && p.til != null ? m2xMin(p.fra) + "–" + m2xMin(p.til) : ""); if (tid) t.push(tid); if (p.kat) t.push(aktKatVis(p.kat, p.t)); if (p.sam) t.push(p.sam); return t.join(" · "); }
 function m2xFlise(p) { if (!p || !String(p.t || "").trim()) return ""; const f = KONTO_F[p.f] && KONTO_F[p.f].farve ? p.f : ""; const u = m2xUnder(p);
   return '<div class="m2x-ref"><div class="m2x-fl' + (f ? ' farvet' : '') + '"' + (f ? ' style="background:' + KONTO_F[f].farve + ';border-color:' + KONTO_F[f].farve + '"' : '') + '><span class="m2x-flt">' + esc(p.t) + '</span>' + (u ? '<span class="m2x-flu">' + esc(u) + '</span>' : '') + '</div></div>'; }
 function m2xSpm(q, key, d, ph) { return '<div class="m2x-blok"><p class="m2x-spm">' + esc(q) + '</p>' + rdFeltHtml(key, d[key], ph) + '</div>'; }
