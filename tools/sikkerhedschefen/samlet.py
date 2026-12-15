@@ -14,6 +14,7 @@ from sikkerhedschefen import tjek_adskillelse   # løfte 17: K1+K2, kundeadskill
 from sikkerhedschefen import tjek_mik   # løfte 56 (Ida 17/11)
 from sikkerhedschefen import tjek_mellemtilstande   # løfte 57 (Ida 22/11): et klik giver ét skift
 from sikkerhedschefen import tjek_fremsynk   # løfte 38 (fejltråden 15/12): forsidens fremdrift = Kapløbets, også »Se som kunde«
+from sikkerhedschefen import tjek_svartal   # løfte 25 (Ida 15/12: »for alt i verden skal hendes svar aldrig gå tabt«): tallene falder aldrig fra nat til nat
 from sikkerhedschefen import tjek_hak   # løfte 15 (Ida 23/11: »sende hakjægeren på tur i hele b2b og samtidig implmentere den som en fast del af sikkerhedstjekket«)
 KRITISKE = {1, 2, 3, 4, 5, 6, 14, 15, 17, 18, 19, 22, 23, 24, 32, 33, 34, 46, 52, 53, 54, 55, 56}   # 56 (Ida 17/11): mikrofonen i hvert felt   # 52+53 (Ida 22/10): opgavernes svar gemmes · forsidens tal følger lektionerne · 54+55 (Ida 22/10): spørgeskemaets svar lander · rundvisningen peger på det, den taler om
 # 17, 19, 56: R8 (9/12) — navnet siger, hvad der faktisk er prøvet
@@ -69,6 +70,7 @@ def tjekliste(repo, uden_design=False):
     for b in (390, 1440): en(f"hak {b}", (15,), lambda b=b: tjek_hak.jaeger(repo, b))
     for b in tjek_hak.KAL_BREDDER:   # KALENDERENS VÆRKTØJSRÆKKE (Ida 25/11: »hvorfor finder hakjægeren ikke dette???«): 14 dage på mellembredderne, som kunde OG admin »som kunde« (rød bjælke)
         for som in (False, True): en(f"hak kalender {b}{' som kunde' if som else ''}", (15,), lambda b=b, som=som: tjek_hak.kalender(repo, b, som))   # HAKJÆGEREN FAST MED (Ida 23/11)
+    en("svartal", (25,), lambda: tjek_svartal.koer(repo))   # KUNDENS SVAR GÅR ALDRIG TABT (Ida 15/12)
     en("fremsynk", (38,), lambda: tjek_fremsynk.koer(repo))   # FORSIDEN SYNKRONISERER (Ida 15/12: »Hvorfor har sikkerhedschefen ikke fanget det!!!«)
     en("mellemtilstande", (57,), lambda: tjek_mellemtilstande.koer(repo))   # MELLEMTILSTANDE (Ida 22/11): forskydning · blink · ufærdigt indhold, i rigtig tid; kendte fund står i mt-grundlinje.json
     for kilde, loefter, f in [("stille", (15,), tjek_stille.koer), ("tilbage", (25,), tjek_tilbage.koer), ("spor", (27,), tjek_spor.koer), ("adgang", (28,), tjek_adgang.koer),
