@@ -34018,6 +34018,21 @@ const UP = { op: { akt: false, pct: null, fejl: "" }, ss: {} };
 function upRingHtml(pct) { return '<span class="up-ring' + (pct == null ? ' ubestemt' : '') + '" role="progressbar" aria-label="Uploader"' + (pct != null ? ' aria-valuenow="' + Math.round(pct) + '"' : '') + '>' + energidaRing(pct == null ? "" : Math.round(pct) + "%", "", pct == null ? 0.27 : pct / 100, 84) + '</span>'; }
 function upRingSaet(nogle, pct) { const u = nogle === "op" ? UP.op : (UP.ss[nogle] = UP.ss[nogle] || {}); u.pct = pct; try { if (nogle === "op") opVideoRerend(); else ssRerend(); } catch (e) {} }
 function upMB(n) { return (Math.round(n / 1048576 * 10) / 10).toString().replace(".", ",") + " MB"; }
+/* RÅ FEJLTEKST BLIVER DANSK (sikkerhedstjekket løfte 41, 15/12: 21 steder satte Supabases eller browserens engelske fejltekst ind i beskeden, fx »Kunne ikke flytte: Failed to fetch«).
+   Beskeden er husets egne ord; den rå tekst lander i konsollen. En tekst, appen selv har skrevet (»!…« eller dansk), står, som den er. */
+function husFejl(e) {
+  const m = String((e && (e.message || e.error_description || e.error)) || e || "");
+  try { console.log("FEJL (rå): " + m); } catch (x) {}
+  if (m.charAt(0) === "!") return m.slice(1);
+  if (/[æøåÆØÅ]|\b(ikke|ingen|kunne|rækker|raekker|gemt|vælg|prøv|forbindelse)\b/i.test(m)) return m;
+  if (/failed to fetch|networkerror|network|timeout|timed out|load failed|abort/i.test(m)) return "Ingen forbindelse lige nu. Prøv igen om lidt.";
+  if (/jwt|expired|not authenticated|session/i.test(m)) return "Du er blevet logget ud. Log ind igen, og prøv en gang til.";
+  if (/row-level|policy|permission|unauthori[sz]ed|forbidden|42501/i.test(m)) return "Du har ikke adgang til det.";
+  if (/does not exist|could not find|schema cache|42P01|42703/i.test(m)) return "Tabellen eller feltet findes ikke i basen.";
+  if (/duplicate|already exists|unique/i.test(m)) return "Det findes allerede.";
+  if (/too large|exceed|payload|maximum allowed/i.test(m)) return "Filen er for stor.";
+  return "Prøv igen om lidt.";
+}
 function upFejlTekst(err, f, slags) {
   const m = String((err && (err.message || err.error || err)) || ""), kode = err && (err.statusCode || err.status) ? String(err.statusCode || err.status) : "";
   const hvad = slags || "Filen"; const typ = (f && f.type) || "ukendt";
@@ -54670,7 +54685,7 @@ async function systemtjekSkriv() {
     let ok = false, besked = "", rest = false;
     try {
       const r = await sb.from(tabel).insert(byg()).select();
-      if (r.error) besked = r.error.message;
+      if (r.error) besked = husFejl(r.error);
       else if (!r.data || !r.data.length) besked = "Basen tog ikke imod — og sagde det ikke.";
       else {
         ok = true;
@@ -54681,7 +54696,7 @@ async function systemtjekSkriv() {
         const d = await sb.from(tabel).delete().eq(kolonne, vaerdi).select();
         if (!d.data || !d.data.length) rest = true;
       }
-    } catch(e) { besked = String(e && e.message ? e.message : e); }
+    } catch(e) { besked = husFejl(e); }
     ud.push({ tabel, navn, ok, besked, rest });
   }
   return ud;
@@ -54697,7 +54712,7 @@ async function koerSystemtjek() {
     let ok = true, besked = "";
     try {
       const { error } = await sb.from(tabel).select(kolonne).limit(1);
-      if (error) { ok = false; besked = error.message; }
+      if (error) { ok = false; besked = husFejl(error); }
     } catch(e) { ok = false; besked = String(e); }
     if (!ok) fejl++;
     raekker.push('<div style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--gray);font-size:12px;">'
@@ -55751,7 +55766,7 @@ async function klipFlytTilModul(id, modul) {
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await klipHent();
     try { await klipNummererGruppe(fra); await klipNummererGruppe(klipModulGruppe(modul)); renderKlipperum(); } catch (e) {}
-  } catch (e) { husBesked("Kunne ikke flytte: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke flytte: " + husFejl(e)); }
 }
 function klipOmdoebVis(id) {
   const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(id); }); if (!o) return;
@@ -55769,7 +55784,7 @@ async function klipOmdoebGem(id) {
     const r = await sb.from("video_opgaver").update({ titel: titel }).eq("id", id).select("id");
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await klipHent();
-  } catch (e) { husBesked("Kunne ikke omdøbe: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke omdøbe: " + husFejl(e)); }
 }
 async function klipDupliker(id) {
   const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(id); }); if (!o) return;
@@ -55784,7 +55799,7 @@ async function klipDupliker(id) {
     if (ny.error) throw ny.error; if (!ny.data || !ny.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await klipHent();
     try { await klipNummererGruppe(klipModulGruppe(o.modul)); renderKlipperum(); } catch (e) {}
-  } catch (e) { husBesked("Kunne ikke duplikere: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke duplikere: " + husFejl(e)); }
 }
 function klipSletSpoerg(id) {
   const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(id); }); const navn = o && o.titel ? studieTitelVis(o) : "videoen";
@@ -55806,7 +55821,7 @@ async function klipSletNu(id) {
     try { if (typeof KLIP_BRIEF_ID !== "undefined" && String(KLIP_BRIEF_ID) === String(id)) { try { speechSynthesis.cancel(); } catch (e) {} KLIP_BRIEF_ID = null; closeModal(); } } catch (e) {}
     await klipHent();
     try { await klipNummererGruppe(gr); renderKlipperum(); } catch (e) {}   /* hullet lukkes: numrene foelger raekkefoelgen (14/9) */
-  } catch (e) { husBesked("Kunne ikke slette: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke slette: " + husFejl(e)); }
 }
 /* Hvilke moduler er foldet ud i liste-visningen. Lukket fra start — 49 raekker
    paa een gang er ikke et overblik (Ida 2/8, kanban-reglen 31/7). */
@@ -56391,7 +56406,7 @@ async function miLaes(inp) {
       MI.gplan = miGendanPlan(fra); MI.koerer = false; miTegn();
     } catch (e) {
       MI.koerer = false; miTegn();
-      try { husBesked("Kunne ikke læse filen: " + ((e && e.message) || e)); } catch (x) {}
+      try { husBesked("Kunne ikke læse filen: " + husFejl(e)); } catch (x) {}
     }
     return;
   }
@@ -56409,7 +56424,7 @@ async function miLaes(inp) {
     MI.koerer = false; miTegn();
   } catch (e) {
     MI.koerer = false; miTegn();
-    try { husBesked("Kunne ikke læse filen: " + ((e && e.message) || e)); } catch (x) {}
+    try { husBesked("Kunne ikke læse filen: " + husFejl(e)); } catch (x) {}
   }
 }
 async function miSkriv() {
@@ -56503,7 +56518,7 @@ function manusEksport() {   // dumper alle live manusser (video_opgaver) til én
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     if (msg) msg.textContent = "Hentet — " + rows.length + " videoer. Filen ligger i din Overførsler-mappe.";
-  } catch(e) { if (msg) msg.textContent = "Kunne ikke hente filen: " + e.message; }
+  } catch(e) { if (msg) msg.textContent = "Kunne ikke hente filen: " + husFejl(e); }
 }
 function brollAaben() {   // samler ALLE B-roll-noter fra manusserne ét sted — opdateres automatisk når du skriver "B-ROLL:" i et manus
   const body = document.getElementById("modalBody"); if (!body) return;
@@ -60961,7 +60976,7 @@ async function mqNyLektion(f) {
   if (sb) {
     try {
       const r = await sb.from("video_opgaver").insert(rec);
-      if (r.error) { MQ_BESKED = "Lektionen kunne ikke oprettes: " + (r.error.message || ""); renderKlipperum(); return; }
+      if (r.error) { MQ_BESKED = "Lektionen kunne ikke oprettes: " + husFejl(r.error); renderKlipperum(); return; }
     } catch (e) { MQ_BESKED = "Lektionen kunne ikke oprettes."; renderKlipperum(); return; }
   } else { KLIP_OPGAVER.push(Object.assign({ id: "lokal-" + nr }, rec)); try { klipSaveLocal(); } catch (e) {} }
   MQ_BESKED = "„" + titel + "“ er oprettet på tavlen. HUSK at køre spejlings-SQL’en „Lektionssiden spejler tavlen“ i Maskinrummet — ellers ser kunden den ikke.";
@@ -62673,7 +62688,7 @@ async function uploadInspBilleder(inp) {
          telefonfotos lageret paa faa uger. Kan det ikke skaleres, sendes originalen. */
       let blob = f; try { blob = await foodBilledeSkaler(f); } catch (e) { blob = f; }
       const up = await sb.storage.from("inspiration").upload(sti, blob, { contentType: "image/jpeg" });
-      if (up.error) { inspMsg("Kunne ikke uploade: " + up.error.message); continue; }
+      if (up.error) { inspMsg("Kunne ikke uploade: " + husFejl(up.error)); continue; }
       const pu = sb.storage.from("inspiration").getPublicUrl(sti);
       { const ri = await sb.from("inspiration").insert({ kode: currentKode, type: "billede", url: pu.data.publicUrl, sti: sti }).select("id"); if (ri.error || !ri.data || !ri.data.length) { try { visSyncFejl("inspiration.insert (billede)"); } catch (e) {} } else inspNoterAf(ri.data); }   /* KVITTERING (sikkerhedschefen 10/10, løfte 2): skrivningen læses tilbage; afvist eller 0 rækker = den røde bjælke, aldrig tavst */
     } catch(e) { inspMsg("Kunne ikke uploade — prøv igen."); }
@@ -68193,8 +68208,9 @@ async function bsGenerer(kode, navn) {
        IKKE MAALT: om en kundes egen konto faktisk maa oprette i bs_generation. Kun
        laesningen og kunde-mod-kunde er rolletestet (18/8). Fejler den her, er det
        INSERT-policyen, der mangler — ikke generatoren. */
-    let besked = String((e && e.message) || e);
-    if (/row-level security|42501/i.test(besked))
+    const raaFejl = String((e && e.message) || e);
+    let besked = husFejl(e);
+    if (/row-level security|42501/i.test(raaFejl))
       besked = "Databasen sagde nej til at gemme Drejebogen på denne konto. Kontoen må gerne læse sin egen strategi, men ikke oprette en ny — det er en adgangsregel på bs_generation, ikke noget galt med svarene.";
     BS_TILSTAND[kode] = { status: "fejl", besked: besked };
     bsKortTegn(kode);
@@ -73186,7 +73202,7 @@ async function bsNytRumGem() {
     if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await mrRumHent(true); await energidaTegn();
     try { mrRumAaben(r.data[0].id); } catch (e) {}
-  } catch (e) { if (b) b.textContent = "Kunne ikke oprette: " + String((e && e.message) || e); }
+  } catch (e) { if (b) b.textContent = "Kunne ikke oprette: " + husFejl(e); }
 }
 /* Sendefeltet er Toem hovedet: teksten foerst, saa spoerger det roede kort "Hvad er det?" (spec 8/9). */
 function bsFangSend() {
@@ -73418,7 +73434,7 @@ async function flytIdaStudioNu(knap) {
     }
     if (b) b.innerHTML = linjer.map(function (x) { return esc(x); }).join("<br>") + "<br>Færdig. Log ind i dit Content Studio igen, så er det der.";
     if (knap) knap.textContent = "Flyttet";
-  } catch (e) { if (b) b.textContent = "Kunne ikke flytte: " + String((e && e.message) || e); if (knap) { knap.disabled = false; knap.textContent = "Flyt nu fra appen"; } }
+  } catch (e) { if (b) b.textContent = "Kunne ikke flytte: " + husFejl(e); if (knap) { knap.disabled = false; knap.textContent = "Flyt nu fra appen"; } }
 }
 /* ===== DREJEBOGEN PAA TELEFONEN = BUD 3 (Ida 8/9 kl. 18.5x: »Jeg kan bedst lide bud 3 … endte vi ikke på hvid cover«) =====
    Hvidt omslag (3/9-beslutningen: eet hvidt papir) og hvide fliser pr. kapitel — Drivkraften, Maalgruppen, Vaerdierne, USP,
@@ -74003,7 +74019,7 @@ async function bsNytRumI(side) {
     try { await vaneGemRow("doer_placering", Object.assign({}, BS_PLAC)); } catch (e) {}
     try { await mrRumHent(true); } catch (e) {}
     bsSideTegnIgen(side);
-  } catch (e) { if (b) b.textContent = "Kunne ikke oprette: " + String((e && e.message) || e); }
+  } catch (e) { if (b) b.textContent = "Kunne ikke oprette: " + husFejl(e); }
 }
 function bsOrdenAnvend(grid, side) {
   if (!grid) return; grid.dataset.side = side;
@@ -74243,7 +74259,7 @@ async function bsFlytIndIRum(rumId, maalId, side) {
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     delete BS_PLAC["rum:" + rumId]; try { await vaneGemRow("doer_placering", Object.assign({}, BS_PLAC)); } catch (e) {}
     await mrRumHent(true); bsSideTegnIgen(side);
-  } catch (e) { husBesked("Kunne ikke flytte: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke flytte: " + husFejl(e)); }
 }
 function bsRumOmdoebVis(rumId, side) {
   const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rumId); }); if (!r) return;
@@ -74260,7 +74276,7 @@ async function bsRumOmdoebGem(rumId, side) {
     const r = await sb.from("mr_rum").update({ navn: navn }).eq("id", rumId).select("id");
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await mrRumHent(true); bsSideTegnIgen(side);
-  } catch (e) { husBesked("Kunne ikke omdøbe: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke omdøbe: " + husFejl(e)); }
 }
 async function bsRumDupliker(rumId, side) {
   const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rumId); }); if (!r) return;
@@ -74271,7 +74287,7 @@ async function bsRumDupliker(rumId, side) {
     if (ny.error) throw ny.error; if (!ny.data || !ny.data.length) throw new Error("Skrivningen ramte 0 rækker");
     if (BS_PLAC["rum:" + rumId]) { BS_PLAC["rum:" + ny.data[0].id] = BS_PLAC["rum:" + rumId]; try { await vaneGemRow("doer_placering", Object.assign({}, BS_PLAC)); } catch (e) {} }
     await mrRumHent(true); bsSideTegnIgen(side);
-  } catch (e) { husBesked("Kunne ikke duplikere: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke duplikere: " + husFejl(e)); }
 }
 function bsRumSletSpoerg(rumId, side) {
   const r = (MR_RUM || []).find(function (x) { return String(x.id) === String(rumId); }); const navn = r ? r.navn : "rummet";
@@ -74288,7 +74304,7 @@ async function bsRumSlet(rumId, side) {
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     delete BS_PLAC["rum:" + rumId]; try { await vaneGemRow("doer_placering", Object.assign({}, BS_PLAC)); } catch (e) {}
     await mrRumHent(true); bsSideTegnIgen(side);
-  } catch (e) { husBesked("Kunne ikke slette: " + String((e && e.message) || e)); }
+  } catch (e) { husBesked("Kunne ikke slette: " + husFejl(e)); }
 }
 async function bsFlytTil(noegle, til, fra) {
   BS_PLAC[noegle] = til; bsFlytLuk();
@@ -106666,7 +106682,7 @@ async function hcMappeRum(m) {
 async function hcMappeAabn(id) {
   const m = (HC.mapper || []).find(function (x) { return String(x.id) === String(id); }); if (!m) return;
   HC.mappe = m;
-  let rumId = null; try { rumId = await hcMappeRum(m); } catch (e) { husBesked("Kunne ikke åbne mappen: " + String((e && e.message) || e)); return; }
+  let rumId = null; try { rumId = await hcMappeRum(m); } catch (e) { husBesked("Kunne ikke åbne mappen: " + husFejl(e)); return; }
   try { await hcGemNu(); } catch (e) {}
   mrRumAaben(rumId);
 }
