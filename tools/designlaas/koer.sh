@@ -1493,6 +1493,28 @@ for BLB in "390 844" "1440 940"; do
   echo "${UDBL:-SELE IBBESKEDLAEST FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDBL" | grep -q "SELE IBBESKEDLAEST OK $1" || HERO_OK=0
 done
+# STUDIOPRODUKT (Ida 15/12, ordret: »når jeg flytter her i indbakken skal jeg kun kunne flytte til de 3 produkter der er oprettet i enerigda studio! IDeer til manus skal altid følge energida studio«):
+# probe-studioprodukt.js i Backstage paa 390 og 1440 — »Flyt til« og »Vælg produkt« viser kun Studios produkter (én kilde: studioProdukter), foelger Studio ved omdoeb, opret og slet, og en idé paa et produkt,
+# der ikke staar i Studio, bliver i »Mangler et produkt«. Modproevet: faldt paa 3712 (b59ba27a, 6 fund: »Flyt til« viste 10 produkter), bestaar efter (10 tjek).
+KSTP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioprodukt.js")
+for STB in "390 844" "1440 940"; do
+  set -- $STB
+  RAASTP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSTP" 2>&1)
+  UDSTP=$(echo "$RAASTP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOPRODUKT')
+  echo "${UDSTP:-SELE STUDIOPRODUKT FEJL $1: ingen maaling}"
+  echo "$UDSTP" | grep -q "SELE STUDIOPRODUKT OK $1" || HERO_OK=0
+done
+# LEADTAST (Ida 15/12, ordret: »designet af nyt lead på telefonen duer ikke! når jeg fx klikker på butikkens navn - så kan jeg ikke se der jeg skriver!«):
+# probe-leadtast.js aabner Backstage › CRM › »Nyt lead« paa 390 med et tastatur paa 336 px (feltet trykkes foerst, SAA kommer tastaturet, som paa iPhone); hvert felt skal staa over
+# tastaturets kant, og »Gem« og titlen skal kunne rulles frem. 1440: arket og »Gem« helt paa skaermen. Modproevet: faldt paa 3728 (4 fund: Butikkens navn top -11, Gem under tastaturet), bestaar efter.
+KLT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-leadtast.js")
+for LTB in "390 844" "1440 940"; do
+  set -- $LTB
+  RAALT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KLT" 2>&1)
+  UDLT=$(echo "$RAALT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEADTAST')
+  echo "${UDLT:-SELE LEADTAST FEJL $1: ingen maaling}"
+  echo "$UDLT" | grep -q "SELE LEADTAST OK $1" || HERO_OK=0
+done
 # BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
 # probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
 # og efter visningen er siden faerdig (en ny ensretning aendrer ingen klasser, heroen og baandets navn staar). Strukturel, saa den ikke svinger med maskinens fart.
