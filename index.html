@@ -48442,9 +48442,11 @@ function indbakkeRegn() {
     const set = ibSetLaes();
     (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).forEach(function (b) {
       const n = "besked:" + String(b.id).replace(/[^A-Za-z0-9_-]/g, "");
-      if (!b || !b.t || set[n]) return;
+      if (!b || !b.t || set["fjern:" + n]) return;   /* EN LÆST BESKED BLIVER STÅENDE (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): klik = læst, ikke væk; kun Slet fjerner den */
+      const laest = !!set[n];
       if (b.fra === "kunde") return;   /* KUNDENS EGEN BESKED ER IKKE »BESKED FRA IDA« (15/12, spærre EGENBESKED): den ligger på samme række, men er kundens egen — den stod under »Besked fra Ida« med »Fra {kundens navn}« og talte i menuen */
-      orientering.push({ fraIda: true, t: esc(String(b.t)), s: (/^ida$/i.test(String(b.af || "Ida")) ? '' : 'Fra ' + esc(String(b.af)) + (b.dato ? ' · ' : '')) + (b.dato ? esc(dkDatoKort(String(b.dato))) : ''), aabn: "", knap: "Set", klik: "ibSetMark('" + n + "');indbakkenAaben()" });   /* BESKED FRA IDA STAAR OEVERST I SORT (Ida/natten 7/10, revision fund 16): beskeden er titlen, datoen under */
+      const s0 = (/^ida$/i.test(String(b.af || "Ida")) ? '' : 'Fra ' + esc(String(b.af)) + (b.dato ? ' · ' : '')) + (b.dato ? esc(dkDatoKort(String(b.dato))) : '');
+      orientering.push({ fraIda: true, laest: laest, t: esc(String(b.t)), s: laest ? (s0 ? s0 + ' · ' : '') + 'Læst' : s0, aabn: "", knap: laest ? "" : "Set", klik: laest ? "" : "ibSetMark('" + n + "');indbakkenAaben()", slet: "ibSetMark('fjern:" + n + "');ibSetMark('" + n + "');indbakkenAaben();try{husKvit('Fjernet fra Indbakken.')}catch(e){}" });   /* BESKED FRA IDA STAAR OEVERST I SORT (Ida/natten 7/10, revision fund 16): beskeden er titlen, datoen under */
     });
   } catch (e) {}
   /* KOMMENTAR FRA TEAMET (Ida 29/9: »automatisk kommer op i indbakken som notifikation«): den nyeste kommentar paa et opslag fra en anden end en selv, til der trykkes Set */
@@ -48529,7 +48531,7 @@ function ibBadgeTegn(ib) {
   try {
     if (!ib) ib = indbakkeRegn();
     const nb = (ib.handling || []).length + (ib.tildig || []).length + (ib.postet || []).length
-      + (ib.orientering || []).filter(function (o) { return o && o.fraIda; }).length;   /* »Er det postet?« tæller med (Idas klik 27/10) · Idas egne beskeder tæller med, til kunden trykker Set (Ida 12/12: »give kunden en synlig notifikation … ud fra indbakken ovre i menuen«) */
+      + (ib.orientering || []).filter(function (o) { return o && o.fraIda && !o.laest; }).length;   /* en læst besked bliver stående, men tæller ikke (15/12) */   /* »Er det postet?« tæller med (Idas klik 27/10) · Idas egne beskeder tæller med, til kunden trykker Set (Ida 12/12: »give kunden en synlig notifikation … ud fra indbakken ovre i menuen«) */
     ["snIndbakBadge", "burgerIndbakBadge"].forEach(function (id) { const b = document.getElementById(id); if (!b) return; b.textContent = nb; b.style.display = nb ? "inline-flex" : "none"; });
   } catch (e) {}
 }
@@ -48542,6 +48544,7 @@ function renderIndbakkeKort() {
   const ib = indbakkeRegn();
   /* sidebar-badgen følger med (FINAL 5a: Indbakken øverst m. rød badge) */
   try { ibBadgeTegn(ib); } catch (e) {}
+  ib.orientering = ib.orientering.filter(function (o) { return !o.laest; });   /* en læst besked står i Indbakken, ikke på forsidens kort (15/12) */
   if (!ib.handling.length && !ib.orientering.length) { el.style.display = "none"; return; }
   const raekke = (r, daempet) => '<div' + (r.aabn ? ' onclick="' + r.aabn + '" style="cursor:pointer;' : ' style="') + 'padding:13px 20px;border-bottom:1px solid var(--gray);font-size:12.5px;line-height:1.55;' + (daempet ? 'color:var(--gray3);' : '') + '" onmouseover="this.style.background=\'#F8F8F8\'" onmouseout="this.style.background=\'\'">' + r.t
     + '<div style="font-size:11px;color:var(--gray3);margin-top:2px;">' + r.s + '</div></div>';

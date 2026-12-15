@@ -1483,6 +1483,16 @@ for EBB in "390 844" "1440 940"; do
   echo "${UDEB:-SELE EGENBESKED FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDEB" | grep -q "SELE EGENBESKED OK $1" || HERO_OK=0
 done
+# EN BESKED FRA IDA FORSVINDER IKKE VED KLIK (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): et klik paa flisen skjulte beskeden for altid (ibSetMark + filter).
+# probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
+KBL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibbeskedlaest.js")
+for BLB in "390 844" "1440 940"; do
+  set -- $BLB
+  RAABL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBL" 2>&1)
+  UDBL=$(echo "$RAABL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBBESKEDLAEST')
+  echo "${UDBL:-SELE IBBESKEDLAEST FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDBL" | grep -q "SELE IBBESKEDLAEST OK $1" || HERO_OK=0
+done
 # BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
 # probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
 # og efter visningen er siden faerdig (en ny ensretning aendrer ingen klasser, heroen og baandets navn staar). Strukturel, saa den ikke svinger med maskinens fart.
