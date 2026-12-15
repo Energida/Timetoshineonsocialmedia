@@ -591,6 +591,16 @@ for PMA in "390 844" "1440 940"; do
   echo "${UDMA:-SELE MENUAFSTAND FEJL $1: ingen maaling}"
   echo "$UDMA" | grep -q "SELE MENUAFSTAND OK $1" || HERO_OK=0
 done
+# K24HAK (Ida 15/12 via Le Chef: »ikke en rød ramme … men så bliver der bare sat et flueben … et energida flueben … det med cirklen«): farvekortet i skemaet med kontakten K24_HAK_TIL tændt —
+# grå ramme om alle tre fliser, husets 24 px enkeltvalgs-cirkel (tom grå / rød med hvidt flueben), intet tyndt rødt ✓. Modproevet: faldt paa aa614a25, bestaar med bygningen.
+KKH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-k24hak.js")
+for PKH in "390 844" "1440 940"; do
+  set -- $PKH
+  RAAKH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKH" 2>&1)
+  UDKH=$(echo "$RAAKH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE K24HAK')
+  echo "${UDKH:-SELE K24HAK FEJL $1: ingen maaling}"
+  echo "$UDKH" | grep -q "SELE K24HAK OK $1" || HERO_OK=0
+done
 # ET TRYK RAMMER KNAPPEN (v3447, Ida 23/11: briefens top reagerede ikke paa telefon — »Tilbage«s usynlige trykfelt daekkede Skriv/Optag/Post, status, prikkerne og blyanten).
 # probe-brieftop.js spoerger browseren, hvad der ligger i hver knaps midte (elementFromPoint), paa 390 og 1440 i en aaben brief.
 KBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brieftop.js")
