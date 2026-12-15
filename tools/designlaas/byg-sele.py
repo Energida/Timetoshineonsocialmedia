@@ -16,6 +16,9 @@ GENSTART = '<!doctype html><meta charset="utf-8"><title>genstart</title><body st
 # opdigtede token. Alt til Supabase-VÆRTEN (ikke selens egne lokale prøve-URL'er, som spøgelsesjægeren bruger) og Edge Functions faar et opdigtet, tomt svar her — en test, der skal maale et serversvar, stubber selv.
 VAGT = '<script>(function(){var f=window.fetch;window.fetch=function(u,o){var s=String((u&&u.url)||u||"");if(/^https?:\\/\\/[^\\/]*supabase\\.co\\//.test(s)||/^https?:\\/\\/[^\\/]*\\/functions\\/v1\\//.test(s)&&s.indexOf(location.origin)!==0){return Promise.resolve(new Response("{}",{status:200,headers:{"Content-Type":"application/json"}}));}return f.apply(this,arguments);};})();</script>'
 
+# URET I SELEN (Le Chef 15/12, spærre MIDNAT): »?ur=<ms>« i appens adresse stiller uret dertil, når siden starter, og det går derfra (også i virtuel tid). Uden ur= rører selen ikke uret.
+UR = '<script>(function(){var u=+new URLSearchParams(location.search).get("ur");if(!u)return;var R=Date,off=u-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+off);}static now(){return R.now()+off;}};})();</script>'
+
 def byg(rod, maal):
     os.makedirs(maal, exist_ok=True)
     s = open(os.path.join(rod, "index.html"), encoding="utf-8").read()
@@ -26,7 +29,7 @@ def byg(rod, maal):
     # RULLEBJÆLKER SOM I SKYEN (Ida 17/11: »hvorfor fejler et konstant? hvad er det du ikke får tjekket«): Macens test-Chrome viser ingen rullebjælke,
     # skyens Linux-Chromium viser en på 15 px — en måling kunne derfor være grøn her og rød i skyen. Nu har selen altid en 15 px bjælke, også på Macen.
     BJAELKE = '<style>::-webkit-scrollbar{width:15px;height:15px;background:#f1f1f1}::-webkit-scrollbar-thumb{background:#c1c1c1}</style>'
-    ude = s.replace(tag, '<script src="sb-stub.js"></script>' + VAGT + BJAELKE, 1).replace('navigator.serviceWorker.register("sw.js").catch(function(){});', '/* SELE: ingen service worker */ try { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }); } catch (e) {}', 1)
+    ude = s.replace(tag, UR + '<script src="sb-stub.js"></script>' + VAGT + BJAELKE, 1).replace('navigator.serviceWorker.register("sw.js").catch(function(){});', '/* SELE: ingen service worker */ try { navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }); } catch (e) {}', 1)
     # RESERVELISTEN I SELEN (v3430): appen viser aldrig kodens reserveliste med lektioner for en kunde (KURSUS_FRA_BASEN). Selens prøvebase har som regel ingen tabel »lektioner«,
     # og portens målinger af forløbssiden bruger reservelisten som prøvedata. Derfor sættes mærket i selen — undtagen når en test beder om det modsatte med localStorage SELE_RESERVE_SKJULT=1.
     ude += '\n<script>/* SELE: reservelisten er proevedata her */ try { if (localStorage.getItem("SELE_RESERVE_SKJULT") !== "1") KURSUS_FRA_BASEN = true; } catch (e) {}</script>\n'

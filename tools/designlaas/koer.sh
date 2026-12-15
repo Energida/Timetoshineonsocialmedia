@@ -1645,6 +1645,23 @@ for KIDB in "390 844" "1440 940"; do
   echo "${UDKID:-SELE KOEBIDAG FEJL $1: ingen maaling}"
   echo "$UDKID" | grep -q "SELE KOEBIDAG OK $1" || HERO_OK=0
 done
+# MIDNAT — DATOPRØVERNE HOLDER OVER MIDNAT (Le Chef 15/12: ROEDTEKST, AFTALE og KOEBIDAG gjorde 3687 og 3688 røde i nat; GitHub kører i UTC, appen regner i dansk tid): de tre prøver køres med SAMME krav,
+# men med uret sat lige før midnat (selens ur=), så kørslen går over 00.00: dansk midnat i dansk tid (5 og 2 sek. før), dansk midnat i UTC som GitHub (00.00 dansk = 23.00 UTC) og UTC's egen midnat. Faldt på 3695, består efter.
+UDMN=""
+for MNT in "Europe/Copenhagen dk 5" "Europe/Copenhagen dk 2" "UTC dk 2" "UTC utc 2"; do
+  set -- $MNT; MNTZ=$1; MNUR=$(python3 -c "import datetime,sys;from zoneinfo import ZoneInfo as Z;z=Z('Europe/Copenhagen' if sys.argv[1]=='dk' else 'UTC');n=datetime.datetime.now(z);m=(n+datetime.timedelta(days=1)).replace(hour=0,minute=0,second=0,microsecond=0);print(int(m.timestamp()*1000)-int(sys.argv[2])*1000)" "$2" "$3")
+  for MNP in "roedtekst ROEDTEKST 390 1200" "aftale AFTALE 1440 940" "koebidag KOEBIDAG 390 844"; do
+    set -- $MNP
+    KMN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-$1.js")
+    [ "$1" = "aftale" ] && cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-midnat" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+    RAAMN=$(TZ="$MNTZ" $TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($3+40)),$(($4+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html%3Fur%3D$MNUR&bred=$3&hoej=$4&kode=$KMN" 2>&1)
+    [ "$1" = "aftale" ] && mv "$MAAL/sb-stub.js.foer-midnat" "$MAAL/sb-stub.js"
+    UDP=$(echo "$RAAMN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a "SELE $2")
+    if echo "$UDP" | grep -q "SELE $2 OK"; then UDMN="$UDMN ok"; else UDMN="$UDMN fejl"; echo "SELE MIDNAT FEJL: $2 med uret 23.59 → 00.01 ($MNTZ, ${MNT#* }): $(echo "${UDP:-ingen maaling}" | head -3 | tr '\n' '|')"; fi
+  done
+done
+MNF=$(echo "$UDMN" | grep -o fejl | wc -l | tr -d ' ')
+if [ "$MNF" = "0" ]; then echo "SELE MIDNAT OK: ROEDTEKST, AFTALE og KOEBIDAG består med uret 23.59 → 00.01 i dansk tid og i UTC (12 kørsler)"; else echo "SELE MIDNAT FEJL: $MNF af 12 kørsler"; HERO_OK=0; fi
 # BELOEBET I »KOEB I DAG« BLIVER I FLISEN (fundet 12/12: »14.985 kr.« loeb ud over flisen paa telefonen): probe-koebbeloeb.js, Backstage 390 og 1440.
 KKBB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-koebbeloeb.js")
 for KBBB in "390 844" "1440 940"; do

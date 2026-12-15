@@ -3,6 +3,11 @@
    Fejl 2 (Ida 9/12: »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken«): »Godkend«-kort stod i Indbakken, selv om godkendelsen er fjernet (16/11 »Ja, fjern det«).
    Hvorfor porten ikke fangede det: probe-farver.js måler kun kundeappen, og selen havde ingen kort af slagsen »godkend« i Indbakken.
    Denne probe giver Indbakken fire »godkend«-rækker og kræver, at ingen af dem står der; på Indbakken og Hjem (røde »I dag«) kræves: hver synlig tekst, hvis nærmeste flade er rød #FC2404, er HELT hvid (#FFFFFF, uden gennemsigtighed). Køres af koer.sh i Backstage-selen. */
+/* DAGEN STÅR STILLE UNDER PRØVEN (Le Chef 15/12: ROEDTEKST, AFTALE og KOEBIDAG gjorde 3687 og 3688 røde over midnat — prøvens data blev lagt på én dag og målt på den næste, og GitHub kører i UTC, mens appen regner i dansk tid):
+   uret stilles til kl. 12.00 dansk tid på den dag, prøven starter, og går derfra. Kravene er de samme. Spærre: MIDNAT i koer.sh (uret sat til 23.59 → 00.01, i dansk tid og i UTC). */
+(function () { if (window.__PROEVE_MIDDAG) return; window.__PROEVE_MIDDAG = 1; var R = Date, n0 = R.now(); var dk = new R(n0).toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" }).split("-").map(Number);
+  var m = R.UTC(dk[0], dk[1] - 1, dk[2], 11, 0, 0); m += (12 - Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Copenhagen", hour: "2-digit", hourCycle: "h23" }).format(new R(m)))) * 36e5;
+  var off = m - n0; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }; })();
 setTimeout(async function () {
   var fejl = [], N = 0;
   function rgb(s) { return String(s || "").replace(/\s+/g, ""); }
