@@ -2,6 +2,7 @@
    Som kunde på 390 og 1440: et opslag med en dato i går står under »Er det postet?«. Rækken skal kunne slettes: på telefonen med husets swipe (data-slet),
    på computeren med knappen Slet (synlig, mindst 44 høj). Sletningen spørger først (»Er du sikker?«), opslaget bliver »Arkiveret« (intet tabes), og rækken er væk fra Indbakken. */
 setTimeout(async function () {
+  var glIbk = (typeof IBK_FORSLAG !== "undefined") ? IBK_FORSLAG : ""; try { IBK_FORSLAG = ""; } catch (e) {}   /* måler den gamle »Besked fra Ida«, der kun står, når kundens indbakke A er slukket — A måles i probe-ibk.js */
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }; var fejl = [];
   var tjek = function (ok, t) { if (!ok) fejl.push(t); };
   try {
@@ -36,6 +37,7 @@ setTimeout(async function () {
       tjek(!rk(), "rækken står stadig i Indbakken efter sletningen");
     }
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
+  try { IBK_FORSLAG = glIbk; } catch (e) {}
   fejl.forEach(function (f) { console.log("SELE IBSLET FEJL " + innerWidth + ": " + f); });
   console.log(fejl.length ? "SELE IBSLET FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE IBSLET OK " + innerWidth + ": rækken under »Er det postet?« slettes (spørger først, opslaget i Arkivet, rækken væk) · " + (window.__IBSET_N || 0) + " andre rækker kan fjernes");
 }, 600);

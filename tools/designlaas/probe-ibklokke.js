@@ -4,6 +4,7 @@
    Tændt: computeren har en hvid klokke i coverets øverste højre hjørne på Hjem (44 px), telefonen Hjems egen klokke; begge med husets røde tal = det ulæste; klokken ringer én gang pr. login;
    en læst besked tæller ikke; »Ny besked til Ida« står øverst under »Besked fra Ida«, åbner husets ark »Besked til Ida« med mikrofon og skriver én gang på kundens egen beskedrække (fra: kunde, uden svarPaa). */
 setTimeout(async function () {
+  var glIbk = (typeof IBK_FORSLAG !== "undefined") ? IBK_FORSLAG : ""; try { IBK_FORSLAG = ""; } catch (e) {}   /* måler den gamle »Besked fra Ida«, der kun står, når kundens indbakke A er slukket — A måles i probe-ibk.js */
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
   var glHent = window.kundeBeskederHent, glFrisk = window.kundeBeskederFrisk, bred = innerWidth >= 900;
   var klokke = function () { return bred ? document.querySelector("#screen3 > .mb-baand > .mb-klokke") : document.querySelector(".hf-hero .hf-ikoner .hf-klokke:not(.hf-mappe):not(.hf-fejl)"); };
@@ -80,6 +81,7 @@ setTimeout(async function () {
     IB_KLOKKE_TIL = gl; try { IB_NYBESKED_TIL = glNy; } catch (e) {}
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   try { window.kundeBeskederHent = glHent; window.kundeBeskederFrisk = glFrisk; localStorage.removeItem(nsKey("ib_set")); } catch (e) {}
+  try { IBK_FORSLAG = glIbk; } catch (e) {}
   fejl.forEach(function (f) { console.log("SELE IBKLOKKE FEJL " + innerWidth + ": " + f); });
   console.log(fejl.length ? "SELE IBKLOKKE FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE IBKLOKKE OK " + innerWidth + ": " + n + " tjek (slukket: intet; tændt: klokken på coveret med tal ringer én gang, læst tæller ikke, Ny besked til Ida skriver på kundens egen række)");
 }, 3000);

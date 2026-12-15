@@ -1575,6 +1575,49 @@ done
 # KLOKKEN PAA COVERET RINGER + NY BESKED TIL IDA (Ida 15/12 via Le Chef: »Jeg mangler klokken i højre hjørne på coverbilledet som skal stå og ringe … og hun skal kunne svare mig og skrive ny besked til mig!«), slukket bag IB_KLOKKE_TIL.
 # probe-ibklokke.js hos YOU GOT THIS-proevekunden: slukket intet; taendt klokke i coverets hoejre hjoerne (computer) / Hjems klokke (telefon) med husets roede tal, ringer een gang pr. login, laest taeller ikke,
 # »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (3729 cab1658f), bestaar (28 tjek x 2). Udgaven: klokken TAENDT (Idas »Ja, læg det ud« 15/12), »Ny besked til Ida« SLUKKET for sig selv (IB_NYBESKED_TIL).
+# SVAR PAA IDAS BESKED (Idas klik 15/12 via Le Chef: »Ja, de skal kunne svare« — Heidi kunne ikke svare paa Idas besked): probe-ygtsvar.js hos YOU GOT THIS-proevekunden (RINGKOBING2026).
+# Slukket: intet »Svar« og ingen »Besked til Ida« i plusset. Taendt: »Svar« paa Idas besked aabner husets ark med mikrofon; svaret skrives een gang paa kundens egen beskedraekke (fra: kunde, svarPaa) og staar ikke under »Besked fra Ida«.
+# Modproevet: faldt uden svarknappen (2 fund x 2), bestaar (13 tjek x 2).
+KYS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ygtsvar.js")
+for YSB in "390 844" "1440 940"; do
+  set -- $YSB
+  RAAYS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DRINGKOBING2026&bred=$1&hoej=$2&kode=$KYS" 2>&1)
+  UDYS=$(echo "$RAAYS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE YGTSVAR')
+  echo "${UDYS:-SELE YGTSVAR FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDYS" | grep -q "SELE YGTSVAR OK $1" || HERO_OK=0
+done
+# SVAR PAA IDAS BESKED · BACKSTAGE (15/12): probe-ygtsvarbs.js — kundens svar staar i Backstages Indbakke med kundens navn; taendt (YGT_SVAR_ALLE) taeller en samtale, hvor kunden skrev sidst, paa Indbakkens tal, og ikke efter Idas svar.
+# Modproevet: faldt uden (2 fund x 2), bestaar (6 tjek x 2).
+KYB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ygtsvarbs.js")
+for YBB in "390 1200" "1440 940"; do
+  set -- $YBB
+  RAAYB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KYB" 2>&1)
+  UDYB=$(echo "$RAAYB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE YGTSVARBS')
+  echo "${UDYB:-SELE YGTSVARBS FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
+  echo "$UDYB" | grep -q "SELE YGTSVARBS OK $1" || HERO_OK=0
+done
+# BESKEDERNE SOM OUTLOOK (Ida 15/12: »men hvad kan man i vælg under beskeden? Det virker ikke logisk? ville jo gerne have det blev lidt outlook besked agtig?« + »så kommer det frem inde i noget, der hedder sendt … der står set, hvis de har set den«; slukket med IB2_OUTLOOK):
+# probe-ibol.js i Backstage: listen (navn, nyeste linje, dato, rød prik ved ulæst, nyeste øverst) og samtalen med svarfelt og mikrofon, ingen »Vælg«, ét plus; faner »Indbakke« · »Sendt«; »Set {dag} kl.« / »Ikke set endnu« under Idas besked;
+# 390: listen først, tryk åbner samtalen, husets Tilbage fører til listen. Modproevet: faldt paa ygt-svar-grenen d44ecba5 (8 og 3 fund), bestaar (25 og 13 tjek).
+KIBOL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibol.js")
+for IOB in "390 844" "1440 940"; do
+  set -- $IOB
+  RAAIO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIBOL" 2>&1)
+  UDIO=$(echo "$RAAIO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBOL')
+  echo "${UDIO:-SELE IBOL FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
+  echo "$UDIO" | grep -q "SELE IBOL OK $1" || HERO_OK=0
+done
+# SET PAA IDAS BESKED · KUNDEN (15/12, slukket med IB2_OUTLOOK): probe-ibset.js hos YOU GOT THIS-proevekunden — naar Indbakken med Idas besked er paa skaermen, skrives set_af_kunde_at een gang, kun paa Idas besked og kun paa kundens egen raekke;
+# slukket og »Ida kigger som kunden« skriver intet. Modproevet: faldt paa d44ecba5 (7 fund x 2), bestaar (9 tjek x 2).
+KIBS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibset.js")
+for ISB in "390 844" "1440 940"; do
+  set -- $ISB
+  RAAIS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DRINGKOBING2026&bred=$1&hoej=$2&kode=$KIBS" 2>&1)
+  UDIS=$(echo "$RAAIS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBSET')
+  echo "${UDIS:-SELE IBSET FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDIS" | grep -q "SELE IBSET OK $1" || HERO_OK=0
+done
+# »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (4f6298d6), bestaar (25 tjek x 2).
 KIK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibklokke.js")
 for IKB in "390 844" "1440 940"; do
   set -- $IKB
@@ -1626,6 +1669,26 @@ for MVB in "390 844" "1440 940"; do
   UDMV=$(echo "$RAAMV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODULVALG')
   echo "${UDMV:-SELE MODULVALG FEJL $1: ingen maaling}"
   echo "$UDMV" | grep -q "SELE MODULVALG OK $1" || HERO_OK=0
+done
+# KUNDENS INDBAKKE · A · TO SPALTER (Idas valg 15/12 »A · To spalter«, slukket IBK_FORSLAG): probe-ibk.js — tom, laest og ulaest, svar, »Ny besked til Ida«, Sendt med »Set …«, ingen roede rammer;
+# skrivevejene med stubbet base: kun kundeBeskedSend, »set« kun paa den aabnede besked, Backstage skriver set_af_ida_at kun med A taendt. Modproevet: faldt paa 90db9e5f (idaSetGem mangler, egen skrivevej), bestaar.
+KIBK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibk.js")
+for IBKB in "390 844" "1440 940"; do
+  set -- $IBKB
+  RAAIBK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KIBK" 2>&1)
+  UDIBK=$(echo "$RAAIBK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBK')
+  echo "${UDIBK:-SELE IBK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDIBK" | grep -q "SELE IBK OK $1" || HERO_OK=0
+done
+# KUNDENS INDBAKKE A · OVERKANT (Ida 15/12: intet uden for skaermen 390–1920): probe-ibkovk.js = OVERKANTs store, grimme datasaet (150 beskeder, links paa over 200 tegn, tomme felter)
+# paa fem tilstande af A (listen, aaben besked, aaben med svar, ny besked, Sendt). Modproevet: faldt med husets link i listens linje (122 px ude paa 390), bestaar.
+KIOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibkovk.js")
+for IOVB in "390 844" "768 940" "1000 940" "1280 940" "1440 940" "1920 1000"; do
+  set -- $IOVB
+  RAAIOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=150000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KIOV" 2>&1)
+  UDIOV=$(echo "$RAAIOV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBKOVK')
+  echo "${UDIOV:-SELE IBKOVK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDIOV" | grep -q "SELE IBKOVK OK $1" || HERO_OK=0
 done
 # BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
 # probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
