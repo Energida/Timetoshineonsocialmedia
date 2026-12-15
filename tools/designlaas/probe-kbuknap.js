@@ -15,7 +15,7 @@
     var mm = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (y) { return String(y.id).split('-')[0] === EB_MODUL; }); }); TT.forEach(function (t, i) { if (mm.lektioner[i]) mm.lektioner[i].titel = t; }); mm.lektioner.forEach(function (x) { x.video = x.video || 'x'; KURSUS_SET[x.id] = true; }); oevelserFlet();
     var leks = [].concat.apply([], KURSUS_MODULER.map(function (m) { return m.lektioner || []; })).filter(function (l) { try { return Array.isArray(l.ovelse) && l.ovelse.length && String(l.id) !== '0-1' && !mgErGentagelig(l.id); } catch (e) { return false; } });
     leks.forEach(function (x) { x.video = x.video || 'x'; KURSUS_SET[x.id] = true; }); oevelserFlet();
-    var raekke = function (rod) { var r = rod && rod.querySelector('.lk-oev-kn, .kw-kunde'); return r ? [].map.call(r.querySelectorAll('button, .kw-kn, [role="button"]'), function (b) { return ren(b.textContent); }).filter(Boolean).join(' · ') : '(ingen)'; };
+    var raekke = function (rod) { var r = rod && rod.querySelector('.lk-oev-kn, .kw-kunde'); return r ? [].map.call(r.querySelectorAll('button, .kw-kn, .kw-1kn, [role="button"]'), function (b) { return ren(b.textContent); }).filter(Boolean).join(' · ') : '(ingen)'; };
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:' + Math.min(900, B) + 'px;opacity:0;pointer-events:none'; document.body.appendChild(box);
     var maal = async function (l) {
       var nr = (function () { try { return 'Opgave ' + opgNr(l.id); } catch (e) { return l.id; } })() + ' (' + l.id + ')';
