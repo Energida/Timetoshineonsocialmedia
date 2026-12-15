@@ -861,6 +861,12 @@ for FRB in "390 844" "1440 940"; do
   echo "${UDFR:-SELE FREMDRIFT FEJL $1: ingen maaling}"
   echo "$UDFR" | grep -q "SELE FREMDRIFT OK $1" || HERO_OK=0
 done
+# FORSIDEN SYNKRONISERER MED KUNDEN (fejltråden 15/12 for Le Chef — Ida: »Den synkroniserer ikke!!«, Heidi via »Se som kunde« på 3712: Lektion 0.1, 1 af 22, 0 af 8; Kapløbet 1.2).
+# probe-fremsynk.js paa 390 og 1440 via sikkerhedschefens tjek_fremsynk.py (samme prøve kører i det natlige Sikkerhedstjek): forsidens gennemførte lektioner og afkrydsede opgaver = Kapløbets
+# på koden, som Ida, der ser som kunden, og som kunden selv med rækker under et andet stavet navn. Huskende stub, intet skrives. Faldt paa 3712, bestaar med rettelsen.
+UDFS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_fremsynk.py" "$ROD" 2>&1); echo "$UDFS" | sed "s/^/SELE FREMSYNK /"
+echo "$UDFS" | grep -q -E "^(FEJLET|IKKE)" && HERO_OK=0
+echo "$UDFS" | grep -q "^BESTÅET" || HERO_OK=0
 # »GEM SOM FAVORIT« SOM KNAP (Ida 11/12 · klik »Ja, læg det ud«): probe-favchip.js paa 390 og 1440 — paa computeren har favoritknappen samme hoejde, kant, baggrund, skrift og farve som »Forrige«,
 # og teksten staar i chippen; telefonen beholder hjertet. Faldt slukket (4 fund paa 1440), bestaar taendt.
 KFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-favchip.js")

@@ -50331,6 +50331,19 @@ async function kursusHent() {
       }
     } catch(e) {}
   }
+  /* FORSIDEN SYNKRONISERER MED KUNDEN (fejltråden 15/12 for Le Chef, Ida: »Den synkroniserer ikke!!« — Heidi (Wunderwear) via »Se som kunde«: forsiden sagde Lektion 0.1, 1 af 22,
+     0 af 8, mens Kapløbet sagde 1.2). Fremdriften ovenfor hentes med navn = CURRENT_NAVN; som kunden er det Idas eget navn, så kundens rækker blev aldrig fundet. Ser Ida som kunden,
+     eller er det et forløb (én kunde pr. kode), læses fremdriften for hele koden — set, afkrydset og hvornår der er svaret (aldrig svaret selv) — som Kapløbet gør. Spærre FREMSYNK. */
+  if (sb && currentKode && (somKundeKigger() || (CURRENT_DEF && CURRENT_DEF.type === "kursus"))) {
+    try {
+      const fr = await sb.from("skema_svar").select("navn,skema,svar,created_at").eq("kode", currentKode).or("skema.like.lektion_set_%,skema.like.lektion_gjort_%").order("created_at", { ascending: true });
+      if (!fr.error && fr.data) fr.data.forEach(function (r) { if (String(r.navn || "") === "config") return;
+        if (r.skema.indexOf("lektion_set_") === 0) KURSUS_SET[r.skema.slice(12)] = true;
+        if (r.skema.indexOf("lektion_gjort_") === 0) KURSUS_GJORT[r.skema.slice(14)] = !(r.svar && r.svar.gjort === false); });
+      const fs = await sb.from("skema_svar").select("navn,skema,created_at").eq("kode", currentKode).like("skema", "lektion_svar_%");
+      if (!fs.error && fs.data) fs.data.forEach(function (r) { if (String(r.navn || "") !== "config" && r.created_at && String(r.created_at) < OEV_UDFOERT_SKEL) KURSUS_SVAR_GL[r.skema.slice(13)] = true; });
+    } catch (e) {}
+  }
   try { if (somKundeKigger()) Object.assign(KURSUS_SET, somKundeSetLaes()); } catch (e) {}   /* Idas egen fremdrift som kunden (13/12) */
   modulForsiderInit();
   try { modulAfslEfterHent(modAfslLokal); } catch (e) {}
