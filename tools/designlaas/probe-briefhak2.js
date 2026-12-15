@@ -38,14 +38,14 @@ setTimeout(async function () {
       var ny1 = null;
       var l1 = await scene("Kalenderen → brief (ny knap i felterne)", function () { kort().click(); }, function (s) {
         var mål = [].find.call(s.querySelectorAll("#briefWrap, .brief-trin, .basis-kort, .content"), function (e) { return !e.closest(".mb-baand"); }) || s;
-        ny1 = document.createElement("button"); ny1.type = "button"; ny1.className = "bh2-ny"; ny1.textContent = "Ny knap"; ny1.setAttribute("onclick", "void 0"); mål.appendChild(ny1);
+        var hylde = document.createElement("div"); hylde.className = "bh2-hylde"; ny1 = document.createElement("button"); ny1.type = "button"; ny1.className = "bh2-ny"; ny1.textContent = "Ny knap"; hylde.appendChild(ny1); ny1.setAttribute("onclick", "void 0"); mål.appendChild(hylde);
       });
       var e1 = l1.filter(function (x) { return x.nv === "ensTegn"; });
       tjek(e1.length && e1.every(function (x) { return x.liste; }), "1: anden forberedelse kørte ensretteren på HELE siden (" + e1.length + " kald, " + e1.filter(function (x) { return !x.liste; }).length + " uden liste) — kun det ændrede skal måles");
-      tjek(e1.some(function (x) { return x.liste && x.liste.some(function (y) { return y === ny1 || (y.contains && y.contains(ny1)); }); }), "1: den nye knap var ikke med i det, der blev målt igen");
+      tjek(e1.some(function (x) { return x.liste && x.liste.indexOf(ny1) > -1 && x.liste.indexOf(ny1.firstChild && ny1.firstChild.nodeType === 1 ? ny1.firstChild : ny1) > -1; }), "1: den nye knap blev ikke selv målt igen (kun beholderen — ensretteren måler ikke børnene)");
       tjek(!l1.some(function (x) { return x.nv === "markbaandTegn" || x.nv === "heroPas"; }), "1: båndet eller heroen blev tegnet igen, selv om ændringen lå uden for dem (" + l1.filter(function (x) { return x.nv !== "ensTegn"; }).map(function (x) { return x.nv; }).join(", ") + ")");
       faerdig("1");
-      try { if (ny1) ny1.remove(); } catch (e) {}
+      try { var hy = document.querySelector(".bh2-hylde"); if (hy) hy.remove(); } catch (e) {}
       showTab(8); for (var j = 0; j < 60 && SK_HOLD; j++) await V(100); for (var j2 = 0; j2 < 30 && !(document.getElementById("screen8") || {}).classList.contains("active"); j2++) await V(100); await V(1500);
       /* 2) ændringen ligger i båndet: båndet tegnes igen */
       if (kort()) {

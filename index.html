@@ -30951,6 +30951,11 @@ function skHoldNoter(h, ms) {
   if (h.aendAlt) return; const a = h.aend || (h.aend = []);
   for (let i = 0; i < ms.length; i++) { const m = ms[i]; if (skHoldEgen(m)) continue; let t = m.target; if (t && t.nodeType !== 1) t = t.parentElement; if (t) a.push(t); if (a.length > 300) { h.aendAlt = 1; h.aend = []; return; } }
 }
+function skHoldUdvid(l) {   /* BRIEFENS HAK 2: ensretteren måler kun de elementer, den får — de ændrede elementer tages derfor med hele deres indhold (nye børn i en beholder, der er tegnet om). Over 800: hele siden (null). */
+  if (!l || !l.length) return null; const s = new Set();
+  for (let i = 0; i < l.length; i++) { const x = l[i]; if (!x || s.has(x)) continue; s.add(x); const a = x.getElementsByTagName("*"); for (let j = 0; j < a.length; j++) s.add(a[j]); if (s.size > 800) return null; }
+  return Array.from(s);
+}
 function skHoldEgen(m) {
   if (m.type !== "attributes" || !m.target || m.target.nodeType !== 1) return false;
   if (m.attributeName === "style") return m.target.dataset.luft === "1" && String(m.oldValue || "").indexOf("margin-top") < 0;   /* luftvagtens ene skrivning (margin-top:16px) */
@@ -30996,10 +31001,10 @@ function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elemente
 function skHoldSlip(tvang) {
   const h = SK_HOLD; if (!h) return;
   if (tvang !== true && (window.__NET || 0) > 0) { clearTimeout(h.ro); h.ro = setTimeout(function () { skHoldSlip(); }, 150); return; }
-  if (tvang !== true && (!h.forb || (h.rort && h.forb < 2))) { const liste = (h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); }) : null; h.aend = []; h.aendAlt = 0; h.forb = (h.forb || 0) + 1; h.rort = 0; h.klar = 0; clearTimeout(h.ro); try { skHoldForbered(h, liste && liste.length ? liste : null); } catch (e) {} efterBillede(function () { if (SK_HOLD === h) skHoldSlip(); }); return; }   /* ændrede siden sig efter første forberedelse (fx kalenderens måned), forberedes den én gang til i en opgave for sig */
+  if (tvang !== true && (!h.forb || (h.rort && h.forb < 2))) { const liste = (h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); }) : null; h.aend = []; h.aendAlt = 0; h.forb = (h.forb || 0) + 1; h.rort = 0; h.klar = 0; clearTimeout(h.ro); try { skHoldForbered(h, skHoldUdvid(liste)); } catch (e) {} efterBillede(function () { if (SK_HOLD === h) skHoldSlip(); }); return; }   /* ændrede siden sig efter første forberedelse (fx kalenderens måned), forberedes den én gang til i en opgave for sig */
   const fri = !!(h.klar && !h.rort);   /* forberedt og uændret siden: det målte står */
   /* BRIEFENS HAK 2: ændrede siden sig også efter anden forberedelse (coveret kommer sent), måles kun det ændrede ved visningen — hele siden kun, hvis der ikke er noteret noget brugbart */
-  const visListe = (!fri && h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); }) : null;
+  const visListe = (!fri && h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? skHoldUdvid(h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); })) : null;
   const visHelt = !visListe || !visListe.length || visListe.some(function (x) { return x === h.ny || x.closest(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover") || x.querySelector(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover"); });
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
