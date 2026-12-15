@@ -18,7 +18,8 @@
     var i3 = l3.ovelse.findIndex(function (x) { return x && x.type === 'synlig'; }); KURSUS_SVAR[l3.id] = KURSUS_SVAR[l3.id] || {};
     KURSUS_SVAR[l3.id][ovNoegle(l3, i3)] = JSON.stringify({ dage: [d1], p: [{ id: 'k1', d: d1, t: 'Morgenmad', tid: '07.00–08.00', f: 'g' }, { id: 'k2', d: d1, t: 'Kundemøde', tid: '09.00–10.00', f: 'r' }, { id: 'k3', d: d1, t: 'Lavede mad', tid: '17.00–18.00', f: 'y' }, { id: 'k4', d: d1, t: 'Varebestilling', tid: '10.00–12.00', f: 'r' }, { id: 'k5', d: d1, t: 'Gåtur', tid: '16.00–17.00', f: '' }] });
     var vis = async function (l) { try { RD_SIDE = {}; } catch (e) {} LEK_OEV = { id: l.id, trin: 'gjort' }; visLektion(l.id); await V(900); LEK_OEV = { id: l.id, trin: 'gjort' }; lekOevTegn(); await V(500); return document.getElementById('lekOevPlads'); };
-    /* slukket: som før */
+    /* slukket: som før (kontakten slukkes kun i prøven; tændt i appen fra Idas klik 15/12) */
+    var AFR0 = AFRUND_TAENDT; AFRUND_TAENDT = false;
     var pl = await vis(rdLek('farve')); tjek(!pl.classList.contains('lk-afrund') && !pl.querySelector('.afr'), 'AFRUND står der, selv om kontakten er slukket');
     AFRUND_TAENDT = true;
     var STR = [];
@@ -44,7 +45,8 @@
     }
     n++; if (!(STR.length === 6 && STR.every(function (x) { return Math.abs(x[1] - STR[0][1]) <= 1 && Math.abs(x[2] - STR[0][2]) <= 1; }))) fejl.unshift(hvor + 'afrundingens fliser er ikke lige store: ' + STR.map(function (x) { return x[0] + ' ' + x[1] + '×' + x[2]; }).join(', '));   /* først, så målene altid ses */
     if (0) tjek(STR.length === 6 && STR.every(function (x) { return Math.abs(x[1] - STR[0][1]) <= 1 && Math.abs(x[2] - STR[0][2]) <= 1; }), 'afrundingens fliser er ikke lige store: ' + STR.map(function (x) { return x[0] + ' ' + x[1] + '×' + x[2]; }).join(', '));
-    AFRUND_TAENDT = false;
+    AFRUND_TAENDT = AFR0;
+    tjek(AFR0 === true, 'AFRUND er ikke tændt i appen (Idas klik 15/12)');
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   console.log(fejl.length ? 'SELE AFRUND FEJL ' + B + ' (' + fejl.length + ' fund) | ' + fejl.map(function (f) { return 'SELE AFRUND FEJL ' + f; }).join(' | ') : 'SELE AFRUND OK ' + B + ' (' + n + ' tjek)');
 })();

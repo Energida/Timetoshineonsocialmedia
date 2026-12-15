@@ -47,6 +47,9 @@
       }
       /* D · »Når opgaven er gennemført« */
       brug(['synlig', 'farve', 'usynlig', 'aendre']); var la = rdLek('farve'); glPop = la.popup;
+      /* AFRUND 1:1 (15/12): med afrundingen tændt viser Studios sidste side i Modul 2 afrundingssiden som kunden — »gennemført« prøves med kontakten slukket (siden står stadig i Modul 1) */
+      var AFG = AFRUND_TAENDT; AFRUND_TAENDT = true; try { var ea = studio(la, 99); tjek(!!ea.querySelector('.kw-kundeside > .lk-flise.lk-afrund .lof-navn') && !ea.querySelector('[onblur*="slut_titel"]'), 'AFRUND: Studios sidste side i Modul 2 viser ikke afrundingssiden som kunden'); } finally { AFRUND_TAENDT = AFG; }
+      AFRUND_TAENDT = false;
       var es = studio(la, 99);   /* Studios sidste side er »gennemført« (wySide lægges på den sidste) */
       var ft = es.querySelector('[onblur*="slut_titel"]'), fg = es.querySelector('[onblur*="slut_gemt"]');
       tjek(!!ft && /Godt gået/.test(ft.textContent), '»Godt gået« kan ikke rettes i Studio');
@@ -61,7 +64,7 @@
       try { LEK_OEV = { id: la.id, trin: 'gjort' }; lekOevTegn(); var kh = lm.innerHTML;
         tjek(kh.indexOf('PRØVE titel') > -1 && kh.indexOf('PRØVE gemt') > -1, 'kunden ser ikke Idas egne ord på »gennemført«-siden');
         la.popup = {}; lekOevTegn(); kh = lm.innerHTML; tjek(kh.indexOf('Godt gået') > -1 && kh.indexOf('Dine svar er gemt.') > -1, 'uden rettelse ser kunden ikke standardordene');
-      } finally { LEK_OEV = glLek; la.popup = glPop; if (egen) lm.remove(); else lm.innerHTML = glLm; }
+      } finally { LEK_OEV = glLek; la.popup = glPop; if (egen) lm.remove(); else lm.innerHTML = glLm; AFRUND_TAENDT = AFG; }
     } finally { box.remove(); ll.forEach(function (x, i) { x.titel = glT[i]; }); KURSUS_SVAR = JSON.parse(glSvar); OVELSE = glOv; OVELSE_KLADDE = glKl; KBU.oev = null; KBU.pop = null; try { oevelserFlet(); } catch (e) {} }
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE STUDIOALT FEJL ' + innerWidth + ': ' + f); });

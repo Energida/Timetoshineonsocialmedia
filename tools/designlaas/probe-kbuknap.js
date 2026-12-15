@@ -34,9 +34,9 @@
         ku.push(raekke(pl.parentNode));
         [].forEach.call(pl.querySelectorAll('textarea, input[type="text"]'), function (t) { if (!t.value) { t.value = 'Prøvetekst'; t.dispatchEvent(new Event('input', { bubbles: true })); } });
         /* videre som kunden: den røde knap, der ikke afslutter (»Videre«, »Start opgaven«); har siden ingen, tilføjer kunden sin første dag (2.3's kalender) */
-        var vb = [].find.call(document.querySelectorAll('.lk-oev-kn button.roed, .lk-oev-kn .lk-pil.roed'), function (x) { return x.getAttribute('data-ov') !== 'done' && x.getBoundingClientRect().height > 0; });
+        var vb = [].find.call(document.querySelectorAll('.lk-oev-kn button.roed, .lk-oev-kn .lk-pil.roed'), function (x) { return x.getAttribute('data-ov') !== 'done' && x.getBoundingClientRect().height > 0 && !x.closest('#kbuOpg'); });   /* kun kundens knapper — Studios kasse har også en rød (afrundingen 15/12) */
         if (vb) { vb.click(); await V(700); continue; }
-        if (document.querySelector('.lk-oev-kn [data-ov="done"]')) break;   /* sidste side */
+        if ([].some.call(document.querySelectorAll('.lk-oev-kn [data-ov="done"]'), function (x) { return !x.closest('#kbuOpg'); })) break;   /* sidste side */
         var fi = document.getElementById('ktDatoInp'); if (!fi || ku.length > 6) break;
         try { KT_VAELG = 'ny'; fi.setAttribute('data-skift', 'ny'); fi.value = rdPlus(rdIdag(), -1); fi.dispatchEvent(new Event('input', { bubbles: true })); fi.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
         await V(900); try { datoArkLuk(); } catch (e) {} await V(300);
