@@ -1638,6 +1638,16 @@ done
 # Modproevet: faldt paa 3709 (162 px), bestaar med rettelsen.
 UDFO=$(CHROME="$C" python3 "$ROD/tools/designlaas/frysover.py" "$ROD" 2>&1 | grep -a "SELE FRYSOVER"); echo "${UDFO:-SELE FRYSOVER FEJL: ingen maaling}"
 echo "$UDFO" | grep -q "SELE FRYSOVER OK" || HERO_OK=0
+# BRIEFENS HAK 2 (fejltråden 15/12 for Le Chef — HAK 1440 på GitHub 3707–3711: »Kalenderen → brief« frøs 450–640 ms; MÅLT i CPU-profilen med CPU'en 8 gange ned: anden forberedelse målte hele siden forfra, ca. 300 ms):
+# probe-briefhak2.js — ændres briefen efter første forberedelse, måler anden forberedelse kun det ændrede (ensretteren på de ændrede elementer; båndet og heroen kun, hvis ændringen ligger i dem), og siden vises færdig. Strukturel.
+KBH2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefhak2.js")
+for BHB in "390 844" "1440 940"; do
+  set -- $BHB
+  RAABH2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBH2" 2>&1)
+  UDBH2=$(echo "$RAABH2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFHAK2')
+  echo "${UDBH2:-SELE BRIEFHAK2 FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDBH2" | grep -q "SELE BRIEFHAK2 OK $1" || HERO_OK=0
+done
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.

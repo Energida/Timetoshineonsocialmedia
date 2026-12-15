@@ -30938,11 +30938,18 @@ function skHoldStart(gammel, ny, y, n) {
     try { (function pin() { if (!SK_HOLD || SK_HOLD.gammel !== gammel) return; try { const p = window.__SK_TRYK_POS; if (p && p.el === gammel && Date.now() - p.t < 8000) { const d = gammel.getBoundingClientRect().top - p.top; if (Math.abs(d) > 0.5) { const c = gammel.closest(".content"); if (c) c.scrollTop += d; else window.scrollBy(0, d); } } } catch (e) {} requestAnimationFrame(pin); })(); } catch (e) {}
     /* v3435 (mellemtilstande 22/11): husets egne klasser (ensretteren: mb-…, skygge-let, luftvagtens margen) tæller ikke som »siden bygges stadig«. De sættes nu i samme tur som indholdet, og MÅLT forlængede de ellers holdet:
        Idébanken kom 467 ms efter klikket i stedet for 126 ms, fordi hvert gennemløb vækkede holdets ro-timer igen. */
-    SK_HOLD.mo = new MutationObserver(function (ms) { try { if (ms.every(skHoldEgen)) return; } catch (e) {} try { if (SK_HOLD && SK_HOLD.forb) SK_HOLD.rort = 1; } catch (e) {} skHoldRo(); });
+    SK_HOLD.mo = new MutationObserver(function (ms) { try { if (ms.every(skHoldEgen)) return; } catch (e) {} try { if (SK_HOLD && SK_HOLD.forb) { SK_HOLD.rort = 1; skHoldNoter(SK_HOLD, ms); } } catch (e) {} skHoldRo(); });
     SK_HOLD.mo.observe(ny, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style", "class"], attributeOldValue: true });
     SK_HOLD.loft = setTimeout(function () { skHoldSlip(true); }, 4000);
   } else { SK_HOLD.ny = ny; SK_HOLD.forb = 0; SK_HOLD.klar = 0; SK_HOLD.rort = 0; }
   skHoldRo();
+}
+/* BRIEFENS HAK 2 (fejltråden 15/12 for Le Chef — HAK 1440 på GitHub 3707–3711: »Kalenderen → brief« frøs 450–640 ms. MÅLT i CPU-profilen med CPU'en sat 8 gange ned: briefen ændrede sig efter
+   første forberedelse (felterne tegnet igen, coveret 600 ms senere), og ANDEN forberedelse målte hele siden forfra i én opgave — ca. 300 ms). Observatøren noterer nu, HVAD der ændrede sig efter første
+   forberedelse; anden gang måles kun det (ensretteren på de ændrede elementer, båndet og heroen kun, hvis ændringen ligger i dem). Over 300 ændringer måles hele siden som før. Spærre BRIEFHAK2. */
+function skHoldNoter(h, ms) {
+  if (h.aendAlt) return; const a = h.aend || (h.aend = []);
+  for (let i = 0; i < ms.length; i++) { const m = ms[i]; if (skHoldEgen(m)) continue; let t = m.target; if (t && t.nodeType !== 1) t = t.parentElement; if (t) a.push(t); if (a.length > 300) { h.aendAlt = 1; h.aend = []; return; } }
 }
 function skHoldEgen(m) {
   if (m.type !== "attributes" || !m.target || m.target.nodeType !== 1) return false;
@@ -30959,8 +30966,10 @@ function skHoldRo() { const h = SK_HOLD; if (!h) return; clearTimeout(h.ro); h.r
 /* BRIEFENS HAK (Le Chef 15/12 — HAK 1440 på GitHub: »Kalenderen → briefen med cover igen« frøs 451 ms og »Brief → browserens Tilbage igen« 360 ms. MÅLT med CPU'en sat 8 gange ned: visningen tog 160–330 ms i ÉN opgave —
    pladsholderne, båndet (tegnet en gang til), heroen, ensretteren og luftvagten, lige mens siden blev vist). Nu deles det i to opgaver med et billede imellem: først måles og rettes den nye side, mens den stadig er skjult
    (den gøres synlig inde i selve opgaven, så teksten kan læses, og skjult igen, før der tegnes et billede); så vises den. Er siden ændret imellem (observatøren), gøres det hele igen ved visningen, som før. */
-function skHoldForbered(h) {
+function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elementer, der ændrede sig efter første forberedelse */
   const n = h.ny; if (!n) return;
+  const BH = ".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover";
+  const helt = !liste || liste.some(function (x) { return x === n || x.closest(BH) || x.querySelector(BH); });   /* båndet og heroen måles kun igen, hvis ændringen ligger i dem */
   try { clearTimeout(ENS_KOE_T); ENS_KOE = ENS_KOE.filter(function (x) { return !n.contains(x); }); ensKoeKoer(true); } catch (e) {}
   /* VAGTERNE 15/12 (mellemtilstande, MÅLT: Hjem efter lektionen rykkede 72 px, Idébankens række 28 px, den rullede kalender 158 px): målt i holdets placering (absolut, gamle side over, rullet) passede
      målene ikke til siden, som den vises. Siden måles derfor i sin endelige placering — den gamle skjult, holdets placering taget af, rullet til top — og alt sættes tilbage i samme opgave, før der tegnes. */
@@ -30972,10 +30981,10 @@ function skHoldForbered(h) {
   window.__MB_FRI = 1;
   try {
     try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}
-    try { markbaandTegn(current); } catch (e) {}
-    try { if (current === 7 && typeof briefTitelBlyant === "function") briefTitelBlyant(); } catch (e) {}
-    try { heroPas(); } catch (e) {}
-    try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
+    if (helt) try { markbaandTegn(current); } catch (e) {}
+    if (helt) try { if (current === 7 && typeof briefTitelBlyant === "function") briefTitelBlyant(); } catch (e) {}
+    if (helt) try { heroPas(); } catch (e) {}
+    try { if (liste) ensTegn(null, liste); else ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
     try { if (current === 2 && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}   /* båndet på Idébanken planlægger rækken ved navnet; den placeres her i stedet, så den ikke ændrer siden igen efter forberedelsen */
   } finally {
     window.__MB_FRI = 0; if (hk) document.body.classList.add("sk-holder"); n.setAttribute("data-bs-hold", "1"); P.forEach(function (k, i) { if (gem[i]) n.style.setProperty(k, gem[i]); }); if (g && g !== n) g.style.display = gD;
@@ -30987,8 +30996,11 @@ function skHoldForbered(h) {
 function skHoldSlip(tvang) {
   const h = SK_HOLD; if (!h) return;
   if (tvang !== true && (window.__NET || 0) > 0) { clearTimeout(h.ro); h.ro = setTimeout(function () { skHoldSlip(); }, 150); return; }
-  if (tvang !== true && (!h.forb || (h.rort && h.forb < 2))) { h.forb = (h.forb || 0) + 1; h.rort = 0; h.klar = 0; clearTimeout(h.ro); try { skHoldForbered(h); } catch (e) {} efterBillede(function () { if (SK_HOLD === h) skHoldSlip(); }); return; }   /* ændrede siden sig efter første forberedelse (fx kalenderens måned), forberedes den én gang til i en opgave for sig */
+  if (tvang !== true && (!h.forb || (h.rort && h.forb < 2))) { const liste = (h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); }) : null; h.aend = []; h.aendAlt = 0; h.forb = (h.forb || 0) + 1; h.rort = 0; h.klar = 0; clearTimeout(h.ro); try { skHoldForbered(h, liste && liste.length ? liste : null); } catch (e) {} efterBillede(function () { if (SK_HOLD === h) skHoldSlip(); }); return; }   /* ændrede siden sig efter første forberedelse (fx kalenderens måned), forberedes den én gang til i en opgave for sig */
   const fri = !!(h.klar && !h.rort);   /* forberedt og uændret siden: det målte står */
+  /* BRIEFENS HAK 2: ændrede siden sig også efter anden forberedelse (coveret kommer sent), måles kun det ændrede ved visningen — hele siden kun, hvis der ikke er noteret noget brugbart */
+  const visListe = (!fri && h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); }) : null;
+  const visHelt = !visListe || !visListe.length || visListe.some(function (x) { return x === h.ny || x.closest(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover") || x.querySelector(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover"); });
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
@@ -30999,12 +31011,12 @@ function skHoldSlip(tvang) {
   const n = h.ny; if (n) { n.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { n.style.removeProperty(k); }); }
   if (h.gammel && h.gammel !== n) h.gammel.style.display = "";
   try { window.scrollTo(0, 0); document.querySelectorAll(".content").forEach(c => { c.scrollTop = 0; }); } catch (e) {}
-  if (!fri) try { markbaandTegn(current); } catch (e) {}
+  if (!fri && visHelt) try { markbaandTegn(current); } catch (e) {}
   try { if (current === 7 && typeof briefTitelBlyant === "function") briefTitelBlyant(); } catch (e) {}   /* BRIEFENS FELTER HOPPER IKKE (Le Chef 14/12, mellemtilstande 390 »Kalenderen (rullet ned) → briefen« 36 px): markbaandTegn skriver titlen forfra uden blyanten, og observatøren satte den først på ~300 ms senere — så brød titlen over to linjer, og alt under rykkede ned. Blyanten sættes på i samme tur. */
-  if (!fri) try { heroPas(); } catch (e) {}
+  if (!fri && visHelt) try { heroPas(); } catch (e) {}
   /* v3435 (mellemtilstande 22/11): DEN NYE SIDE FÅR HUSETS KLASSER I SAMME TUR, SOM DEN VISES. Mens holdet stod, var siden usynlig (visibility:hidden), og ensretteren kan ikke læse teksten i en usynlig knap;
      MÅLT: kalenderens »Arkiv« fik først sin form (60×32 → 68×44) efter, at siden var vist. Nu måles hele siden her, før første billede. */
-  if (!fri) { try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {} }
+  if (!fri) { try { if (visListe && visListe.length) ensTegn(null, visListe); else ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {} }
   /* IDÉBANKENS RÆKKE VED NAVNET PLACERES, FØR SIDEN VISES (Le Chef 14/12, HAK 1440 — MÅLT i CPU-profilen: ibnMarkTegn kørte 342 ms i en opgave lige efter visningen og målte hele
      siden forfra). Den måles nu her, i samme opgave og på samme layout som visningen; den planlagte kørsel bagefter aflyses. */
   if (!fri) try { if (current === 2 && n && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}
