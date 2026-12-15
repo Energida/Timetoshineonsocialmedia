@@ -6036,7 +6036,11 @@ body.dash-nav .dsb-version span { font-size: 10.5px; color: var(--gray3); white-
   body.nav-smal #sideNav:not(.aaben) #snStrategiUnder,
   body.nav-smal #sideNav:not(.aaben) #snResultatUnder,
   body.nav-smal #sideNav:not(.aaben) #snVaerktoejUnder,
+  body.nav-smal #sideNav:not(.aaben) #snForloebUnder,
   body.nav-smal #sideNav:not(.aaben) #snDrejeUnder { display: none !important; }
+  #snForloebUnder { display:flex; flex-direction:column; gap:2px; }   /* modulerne under Forløbet: samme 2 px mellem punkterne som i resten af menuen (MENUAFSTAND, Ida 15/12) */
+  body.has-nav #sideNav #snForloebUnder .sn-item, body.has-nav #sideNav #snForloebUnder .sn-tekst { white-space:normal; }   /* et langt modulnavn går på to linjer i stedet for at blive skåret over ved menuens kant (15/12) */
+  body.has-nav #sideNav #snForloebUnder .sn-tekst { line-height:1.4; }
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-under,
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-konto-navn,
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-konto-pil,
@@ -10430,6 +10434,7 @@ body.mb .burger-menu #burgerProdukt + div { font-size:10px; letter-spacing:1.5px
 body.mb .burger-linje { background:var(--border); margin:8px 0 12px; }
 body.mb .burger-item { font-size:15px; letter-spacing:0; text-transform:none; color:var(--black); padding:12px 0; min-height:44px; line-height:1.3; }
 body.mb .burger-item.burger-under { padding-left:16px; color:var(--gray2); font-size:14px; }   /* underpunkterne i en gruppe, rykket ind som i sidemenuen (24/9) */
+body.mb .burger-item.burger-modul { white-space:normal; }   /* et langt modulnavn (»Modul 1 · Mindset, motivation & retning«) går på to linjer i stedet for at stikke ud over Mere-menuen (Ida 15/12) */
 .burger-tal { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--red); color:#fff; font-size:10px; margin-left:8px; vertical-align:middle; }
 body.mb .burger-item:hover, body.mb .burger-item:active { color:var(--red); }
 body.mb #burgerItems > div[style*="uppercase"] { font-size:10px !important; letter-spacing:1.5px !important; color:var(--gray3) !important; padding:12px 0 4px !important; }
@@ -38631,6 +38636,37 @@ function mredSnHtml(gruppe, uPkt, ikon, IK) {
     + ikon("d6", "Værktøjskassen", "mredGuidesAabn()", IK.tools, " sn-mellemrum");
 }
 
+/* MODULERNE UNDER FORLØBET I MENUEN (Ida 15/12 via Le Chef: »hvornår kommer modulerne så de er foldet ud i menuen også?« · »jeg mente også under forløbet - så modulerne kommer derunder«): SLUKKET, til Ida har klikket ja på det byggede.
+   Tændt står de åbne moduler, kunden har adgang til, foldet ud som underpunkter under »Forløbet« i sidemenuen og i Mere-menuen på telefonen — som Værktøjskassens »Mine noter« og »Guides« stod. Klik = samme som at trykke på modulets flise på Forløbet: modulsiden/lektionen, kunden er nået til. */
+let FORLOEB_MODULMENU = false;
+function forloebModulMenuListe(def) {
+  try {
+    def = def || CURRENT_DEF;
+    if (!FORLOEB_MODULMENU || !def || !harLektionsadgang(def) || kursusReserveSkjult()) return [];
+    return (kursusModulerAktive() || []).map(function (m) {
+      const l0 = (m.lektioner || [])[0]; const nr = l0 ? modulNrFor(l0.id) : "";
+      if (!nr || lekModulLaastFor(l0.id)) return null;   /* et modul, der åbner senere, står kun på Forløbet (med hængelåsen) */
+      return { nr: nr, titel: String(m.titel || ("Modul " + modulVisNr(nr))).trim() };   /* samme navn som modulets flise på Forløbet (»Modul 0 · Introduktion«) */
+    }).filter(Boolean);
+  } catch (e) { return []; }
+}
+/* den lektion, et klik på modulet åbner: en set lektion, hvis opgave venter — ellers den første, der ikke er gennemført og ikke er låst (20/11) */
+function forloebModulLek(ids) {
+  const v = ids.find(function (x) { return lekOevMangler(x); }); if (v) return v;
+  const n = ids.find(function (x) { return !KURSUS_SET[x.id]; }); if (n && !lekLaastAfForrige(n.id)) return n;
+  if (n) { const ix = ids.indexOf(n); return ids[Math.max(0, ix - 1)]; }
+  return ids[0];
+}
+/* ER MODULET GENNEMFØRT? Én regel for Forløbets modulflise og oversigten — menuen viser kun navnene (Ida 15/12: »det er vigtigt at der automatisk kommer et flueben ud for modulerne når de er gennemført«):
+   alle modulets lektioner er set, og spørgeskemaet er sendt, hvis det hører til modulet. Fremdriften er KURSUS_SET/OB_SKEMA — den samme, Forløbet læser (også i »Se som kunde« efter FREMSYNK). */
+function forloebModulGjort(ids, nr) { try { ids = ids || []; const skemaHer = lksSkemaHer(nr); return ids.length > 0 && ids.every(function (x) { return KURSUS_SET[x.id]; }) && (!skemaHer || OB_SKEMA === true); } catch (e) { return false; } }
+function forloebModulAabn(nr) {
+  try {
+    const m = (kursusModulerAktive() || []).find(function (x) { return modulNrFor(((x.lektioner || [])[0] || {}).id) === String(nr); });
+    if (!m || !m.lektioner.length) { showTab(12); return; }
+    visLektion(forloebModulLek(m.lektioner).id);
+  } catch (e) { try { showTab(12); } catch (e2) {} }
+}
 async function renderVaerktoej() {
   const list = document.getElementById("vkList");
   if (!list) return;
@@ -52746,7 +52782,7 @@ function lksModul(m, aktivId, oversigt) {
   if (laast) return '<div class="lks-fl lks-modul laast"><div><div>' + esc(m.titel) + '</div><div class="lks-aab">' + esc(storStart("Åbner " + ygtAabnerOrd(nr))) + '</div></div>' + LKS_LAAS + '</div>';
   /* SPØRGESKEMAET ER EN FLISE I MODUL 0 (Idas klik 26/10 »Som lektion i Modul 0«: »kan simpelthen ikke finde ud af hvordan jeg kommer til spørgeskemaet«) — lige under Velkommen; tom cirkel til det er sendt, så flueben */
   const skemaHer = lksSkemaHer(nr), skemaGjort = OB_SKEMA === true;
-  const alleSet = ids.every(function (x) { return KURSUS_SET[x.id]; }) && (!skemaHer || skemaGjort);
+  const alleSet = forloebModulGjort(ids, nr);   /* samme regel som fluebenet i menuen (15/12) */ void skemaHer; void skemaGjort;
   const harAktiv = ids.some(function (x) { return x.id === aktivId; });
   let stdAaben = harAktiv;
   if (oversigt) { try { const nl = kursusNaesteLektion(); stdAaben = !!(nl && ids.some(function (x) { return x.id === nl.id; })); } catch (e) {} }   /* oversigten: modulet med den næste lektion står åbent */
@@ -54191,14 +54227,9 @@ function forloebTidslinjeHtml() {
         /* v3451 (Ida 23/11: »vil du fjerne denne tekst og i stedet låse modul 1 op og læg den op under modul 0 i samme design så modulet er låst op men lektionerne er låst! (altså indtil foregående er gennemført)«):
            modulet, der venter på introduktionen og spørgeskemaet, står ikke længere som låst række med sætningen (v3439), men åbent i samme flise som de andre åbne moduler. Lektionerne i det er låst af den kæde, der fandtes i forvejen (lekLaastAfForrige / lekLaastAfSkema). */
         const skemaHer = lksSkemaHer(nr), skemaGjort = OB_SKEMA === true;
-        const alleSet = ids.every(function (x) { return KURSUS_SET[x.id]; }) && (!skemaHer || skemaGjort);
+        const alleSet = forloebModulGjort(ids, nr);   /* samme regel som fluebenet i menuen (15/12) */ void skemaGjort;
         /* INGEN FOLD-UD PÅ ÅBNE MODULER (Ida 20/11: »jeg vil gerne at vi dropper drop down muligheden ved modulerne - men at man ved klik på modul flisen kommer ind på modulsiden«): klik fører til modulets næste lektion, og dermed modulsiden */
-        const nr_ = esc(String(nr)), op = false, gaaTil = "visLektion('" + esc(String((function () {
-          /* klik på modulet åbner den lektion, kunden er nået til: en set lektion, hvis opgave venter — ellers den første, der ikke er gennemført og ikke er låst (20/11) */
-          const v = ids.find(function (x) { return lekOevMangler(x); }); if (v) return v;
-          const n = ids.find(function (x) { return !KURSUS_SET[x.id]; }); if (n && !lekLaastAfForrige(n.id)) return n;
-          if (n) { const ix = ids.indexOf(n); return ids[Math.max(0, ix - 1)]; }
-          return ids[0]; })().id)).replace(/'/g, "") + "')";   /* fund 07 (fold-ud) er IKKE bygget: DESIGNLÅS 20/11 »ingen fold-ud« vinder — modulet åbner lektionen, kunden er nået til */
+        const nr_ = esc(String(nr)), op = false, gaaTil = "visLektion('" + esc(String(forloebModulLek(ids).id)).replace(/'/g, "") + "')";   /* klik på modulet åbner den lektion, kunden er nået til (20/11) — samme hjælper som modulerne i menuen */   /* fund 07 (fold-ud) er IKKE bygget: DESIGNLÅS 20/11 »ingen fold-ud« vinder — modulet åbner lektionen, kunden er nået til */
         if (!alleSet && !stor) {
           /* DET MODUL, KUNDEN ARBEJDER I NU: første åbne modul med lektioner tilbage */
           stor = '<div class="ftl2-stor' + (op ? ' op' : '') + '"><div class="ftl2-kort"><div class="ftl2-hoved" role="button" tabindex="0" onclick="' + gaaTil + '">'
@@ -67846,6 +67877,7 @@ function burgerSpejl() {
   [].forEach.call(sn.children, function (c) {
     if (c.classList.contains("sn-item") && !skjult(c)) { html += knap(c, false); }   /* ARKIV BOR I MERE-MENUEN paa telefonen, lige efter Idébanken (Ida 8/10) */
     else if (c.id === "snPlanUnder") { /* Tema, Målsætninger, Årshjulet og Ugentlig planlægning er knapper på Planlægning-siden, ikke underpunkter (Ida 9/10) */ }
+    else if (c.id === "snForloebUnder") { [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul'); }); }   /* MODULERNE UNDER FORLØBET OGSÅ I MERE-MENUEN (Ida 15/12) — rykket ind som underpunkter */
     else if (/Under$/.test(c.id || "")) { /* underpunkter er ikke foldet ud paa telefonen (Ida 9/10) */ }
   });
   /* TILBAGE TIL BACKSTAGE OGSÅ PÅ TELEFONEN (Ida 10/12: »Når jeg står på en kunde … så kan jeg ikke komme tilbage til min admin«): spejlet tog kun menupunkterne med, ikke døren nederst i sidemenuen (.sn-bagud). Den står øverst i Mere, rød tekst som på computeren. */
@@ -68301,6 +68333,11 @@ function buildSideNav(def) {
     + '<button class="dbtn ghost" style="width:100%;text-align:left;font-weight:400;" onclick="toggleVirkMenu();togglePwPanel()">Skift adgangskode</button>'
     + '<button class="dbtn ghost" style="width:100%;text-align:left;font-weight:400;color:var(--red);" onclick="toggleVirkMenu();custLogout()">Log ud</button>'
     + '</div>';
+  /* MODULERNE UNDER FORLØBET (kontakten FORLOEB_MODULMENU): husets underpunkter (uPkt), altid foldet ud lige under »Forløbet« */
+  try {
+    const modL = forloebModulMenuListe(def), fM = sn.querySelector(':scope > .sn-item[data-k="d12"]');
+    if (modL.length && fM) fM.insertAdjacentHTML("afterend", '<div id="snForloebUnder" class="sn-modul-under">' + modL.map(function (x) { return uPkt("", esc(x.titel), "forloebModulAabn('" + esc(String(x.nr)).replace(/'/g, "") + "')"); }).join("")   /* kun tekst — menuen er kun til navigation (Ida 15/12: »ikke med cirkler bare tekst« · »det er kun til navigation«) */ + '</div>');
+  } catch (e) {}
   /* KALENDEREN OG GET SHIT DONE HAR BYTTET PLADS (Ida 7/10): Indbakken · Kalenderen · Get shit done · Idébanken */
   try { const gsdM = sn.querySelector('[data-k="d25"]'), kalM = sn.querySelector('[data-k="d8"]'); if (gsdM && kalM && (gsdM.compareDocumentPosition(kalM) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && gsdM.parentNode === kalM.parentNode) gsdM.parentNode.insertBefore(kalM, gsdM); } catch (e) {}
   /* TELEFONENS BURGER FOELGER MED (13/8: en layout-aendring skal ind ALLE steder).
