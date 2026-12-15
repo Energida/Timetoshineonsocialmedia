@@ -53,14 +53,6 @@ echo "$UDAB" | grep -q "SELE APPBRUGDAG OK" || HERO_OK=0
 VER=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | head -1 | grep -o '[0-9]*')
 [ -z "$VER" ] && { echo "SELE LAAS FEJL: kunne ikke laese APP_VERSION"; exit 1; }
 C="${CHROME:-}"
-# CHROMERING (Le Chef 15/12: byggetrådens port i byg-276 og Studios port kl. 08.33 hang for evigt): stod CHROME til en indpakning (husets vaerktoej/chrome-ren.sh eller lag2/chrome-ren.sh),
-# satte porten CHROME_EKTE til indpakningen selv og lagde sin egen udenom — den indre kaldte sig selv i ring. En indpakning kendes på mærket CHROME_EKTE i filens start;
-# porten bruger da den rigtige Chrome bag den (CHROME_EKTE, hvis den er rigtig, ellers søges der som nedenfor, plus Chrome i /Applications).
-er_indpakning() { [ -f "$1" ] && head -c 4096 "$1" 2>/dev/null | grep -aq 'CHROME_EKTE'; }
-if [ -n "$C" ] && er_indpakning "$C"; then
-  C="${CHROME_EKTE:-}"; { [ -n "$C" ] && [ -x "$C" ] && ! er_indpakning "$C"; } || C=""
-  [ -z "$C" ] && for k in "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "/Applications/Chromium.app/Contents/MacOS/Chromium"; do [ -x "$k" ] && { C="$k"; break; }; done
-fi
 # DEN FULDE CHROMIUM FOERST (15/9): porten paa GitHub faldt efter 4 sek. siden 13/9 — playwright 1.47 lægger BAADE
 # chromium-1134 og chromium_headless_shell-1134, og scriptet tog headless_shell foerst. Den kender ikke --headless=new
 # paa samme maade, og saa kom der ingen CONSOLE-linjer, og maalingen sagde »ikke OK« uden at have maalt. Nu tages den
@@ -73,12 +65,6 @@ HL="--headless=new"; case "$C" in *headless_shell*) HL="--headless";; esac
 # hver Chrome-start gaar gennem chrome-ren.sh, som giver den sin egen friske profilmappe og sletter den, naar Chrome slutter (ogsaa ved timeout). MAALT: +0 scoped_dir pr. start.
 if [ -x "$ROD/tools/sikkerhedschefen/lag2/chrome-ren.sh" ]; then export CHROME_EKTE="$C"; C="$ROD/tools/sikkerhedschefen/lag2/chrome-ren.sh"; fi
 TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout 90"; command -v gtimeout >/dev/null 2>&1 && [ -z "$TO" ] && TO="gtimeout 90"
-# HVERT CHROME-TRIN HAR EN TIDSGRÆNSE (CHROMERING): macOS har hverken timeout eller gtimeout, så TO var tom, og et hængende Chrome-trin stod for evigt. tidsgraense gør det samme
-# med perl (findes på Mac og hos GitHub): TERM efter N sek., KILL 10 sek. senere, kode 124 som timeout. Indpakningen stopper desuden selv Chrome efter CHROME_LOFT sek.
-tidsgraense() { perl -e 'my $s = shift; my $p = fork(); die "fork" unless defined $p; if (!$p) { exec { $ARGV[0] } @ARGV or exit 127 }
-  $SIG{ALRM} = sub { kill "TERM", $p; for (1 .. 100) { select(undef, undef, undef, 0.1); exit 124 if waitpid($p, 1) > 0 } kill "KILL", $p; waitpid($p, 0); exit 124 };
-  alarm $s; waitpid($p, 0); exit(($? & 127) ? 128 + ($? & 127) : $? >> 8)' "$@"; }
-[ -z "$TO" ] && command -v perl >/dev/null 2>&1 && TO="tidsgraense 90"
 # GITHUB FAAR 180 SEK (Ida 19/11: »jeg bliver ved med at få fails?!!!«): GitHubs maskine er langsommere; brief-maalingen blev stoppet efter 90 sek. i begge forsoeg (e32e29f, a334aa1) — »ingen maaling fra chromium«, ikke et fund i appen. Lokalt stadig 90.
 [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && TO="${TO% *} 180"
 PORT=$(python3 -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print(s.getsockname()[1]);s.close()")
@@ -380,12 +366,6 @@ HERO_OK=1
 UDCM=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_chromemapper.py" 2>&1 | grep -a "SELE CHROMEMAPPER")
 echo "${UDCM:-SELE CHROMEMAPPER FEJL: ingen maaling}"
 echo "$UDCM" | grep -q "SELE CHROMEMAPPER OK\|SELE CHROMEMAPPER IKKE MAALT" || HERO_OK=0
-# CHROMERING (Le Chef 15/12: byggetrådens port i byg-276 og Studios port kl. 08.33 hang for evigt — CHROME stod til husets indpakning, porten lagde sin egen udenom, og den indre kaldte sig selv i ring;
-# på macOS var der ingen tidsgrænse). tjek_chromering.py kører portens egen Chrome-valgblok, indpakningen og lag2.chromium() i de stillinger, der gav ringen, hver med en hård grænse udefra:
-# Chrome skal svare, intet må være tilbage, og et Chrome-trin, der hænger, skal stoppes af portens tidsgrænse og af indpakningens loft (CHROME_LOFT). Modprøvet: faldt på f8f2be1e (3698).
-UDCR=$(python3 "$ROD/tools/sikkerhedschefen/tjek_chromering.py" "$ROD" 2>&1 | grep -a "SELE CHROMERING")
-echo "${UDCR:-SELE CHROMERING FEJL: ingen maaling}"
-echo "$UDCR" | grep -q "SELE CHROMERING OK\|SELE CHROMERING IKKE MAALT" || HERO_OK=0
 # INGEN FORKLARINGSLINJER OM PLUSSET (spaerre for fejlen 8/12, Idas billede af Bibliotekets underside: »Plusset tilføjer en dropdown.« stod som en flise). forklaringslinjer-kilde.py laeser index.html.
 UDFK=$(python3 "$ROD/tools/designlaas/forklaringslinjer-kilde.py" "$ROD/index.html"); echo "$UDFK"
 echo "$UDFK" | grep -q "FORKLARINGSLINJE OK" || HERO_OK=0

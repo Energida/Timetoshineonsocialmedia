@@ -13,25 +13,16 @@ REN_CHROME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "lag2", "c
 def chromium():
     # REN PROFILMAPPE (Le Chef 14/12, disken paa 96 %: hver start efterlod en scoped_dir paa ca. 10 MB i Chrome-headless). Alle tjek faar Chrome gennem chrome-ren.sh,
     # som giver hver start sin egen profilmappe i logmappen og sletter den bagefter. Den rigtige Chrome staar i CHROME_EKTE.
-    # CHROMERING (Le Chef 15/12): står CHROME til en indpakning (denne eller husets kopi i vaerktoej), må CHROME_EKTE aldrig blive indpakningen selv — så kaldte den sig selv i ring.
-    if os.environ.get("CHROME") == REN_CHROME and os.environ.get("CHROME_EKTE") and not er_indpakning(os.environ["CHROME_EKTE"]): return REN_CHROME
+    if os.environ.get("CHROME") == REN_CHROME and os.environ.get("CHROME_EKTE"): return REN_CHROME
     e = _chromium_ekte()
     if not e or not os.access(REN_CHROME, os.X_OK): return e
     os.environ["CHROME_EKTE"] = e
     return REN_CHROME
 
-def er_indpakning(sti):
-    """En Chrome-indpakning (chrome-ren.sh og kopier) kendes på mærket CHROME_EKTE i filens start; den rigtige Chrome har det ikke."""
-    try:
-        with open(sti, "rb") as f: return b"CHROME_EKTE" in f.read(4096)
-    except Exception: return False
-
 def _chromium_ekte():
     # SAMME BROWSER SOM PORTEN (22/10: jaegeren kom i porten — paa GitHub fandt den ingen Chromium, sagde IKKE TESTET, og v2874 blev stoppet):
     # CHROME fra koer.sh foerst, saa Mac, saa Linux (playwright), aldrig headless_shell (kender ikke --headless=new, 15/9)
-    for v in ("CHROME", "CHROME_EKTE"):
-        c = os.environ.get(v)
-        if c and os.access(c, os.X_OK) and "headless_shell" not in c and not er_indpakning(c): return c
+    if os.environ.get("CHROME") and os.access(os.environ["CHROME"], os.X_OK) and "headless_shell" not in os.environ["CHROME"]: return os.environ["CHROME"]
     for m in ("~/Library/Caches/ms-playwright/chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium", "~/.cache/ms-playwright/chromium-*/chrome-linux/chrome", "/opt/pw-browsers/chromium-*/chrome-linux/chrome"):
         c = sorted(glob.glob(os.path.expanduser(m)))
         if c: return c[-1]
