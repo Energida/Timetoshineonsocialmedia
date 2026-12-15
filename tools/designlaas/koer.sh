@@ -1543,6 +1543,18 @@ for LTB in "390 844" "1440 940"; do
   echo "${UDLT:-SELE LEADTAST FEJL $1: ingen maaling}"
   echo "$UDLT" | grep -q "SELE LEADTAST OK $1" || HERO_OK=0
 done
+# MODULVALG (Ida 15/12 via Le Chef, ordret: »når jeg skal placere en ide til manus! Så skal jeg også kunne vælge modul« · ja: »kan du lige hurtigt gøre sådan at jeg kan placere ideer til manus på moduler?«) — TAENDT (MI_MODULVALG_TIL):
+# probe-modulvalg.js i Backstage paa 390 og 1440 — »Flyt til«: slukket gemmes produktet som i dag; taendt skifter samme ark til produktets moduler fra Energida Studio + »Intet modul«, valget gemmes som lekModul
+# (idéen staar i modulet i Studio; navnene er Studios egne — moduler-tabellen via studioModulNavn, aldrig kodens liste — og spaerren er roed ved andre navne), produkt uden moduler og B-roll gemmes straks, ingen anden idé aendres, og arket staar helt paa skaermen uden tekst over kanten (OVERKANT, lange modulnavne).
+# Modproevet: faldt paa 3729 + flyttil-patchen (10 fund x 2) og paa den slukkede udgave med kodens modulnavne (11 fund x 2), bestaar (33 tjek x 2).
+KMV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modulvalg.js")
+for MVB in "390 844" "1440 940"; do
+  set -- $MVB
+  RAAMV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMV" 2>&1)
+  UDMV=$(echo "$RAAMV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODULVALG')
+  echo "${UDMV:-SELE MODULVALG FEJL $1: ingen maaling}"
+  echo "$UDMV" | grep -q "SELE MODULVALG OK $1" || HERO_OK=0
+done
 # BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
 # probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
 # og efter visningen er siden faerdig (en ny ensretning aendrer ingen klasser, heroen og baandets navn staar). Strukturel, saa den ikke svinger med maskinens fart.

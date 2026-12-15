@@ -102568,7 +102568,7 @@ function bf3ValgArk(titel, rk, opt) {
   const erSlet = function (x) { return String(x[0]).indexOf("<svg") > -1 || /slet/i.test(String(x[3] || "")); };
   const handl = rk.filter(function (x) { return !erSlet(x); }), slet = rk.filter(erSlet);
   const knap = function (x, kl) { return '<button type="button" class="' + kl + (x[2] ? ' ' + x[2] : '') + '" onclick="bsFlytLuk();' + String(x[1]).replace(/"/g, "&quot;") + '"' + (x[3] ? ' aria-label="' + esc(x[3]) + '" title="' + esc(x[3]) + '"' : '') + '>' + x[0] + '</button>'; };
-  m.innerHTML = '<div class="bs-flyt-ark bs-valg-ark">' + (String(titel || "").trim() ? '<div class="ark-t">' + esc(titel) + '</div>' : '')
+  m.innerHTML = '<div class="bs-flyt-ark bs-valg-ark' + (opt.kl ? ' ' + opt.kl : '') + '">' + (String(titel || "").trim() ? '<div class="ark-t">' + esc(titel) + '</div>' : '')
     + handl.map(function (x, i) { return knap(x, (i === 0 && !opt.ingenRoed) ? "ark-knap ark-knap-roed bs-valg-knap" : "ark-knap ark-knap-graa bs-valg-knap"); }).join("")
     + '<button type="button" class="ark-luk" onclick="bsFlytLuk()">Annullér</button>'
     + slet.map(function (x) { return knap(x, "ark-knap ark-knap-graa ark-slet bs-valg-knap"); }).join("")
@@ -105116,7 +105116,17 @@ function bf3ProdValg() {
   try { if (typeof ONLINEKURSER_EGNE !== "undefined" && ONLINEKURSER_EGNE === null && typeof manusKurserHent === "function") manusKurserHent(); } catch (e) {}
   return studioProdukter().map(function (p) { return { k: String(p.id), n: String(p.navn || "") }; });
 }
-function miHoererTil(r, pid) { if (!r || !pid) return false; if (r.produkt) return String(r.produkt) === String(pid); if (String(r.kursus || "").trim()) return String(r.kursus).trim().toLowerCase() === bf3ProdNavn(pid).trim().toLowerCase();   /* Tøm hovedet gemte produktets NAVN (21/9) */ if (String(r.lekModul || "").trim()) return bf3ProdModuler(pid).has(klipModulGruppe(String(r.lekModul))); return false; }
+/* GAMLE NØGLER (FEJL 15/12, Ida: »jeg har lige flyttet 2 ting fra indbakken ideer til manus til you got this men de er ikke i ideer til manus i you got this?«):
+   et punkt, hvis »produkt« peger paa en raekke, der ikke staar i Studio (fx DETAIL eller en anden YOU GOT THIS-raekke), eller paa et produktNAVN,
+   vises under det Studio-produkt, der hedder det samme. Kun visning — intet skrives om i data. */
+function miStudioPid(v) {
+  v = String(v || "").trim(); if (!v) return "";
+  const sp = studioProdukter(); if (sp.some(function (p) { return String(p.id) === v; })) return v;
+  const navn = crmPrVis(bf3ProdNavn(v) || v).trim().toLowerCase(); if (!navn) return "";
+  const hit = sp.find(function (p) { return crmPrVis(String(p.navn || "")).trim().toLowerCase() === navn; });
+  return hit ? String(hit.id) : "";
+}
+function miHoererTil(r, pid) { if (!r || !pid) return false; if (r.produkt) { const sP = miStudioPid(r.produkt); return sP ? sP === String(pid) : String(r.produkt) === String(pid); } if (String(r.kursus || "").trim()) return String(r.kursus).trim().toLowerCase() === bf3ProdNavn(pid).trim().toLowerCase();   /* Tøm hovedet gemte produktets NAVN (21/9) */ if (String(r.lekModul || "").trim()) return bf3ProdModuler(pid).has(klipModulGruppe(String(r.lekModul))); return false; }
 function miUdenProdukt(r) { if (!r) return false; return !studioProdukter().some(function (p) { return miHoererTil(r, p.id); }); }   /* også et punkt paa et produkt, der ikke staar i Studio (15/12) */
 async function bf3ProdSikr() {
   if ((PROD_LISTE || []).length && (PROD_LEK || []).length) return true;
@@ -105144,18 +105154,49 @@ function bf3UdenProdListe() {
   ["brolls", "kilder"].forEach(function (k) { (BF3_SL[k] || []).forEach(function (r) { if (r && !studioHar(r.produkt)) ud.push({ type: k, et: k === "brolls" ? "B-roll" : "Kildehenvisning", r: r }); }); });
   return ud;
 }
+/* MODUL I SAMME POPUP (Ida 15/12 via Le Chef, ordret: »når jeg skal placere en ide til manus! Så skal jeg også kunne vælge modul«) — SLUKKET (MI_MODULVALG_TIL; ?modulvalg=1 i testkopien).
+   Når Ida har valgt et af Studios produkter i »Flyt til«, skifter samme ark til produktets moduler (læst fra Energida Studio: miModulListe = Studios opgaver, kun produktets egne moduler —
+   samme liste som »Ret idéen«). Idéen gemmes med lekModul, som Studio læser idéer pr. modul fra (klipModulGruppe). »Intet modul« = kun produktet. Et produkt uden moduler gemmes med det samme.
+   Kun B-roll og kilder har ingen moduler. Intet andet i basen ændres, og eksisterende idéer flyttes ikke. Spærre: MODULVALG. */
+let MI_MODULVALG_TIL = true;   /* TÆNDT (Ida 15/12 via Le Chef, ordret: »kan du lige hurtigt gøre sådan at jeg kan placere ideer til manus på moduler?« — kun Backstage) */
+/* STUDIOS MODULNAVNE — ÉN KILDE (Le Chef 15/12: »Valget SKAL vise de navne, Studio har lige nu, læst fra samme kilde som Studio. Ikke fra en liste i koden«): Studios modulliste og »Flyt til« læser
+   samme funktioner. Navnet = Studios eget (moduler-tabellen via modulInfoFor, Idas egne modulnavne i modul_titler, nummeret som kunden ser det); modulerne = Studios grupper af opgaverne + Idas egne moduler,
+   kun produktets egne (bf3ProdModuler). Valget gemmes med modulets nøgle (klipModulGruppe), som Studio læser idéer pr. modul fra. */
+function studioModulNavn (k) { let t = ""; try { if (/^[A-ZÆØÅ0-9_-]+ · Modul\s*\d/.test(String(k))) return (MODUL_TITLER && MODUL_TITLER[k]) || modulVisKort(k);   /* et produkts eget modul: sit eget navn (11/10) */ const nr = (String(k).match(/(\d+)/) || [])[1]; if (nr === "1") { const inf1 = modulInfoFor("1"); return modulVisNavn("1", inf1 && inf1.titel); }   /* Modul 0 kan omdøbes i admin (Ida 3/11) */ const inf = nr != null ? modulInfoFor(nr) : null; t = (inf && inf.titel) || modulNavnVis(k) || ""; } catch (e) {} return t || k; }
+function studioModulEtiket(k) { const nr = (String(k).match(/(\d+)/) || [])[1]; return (nr ? modulEtiket(k) + " · " : "") + studioModulNavn(k); }   /* som Studios overskrift over modulet */
+function studioModulListe(pid) {
+  const set = {}; (typeof KLIP_OPGAVER !== "undefined" ? KLIP_OPGAVER : []).forEach(function (o) { set[klipModulGruppe(o.modul)] = 1; }); (MODUL_EKSTRA || []).forEach(function (k) { if (k) set[k] = 1; });
+  const tilladt = pid ? bf3ProdModuler(pid) : null;
+  return Object.keys(set).filter(function (k) { return k !== "Uden modul" && (!tilladt || tilladt.has(k)); }).sort(function (a, b) { return klipModulSortNr(a) - klipModulSortNr(b) || a.localeCompare(b, "da"); })
+    .map(function (k) { return { k: k, n: studioModulEtiket(k) }; });
+}
+function miModulvalgTil() { try { return MI_MODULVALG_TIL || /[?&]modulvalg=1/.test(location.search); } catch (e) { return MI_MODULVALG_TIL; } }
 async function bf3UdenProdArk(type, id) {
   try { if (typeof ONLINEKURSER_EGNE !== "undefined" && ONLINEKURSER_EGNE === null) await manusKurserHent(); } catch (e) {}
   try { await bf3ProdSikr(); } catch (e) {}
-  bf3ValgArk("Flyt til", bf3ProdValg().map(function (p) { return [esc(p.n), "bf3UdenProdFlyt('" + type + "','" + String(id).replace(/'/g, "") + "','" + String(p.k).replace(/'/g, "") + "')"]; }), { ingenRoed: true });
+  const mv = type === "ideer" && miModulvalgTil();
+  if (mv) {
+    try { if (!(KLIP_OPGAVER || []).length && typeof klipHent === "function") await klipHent(); } catch (e) {}
+    try { if (!window.__MODUL_INFO_HENTET && typeof modulerHent === "function") { window.__MODUL_INFO_HENTET = 1; await modulerHent(); } } catch (e) {}   /* Studios modulnavne (kun læsning) */
+    try { if (typeof modulTitlerHent === "function") await modulTitlerHent(); } catch (e) {}
+  }   /* Studios moduler er klar, før der vælges produkt — skiftet i arket er straks */
+  const sid = String(id).replace(/'/g, "");
+  bf3ValgArk("Flyt til", bf3ProdValg().map(function (p) { const pk = String(p.k).replace(/'/g, ""); return [esc(p.n), mv ? "bf3UdenProdModulArk('" + type + "','" + sid + "','" + pk + "')" : "bf3UdenProdFlyt('" + type + "','" + sid + "','" + pk + "')"]; }), { ingenRoed: true });
 }
-async function bf3UdenProdFlyt(type, id, pid) {
+function bf3UdenProdModulArk(type, id, pid) {
+  let l = []; try { l = studioModulListe(pid); } catch (e) {}
+  if (!l.length) return bf3UdenProdFlyt(type, id, pid);
+  const fl = function (m) { return "bf3UdenProdFlyt('" + type + "','" + id + "','" + pid + "'," + JSON.stringify(m).replace(/"/g, "'") + ")"; };
+  bf3ValgArk("Vælg modul", l.map(function (m) { return [esc(m.n), fl(String(m.k).replace(/'/g, ""))]; }).concat([["Intet modul", fl("")]]), { ingenRoed: true, kl: "bs-valg-lang" });
+}
+async function bf3UdenProdFlyt(type, id, pid, modul) {
   const liste = type === "ideer" ? (MANUS_IDEER || []) : (BF3_SL[type] || []);
   const r = liste.find(function (x) { return x && String(x.id) === String(id); }); if (!r) return;
-  const gl = r.produkt; r.produkt = pid;
+  const gl = r.produkt, glM = r.lekModul, glL = r.lek, medM = type === "ideer" && typeof modul === "string"; r.produkt = pid;
+  if (medM) { r.lekModul = modul; r.lek = ""; }
   const ok = type === "ideer" ? await manusIdeGemListe() : await bf3SlGem(type);
-  if (ok === false) { r.produkt = gl; try { husBesked("Kunne ikke flytte. Prøv igen."); } catch (e) {} }
-  else { try { husKvit("Flyttet til " + bf3ProdNavn(pid) + "."); } catch (e) {} }
+  if (ok === false) { r.produkt = gl; if (medM) { r.lekModul = glM; r.lek = glL; } try { husBesked("Kunne ikke flytte. Prøv igen."); } catch (e) {} }
+  else { try { husKvit("Flyttet til " + bf3ProdNavn(pid) + (medM && modul ? " · " + studioModulEtiket(modul) : "") + "."); } catch (e) {} }
   try { indbakkeTegn(); } catch (e) {}
 }
 
@@ -105343,7 +105384,7 @@ function klipBud6Tegn(el) {
   const prodMod = BF3_PROD_VALGT ? bf3ProdModuler(BF3_PROD_VALGT) : null;
   const modulerVis = prodMod ? moduler.filter(function (k) { return prodMod.has(k); }) : moduler;
   if (!KLIP_MODUL_CHIP || !grupper[KLIP_MODUL_CHIP] || modulerVis.indexOf(KLIP_MODUL_CHIP) < 0) KLIP_MODUL_CHIP = modulerVis.find(function (k) { return grupper[k].some(venterPaaIda); }) || modulerVis[0] || null;
-  const navnAf = function (k) { let t = ""; try { if (/^[A-ZÆØÅ0-9_-]+ · Modul\s*\d/.test(String(k))) return (MODUL_TITLER && MODUL_TITLER[k]) || modulVisKort(k);   /* et produkts eget modul: sit eget navn (11/10) */ const nr = (String(k).match(/(\d+)/) || [])[1]; if (nr === "1") { const inf1 = modulInfoFor("1"); return modulVisNavn("1", inf1 && inf1.titel); }   /* Modul 0 kan omdøbes i admin (Ida 3/11) */ const inf = nr != null ? modulInfoFor(nr) : null; t = (inf && inf.titel) || modulNavnVis(k) || ""; } catch (e) {} return t || k; };
+  const navnAf = studioModulNavn;   /* ét sted for modulets navn i Studio (15/12) — »Flyt til« læser det samme */
   const nrAf = function (k) { return (String(k).match(/(\d+)/) || [])[1] || ""; };
   const st = function (o) { return klipStatusNorm(o.status); };
   const filt = function (o) { if (!BF3_KLIP_FILTER) return true; if (BF3_TRIN_ORD.indexOf(BF3_KLIP_FILTER) > -1) return bf3LekTrin(o) === BF3_KLIP_FILTER; const s = st(o); return BF3_KLIP_FILTER === "manus" ? s === "Manus ikke godkendt" : BF3_KLIP_FILTER === "optag" ? s === "Manus godkendt" : (s === "Råfiler klar" || s === "Rettelser" || s === "Klippet"); };
@@ -105428,7 +105469,7 @@ function klipBud6Tegn(el) {
     }
     if (fane === "ideer" || fane === "kilder") {
       const tlfP = bf3Tlf(); let krop = "";
-      if (fane === "ideer") { const rr = (MANUS_IDEER || []).filter(function (r) { return miHoererTil(r, px0.id); }); krop = bf3Ver("Idéer til manus") + (rr.length ? rr.map(miFl).join("") : bf3Tom("Ingen idéer til manus endnu.")); }
+      if (fane === "ideer") { const rr = (MANUS_IDEER || []).filter(function (r) { return miHoererTil(r, px0.id) && !String(r.lek || r.lekModul || "").trim(); });   /* KUN DET, DER IKKE ER PLACERET (Ida 15/12: »når en ide er tilknytttet et modul … her skal der kun ligge ting der endenu ikkke er placeret!«) — en idé paa et modul staar under modulet */ krop = bf3Ver("Idéer til manus") + (rr.length ? rr.map(miFl).join("") : bf3Tom("Ingen idéer til manus endnu.")); }
       else { if (!BF3_SL_HENTET.kilder && !window.__BF3_SL_HENT_kilder) { window.__BF3_SL_HENT_kilder = 1; bf3SlHent("kilder").then(function () { try { renderKlipperum(); } catch (e) {} }); } const rr = (BF3_SL.kilder || []).filter(function (r) { return r && String(r.produkt || "") === String(px0.id); }); krop = bf3Ver("Kildehenvisninger") + (rr.length ? rr.map(function (r) { return bf3SlFlise("kilder", r, tlfP); }).join("") : bf3Tom("Ingen kildehenvisninger endnu.")); }
       el.innerHTML = '<div class="bs3">' + prodTop + krop + '<div class="bs3-ideer-knap"><button type="button" class="dbtn mq-tap" onclick="klipVisningSaet(\'studie\')">Tilbage til Overblik</button></div></div>';
       try { bf3BaandKnapVis("prod_" + fane); } catch (e) {}
@@ -113032,6 +113073,10 @@ html body:not(#cs1):not(#cs2):not(#cs3):not(#cs4):not(#cs5):not(#cs6):not(#cs7):
 html body:not(#kg1):not(#kg2):not(#kg3):not(#kg4):not(#kg5):not(#kg6):not(#kg7):not(#kg8) #contentFacit .cf-sek.kop-sek { margin-top:22px !important; }   /* SEKTION→SEKTION 32 (14/11): kortets 10 + 22 — før 50 */
 </style>
 <style id="nytLeadStil">
+/* MODULVALG (15/12): et langt modulnavn brydes over flere linjer i knappen i stedet for at løbe ud over den (OVERKANT); knappen vokser, men er aldrig under 52 */
+html body #bsFlytMenu .bs-flyt-ark.bs-valg-ark.bs-valg-lang .bs-valg-knap { white-space:normal !important; height:auto !important; min-height:52px !important; line-height:1.35 !important; padding-top:12px !important; padding-bottom:12px !important; text-overflow:clip !important; overflow:visible !important; overflow-wrap:anywhere; }
+html body #bsFlytMenu .bs-flyt-ark.bs-valg-ark.bs-valg-lang { max-height:100% !important; overflow-y:auto !important; overscroll-behavior:contain; }
+html body #bsFlytMenu .bs-flyt-ark.bs-valg-ark.bs-valg-lang > .ark-t { white-space:normal !important; overflow-wrap:anywhere; }
 /* LEADTAST (Ida 15/12): arket ruller inden for skaermen — med tastaturet oppe er der plads til ca. halvdelen, saa feltet og »Gem« skal kunne rulles frem (foer: ingen max-height, arket loeb ud over top og bund) */
 html body:not(#n1):not(#n2):not(#n3):not(#n4):not(#n5):not(#n6):not(#n7):not(#n8) #bsFlytMenu .bs-flyt-ark.htb-ark.nl-ark { max-height:100% !important; overflow-y:auto !important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scroll-padding:16px 0; }
 /* NYT LEAD (Ida 19/11 »Ja, byg det« — ekspertgennemgangen): felter, vælger og chips er hvide med 1 px #DEDEDE og ingen skygge (låsen 18/11); etiketten over feltet = 12 · 1,5 · #686868 + 8 (låsen 15/11) */

@@ -13,6 +13,8 @@ setTimeout(async function () {
   var ens = function (a, b) { return a.length === b.length && a.every(function (x, i) { return x === b[i]; }); };
   var fang = null, orig = window.bf3ValgArk;
   try {
+    /* Studios modul-læsninger (modulvalget i »Flyt til«, 15/12) henter fra prøvebasen og ville skrive prøvens produktliste over — her måles kun produkterne */
+    window.klipHent = async function () { return KLIP_OPGAVER; }; window.modulerHent = async function () { return true; }; window.modulTitlerHent = async function () { return MODUL_TITLER || {}; }; window.__MODUL_INFO_HENTET = 1; ["bf3ProdHent", "prodHent"].forEach(function (f) { if (typeof window[f] === "function") window[f] = async function () { return true; }; });   /* prøvebasen har ingen produkter — prøvens egne må ikke skrives over */
     PROD_LISTE = LIVE.map(function (x, i) { return { id: x[0], navn: x[1], sortering: i + 1 }; });
     PROD_LEK = [{ id: "lek1", modul: "Modul 1", titel: "Lektion 1", sortering: 1 }];
     PROD_KOBL = new Set(["yougotthis|lek1"]);
@@ -69,8 +71,27 @@ setTimeout(async function () {
       if (lav) pp.remove();
     } catch (e) { ok(false, "produktpanelet kunne ikke tegnes: " + e.message); }
     ok(!DET.test(document.body.innerText || ""), "siden viser ordet DETAIL");
+    /* FEJL 15/12 — TO IDÉER FORSVANDT (Ida: »jeg har lige flyttet 2 ting fra indbakken ideer til manus til you got this men de er ikke i ideer til manus i you got this?«):
+       en idé, hvis produkt er en gammel YOU GOT THIS-raekke (DETAIL) eller produktnavnet, skal staa under Studios YOU GOT THIS › Idéer til manus og ikke i »Mangler et produkt«.
+       OG KUN DET UPLACEREDE PAA FORSIDEN (Ida 15/12: »når en ide er tilknytttet et modul … her skal der kun ligge ting der endenu ikkke er placeret!«): en idé paa et modul staar ikke dér. */
+    try {
+      MANUS_IDEER = MANUS_IDEER.concat([{ id: "sp-detail", t: "Idé flyttet til den gamle række", produkt: "yougotthis_detail" }, { id: "sp-navn", t: "Idé med produktnavnet", produkt: "YOU GOT THIS" },
+        { id: "sp-modul", t: "Idé på Modul 4", produkt: "yougotthis", lekModul: "Modul 4" }]);
+      var uden2 = (bf3UdenProdListe() || []).map(function (u) { return u.r && u.r.id; });
+      ok(uden2.indexOf("sp-detail") < 0 && uden2.indexOf("sp-navn") < 0, "en idé med en gammel YOU GOT THIS-nøgle står i »Mangler et produkt« i stedet for under YOU GOT THIS");
+      var gB = BF3_PROD_VALGT, gF = window.BF3_PROD_FANE, gC = KLIP_MODUL_CHIP, gA = BF3_MODUL_AABEN, gV = KLIP_VISNING;
+      var f = document.createElement("div"); f.style.cssText = "position:absolute;left:-9999px;top:0;width:" + W + "px;"; document.body.appendChild(f);
+      BF3_PROD_VALGT = "yougotthis"; window.BF3_PROD_FANE = "ideer"; KLIP_MODUL_CHIP = null; BF3_MODUL_AABEN = false; KLIP_VISNING = "moduler";
+      try { klipBud6Tegn(f); } catch (e) { fejl.push("YOU GOT THIS › Idéer til manus kunne ikke tegnes: " + e.message); }
+      var tx = f.textContent || "";
+      ok(tx.indexOf("Idé på YOU GOT THIS") > -1, "YOU GOT THIS › Idéer til manus viser ikke idéen på YOU GOT THIS (siden blev ikke tegnet)");
+      ok(tx.indexOf("Idé flyttet til den gamle række") > -1, "idéen med den gamle nøgle (YOU GOT THIS · DETAIL) ses ikke i Studios YOU GOT THIS › Idéer til manus");
+      ok(tx.indexOf("Idé med produktnavnet") > -1, "idéen med produktnavnet som nøgle ses ikke i Studios YOU GOT THIS › Idéer til manus");
+      ok(tx.indexOf("Idé på Modul 4") < 0, "en idé på Modul 4 står også på produktets forside (Idéer til manus) — den skal kun stå under modulet");
+      f.remove(); BF3_PROD_VALGT = gB; window.BF3_PROD_FANE = gF; KLIP_MODUL_CHIP = gC; BF3_MODUL_AABEN = gA; KLIP_VISNING = gV;
+    } catch (e) { ok(false, "tjekket af gamle nøgler kunne ikke køres: " + e.message); }
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   finally { if (orig) window.bf3ValgArk = orig; }
   if (fejl.length) fejl.forEach(function (f) { console.log("SELE STUDIOPRODUKT FEJL " + W + ": " + f); });
-  else console.log("SELE STUDIOPRODUKT OK " + W + ": " + tjek + " tjek — »Flyt til« og »Vælg produkt« viser kun Energida Studios produkter og følger Studio; idéer på gamle produkter bliver i »Mangler et produkt«");
+  else console.log("SELE STUDIOPRODUKT OK " + W + ": " + tjek + " tjek — »Flyt til« og »Vælg produkt« viser kun Energida Studios produkter og følger Studio; idéer på gamle produkter bliver i »Mangler et produkt«; gamle YOU GOT THIS-nøgler ses under YOU GOT THIS; forsiden viser kun uplacerede idéer");
 }, 4000);
