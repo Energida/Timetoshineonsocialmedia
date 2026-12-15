@@ -1545,7 +1545,8 @@ for BHB in "390 844" "1440 940"; do
 done
 # STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
 # probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
-# og en set lektion uden stjerner spørges som ét kort, når en anden lektion åbnes. Skrivninger fanges i prøven. Faldt paa 3712, bestaar med rettelsen.
+# KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden åbnes; mikrofonen står i kommentarfeltet. Skrivninger fanges i prøven.
+# Faldt paa 3712, bestaar med rettelsen; punkt 2 faldt paa 5a098cb2 (der spurgte tidligere lektioner).
 KSTJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-stjernepligt.js")
 for STJB in "390 844" "1440 940"; do
   set -- $STJB

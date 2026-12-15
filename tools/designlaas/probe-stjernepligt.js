@@ -1,6 +1,7 @@
 /* STJERNEPLIGT (Ida 15/12 via Le Chef efter Lone-fundet: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«). Kontakten tændes KUN i prøven.
    1) Kortet efter en lektion: intet kryds; lukLekPop, Escape og klik udenfor lukker ikke uden stjerner; »Se lektionen igen« lukker uden at gemme eller markere, og kortet kommer igen.
-   2) En set lektion uden stjerner spørges, når en anden lektion åbnes: præcis ét kort; med stjerner og »Videre« er den vurderet og spørges ikke igen.
+   2) KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden lektion åbnes.
+   3) Med stjerner (mikrofonen står i kommentarfeltet) og »Videre« er lektionen vurderet og gemt, og den spørges ikke igen.
    3) Lektionen bag kortet er åben (intet andet spærres). Intet skrives i basen: skrivninger fanges i prøven. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, fejl = [], n = 0, B = innerWidth, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
@@ -38,30 +39,29 @@ setTimeout(async function () {
     tjek(!skrevet.some(function (x) { return /^lektion_feedback_/.test(x[0]); }), "1: der blev gemt en vurdering uden stjerner");
     tjek(stjSpoerg(Bl.id), "1: lektionen er markeret som vurderet efter »Se lektionen igen«");
     try { lukLektion(); } catch (e) {} await V(200);
-    /* 2) en set lektion uden stjerner spørges ved næste åbning — ét kort */
+    /* 2) KUN FREMADRETTET (Ida 15/12: »Manglende stjerner fra tidligere lektioner skal ikke spørges om«): en tidligere set lektion uden stjerner giver INTET kort, når en anden åbnes */
     KURSUS_SET = {}; KURSUS_SET[A.id] = true; KURSUS_STJ = {};
     visLektion(Bl.id); await V(400);
-    var kort = document.querySelectorAll("#lekPop.on .lek-fb");
-    tjek(kort.length === 1 && kort[0].getAttribute("data-stj-vent") === String(A.id), "2: den sete lektion uden stjerner (" + A.id + ") blev ikke spurgt som ét kort ved åbningen");
-    tjek(!document.querySelector("#lekPopKort .modal-close"), "2: ventekortet har et kryds");
-    lukLekPop(); tjek(aaben(), "2: ventekortet lukkede uden stjerner");
+    tjek(!aaben() && !document.querySelector("#lekPop.on .lek-fb"), "2: en tidligere set lektion uden stjerner gav et kort, da en anden lektion blev åbnet (Ida: kun fremadrettet): " + (aaben() ? (document.getElementById("lekPopKort") || P).className + " »" + (P.innerText || "").replace(/\s+/g, " ").slice(0, 90) + "«" : ""));
+    /* 3) stjernerne gives på kortet efter lektionen, der gennemføres nu */
+    lekMoment(Bl.id, "faerdig"); await V(200);
+    tjek(aaben() && document.querySelector("#lekPop .lek-fb-pligt"), "3: stjernekortet kom ikke efter lektionen");
     reflStjerne(4);
     /* MIKROFONEN (Idas regel: aldrig fjernet fra fritekstfelter): kommentarfeltet har husets grå mikrofon inde i feltet, og den peger på feltet */
     var ta = document.getElementById("lekMomentKom"), mk = document.getElementById("taleKnap_lekMomentKom");
-    tjek(ta && getComputedStyle(ta).display !== "none", "2: kommentarfeltet kom ikke frem efter stjernerne");
-    tjek(mk && mk.getBoundingClientRect().width > 0 && ta && ta.parentElement === mk.parentElement, "2: kommentarfeltet har ingen mikrofon (husets grå, inde i feltet)");
-    if (mk && ta) { var a1 = mk.getBoundingClientRect(), b1 = ta.getBoundingClientRect(); tjek(a1.left >= b1.left && a1.right <= b1.right + 1 && a1.top >= b1.top && a1.bottom <= b1.bottom + 1, "2: mikrofonen står ikke inde i kommentarfeltet"); }
-    if (mk && ta) { var pr = parseFloat(getComputedStyle(ta).paddingRight) || 0, kEl = ta.closest("#lekPopKort") || ta.parentElement.parentElement, kb = kEl.getBoundingClientRect(), tb = ta.getBoundingClientRect(); tjek(pr >= mk.getBoundingClientRect().width, "2: teksten i kommentarfeltet løber ind under mikrofonen (padding-right " + pr + " px)"); tjek(tb.width >= (kb.width - 2 * 40) * 0.9, "2: kommentarfeltet er ikke fuld bredde i kortet (" + Math.round(tb.width) + " af " + Math.round(kb.width) + " px)"); }
-    var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(200);
-    tjek(!aaben(), "2: »Videre« med stjerner lukkede ikke kortet");
-    tjek(skrevet.some(function (x) { return x[0] === "lektion_feedback_" + A.id && +x[1].stjerner === 4; }), "2: stjernerne blev ikke gemt");
-    tjek(document.getElementById("lekVis").classList.contains("on") && LEK_AABEN === Bl.id, "2: den åbnede lektion står ikke bagefter");
+    tjek(ta && getComputedStyle(ta).display !== "none", "3: kommentarfeltet kom ikke frem efter stjernerne");
+    tjek(mk && mk.getBoundingClientRect().width > 0 && ta && ta.parentElement === mk.parentElement, "3: kommentarfeltet har ingen mikrofon (husets grå, inde i feltet)");
+    if (mk && ta) { var a1 = mk.getBoundingClientRect(), b1 = ta.getBoundingClientRect(); tjek(a1.left >= b1.left && a1.right <= b1.right + 1 && a1.top >= b1.top && a1.bottom <= b1.bottom + 1, "3: mikrofonen står ikke inde i kommentarfeltet"); }
+    if (mk && ta) { var pr = parseFloat(getComputedStyle(ta).paddingRight) || 0, kEl = ta.closest("#lekPopKort") || ta.parentElement.parentElement, kb = kEl.getBoundingClientRect(), tb = ta.getBoundingClientRect(); tjek(pr >= mk.getBoundingClientRect().width, "3: teksten i kommentarfeltet løber ind under mikrofonen (padding-right " + pr + " px)"); tjek(tb.width >= (kb.width - 2 * 40) * 0.9, "3: kommentarfeltet er ikke fuld bredde i kortet (" + Math.round(tb.width) + " af " + Math.round(kb.width) + " px)"); }
+    var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(300);
+    tjek(!document.querySelector("#lekPop.on .lek-fb"), "3: »Videre« med stjerner lukkede ikke kortet");
+    tjek(skrevet.some(function (x) { return x[0] === "lektion_feedback_" + Bl.id && +x[1].stjerner === 4; }), "3: stjernerne blev ikke gemt");
     try { lukLektion(); } catch (e) {} await V(200);
     visLektion(Bl.id); await V(400);
-    tjek(!aaben(), "2: den vurderede lektion blev spurgt igen");
+    tjek(!aaben(), "3: den vurderede lektion blev spurgt igen");
     try { lukLektion(); } catch (e) {}
   } catch (er) { fejl.push("prøven fejlede: " + er.message); }
   try { Object.keys(gl).forEach(function (k) { if (k.indexOf("f_") === 0) window[k.slice(2)] = gl[k]; }); } catch (e) {}
   try { window.skemaSvarSkriv = gl.skriv; CUSTOMER_NAV = gl.nav; KURSUS_SET = gl.set; STJERNEPLIGT = false; lukLekPop(); } catch (e) {}
-  console.log(fejl.length ? "SELE STJERNEPLIGT FEJL " + B + ": " + fejl.join(" · ") : "SELE STJERNEPLIGT OK " + B + ": " + n + " tjek (stjerner skal gives; manglende spørges ét ad gangen)");
+  console.log(fejl.length ? "SELE STJERNEPLIGT FEJL " + B + ": " + fejl.join(" · ") : "SELE STJERNEPLIGT OK " + B + ": " + n + " tjek (stjerner skal gives fremadrettet; tidligere lektioner spørges ikke)");
 }, 4000);

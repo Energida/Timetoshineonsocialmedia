@@ -51064,8 +51064,6 @@ function visLektion(id) {
   document.body.classList.add("lek-open");
   renderLektionVis();
   lv.scrollTop = 0;
-  /* STJERNEPLIGT (15/12): én set lektion uden stjerner spørges, før den åbnede lektion starter — højst ét kort pr. åbning */
-  try { if (stjPligt() && !document.querySelector("#lekPop.on")) { const mangler = kursusLektionerAktive().find(function (x) { return x.id !== id && stjMangler(x.id); }); if (mangler) stjVentKort(mangler.id); } } catch (e) {}
   /* LEKTIONSSIDENS EGEN RUNDVISNING STARTER ALDRIG AF SIG SELV (Idas klik 1/11 »Fjern den helt« + »bare vi sikrer at kunden får rundvisningen inden«): trinnene er med i den første rundvisning (26/10); lekTurStart(true) kan stadig kaldes med vilje */
 }
 /* MAN MÅ ALDRIG KUNNE BLIVE LÅST INDE I EN LEKTION (Ida 5/8: "jeg kan hverken klikke på
@@ -52424,25 +52422,13 @@ function lekPop(html, udenKryds) { const p = document.getElementById("lekPop"); 
 const LEK_FB_MANGLER = {};
 /* STJERNEPLIGT (Ida 15/12 via Le Chef efter Lone-fundet: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«). KONTAKTEN STÅR SLUKKET, til Ida har set kortet.
    Tændt: 1) stjernekortet efter en lektion lukkes ikke uden stjerner — intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« lukker kortet, og det kommer igen.
-   2) en set lektion uden stjerner (fx Lones 0.2–1.2) spørges, når kunden åbner en lektion — højst ét kort pr. åbning, aldrig en stak. 3) Intet andet spærres: redskaber, svar og alt andet virker som før.
+   2) KUN FREMADRETTET (Ida 15/12: »Manglende stjerner fra tidligere lektioner skal ikke spørges om … det er kun fremadrettet«): en lektion, der allerede er set uden stjerner, giver intet kort, når en anden lektion åbnes. 3) Intet andet spærres: redskaber, svar og alt andet virker som før.
    »Mangler stjerner« læses af kundens egne rækker i basen (lektion_feedback_<id> med stjerner), ikke af enhedens »vist« (refl_vist_), som før markerede en lektion, også når kortet blev lukket uden stjerner. Spærre STJERNEPLIGT. */
 let STJERNEPLIGT = false;
 let KURSUS_STJ = {};   /* { lektion-id: stjerner } — personens egne, gemte vurderinger */
 function stjPligt() { try { return !!STJERNEPLIGT && typeof CUSTOMER_NAV !== "undefined" && !!CUSTOMER_NAV && !somKundeKigger(); } catch (e) { return false; } }
 function stjSpoerg(id) { return stjPligt() ? !KURSUS_STJ[id] : !reflSet()["lektion_" + id]; }
-function stjMangler(id) { try { const l = KURSUS_LEKTIONER.find(function (x) { return x.id === id; }); return !!(l && KURSUS_SET[id] && !KURSUS_STJ[id] && !lekPopTekst(l).fb.fra); } catch (e) { return false; } }
 function stjSeIgen() { window.__STJ_SE_IGEN = true; try { lukLekPop(); } finally { window.__STJ_SE_IGEN = false; } }
-function stjVentKort(id) {
-  const l = KURSUS_LEKTIONER.find(function (x) { return x.id === id; }); if (!l) return;
-  REFL_STJERNER = 0; LEK_MOMENT_ID = id;
-  lekPop('<div class="lek-moment lek-fb lek-fb-pligt" data-stj-vent="' + esc(id) + '">'
-    + '<div class="lek-moment-lbl">Lektion ' + esc(lekVisNr(l.id)) + ' · ' + esc(l.titel || "") + '</div>'
-    + '<div class="lek-moment-titel">' + esc(lekPopTekst(l).fb.spm) + '</div>'
-    + '<div class="lek-moment-stj"><div id="reflStjerner">' + reflStjerneHtml() + '</div>'
-    + '<textarea id="lekMomentKom" class="sk-input" style="display:none;width:100%;min-height:84px;background:#fff;font-size:16px;line-height:1.5;margin-top:12px;text-align:left;" placeholder="' + esc(lekPopTekst(l).fb.ph) + '"></textarea></div>'
-    + '<button type="button" class="dbtn primary lek-moment-knap lek-fb-knap" id="lekFbKnap" data-art="vent" aria-disabled="true" style="opacity:.4;cursor:default;" onclick="if(!REFL_STJERNER)return;window.__LEK_FB_VIDERE=true;try{lukLekPop()}finally{window.__LEK_FB_VIDERE=false}">Videre</button>'
-    + '</div>', true);
-}
 function lukLekPop() {
   try { if (document.querySelector("#lekPop.on .lek-fb-pligt") && !REFL_STJERNER && !window.__LEK_FB_VIDERE && !window.__STJ_SE_IGEN) return; } catch (e) {}   /* STJERNEPLIGT: kryds, Escape og klik udenfor lukker ikke uden stjerner */
   if (window.__STJ_SE_IGEN) { try { LEK_MOMENT_ID = null; REFL_STJERNER = 0; } catch (e) {} }   /* »Se lektionen igen«: intet gemmes, intet markeres — kortet kommer igen */
