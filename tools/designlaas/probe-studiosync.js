@@ -30,7 +30,7 @@
         /* B */
         var el = alle(l), felter = [].map.call(el.querySelectorAll('.kbu-ret'), function (e) { return ren(e.textContent); });
         tjek(felter.indexOf(ren(ovSpm(l.ovelse[0]))) > -1, t + ': overskriften står ikke i Studio');
-        (RD_TEKST[t] || []).forEach(function (e) { var tx = ren(rdT(t, e[0])); if (!tx) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { var kk = ''; try { kk = ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false); } catch (er) {} tjek(kk.indexOf('kok-klar') < 0 && kk.indexOf(rdT('synlig', 'ph_akt')) < 0, t + ': det frie felt i timen står stadig hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget findes feltet ikke — dets pladsholder har intet sted */ tjek(felter.indexOf(tx) > -1, t + ': »' + tx.slice(0, 50) + '« (' + e[0] + ') står ikke i Studio'); });
+        (RD_TEKST[t] || []).forEach(function (e) { var tx = ren(rdT(t, e[0])); if (!tx || /^eks_a\d/.test(e[0])) return; if (t === 'synlig' && e[0] === 'ph_akt' && typeof aktTil === 'function' && aktTil()) { var kk = ''; try { kk = ktKalHtml({ dage: [rdPlus(rdIdag(), -1)], p: [] }, false); } catch (er) {} tjek(kk.indexOf('kok-klar') < 0 && kk.indexOf(rdT('synlig', 'ph_akt')) < 0, t + ': det frie felt i timen står stadig hos kunden, selv om aktivitetsvalget erstatter det'); return; }   /* 14/12: med aktivitetsvalget findes feltet ikke — dets pladsholder har intet sted */ tjek(felter.indexOf(tx) > -1, t + ': »' + tx.slice(0, 50) + '« (' + e[0] + ') står ikke i Studio'); });
         tjek(!/Tekst under spørgsmålet|Skriv dit svar her/.test(el.innerHTML), t + ': Studio viser felter, kunden ikke ser');
         /* 1:1 (Ida 9/12: »designet skal være 1:1 som kunden ser det som jeg kan rette i så jeg kan se det ordentligt«) */
         var en = el.querySelector('.kw-1til1'); tjek(!!en, t + ': Studio viser ikke kundens egen opgaveside');
@@ -49,7 +49,7 @@
         try { if (t === 'farve' && typeof k24Til === 'function' && k24Til()) { k24Aabn('a1'); var apS = document.getElementById('aktPop'); html += apS ? apS.innerHTML : ''; k24Luk(); } } catch (e) { fejl.push(t + ': farvekortet kunne ikke tegnes: ' + e.message); }   /* 14/12: med 2.4 tændt står bemærkningen i farvekortet, der åbner ved tryk på flisen */
         RD_AABEN = '';
         tjek(ovSpm(l.ovelse[0]) === 'PRØVE ' + t + ' spm', t + ': kundens overskrift følger ikke rettelsen');
-        (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; if (/^(kn|ui|f)_|^ovs\d/.test(e[0])) return;   /* knapperne og mærkerne (M2BLYANT 15/12) står uden for redskabets tegning; M2BLYANT måler dem hos kunden */ tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
+        (RD_TEKST[t] || []).forEach(function (e) { if (t === 'synlig' && e[0] === 'ph_akt') return; if (/^(kn|ui|f)_|^ovs\d|^eks_a\d/.test(e[0])) return;   /* knapperne, mærkerne og 2.3's eksempeldag (M2BLYANT 15/12) står uden for redskabets tegning; M2BLYANT måler dem hos kunden */ tjek(html.indexOf('PRØVE ' + t + ' ' + e[0]) > -1, t + ': rettelsen af ' + e[0] + ' står ikke hos kunden'); });
         l.ovelse[0] = gl;
         }
         /* E · svarnøglen */

@@ -54,7 +54,7 @@
           tjek(!!bd && /^Eksempel på et kontoudtog$/.test(String(bd.textContent || '').trim()), 'bjælken siger ikke »Eksempel på et kontoudtog« (' + (bd ? bd.textContent : 'ingen bjælke') + ')');
           tjek(bd && cs.textTransform === 'none', 'bjælken står med versaler');
           tjek(bd && !!bd.querySelector('[contenteditable="true"]'), 'bjælken kan ikke rettes i Studio');
-          tjek(!(el.querySelector('.kok-eks-ind [contenteditable="true"]')), 'eksemplets aktiviteter kan rettes som tekst'); }
+          tjek(!!(el.querySelector('.kok-eks-ind [contenteditable="true"]')), 'eksemplets aktiviteter kan ikke rettes i Studio (Ida 15/12: »sørg for at jeg kan rette i alt tekst for pokker!!«)'); }
       }
     } finally { box.remove(); KT_TRIN = glTr; KURSUS_SVAR = glSv; mm.lektioner[0].titel = glT; try { oevelserFlet(); } catch (e) {} }
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }

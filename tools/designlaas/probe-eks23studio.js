@@ -1,5 +1,5 @@
 /* STUDIO VISER OGSÅ EKSEMPLET I 2.3 (Ida 10/12: »her kan jeg jo ikke se eksemplet og hvordan de kommende sider for kunden ser ud=?«).
-   Studio › Opgave for »Det synlige forbrug« viser kundens tre sider i rækkefølge: beskrivelsen · eksemplet (rød ramme med bjælken) · kundens egen kalender (»Tilføj dag«), fra 14/12 hver på sin side som hos kunden. Eksemplets aktiviteter kan ikke rettes som tekst (eksempeldata); bjælkens ord kan. */
+   Studio › Opgave for »Det synlige forbrug« viser kundens tre sider i rækkefølge: beskrivelsen · eksemplet (rød ramme med bjælken) · kundens egen kalender (»Tilføj dag«), fra 14/12 hver på sin side som hos kunden. Eksemplets aktiviteter rettes på deres plads (Ida 15/12); bjælkens ord kan. */
 (async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   try {
     try { dagensKortLuk(); } catch (e) {}
@@ -16,7 +16,7 @@
       tjek(s1.html.indexOf('kw-rdind') > -1 || s1.html.indexOf('kt-ind') > -1, 'beskrivelsen står ikke på side 1');
       tjek(s3.html.indexOf('Tilføj dag') > -1 && s3.html.indexOf('kok-eks-baand') < 0, 'kundens egen kalender står ikke alene på side 3');
       var data = s2.el && s2.el.querySelector('.kok-eks-ind');
-      tjek(data && !data.querySelector('[contenteditable="true"]'), 'eksemplet kan rettes som tekst i Studio');
+      tjek(data && !!data.querySelector('.kok-t [contenteditable="true"]'), 'eksemplets aktiviteter kan ikke rettes i Studio');   /* vendt 15/12 (Ida: »sørg for at jeg kan rette i alt tekst for pokker!!«): aktiviteterne i eksempeldagen er Idas tekst og har blyant */
     } finally { box.remove(); mm.lektioner[0].titel = glT; try { oevelserFlet(); } catch (e) {} }
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE EKS23STUDIO FEJL ' + innerWidth + ': ' + f); });
