@@ -1456,6 +1456,17 @@ for MHB in "390 844" "1440 940"; do
   echo "${UDMH:-SELE MENUHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDMH" | grep -q "SELE MENUHAK OK $1" || HERO_OK=0
 done
+# BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
+# probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
+# og efter visningen er siden faerdig (en ny ensretning aendrer ingen klasser, heroen og baandets navn staar). Strukturel, saa den ikke svinger med maskinens fart.
+KBH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefhak.js")
+for BHB in "390 844" "1440 940"; do
+  set -- $BHB
+  RAABH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBH" 2>&1)
+  UDBH=$(echo "$RAABH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFHAK')
+  echo "${UDBH:-SELE BRIEFHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDBH" | grep -q "SELE BRIEFHAK OK $1" || HERO_OK=0
+done
 # KALENDEREN I 2.3: GEM ÆNDRINGER, ÉN SKRIFT, HELE LINJER, INGEN LYSEBLÅ POST (Ida 14/12: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«):
 # probe-ktflise.js hos kunden (7 dage med lange og korte poster + en tom dag) og i Studio (side 4) paa 390 og 1440: »Gem ændringer« (hvid, grå ramme) mellem »Jeg gør det senere« og den røde, ét tryk viser »Gemt«;
 # al tekst i fliserne 12/16 px som eksemplet; hele linjer med »…«, aldrig skåret over; ingen lyseblå flise; den tomme post hvid med #DEDEDE og #686868. Modproevet: faldt paa 3673, bestaar med rettelsen.

@@ -27280,10 +27280,10 @@ let KAL_UDEN_COVER_TIL = false;
 function kalUdenCover() { try { return KAL_UDEN_COVER_TIL || /[?&]kaludencover=1/.test(location.search); } catch (e) { return KAL_UDEN_COVER_TIL; } }
 function markbaandTegn(n) {
   /* hakket 12/12 (MÅLT med CPU'en sat 8 gange ned): briefen kaldte båndet op til seks gange, mens holdet stod; første kald tegner, resten springes over — holdet tegner det igen, når det slipper */
-  if (typeof SK_HOLD !== "undefined" && SK_HOLD) { if (SK_HOLD.mbTegnet) return; SK_HOLD.mbTegnet = true;
+  if (typeof SK_HOLD !== "undefined" && SK_HOLD && !window.__MB_FRI) { if (SK_HOLD.mbTegnet) return; SK_HOLD.mbTegnet = true;
     /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440 — MÅLT ubremset: showTab 43–59 ms i én opgave, heraf båndet 10–18 ms, fx via renderHome): mens holdet viser den gamle side,
        er den nye usynlig. Båndet på den skjulte side tegnes derfor efter næste billede, i en opgave for sig; slipper holdet først, tegner skHoldSlip det, før siden vises. */
-    if (!SK_HOLD.mbUdsat && SK_HOLD.ny && SK_HOLD.ny.id === "screen" + n) { const hd = SK_HOLD; hd.mbUdsat = true; efterBillede(function () { if (SK_HOLD === hd) { hd.mbTegnet = false; markbaandTegn(n); } }); return; } }
+    if (!SK_HOLD.mbUdsat && SK_HOLD.ny && SK_HOLD.ny.id === "screen" + n) { const hd = SK_HOLD; hd.mbUdsat = true; efterBillede(function () { if (SK_HOLD === hd && !hd.forb) { hd.mbTegnet = false; markbaandTegn(n); } }); return; } }   /* er siden allerede forberedt, har forberedelsen tegnet båndet (vagterne 15/12) */
   try {
     if (document.body.classList.contains("dash-mode") || document.body.classList.contains("dash-nav")) return;
     let bred = false; try { bred = window.matchMedia("(min-width:900px)").matches; } catch (e) {}
@@ -27390,6 +27390,9 @@ function markbaandTegn(n) {
 function mbCoverKnapperStil() {
   try {
     const sk = document.querySelector(".screen.active"); if (!sk) return;
+    /* BRIEFENS HAK · VAGTERNE 15/12 (MENUHAK, MÅLT: Hjem fik en forberedelse til): mens holdet viser den gamle side, skjuler body.sk-holder båndets plus, og knaprækken regnes da til 0 px
+       i stedet for 72. Den holdte side regnes derfor kun i forberedelsen og ved visningen (markbaandTegn), aldrig af de udsatte kald imens. */
+    if (typeof SK_HOLD !== "undefined" && SK_HOLD && SK_HOLD.ny === sk && !window.__MB_FRI) return;
     const b = [].find.call(sk.children, function (e) { return e.classList && e.classList.contains("mb-baand"); }); if (!b) return;
     const kand = [].slice.call(document.querySelectorAll("#hjemTilfoejBaand, #ibPlusSide, #screen7 > .mb-baand .bt-ik-baand, #moedeStartBaand, #screen23 .ib-besked-plus, #inspMappeMenuKnap"))
       .filter(function (e) { return sk.contains(e) || e.closest(".screen") === sk || e.parentElement === b.parentElement; });
@@ -30912,10 +30915,10 @@ function skHoldStart(gammel, ny, y, n) {
     try { (function pin() { if (!SK_HOLD || SK_HOLD.gammel !== gammel) return; try { const p = window.__SK_TRYK_POS; if (p && p.el === gammel && Date.now() - p.t < 8000) { const d = gammel.getBoundingClientRect().top - p.top; if (Math.abs(d) > 0.5) { const c = gammel.closest(".content"); if (c) c.scrollTop += d; else window.scrollBy(0, d); } } } catch (e) {} requestAnimationFrame(pin); })(); } catch (e) {}
     /* v3435 (mellemtilstande 22/11): husets egne klasser (ensretteren: mb-…, skygge-let, luftvagtens margen) tæller ikke som »siden bygges stadig«. De sættes nu i samme tur som indholdet, og MÅLT forlængede de ellers holdet:
        Idébanken kom 467 ms efter klikket i stedet for 126 ms, fordi hvert gennemløb vækkede holdets ro-timer igen. */
-    SK_HOLD.mo = new MutationObserver(function (ms) { try { if (ms.every(skHoldEgen)) return; } catch (e) {} skHoldRo(); });
+    SK_HOLD.mo = new MutationObserver(function (ms) { try { if (ms.every(skHoldEgen)) return; } catch (e) {} try { if (SK_HOLD && SK_HOLD.forb) SK_HOLD.rort = 1; } catch (e) {} skHoldRo(); });
     SK_HOLD.mo.observe(ny, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style", "class"], attributeOldValue: true });
     SK_HOLD.loft = setTimeout(function () { skHoldSlip(true); }, 4000);
-  } else { SK_HOLD.ny = ny; }
+  } else { SK_HOLD.ny = ny; SK_HOLD.forb = 0; SK_HOLD.klar = 0; SK_HOLD.rort = 0; }
   skHoldRo();
 }
 function skHoldEgen(m) {
@@ -30930,28 +30933,58 @@ function skHoldEgen(m) {
    250 ms-loftet goer, at det ogsaa koerer, hvor der ikke tegnes billeder (virtuel tid i selerne, en skjult fane). */
 function efterBillede(f) { let k = false; const g = function () { if (k) return; k = true; try { f(); } catch (e) {} }; try { requestAnimationFrame(function () { setTimeout(g, 0); }); } catch (e) {} setTimeout(g, 250); }
 function skHoldRo() { const h = SK_HOLD; if (!h) return; clearTimeout(h.ro); h.ro = setTimeout(skHoldSlip, 120); }
+/* BRIEFENS HAK (Le Chef 15/12 — HAK 1440 på GitHub: »Kalenderen → briefen med cover igen« frøs 451 ms og »Brief → browserens Tilbage igen« 360 ms. MÅLT med CPU'en sat 8 gange ned: visningen tog 160–330 ms i ÉN opgave —
+   pladsholderne, båndet (tegnet en gang til), heroen, ensretteren og luftvagten, lige mens siden blev vist). Nu deles det i to opgaver med et billede imellem: først måles og rettes den nye side, mens den stadig er skjult
+   (den gøres synlig inde i selve opgaven, så teksten kan læses, og skjult igen, før der tegnes et billede); så vises den. Er siden ændret imellem (observatøren), gøres det hele igen ved visningen, som før. */
+function skHoldForbered(h) {
+  const n = h.ny; if (!n) return;
+  try { clearTimeout(ENS_KOE_T); ENS_KOE = ENS_KOE.filter(function (x) { return !n.contains(x); }); ensKoeKoer(true); } catch (e) {}
+  /* VAGTERNE 15/12 (mellemtilstande, MÅLT: Hjem efter lektionen rykkede 72 px, Idébankens række 28 px, den rullede kalender 158 px): målt i holdets placering (absolut, gamle side over, rullet) passede
+     målene ikke til siden, som den vises. Siden måles derfor i sin endelige placering — den gamle skjult, holdets placering taget af, rullet til top — og alt sættes tilbage i samme opgave, før der tegnes. */
+  const g = h.gammel, P = ["position", "visibility", "left", "top", "width", "pointer-events"], gem = P.map(function (k) { return n.style.getPropertyValue(k); }), gD = g ? g.style.display : "";
+  const sy = window.scrollY, cs = Array.from(document.querySelectorAll(".content")).map(function (c) { return [c, c.scrollTop]; });
+  n.removeAttribute("data-bs-hold"); P.forEach(function (k) { n.style.removeProperty(k); }); if (g && g !== n) g.style.display = "none";
+  try { window.scrollTo(0, 0); cs.forEach(function (c) { c[0].scrollTop = 0; }); } catch (e) {}
+  const hk = document.body.classList.contains("sk-holder"); if (hk) document.body.classList.remove("sk-holder");   /* MÅLT 15/12 (Hjem efter lektionen): med holdets mærke på gav båndet 0 px luft over indholdet, uden 72 px — siden måles uden mærket, som den vises */
+  window.__MB_FRI = 1;
+  try {
+    try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}
+    try { markbaandTegn(current); } catch (e) {}
+    try { if (current === 7 && typeof briefTitelBlyant === "function") briefTitelBlyant(); } catch (e) {}
+    try { heroPas(); } catch (e) {}
+    try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
+    try { if (current === 2 && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}   /* båndet på Idébanken planlægger rækken ved navnet; den placeres her i stedet, så den ikke ændrer siden igen efter forberedelsen */
+  } finally {
+    window.__MB_FRI = 0; if (hk) document.body.classList.add("sk-holder"); n.setAttribute("data-bs-hold", "1"); P.forEach(function (k, i) { if (gem[i]) n.style.setProperty(k, gem[i]); }); if (g && g !== n) g.style.display = gD;
+    try { cs.forEach(function (c) { c[0].scrollTop = c[1]; }); window.scrollTo(0, sy); } catch (e) {}
+    try { h.mo.takeRecords(); } catch (e) {}
+  }
+  h.klar = 1;
+}
 function skHoldSlip(tvang) {
   const h = SK_HOLD; if (!h) return;
   if (tvang !== true && (window.__NET || 0) > 0) { clearTimeout(h.ro); h.ro = setTimeout(function () { skHoldSlip(); }, 150); return; }
+  if (tvang !== true && (!h.forb || (h.rort && h.forb < 2))) { h.forb = (h.forb || 0) + 1; h.rort = 0; h.klar = 0; clearTimeout(h.ro); try { skHoldForbered(h); } catch (e) {} efterBillede(function () { if (SK_HOLD === h) skHoldSlip(); }); return; }   /* ændrede siden sig efter første forberedelse (fx kalenderens måned), forberedes den én gang til i en opgave for sig */
+  const fri = !!(h.klar && !h.rort);   /* forberedt og uændret siden: det målte står */
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
   /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440, MÅLT i CPU-profilen: luftVagt og skyggeVagt kørte to gange i samme opgave, og køen målte elementer, som ensTegn() lige nedenfor måler igen).
      Køens elementer på den nye side tages af ensTegn() for hele siden; resten (fx et ark uden for siden) køres som før. luftVagt og skyggeVagt kører én gang, efter ensTegn. */
   try { clearTimeout(ENS_KOE_T); const nyS = h.ny; if (nyS) ENS_KOE = ENS_KOE.filter(function (x) { return !nyS.contains(x); }); ensKoeKoer(true); } catch (e) {}
-  try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}   /* hoppene 12/12: pladsholderens højde og tom-mærket, før den nye side vises */   /* hakket 12/12: kun det, køen ikke nåede under holdet, afgøres her, før den nye side vises */
+  if (!fri) try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}   /* hoppene 12/12: pladsholderens højde og tom-mærket, før den nye side vises */   /* hakket 12/12: kun det, køen ikke nåede under holdet, afgøres her, før den nye side vises */
   const n = h.ny; if (n) { n.removeAttribute("data-bs-hold"); ["position", "visibility", "left", "top", "width", "pointer-events"].forEach(function (k) { n.style.removeProperty(k); }); }
   if (h.gammel && h.gammel !== n) h.gammel.style.display = "";
   try { window.scrollTo(0, 0); document.querySelectorAll(".content").forEach(c => { c.scrollTop = 0; }); } catch (e) {}
-  try { markbaandTegn(current); } catch (e) {}
+  if (!fri) try { markbaandTegn(current); } catch (e) {}
   try { if (current === 7 && typeof briefTitelBlyant === "function") briefTitelBlyant(); } catch (e) {}   /* BRIEFENS FELTER HOPPER IKKE (Le Chef 14/12, mellemtilstande 390 »Kalenderen (rullet ned) → briefen« 36 px): markbaandTegn skriver titlen forfra uden blyanten, og observatøren satte den først på ~300 ms senere — så brød titlen over to linjer, og alt under rykkede ned. Blyanten sættes på i samme tur. */
-  try { heroPas(); } catch (e) {}
+  if (!fri) try { heroPas(); } catch (e) {}
   /* v3435 (mellemtilstande 22/11): DEN NYE SIDE FÅR HUSETS KLASSER I SAMME TUR, SOM DEN VISES. Mens holdet stod, var siden usynlig (visibility:hidden), og ensretteren kan ikke læse teksten i en usynlig knap;
      MÅLT: kalenderens »Arkiv« fik først sin form (60×32 → 68×44) efter, at siden var vist. Nu måles hele siden her, før første billede. */
-  try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
+  if (!fri) { try { ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {} }
   /* IDÉBANKENS RÆKKE VED NAVNET PLACERES, FØR SIDEN VISES (Le Chef 14/12, HAK 1440 — MÅLT i CPU-profilen: ibnMarkTegn kørte 342 ms i en opgave lige efter visningen og målte hele
      siden forfra). Den måles nu her, i samme opgave og på samme layout som visningen; den planlagte kørsel bagefter aflyses. */
-  try { if (current === 2 && n && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}
+  if (!fri) try { if (current === 2 && n && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}
 }
 /* YOU GOT THIS LANDER PÅ LEKTIONERNE (Ida 27/10: »du kan da ikke mene at det er det her design en helt ny you got this kunde kommer ind til« · »De skal jo helt klart meget
    mere lande på sådan noget som det her« — skærmbillede af Lektionerne: Find dit udgangspunkt · ringene · Dit forløb): for kursuskunder ER Lektionerne forsiden.
@@ -78571,6 +78604,7 @@ function ibnStiGaa(i) { let t = ibTema(IB_VAEG_TEMA), n = 0; const kaede = []; w
 function ibnMarkTegn() {
   try {
     const sk = document.getElementById("screen2"); if (!sk || document.body.classList.contains("dash-mode")) return;
+    if (typeof SK_HOLD !== "undefined" && SK_HOLD && SK_HOLD.ny === sk && !window.__MB_FRI) return;   /* IDÉBANKENS HAK (Le Chef 15/12, vagten: »Menu: Idébanken« frøs ~350 ms; MÅLT: 88–92 ms her på den skjulte side, og forberedelsen målte det hele igen): den holdte side måles kun i forberedelsen og ved visningen */
     const b = [].find.call(sk.children, function (e) { return e.classList && e.classList.contains("mb-baand"); });
     let h = document.getElementById("ibnMarkVt");
     const paa = !!b && ibVaegPaa() && (typeof IB_VISNING === "undefined" || IB_VISNING === "ideer");
@@ -79858,7 +79892,7 @@ function kalLabelTegn() {
   const periode = (CAL_VISNING === "uge" || CAL_VISNING === "fjorten")
     ? "uge " + ugeNrAf(calUgeStart) + (CAL_VISNING === "fjorten" ? "-" + ugeNrAf((function(){ const n = new Date(calUgeStart); n.setDate(n.getDate() + 7); return n; })()) : "")
     : mdrL[calMonth] + " " + calYear;
-  lbl.textContent = periode + (UGE_TEMA_NU ? " \u00b7 " + UGE_TEMA_NU : "");
+  const tk = periode + (UGE_TEMA_NU ? " \u00b7 " + UGE_TEMA_NU : ""); if (lbl.textContent !== tk) lbl.textContent = tk;   /* BRIEFENS HAK · VAGTERNE 15/12: samme tekst skrives ikke igen — ellers tæller holdet det som en ændret side og forbereder Kalenderen en gang til */
 }
 
 /* MANGLER DATO I KALENDEREN (Ida 22/9: »hvis man glemmer at sætte dato, så skal der i kalenderen komme frem: mangler dato«):
