@@ -1456,6 +1456,16 @@ for MHB in "390 844" "1440 940"; do
   echo "${UDMH:-SELE MENUHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDMH" | grep -q "SELE MENUHAK OK $1" || HERO_OK=0
 done
+# KUNDENS EGEN BESKED ER IKKE »BESKED FRA IDA« (fejltraaden 15/12 for Le Chef, fundet ved Heidis besked): kundens egen besked til Ida (fra: kunde) ligger paa samme raekke som Idas
+# og stod i hendes Indbakke under »Besked fra Ida« med »Fra {kundens navn}« og talte i menuen. probe-egenbesked.js: en besked fra Ida + en fra kunden; kun Idas staar og taelles. Modproevet: faldt paa 3708 (4 fund x 2), bestaar.
+KEB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-egenbesked.js")
+for EBB in "390 844" "1440 940"; do
+  set -- $EBB
+  RAAEB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KEB" 2>&1)
+  UDEB=$(echo "$RAAEB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EGENBESKED')
+  echo "${UDEB:-SELE EGENBESKED FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDEB" | grep -q "SELE EGENBESKED OK $1" || HERO_OK=0
+done
 # BRIEFENS HAK (Le Chef 15/12: GitHubs HAK 1440 froes 451 ms ved »Kalenderen → briefen med cover igen« og 360 ms ved »Brief → browserens Tilbage igen«; MAALT med CPU'en 8 gange ned: visningen tog 160–330 ms i een opgave):
 # probe-briefhak.js — den nye side forberedes, mens den stadig er skjult, i en opgave for sig (skHoldForbered), og vises i en senere; er den uaendret, koerer visningen ikke ensretteren, heroen, baandet, luftvagten eller pladsholderne igen,
 # og efter visningen er siden faerdig (en ny ensretning aendrer ingen klasser, heroen og baandets navn staar). Strukturel, saa den ikke svinger med maskinens fart.
