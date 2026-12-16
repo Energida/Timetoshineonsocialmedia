@@ -92969,30 +92969,17 @@ function popSlorErLag(el) {
   } catch (e) { return false; }
 }
 let POP_SLOER_OBS = null, POP_SLOER_RAF = 0;
-const POP_SLOER_KAND = '.ark-slor, .modal-back, .auth-back, [class*="slor"], [class$="-bg"], [class*="-bg "], [class*="-back"]', POP_SLOER_DLG = '[role="dialog"], [aria-modal="true"]';
-/* BILLIG FØRSTESORTERING (NEDBRUD 16/12: observeren kørte getComputedStyle og getBoundingClientRect på hver stil- og klasseændring i hele siden — fx hvert træk i kalenderen — og gennemgik hele siden hvert billede).
-   Kun et barn af body, et kendt slør-lag eller et element med en dialog kan være et popup-lag; alt andet afvises uden at røre layoutet. */
-const POP_SLOER_FAST = new WeakSet();   /* appens faste lag (position:fixed), samlet én gang i en ledig stund efter start — fx lektionens popup #lekPop, der ligger fast i siden */
-function popSlorSamlFaste() { try { const a = document.body.getElementsByTagName("*"); for (let i = 0; i < a.length; i++) if (getComputedStyle(a[i]).position === "fixed") POP_SLOER_FAST.add(a[i]); } catch (e) {} }
-function popSlorKand(e) { try { return !!e && e.nodeType === 1 && (e.parentElement === document.body || POP_SLOER_FAST.has(e) || e.matches(POP_SLOER_KAND) || e.matches(POP_SLOER_DLG)); } catch (x) { return false; } }
-function popSlorNyDlg(e) { try { return !!e && e.nodeType === 1 && (popSlorKand(e) || !!e.querySelector(POP_SLOER_DLG)); } catch (x) { return false; } }
 function popSlorFej() {
   POP_SLOER_RAF = 0; if (!POP_SLOER) return;
   const kand = new Set([].slice.call(document.body.children));
-  document.querySelectorAll(POP_SLOER_KAND).forEach(function (e) { kand.add(e); });
+  document.querySelectorAll('.ark-slor, .modal-back, .auth-back, [class*="slor"], [class$="-bg"], [class*="-bg "], [class*="-back"]').forEach(function (e) { kand.add(e); });
   document.querySelectorAll('[role="dialog"], [aria-modal="true"]').forEach(function (d) { for (let e = d.parentElement, i = 0; e && e !== document.body && i < 6; e = e.parentElement, i++) kand.add(e); });
   kand.forEach(function (e) { if (!e.classList || e.classList.contains("pop-slor")) return; if (popSlorErLag(e)) e.classList.add("pop-slor"); });
 }
 function popSlorPlan(ml) {
   /* MED DET SAMME (16/12): det lag, der lige er vist eller sat ind, får sløret, før siden tegnes — ellers ses popuppen et øjeblik med sit gamle slør. Hele siden gennemgås i næste billede. */
-  let fej = !ml;
-  try { if (POP_SLOER && ml) ml.forEach(function (m) {
-    if (m.type === "attributes") { const t = m.target; if (!t || t.nodeType !== 1) return;
-      if (t.classList.contains("pop-slor")) { if (t.hasAttribute("data-pop-aendret") && getComputedStyle(t).display === "none") t.removeAttribute("data-pop-aendret"); return; }   /* lukket = ændringerne er sagt eller kasseret */
-      if (!popSlorNyDlg(t)) return; fej = true; if (popSlorErLag(t)) t.classList.add("pop-slor"); return; }
-    [].forEach.call(m.addedNodes || [], function (e) { if (!popSlorNyDlg(e)) return; fej = true; if (!e.classList.contains("pop-slor") && popSlorErLag(e)) e.classList.add("pop-slor"); });
-  }); } catch (e) {}
-  if (fej && !POP_SLOER_RAF) POP_SLOER_RAF = requestAnimationFrame(popSlorFej);
+  try { if (POP_SLOER && ml) ml.forEach(function (m) { const t = m.type === "attributes" ? [m.target] : [].slice.call(m.addedNodes || []); t.forEach(function (e) { if (e && e.nodeType === 1 && !e.classList.contains("pop-slor") && popSlorErLag(e)) e.classList.add("pop-slor"); }); }); } catch (e) {}
+  if (!POP_SLOER_RAF) POP_SLOER_RAF = requestAnimationFrame(popSlorFej);
 }
 function popSlorStart() {
   if (!POP_SLOER || POP_SLOER_OBS || !document.body) return;
@@ -93007,8 +92994,8 @@ function popSlorStart() {
     if (l.getAttribute("data-pop-aendret") === "1" && getComputedStyle(l).display !== "none") { ev.stopImmediatePropagation(); ev.preventDefault(); }
   };
   ["pointerdown", "mousedown", "touchstart", "touchend", "mouseup", "click"].forEach(function (t) { document.addEventListener(t, vagt, true); });
-  /* mærket ryddes i popSlorPlan (én observer i stedet for to, NEDBRUD 16/12) */
-  try { (window.requestIdleCallback || function (f) { return setTimeout(f, 1500); })(popSlorSamlFaste, { timeout: 4000 }); } catch (e) {}
+  const ryd = new MutationObserver(function (ml) { ml.forEach(function (m) { const t = m.target; if (t && t.classList && t.classList.contains("pop-slor") && t.hasAttribute("data-pop-aendret") && getComputedStyle(t).display === "none") t.removeAttribute("data-pop-aendret"); }); });   /* lukket = ændringerne er sagt eller kasseret */
+  ryd.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style", "class"] });
   popSlorFej();
 }
 try { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", popSlorStart); else setTimeout(popSlorStart, 0); } catch (e) {}
