@@ -66,8 +66,16 @@ setTimeout(async function () {
     try { turFl(2); await V(900); } catch (e) {}
     var gem = (function () { try { return turFlTrinGemt(); } catch (e) { return null; } })();
     T(!!gem && (gem.i === 2 || gem === 2), "Forsidens trin huskes ikke til en genindlæsning (gemt: " + JSON.stringify(gem) + ")");
-    try { window.__TUR_FL_NU = -1; TUR_FL_I = 0; TUR_FL_FORCE = false; window.__TUR_FL_LISTE = null; window.__TUR_FL_BOKS = null; turFlOverlayFjern(); document.body.classList.remove("tur-lag"); window.__TUR_FL_GEN_T0 = 0; turStartKortTegn(); await V(1200); } catch (e) { T(false, "genoptag: " + e.message); }
+    var boks0 = window.__TUR_FL_BOKS ? window.__TUR_FL_BOKS.w : 0;
+    var straks = -1;
+    try { window.__TUR_FL_NU = -1; TUR_FL_I = 0; TUR_FL_FORCE = false; window.__TUR_FL_LISTE = null; window.__TUR_FL_BOKS = null; turFlOverlayFjern(); document.body.classList.remove("tur-lag"); window.__TUR_FL_GEN_T0 = 0; window.__TUR_FL_GEN_FP = null; turStartKortTegn(); straks = TUR_FL_I; await V(1800); } catch (e) { T(false, "genoptag: " + e.message); }
     T(TUR_FL_I === 2 && !!document.getElementById("turFlOverlay"), "efter en genindlæsning midt i Forsidens rundvisning starter den forfra (står på trin " + TUR_FL_I + ", ikke 2)");
+    /* GENOPTAG FØRST, NÅR SIDEN STÅR STILLE (fund i live 3758 på 1440, 16/12): trinnet blev genoptaget i samme øjeblik, velkomstflisen blev tegnet, før siden havde sin bredde —
+       flisen blev 1092 px i stedet for 720, og kopien af »Mine redskaber« stod 62 px for lavt. Her: ingen genoptagelse i samme øjeblik, samme flisebredde som før, og kopien står over sit menupunkt. */
+    T(straks === 0, "efter en genindlæsning genoptages Forsidens rundvisning i samme øjeblik, velkomstflisen tegnes (før siden står stille)");
+    T(!boks0 || (window.__TUR_FL_BOKS && Math.abs(window.__TUR_FL_BOKS.w - boks0) <= 1), "efter en genindlæsning har Forsidens flise en anden bredde (" + (window.__TUR_FL_BOKS && window.__TUR_FL_BOKS.w) + " px, før " + boks0 + " px)");
+    (function () { try { var s2 = turFlStops()[2], kop = document.querySelector("#turFlOverlay .tur-lys"); if (!s2 || !kop) return; var mal = null; (s2.m || []).some(function (q) { return Array.prototype.some.call(document.querySelectorAll(q), function (e) { if (e.closest("#turFlOverlay")) return false; var b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0) { mal = b; return true; } return false; }); }); if (!mal) return; var k = kop.getBoundingClientRect();
+      T(Math.abs(k.left - mal.left) <= 1 && Math.abs(k.top - mal.top) <= 1, "efter en genindlæsning står kopien af »" + s2.t + "« " + Math.round(k.top - mal.top) + " px fra sit menupunkt"); } catch (e) {} })();
     try { turFl(1); await V(600); var sp = document.querySelector("#turFlOverlay .tfl-spring-l"); if (sp) sp.click(); await V(500); } catch (e) {}
     T(!document.getElementById("turFlOverlay"), "»Spring over« fjerner ikke Forsidens rundvisning");
     T((function () { try { return ftKlar(); } catch (e) { return false; } })(), "»Spring over« på Forsiden fjerner også lektionssidens rundvisning");
