@@ -477,6 +477,14 @@ if [ -z "${GITHUB_ACTIONS:-}" ] && node -e "if(typeof WebSocket==='undefined')pr
   echo "${UDBS:-SELE BOOTSTRUP FEJL 1440: ingen maaling}"
   echo "$UDBS" | grep -q "SELE BOOTSTRUP OK 1440" || HERO_OK=0
 fi
+# FORBEREDELSEN TAGER UNDER 70 % AF 3741'S TID VED 16 GANGE NED (fejltraaden 16/12 for Le Chef, vej A — HAK 1440 paa GitHub: Brief <-> Kalender og browserens Tilbage/Frem froes 440–590 ms;
+# MAALT i CPU-profilen: forberedelsen af den nye side tvang 7–10 omregninger af hele siden, hver 30–100 ms pga. husets :has()-regler). tjek_hakforb.py koerer hakjaegerens scener paa 1440 med
+# CPU'en sat 16 gange ned, efter at appen er startet, og maaler den samlede tid i skHoldForbered. Faldt paa 3741 3/3 (4970–5148 ms), bestaar med vej A 3/3 (3025–3130). Kun Macen.
+if [ -z "${GITHUB_ACTIONS:-}" ] && node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then
+  UDHF=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_hakforb.py" "$ROD" 2>&1 | grep -a 'SELE HAKFORB16' | tail -1)
+  echo "${UDHF:-SELE HAKFORB16 FEJL 1440: ingen maaling}"
+  echo "$UDHF" | grep -q "SELE HAKFORB16 OK 1440" || HERO_OK=0
+fi
 # PORTENS RESULTAT SKRIVES VED GROEN OG ROED (Le Chef 14/12): to EXIT-traps — den sidste erstattede skriveren, saa port_resultat aldrig blev skrevet efter en rigtig maaling.
 # tjek_portslut.py koerer porten med proevekrogen PORT_PROEVE_SLUT=0 og =1 og en tom resultatmappe: exitkoden foeres igennem, og filen siger GROEN hhv. ROED. Modproevet: faldt paa 8ac1f468 (intet skrevet).
 UDPS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portslut.py" "$ROD" 2>&1 | grep -a "SELE PORTSLUT")

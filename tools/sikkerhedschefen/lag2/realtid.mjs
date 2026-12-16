@@ -27,6 +27,7 @@ ws.onmessage = async (ev) => {
     const t = (m.params.args || []).map((a) => a.value).join(" ");
     if (String(t).startsWith("@@")) { console.log(t); slut(0); }
     if (String(t).startsWith("FILM ")) console.log(t);
+    if (String(t).startsWith("STRUP NU") && process.env.HAK_STRUP_EFTER) { await send("Emulation.setCPUThrottlingRate", { rate: +process.env.HAK_STRUP }); console.log("STRUP SAT " + process.env.HAK_STRUP); }   /* HAKFORB16 (16/12): CPU'en sættes ned, først når appen er startet */
   }
   if (m.method === "Page.screencastFrame") {
     send("Page.screencastFrameAck", { sessionId: m.params.sessionId });
@@ -34,7 +35,7 @@ ws.onmessage = async (ev) => {
   }
 };
 ws.onopen = async () => {
-  await send("Runtime.enable"); await send("Page.enable"); if (process.env.HAK_STRUP) await send("Emulation.setCPUThrottlingRate", { rate: +process.env.HAK_STRUP });   /* hakket 12/12: CPU'en sat ned, som GitHubs langsommere maskine — så hakket fanges på Macen før udgivelsen */
+  await send("Runtime.enable"); await send("Page.enable"); if (process.env.HAK_STRUP && !process.env.HAK_STRUP_EFTER) await send("Emulation.setCPUThrottlingRate", { rate: +process.env.HAK_STRUP });   /* hakket 12/12: CPU'en sat ned, som GitHubs langsommere maskine — så hakket fanges på Macen før udgivelsen */
   await send("Emulation.setDeviceMetricsOverride", { width: +b, height: +h, deviceScaleFactor: 1, mobile: +b < 900 });
   if (filmDir) { mkdirSync(filmDir, { recursive: true }); await send("Page.startScreencast", { format: "jpeg", quality: 60, everyNthFrame: 1, maxWidth: +b, maxHeight: +h }); }
   await send("Page.navigate", { url });

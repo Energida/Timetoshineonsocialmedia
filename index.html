@@ -27307,6 +27307,15 @@ function mbDagLinje(kort) {
 let KAL_UDEN_COVER_TIL = false;
 function kalUdenCover() { try { return KAL_UDEN_COVER_TIL || /[?&]kaludencover=1/.test(location.search); } catch (e) { return KAL_UDEN_COVER_TIL; } }
 function markbaandTegn(n) { const r = markbaandTegn0.apply(this, arguments); try { if (n === 3) ibKlokkeTegn(); } catch (e) {} return r; }
+/* SKRIV KUN DET, DER ER NYT (fejltråden 16/12 for Le Chef, vej A — MÅLT med CPU'en sat 16 gange ned: båndet tegnede stien, navnet og statuspillen forfra med samme indhold ved hvert skift,
+   og hver af de tomme skrivninger tvang den næste læsning (heroPas, ensretteren) til at regne hele siden om, ca. 55 ms hver gang). Indholdet skrives nu kun, når det er anderledes end det,
+   der står; har anden kode rørt elementet siden, skrives det som før. Spærre HAKSTRUP16. */
+function mbHtml(el, h) { if (!el) return; h = String(h); if (el.__mbKilde === h && el.__mbUd === el.innerHTML) return; el.innerHTML = h; el.__mbKilde = h; el.__mbUd = el.innerHTML; }
+function mbTekst(el, t, lad) {   /* lad: børn, der må blive stående efter teksten (blyanten i briefens navn sættes ind igen af briefTitelBlyant) */
+  if (!el) return; t = String(t == null ? "" : t); const c = el.childNodes;
+  if (c.length && c[0].nodeType === 3 && c[0].data === t && Array.prototype.slice.call(c, 1).every(function (x) { return lad && x.nodeType === 1 && x.matches(lad); })) return;
+  el.textContent = t;
+}
 function markbaandTegn0(n) {
   /* hakket 12/12 (MÅLT med CPU'en sat 8 gange ned): briefen kaldte båndet op til seks gange, mens holdet stod; første kald tegner, resten springes over — holdet tegner det igen, når det slipper */
   if (typeof SK_HOLD !== "undefined" && SK_HOLD && !window.__MB_FRI) { if (SK_HOLD.mbTegnet) return; SK_HOLD.mbTegnet = true;
@@ -27329,7 +27338,8 @@ function markbaandTegn0(n) {
       b.innerHTML = '<div class="mb-foto"></div><img class="mb-hjerte" src="logo-hjerte-hvid.png" alt=""><div class="mb-sti"></div><div class="mb-navn"></div>';
       sk.insertBefore(b, sk.firstChild);
     }
-    markbaandSti();
+    const hjemPc = !!(n === 3 && bred && sk.querySelector("#homeName .hjem-dato") && sk.querySelector("#homeName .hjem-hilsen"));   /* Hjem på computeren: stien er tom og navnet er hilsenen (nedenfor) — skrives én gang */
+    if (!hjemPc) markbaandSti();
     /* IDÉBANKENS VAERKTOEJER STAAR I BAANDET (Ida 18/9 kl. 13.45: »filtrer, soeg og sorter skal placeres oppe i coverbilledet og soejlerne skal rykkes op
        saa de ligger umiddelbart lige efter coverbilledet«): hele vaerktoejsraekken (#ibVaerktoej) flyttes ind i baandet nederst th. — kun paa Idébanken-visningen. */
     /* IDÉBANKENS VAERKTOEJER: ikonerne i baandet, plusset som roed cirkel i sidens hjoerne UNDER baandet (Ida 21/9 kl. 18.05) */
@@ -27362,7 +27372,7 @@ function markbaandTegn0(n) {
     if (n === 2) { try { navn = IB_VISNING === "insp" ? "Inspiration" : IB_VISNING === "arkiv" ? "Arkiv" : ((ibVaegPaa() && ibnStedNavn()) || "Idébanken"); } catch (e) {} try { clearTimeout(window.__IBN_MT); window.__IBN_MT = setTimeout(ibnMarkTegn, 0); } catch (e) {} }   /* (22/11) inde i en mappe eller en indholdssøjle står dens navn i marken */   /* Arkiv hedder Arkiv som i sidemenuen (1:1, 18/9) */   /* baandet foelger visningen (Ida 17/9 kl. 14.05: »under inspiration men hero siger idebank«) */
     if (!navn) { const nu = b.querySelector(".mb-sti .navsti-nu"); if (nu) navn = nu.textContent.trim(); }
     if (!navn) { const h = sk.querySelector(".ch-titel, .screen-title, .bs-hero"); if (h) navn = (h.textContent || "").trim(); }
-    b.querySelector(".mb-navn").textContent = navn;
+    if (!hjemPc) mbTekst(b.querySelector(".mb-navn"), navn, n === 7 ? ".bt-blyant-navn" : null);
     /* MOEDESIDEN (21/9 kl. 23.00): dag · tid · hvem som versal under navnet, »Start mødet« i baandet paa computeren (telefonen har knappen i fuld bredde under baandet) */
     if (n === 24 && document.getElementById("moedeSideRum")) { try { b.querySelector(".mb-navn").innerHTML = esc(navn) + '<div class="mb-citat mb-moede-chips">' + String(moedeNaarLinje() || "").split(/\s*·\s*/).filter(Boolean).map(function (x) { return ""; }).join("") + '</div>';   /* INGEN CHIPS I COVERET (Ida 8/10): hvornår, hvor, hvem og gentagelse staar i fire fliser under coveret (moedeTopHtml) */   /* INFOEN OM MOEDET STAAR I CHIPS (Ida 7/10) */ b.querySelector(".mb-navn").classList.add("mb-navn-lang"); let st = b.querySelector("#moedeStartBaand"); if (!st) { st = document.createElement("div"); st.id = "moedeStartBaand"; st.className = "mb-vt"; b.appendChild(st); } st.innerHTML = '<button type="button" class="dbtn primary" onclick="planRitStart(moedeErMd()?&#39;maaned&#39;:&#39;uge&#39;)">Gennemgå punkterne</button>'; } catch (e) {} }
     else { try { const st = b.querySelector("#moedeStartBaand"); if (st) st.remove(); b.querySelector(".mb-navn").classList.remove("mb-navn-lang"); } catch (e) {} }
@@ -27373,11 +27383,11 @@ function markbaandTegn0(n) {
     if (n === 3 && bred) {
       const hd = sk.querySelector("#homeName .hjem-dato"), hh = sk.querySelector("#homeName .hjem-hilsen");
       if (hd && hh) {
-        b.querySelector(".mb-sti").innerHTML = "";
+        mbHtml(b.querySelector(".mb-sti"), "");
         /* DATOEN ER FLYTTET NED EFTER »I DAG« (Ida 16/9 kl. 10.15) — og CITATET (Idas egne ord) staar under hilsenen i baandet igen. */
         /* DATOEN STAAR I HEROEN UNDER HILSNEN (Idas klik 20/9) — citatet bliver paa startskaermen, og I dag-linjen baerer ingen dato. */
-        b.querySelector(".mb-navn").innerHTML = hh.innerHTML.replace(/color:\s*var\(--red\)/g, "color:#fff")
-          + '<div class="mb-dato">' + esc(hd.textContent.trim()) + '</div>';   /* DATOEN UNDER HILSNEN IGEN (Ida 11/11); den roede bjaelke (4/11, bud 4B) er vaek */
+        mbHtml(b.querySelector(".mb-navn"), hh.innerHTML.replace(/color:\s*var\(--red\)/g, "color:#fff")
+          + '<div class="mb-dato">' + esc(hd.textContent.trim()) + '</div>');   /* DATOEN UNDER HILSNEN IGEN (Ida 11/11); den roede bjaelke (4/11, bud 4B) er vaek */
         /* DEN RØDE BJÆLKE UNDER COVERET (Ida 4/11, bud 4B): kun dagens dato i appens datoformat — datolinjen i heroen er væk */
         try { const bj0 = b.querySelector(".mb-bjaelke"); if (bj0) bj0.remove(); } catch (e) {}
         window.__mbDato = hd.textContent.trim();
@@ -27587,14 +27597,14 @@ function markbaandSti() {
   const b = [...sk.children].find(e => e.classList && e.classList.contains("mb-baand")); if (!b) return;
   const nav = document.querySelector(".content > .navsti");
   const sti = b.querySelector(".mb-sti");
-  if (!(nav && nav.style.display !== "none")) { sti.innerHTML = ""; return; }
+  if (!(nav && nav.style.display !== "none")) { mbHtml(sti, ""); return; }
   let bred = false; try { bred = window.matchMedia("(min-width:900px)").matches; } catch (e) {}
-  if (bred) { sti.innerHTML = nav.innerHTML; return; }
+  if (bred) { mbHtml(sti, nav.innerHTML); return; }
   /* TELEFONEN: stien er tekst, ikke knapper — vejen ud er den lange Tilbage nederst (6/9). */
-  sti.innerHTML = [...nav.children].filter(e => /navsti-(tilbage|led|nu|skil)/.test(e.className)).map(e => {
+  mbHtml(sti, [...nav.children].filter(e => /navsti-(tilbage|led|nu|skil)/.test(e.className)).map(e => {
     const kl = /navsti-tilbage/.test(e.className) ? "mb-tilbage" : (/navsti-skil/.test(e.className) ? "mb-skil" : "");
     return '<span class="' + kl + '">' + esc(e.textContent.trim()) + '</span>';
-  }).join("");
+  }).join(""));
 }
 window.addEventListener("resize", function () { try { if (typeof current !== "undefined") markbaandTegn(current); } catch (e) {} });
 /* BRIEFEN PAA COMPUTEREN VISER ALLE FELTER PAA EEN SIDE (bud 1, 15/9) — telefonen bladrer stadig. */
@@ -27711,8 +27721,8 @@ function briefBaandIk() {
     try { if (sh && sh.parentNode && erForside && !ssErStory()) { let rb = document.getElementById("briefRedigerKnap"); if (!rb) { rb = document.createElement("button"); rb.type = "button"; rb.id = "briefRedigerKnap"; rb.onclick = briefRedigerSkift; sh.parentNode.insertBefore(rb, sh); } rb.className = "dbtn primary mq-tap bt-rediger"; rb.textContent = "Rediger";   /* ROD (Ida 9/11: »jeg vil gerne bede om rediger knappen som rød«) */ } } catch (e) {}   /* Rediger over status (Ida 4/11) */
     /* STATUS STÅR FORAN DE TRE PRIKKER (Ida 9/11: »vil du ikke flytte placeringen af status over foran de 3 prikker?«) — pillen bor i rækken med ⋯ (højre side); venstre kolonne har kun Tilbage og Rediger */
     if (sh) {
-      if (erForside) { try { sh.innerHTML = ""; sh.style.display = "none"; if (!ny.querySelector(".bt-status-baand")) ny.insertAdjacentHTML("afterbegin", briefStatusBaandHtml().replace('class="bs3-drop"', 'class="bs3-drop mb-pil"')); } catch (e) {} }
-      else { try { sh.style.display = ""; sh.innerHTML = briefStatusBaandHtml(); const iRk = ny.querySelector(".bt-status-baand"); if (iRk) iRk.remove(); } catch (e) {} }   /* inde i briefen står statuspillen som før i venstre kolonne — rækken med ikoner røres ikke (v3189, rettelse af v3187) */
+      if (erForside) { try { mbHtml(sh, ""); sh.style.display = "none"; if (!ny.querySelector(".bt-status-baand")) ny.insertAdjacentHTML("afterbegin", briefStatusBaandHtml().replace('class="bs3-drop"', 'class="bs3-drop mb-pil"')); } catch (e) {} }
+      else { try { sh.style.display = ""; mbHtml(sh, briefStatusBaandHtml()); const iRk = ny.querySelector(".bt-status-baand"); if (iRk) iRk.remove(); } catch (e) {} }   /* inde i briefen står statuspillen som før i venstre kolonne — rækken med ikoner røres ikke (v3189, rettelse af v3187) */
     }
     return;
   }
@@ -31010,7 +31020,9 @@ function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elemente
   const g = h.gammel, P = ["position", "visibility", "left", "top", "width", "pointer-events"], gem = P.map(function (k) { return n.style.getPropertyValue(k); }), gD = g ? g.style.display : "";
   const sy = window.scrollY, cs = Array.from(document.querySelectorAll(".content")).map(function (c) { return [c, c.scrollTop]; });
   n.removeAttribute("data-bs-hold"); P.forEach(function (k) { n.style.removeProperty(k); }); if (g && g !== n) g.style.display = "none";
-  try { window.scrollTo(0, 0); cs.forEach(function (c) { c[0].scrollTop = 0; }); } catch (e) {}
+  /* FÆRRE TVUNGNE BEREGNINGER (fejltråden 16/12 for Le Chef, vej A — MÅLT i CPU-profilen med CPU'en sat 16 gange ned: at sætte scrollTop tvinger layout, også når værdien er den samme;
+     de to rulninger kostede 65 + 104 ms af forberedelsens 492). Der rulles kun, hvor siden faktisk står rullet. Spærre HAKSTRUP16. */
+  try { if (sy) window.scrollTo(0, 0); cs.forEach(function (c) { if (c[1]) c[0].scrollTop = 0; }); } catch (e) {}
   const hk = document.body.classList.contains("sk-holder"); if (hk) document.body.classList.remove("sk-holder");   /* MÅLT 15/12 (Hjem efter lektionen): med holdets mærke på gav båndet 0 px luft over indholdet, uden 72 px — siden måles uden mærket, som den vises */
   window.__MB_FRI = 1;
   const kUd = h.kUd ? Array.from(h.kUd) : []; kUd.forEach(function (k) { document.body.classList.remove(k); }); h.iForb = 1;   /* MOEDEHOLD: den nye side måles uden den gamle sides klasser */
@@ -31023,7 +31035,7 @@ function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elemente
     try { if (current === 2 && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}   /* båndet på Idébanken planlægger rækken ved navnet; den placeres her i stedet, så den ikke ændrer siden igen efter forberedelsen */
   } finally {
     window.__MB_FRI = 0; h.iForb = 0; kUd.forEach(function (k) { if (h.kUd && h.kUd.has(k)) document.body.classList.add(k); }); if (hk) document.body.classList.add("sk-holder"); n.setAttribute("data-bs-hold", "1"); P.forEach(function (k, i) { if (gem[i]) n.style.setProperty(k, gem[i]); }); if (g && g !== n) g.style.display = gD;
-    try { cs.forEach(function (c) { c[0].scrollTop = c[1]; }); window.scrollTo(0, sy); } catch (e) {}
+    try { cs.forEach(function (c) { if (c[1]) c[0].scrollTop = c[1]; }); if (sy) window.scrollTo(0, sy); } catch (e) {}
     try { h.mo.takeRecords(); } catch (e) {}
   }
   h.klar = 1;
@@ -31810,8 +31822,10 @@ function udenSpring(el, fn) {
   const docY = doc ? doc.scrollTop : 0;
   try { fn(); }
   finally {
-    gem.forEach(function (r) { if (r[0].scrollTop !== r[1]) r[0].scrollTop = r[1]; });
-    if (doc && doc.scrollTop !== docY) doc.scrollTop = docY;
+    /* FÆRRE TVUNGNE BEREGNINGER (fejltråden 16/12, vej A — MÅLT med CPU'en sat 16 gange ned: at læse scrollTop efter skrivningerne tvang en ekstra omregning af hele siden, ca. 60 ms):
+       en beholder, der stod på 0, kan ikke rulles af, at et felt bliver højere eller lavere — den læses ikke igen. Spærre HAKSTRUP16. */
+    gem.forEach(function (r) { if (r[1] && r[0].scrollTop !== r[1]) r[0].scrollTop = r[1]; });
+    if (doc && docY && doc.scrollTop !== docY) doc.scrollTop = docY;
   }
 }
 /* v3438 · FELTERNE MÅLES SAMLET (MÅLT 22/11 i rigtig tid: en brief åbnet fra kalenderen målte 65 felter ét ad gangen = ca. 180 ms, hvor hvert mål tvang browseren til at regne hele siden om; siden frøs 300–430 ms, og hakjægeren blev rød).

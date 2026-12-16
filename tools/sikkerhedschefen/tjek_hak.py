@@ -16,7 +16,7 @@ def _sele_genstart(sele):
     if i < 0: return
     open(p, "w", encoding="utf-8").write(t[:i] + "let __ld = 0; f.addEventListener('load', () => { if (++__ld > 1) { console.log('SELE: appen hentede siden forfra, driveren startes igen'); n = 0; tick(); } });\n" + t[i:])
 
-def jaeger(repo=REPO, bred=390):
+def jaeger(repo=REPO, bred=390, forkode="", raa=False):
     navn = f"{bred} px · hakjægeren"
     c = chromium()
     if not c: return [Resultat(15, navn, IKKE_TESTET, "Chromium findes ikke")]
@@ -35,7 +35,7 @@ def jaeger(repo=REPO, bred=390):
     sk = socket.socket(); sk.bind(("127.0.0.1", 0)); port = sk.getsockname()[1]; sk.close()
     srv = subprocess.Popen(["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=sele, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.2)
-    kode = urllib.parse.quote(open(os.path.join(HER, "lag2", "hak-driver.js"), encoding="utf-8").read())
+    kode = urllib.parse.quote(forkode + open(os.path.join(HER, "lag2", "hak-driver.js"), encoding="utf-8").read())
     fil = urllib.parse.quote("index-sele.html?selekode=" + KODE, safe="")
     url = f"http://127.0.0.1:{port}/sele.html?vis=kunde&fil={fil}&bred={bred}&hoej=900&kode={kode}"
     # RIGTIG TID (19/11): med --virtual-time-budget saas hakket aldrig — et frys i appen var ikke et frys i maalingen. realtid.mjs koerer Chrome i rigtig tid.
@@ -48,6 +48,7 @@ def jaeger(repo=REPO, bred=390):
         d = None
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
+    if raa: return d
     if not d: return [Resultat(15, navn, IKKE_TESTET, "ingen måling fra browseren")]
     ud = [Resultat(15, f"{bred} px · " + t["navn"], BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
     if d.get("fejl"): ud.append(Resultat(15, navn, FEJLET, "scriptfejl: " + d["fejl"]))
