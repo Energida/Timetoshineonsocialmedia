@@ -38667,14 +38667,25 @@ function mredSnHtml(gruppe, uPkt, ikon, IK) {
 /* MODULERNE UNDER FORLØBET I MENUEN (Ida 15/12 via Le Chef: »hvornår kommer modulerne så de er foldet ud i menuen også?« · »jeg mente også under forløbet - så modulerne kommer derunder«): SLUKKET, til Ida har klikket ja på det byggede.
    Tændt står de åbne moduler, kunden har adgang til, foldet ud som underpunkter under »Forløbet« i sidemenuen og i Mere-menuen på telefonen — som Værktøjskassens »Mine noter« og »Guides« stod. Klik = samme som at trykke på modulets flise på Forløbet: modulsiden/lektionen, kunden er nået til. */
 let FORLOEB_MODULMENU = true;   /* TÆNDT: Idas klik »Ja, læg det ud« 15/12 via Le Chef (kun tekst under Forløbet, ingen cirkler) */
+/* ÉT NAVN TIL HVERT MODUL (Le Chef 16/12, Hans/Mette-testen af 3758: menuen sagde »Modul 0 · Introduktion«, Forsiden, Lektionerne og lektionen »Modul 0 · Introduktion til forløbet«, og menuen skiftede efter en genindlæsning):
+   menuen bruger samme regel som modulets flise på Forløbet — modulets titel fra basen (moduler.titel, Idas navn i Studio), ellers lektionernes. Spærre: MODULNAVN. */
+function forloebModulMenuNavn(nr, m, eneste) {
+  const raa = String((m && m.titel) || ("Modul " + modulVisNr(nr))).trim();
+  try { const info = modulInfoFor(nr); if (eneste === false || !(info && info.titel)) return raa;   /* to moduler med samme nummer: hver beholder sit eget navn */
+    const pf = (raa.match(/^Modul\s*\d+\s*·\s*/i) || [])[0] || ("Modul " + modulVisNr(nr) + " · ");   /* nummeret står, som det altid har stået */
+    return pf + modulVisNavn(nr, info.titel); } catch (e) { return raa; } }
+function forloebModulMenuOpdater() {   /* tegner menuen igen, hvis modulnavnene under Forløbet ikke er dem, modulerne hedder nu */
+  try { const u = document.getElementById("snForloebUnder"); if (!u) return false; const nu = [].map.call(u.children, function (x) { return (x.textContent || "").trim(); }).join("|"), skal = forloebModulMenuListe(CURRENT_DEF).map(function (x) { return x.titel; }).join("|");
+    if (nu !== skal) { buildSideNav(CURRENT_DEF); buildBottomNav(CURRENT_DEF); return true; } } catch (e) {} return false; }
 function forloebModulMenuListe(def) {
   try {
     def = def || CURRENT_DEF;
     if (!FORLOEB_MODULMENU || !def || !harLektionsadgang(def) || kursusReserveSkjult()) return [];
-    return (kursusModulerAktive() || []).map(function (m) {
+    const alle = kursusModulerAktive() || [], tael = {}; alle.forEach(function (m) { const l = (m.lektioner || [])[0]; const k = l ? modulNrFor(l.id) : ""; if (k) tael[k] = (tael[k] || 0) + 1; });
+    return alle.map(function (m) {
       const l0 = (m.lektioner || [])[0]; const nr = l0 ? modulNrFor(l0.id) : "";
       if (!nr || lekModulLaastFor(l0.id)) return null;   /* et modul, der åbner senere, står kun på Forløbet (med hængelåsen) */
-      return { nr: nr, titel: String(m.titel || ("Modul " + modulVisNr(nr))).trim() };   /* samme navn som modulets flise på Forløbet (»Modul 0 · Introduktion«) */
+      return { nr: nr, titel: forloebModulMenuNavn(nr, m, tael[nr] === 1) };   /* samme navn som modulets flise på Forløbet og Forsiden */
     }).filter(Boolean);
   } catch (e) { return []; }
 }
@@ -51081,6 +51092,7 @@ async function kursusHent() {
   if (currentKode) try { const mv = JSON.parse(localStorage.getItem(modulSetKey())); if (mv) MODUL_SET = mv; } catch(e) {}
   try { if (ygtModulHold()) { await ygtStartHent(); try { buildSideNav(CURRENT_DEF); buildBottomNav(CURRENT_DEF); } catch (e) {} if (ygtHold() && /^YOU GOT THIS/i.test(String((CURRENT_DEF || {}).forloeb || ""))) { try { ygtMailchimpMeld(); } catch (e) {} }   /* 9/11: Ringkøbing-kunder meldes IKKE til Mailchimp-forløbet af sig selv */ } } catch (e) {}   /* ti uger: kundens egen start + modul-mailene (30/9) */
   await modulerHent();   /* Idas modultekster — fejler den, staar appen praecis som foer */
+  forloebModulMenuOpdater();   /* menuen blev bygget før modulernes titler var hentet (ét navn, 16/12) */
   try { if (ygtModulHold()) await modulPopHent(true); } catch (e) {}   /* Idas popup ved gennemført modul */
   MODUL_AFSL = {}; MODUL_AFSL_BASEN = {}; MODUL_AFSL_HENTET = false; MODUL_AFSL_VENTER = "";
   let modAfslLokal = null; if (currentKode) try { modAfslLokal = JSON.parse(localStorage.getItem(modulAfslKey())); if (modAfslLokal && typeof modAfslLokal === "object") MODUL_AFSL = Object.assign({}, modAfslLokal); else modAfslLokal = null; } catch (e) { modAfslLokal = null; }
