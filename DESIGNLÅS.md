@@ -153,6 +153,13 @@ Idas ord 11/12: »vil du ikke skrive i designlåsen at hvis en hvid flise placer
 - Mens opgaven står åben, er den åbne opgave i menuen markeret som lektionen, man står på: hvid flise med 2 px rød ramme #FC2404, ingen skygge. Lektionens række mister sin røde ramme imens (rammen sidder på `.lks-lek.nu.lek-her`). VÆLTER v3482 (den åbne opgave lys blå med grå kant).
 - Porten måler det: `probe-opgmenu.js` (390 og 1440).
 
+## LÅST · 16. december · ENERGIDA STUDIO I TO SPALTER IGEN (Ida 15/12 via Le Chef: »jeg vil gerne at vi ved lejlighed får energida studio tilbage i det gamle design hvor lektionerne stod i venstre side og det man står på i højre - det er alt for forvirrende at de andre moduler og lektioner ligger under og over« · kundeport-klik 16/12 »Ja, læg det ud« på billederne med »2 af 8 udgivet«)
+- **Computer:** modulets lektioner i venstre spalte (øverst »X af N udgivet« med procent, »Åbner«, »Om modulet«, så lektionerne med flueben, når de er lagt ud). Den valgte lektion står til højre med fanerne Indhold · Opgave · Efter lektionen · Manus · Optag · Deltagere. Ingen andre moduler eller lektioner over eller under.
+- **Telefon:** listen først. Et tryk åbner lektionen alene med husets Tilbage-pille, som fører til listen. Fanerne står hele, og knapperne står i fuld bredde.
+- **Én regel for »udgivet«:** tælleren, fluebenet og lektionens statusfelt tæller det samme: koblet til kundernes lektion, ikke skjult, lagt ud hos kunden og uden ændringer i kladden.
+- **VÆLTER** »Én kolonne på computer og telefon. Kundekolonnen … er væk« (9/12, nedenfor). Resten af 9/12-låsen gælder siden med kontakten `STUDIO_TOSP` slukket.
+- Holdes af `probe-studiotosp.js` (STUDIOTOSP) i `koer.sh` på 390 og 1440: kontakten tændt, de to spalter, telefonens vej og tælleren mod fluebenene (faldt på »4 af 4« med 2 lagt ud).
+
 ## LÅST · 9. december · MODULSIDEN I ENERGIDA STUDIO ER IDAS VÆRKTØJ, IKKE KUNDENS MENU (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside! Få en ekspert til at designe den bedre« · klik »Ja, sådan« på billederne https://claude.ai/artifact/9WJciinQ5wfZ64EFqnBaR1)
 - Én kolonne på computer og telefon. Kundekolonnen (»X af N udgivet«, »Om modulet«-flisen og lektionerne som kundens menu til venstre) er væk. VÆLTER 3402 (modulsiden i to kolonner som kundens).
 - Øverst: én chip pr. trin med antal (Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet; kun trin, der findes). Et tryk viser kun de lektioner, et nyt tryk viser alle.

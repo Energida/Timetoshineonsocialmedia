@@ -1,5 +1,6 @@
 /* STUDIOTOSP (Ida 15/12 via Le Chef: »jeg vil gerne at vi ved lejlighed får energida studio tilbage i det gamle design hvor lektionerne stod i venstre side og det man står på i højre - det er alt for forvirrende at de andre moduler og lektioner ligger under og over«):
-   A · slukket: Studio er som i dag (én spalte)
+   0 · TÆNDT som standard (Idas kundeport-klik 16/12 via Le Chef: »Ja, læg det ud«)
+   A · slukket: Studio i én spalte
    B · tændt, computer: modulets lektioner i venstre spalte, den valgte lektion med fanerne (Indhold · Opgave · Efter lektionen · Manus · Optag · Deltagere) til højre; ingen andre lektioner eller moduler over eller under
    D · ÉN REGEL FOR »UDGIVET« (Le Chef 16/12: »8 af 8 udgivet · 100 %« mens lektionen til højre stod »Ikke udgivet«): tælleren = antal flueben = lektioner lagt ud hos kunden uden kladde; en lektion, der aldrig er lagt ud, tæller ikke, har intet flueben, og statusfeltet siger ikke »Udgivet«.
    C · tændt, telefon: listen først; et tryk åbner lektionen med Tilbage (husets pille); Tilbage fører til listen; fanerne står hele. Prøvedata, intet gemmes. */
@@ -18,6 +19,7 @@
     window.bf3ProdModuler = function () { return new Set(['Modul 2', 'Modul 3']); }; try { bf3ProdModuler = window.bf3ProdModuler; } catch (e) {}
     BF3_PROD_VALGT = 'zsy'; klipVisningSaet('moduler'); await V(500);
     /* A */
+    var TOSP0 = STUDIO_TOSP; tjek(TOSP0 === true, 'kontakten STUDIO_TOSP er ikke tændt (Idas klik 16/12)');
     STUDIO_TOSP = false; BF3_LEK_AABEN = null; bf3ModulAabn('Modul 3'); await V(1000);
     tjek(typeof studioTosp === 'function', 'kontakten STUDIO_TOSP findes ikke');
     tjek(!q('.bs3-modside.ms2'), 'slukket: Studio står i to spalter');
@@ -69,6 +71,6 @@
     LEK_PUB = glPub; LEK_KLADDE_HENTET = glH; lekKladdeHent = glKH;
     tjek(document.documentElement.scrollWidth <= innerWidth + 1, 'siden ruller vandret (' + document.documentElement.scrollWidth + ')');
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }
-  STUDIO_TOSP = false;
+  try { STUDIO_TOSP = TOSP0; } catch (e) {}
   console.log(fejl.length ? 'SELE STUDIOTOSP FEJL ' + B + ' (' + fejl.length + ' fund af ' + n + ' tjek) | ' + fejl.slice(0, 10).map(function (f) { return 'SELE STUDIOTOSP FEJL ' + B + ': ' + f; }).join(' | ') : 'SELE STUDIOTOSP OK ' + B + ' (' + n + ' tjek)');
 })();

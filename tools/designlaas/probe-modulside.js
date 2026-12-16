@@ -10,6 +10,7 @@
   await V(2500);
   try { dagensKortLuk(); } catch (e) {}
   KLIP_ER_IDA = true;
+  try { STUDIO_TOSP = false; } catch (e) {}   /* 16/12: Ida valgte Studio i to spalter (»Ja, læg det ud«); denne prøve måler én spalte med kontakten slukket — den tændte side holdes af STUDIOTOSP */
   window.__BF3_PROD_HENT = 1; window.__MODUL_INFO_HENTET = 1;   /* appens egne hentninger af produkter og modultekster springes over */
   try { visDashSide("klip"); } catch (e) {}
   await V(1500);   /* lad den første (tomme) hentning løbe færdig, før prøvedata lægges ind */
