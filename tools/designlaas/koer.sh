@@ -1305,6 +1305,15 @@ for SKVB in "390 844" "1440 940"; do
   echo "${UDSKV:-SELE SKEMAKVIT FEJL $1: ingen maaling}"
   echo "$UDSKV" | grep -q "SELE SKEMAKVIT OK $1" || HERO_OK=0
 done
+# MENUMARK (Hans og Mette på live 3775, 16/12, MELLEM 8 — lås 16/12 »det aktive punkt er altid markeret«, modulet er det eneste markerede): probe-menumark.js som kunde paa 390 og 1440 — Forsiden præcis ét punkt, en lektion fra Forsiden kun modulet (390: bundbjælken på Forløbet), lukket igen Forsiden, »Spring over« fra hvert trin Forsiden. Faldt paa 72ce4fcc (3779), bestaar med rettelsen.
+KMMK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-menumark.js")
+for MMKB in "390 844" "1440 940"; do
+  set -- $MMKB
+  RAAMMK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMMK" 2>&1)
+  UDMMK=$(echo "$RAAMMK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE MENUMARK (OK|FEJL)')
+  echo "${UDMMK:-SELE MENUMARK FEJL $1: ingen maaling}"
+  echo "$UDMMK" | grep -q "SELE MENUMARK OK $1" || HERO_OK=0
+done
 # KUN BREVO (Idas klik 10/12 »Ja, kun Brevo«): probe-kunbrevo.js som kunde paa 390 og 1440 — en YOU GOT THIS-kunde med start meldes aldrig paa Mailchimp. Faldt paa 8d61d901, bestaar efter.
 KKB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kunbrevo.js")
 for KBB in "390 844" "1440 940"; do
