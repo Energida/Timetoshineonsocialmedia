@@ -483,6 +483,31 @@ for BVB in "390 844" "1440 940"; do
   echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
   echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
 done; fi
+# STARTKORTET STAAR — VAGTEN HENTER IKKE FORFRA (Hurtigsporet 16/12 for Le Chef, Idas Chrome på 3752: »Appen kunne ikke starte« tre gange i træk logget ind): appens ærlige kort »Kunne ikke åbne« (somKundeFejl —
+# login uden læsbar kundeopsætning, fx admin med kode eller en ny CRM-kunde) blev ikke kendt af startvagten; efter 9 sek. hentede den siden forfra (?frisk=), og næste start fik
+# fejlfladen oven på kortet. Selen logger ind med en kode uden opsætning (tom base), og forældresiden følger appen i 30 sek. virtuel tid, også hen over en genindlæsning:
+# kortet skal stå, og siden må aldrig hentes forfra, aldrig få fejlfladen og aldrig efterlade energida_boot_igen.
+cat > "$MAAL/startkort.html" <<'SKEOF'
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script>
+var f = document.createElement("iframe"); f.style.cssText = "border:0;width:1440px;height:900px"; f.src = "index-sele.html?selekode=STARTKORTSELE2026"; document.body.appendChild(f);
+var t0 = Date.now(), frisk = false, fejl = false, kort = false, igen = null, n = 0;
+var iv = setInterval(function () {
+  try { var w = f.contentWindow, d = w.document; n++;
+    if (/[?&]frisk=/.test(w.location.search)) frisk = true;
+    var l = d.getElementById("appLoader"); if (l && l.getAttribute("data-fejl") === "1" && w.getComputedStyle(l).display !== "none") fejl = true;
+    kort = /kunne ikke åbne/i.test((d.body && d.body.innerText) || "");
+    try { igen = w.sessionStorage.getItem("energida_boot_igen"); } catch (e) {}
+  } catch (e) {}
+  if (Date.now() - t0 > 30000) { clearInterval(iv);
+    var u = []; if (frisk) u.push("siden blev hentet forfra (?frisk=)"); if (fejl) u.push("fejlfladen »Appen kunne ikke starte« blev vist"); if (!kort) u.push("kortet »Kunne ikke åbne« stod ikke fremme"); if (igen) u.push("energida_boot_igen stod tilbage");
+    console.log(u.length ? "SELE STARTKORT FEJL: " + u.join(" · ") + " (" + n + " målinger)" : "SELE STARTKORT OK: kortet »Kunne ikke åbne« står i 30 sek. uden genindlæsning og uden fejlflade (" + n + " målinger)"); }
+}, 200);
+</script>
+SKEOF
+RAASK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=45000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/startkort.html" 2>&1)
+UDSKO=$(echo "$RAASK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STARTKORT')
+echo "${UDSKO:-SELE STARTKORT FEJL: ingen maaling fra chromium}"
+echo "$UDSKO" | grep -q "SELE STARTKORT OK" || HERO_OK=0
 # EN LANGSOM TELEFON STARTER APPEN UDEN GENINDLAESNING (fejltraaden 16/12 for Le Chef — MAALT i rigtig tid med CPU'en sat 16 gange ned: menuen efter 10,6 sek., siden efter 13,3; startvagten
 # fyrede efter 9 sek. midt i opstarten, hentede siden forfra og endte i fejlfladen — paa alle versioner). tjek_bootstrup.py starter appen i mellemtilstandenes sele (husk-stubben, data, 200 ms svartid) med CPU'en sat 16 gange ned fra foerste oejeblik paa 1440:
 # appen kommer frem uden ?frisk=, uden vagtens aarsag og uden fejlflade. Faldt paa 3741, bestaar med hjerteslaget i startvagten. Koerer kun paa Macen (GitHubs maskine er langsom i forvejen).
