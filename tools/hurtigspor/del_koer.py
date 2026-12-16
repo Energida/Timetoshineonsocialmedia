@@ -28,7 +28,7 @@ KENDTE = os.path.join(HER, "kendte-proever.txt")
 KARANTAENE = os.path.join(HER, "karantaene.json")
 VAEGTE = os.path.join(HER, "vaegte.json")
 MAKS_GRUPPEVAEGT = 2000
-DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "8"))   # 15/12: 6 → 8 — design-4 tog 36 af 45 min med M2X (3703); samme prøver, samme krav
+DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "9"))   # 16/12: 8 → 9 — AKTKAT7 gjorde design-1 2012 tung (3739); 15/12: 6 → 8 — design-4 tog 36 af 45 min med M2X (3703); samme prøver, samme krav
 
 
 def fejl(t):
