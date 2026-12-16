@@ -2702,7 +2702,7 @@ body.mb #aftaleListHome .aft-tom, body.mb #kundeOpgaverKort .opg-tom { backgroun
 #dagensKort.dk-midt .dk-h { font-size:46px; }
 #dagensKort .dk-streg { width:44px; border-top:1px solid rgba(255,255,255,.8); margin:14px auto; }
 #dagensKort:not(.klar) .dk-streg { border-color:#DEDEDE; }
-#dagensKort .dk-swipe { display:block; width:100%; background:none; border:0; color:inherit; text-align:center; font-family:Poppins,sans-serif; font-size:11px; letter-spacing:1.6px; text-transform:uppercase; opacity:.85; margin-bottom:6px; padding:10px 0; cursor:pointer; }   /* de to swipe-linjer staar som et par (Ida 24/9 + Emil: naerhed = samhoerighed, ca. 26 px mellem ordene) */
+#dagensKort .dk-swipe { display:block; width:100%; background:none; border:0; color:inherit; text-align:center; font-family:Poppins,sans-serif; font-size:14px; line-height:1.4; opacity:.85; margin-bottom:6px; padding:10px 0; cursor:pointer; }   /* VEJEN VIDERE I HUSETS BRØDTEKST, UDEN VERSALER (16/12, Birgit-testen via Le Chef: »vejen videre står kun i 11 px versaler«; låsen INGEN VERSALER 11/12): 14 px, intet uppercase eller letter-spacing. Ordene er Idas (1/10) og står urørt. */   /* de to swipe-linjer staar som et par (Ida 24/9 + Emil: naerhed = samhoerighed, ca. 26 px mellem ordene) */
 #dagensKort:not(.klar) .dk-swipe { color:var(--black); }
 #dagensKort .dk-swipe svg { display:block; margin:0 auto 6px; }
 #dagensKort .dk-swipe.dk-swipe-h svg { display:inline-block; margin:0; }   /* Content Studio-linjen: pilene efter ordene (22/9) */
@@ -42139,12 +42139,13 @@ function pfChips(id, liste, valgt) {
 function pfVaelg(id, lab, v, valg) {   /* data-frit: browserens egen liste — appens egen dropdown lagde sig bag profilens ark, så fødselsdagen så låst ud (Ida 11/11) */
   const cur = parseInt(v, 10);
   return '<label class="pf-fl"><select data-frit class="pf-in pf-sel' + (cur ? '' : ' tom') + '" id="pf_' + id + '" aria-label="' + esc(lab) + '" onchange="this.classList.toggle(\'tom\', !this.value);pfInput(\'' + id + '\', this.value)">'
-    + '<option value=""' + (cur ? '' : ' selected') + '>' + esc(lab) + '</option>'
-    + valg.map(function (o) { return '<option value="' + o.v + '"' + (cur === o.v ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join("") + '</select></label>';
+    + (id === "aar" ? "" : '<option value=""' + (cur ? '' : ' selected') + '>' + esc(lab) + '</option>')
+    + valg.map(function (o) { return (o.tomFoer ? '<option value=""' + (cur ? '' : ' selected') + ' disabled>' + esc(lab) + '</option>' : '') + '<option value="' + o.v + '"' + (cur === o.v ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join("") + '</select></label>';
 }
 function pfDage() { const u = []; for (let d = 1; d <= 31; d++) u.push({ v: d, n: String(d) }); return u; }
 function pfMdr() { return ["januar","februar","marts","april","maj","juni","juli","august","september","oktober","november","december"].map(function (n, i) { return { v: i + 1, n: n }; }); }
-function pfAar() { const u = [], top = new Date().getFullYear() - 16; for (let a = top; a >= 1935; a--) u.push({ v: a, n: String(a) }); return u; }
+/* FØDSELSÅRET RULLER IKKE FRA 2010 (Le Chef 16/12, Birgit: »Listen går fra 2010 ned til 1935«): det tomme »År« står midt i listen ved en typisk voksen kunde (45 år), så browserens liste åbner dér; årene står i samme rækkefølge som før. Spærre: RUNDVISMAX. */
+function pfAar() { const u = [], nu = new Date().getFullYear(), top = nu - 16, typisk = nu - 45; for (let a = top; a >= 1935; a--) u.push({ v: a, n: String(a), tomFoer: a === typisk }); return u; }
 function pfTom(v) { return !String(v == null ? "" : v).trim(); }
 function pfKlar() {
   if (!PF) return false;
@@ -42549,17 +42550,22 @@ function turFlStops() {
   try { if (TUR_FL_I > 0 && Array.isArray(window.__TUR_FL_LISTE) && window.__TUR_FL_LISTE.length) return window.__TUR_FL_LISTE; } catch (e) {}
   const l = turFlStopsByg(); window.__TUR_FL_LISTE = l; return l;
 }
+function turFlProfilTlf() {   /* telefonen med Profil i bundmenuen og Min notesbog/Mine redskaber på Profil (YOU GOT THIS før modul 7) */
+  try { if (!window.matchMedia("(max-width: 899px)").matches || !mredTaendt()) return false; const p = document.getElementById("bn-d24"); return !!(p && p.getBoundingClientRect().height > 0); } catch (e) { return false; }
+}
 function turFlStopsByg() {
   const fejl = (function () { try { return fejlKnapVises(); } catch (e) { return false; } })();
   const st = [{ v: true },
     /* FORSIDEN ER TAGET UD (Ida 15/11, testperson: »kunden forstår det godt«) */
-    { t: "Forløbet", x: "Her finder du forløbets indhold. Alle lektioner og opgaver ligger her.", m: ['#sideNav [data-k="d12"]', "#bn-d12"] },
+    /* RUNDVISNINGEN SPILLER MAX (Ida 16/12 via Le Chef, PRIORITET 1 · Hans/Mette og Birgit 16/12): trinnet hedder det, menupunktet hedder (lekSideNavn = menuens navn), og nævner, at der åbner et nyt modul hver 7. dag. Spærre: RUNDVISMAX. */
+    { t: (typeof lekSideNavn === "function" ? lekSideNavn() : "Forløbet"), x: "Her finder du forløbets indhold. Alle lektioner og opgaver ligger her. Der åbner et nyt modul hver 7. dag.", m: ['#sideNav [data-k="d12"]', "#bn-d12"] },
     /* VÆRKTØJSKASSEN (Idas tekst 15/11, testperson; sproget rettet: komma før »du finder« og »du opbygger«) */
-    (mredTaendt() ? { t: "Mine redskaber", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>De redskaber, du bygger undervejs, ligger i Mine redskaber.", m: ['#sideNav [data-k="dmr"]', "#bn-d24"], burger: true }   /* MINE REDSKABER (slukket til Idas klik): trinnet peger på det nye sted */
+    (turFlProfilTlf() ? { t: "Profil", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>Min notesbog og Mine redskaber med det, du bygger undervejs, finder du her under Profil. Her ændrer du også dine oplysninger" + (fejl ? " og melder en fejl." : "."), m: ["#bn-d24"], tlfProfil: true }
+    : mredTaendt() ? { t: "Mine redskaber", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>De redskaber, du bygger undervejs, ligger i Mine redskaber.", m: ['#sideNav [data-k="dmr"]', "#bn-d24"], burger: true }   /* MINE REDSKABER (slukket til Idas klik): trinnet peger på det nye sted */
     : { t: "Værktøjskassen", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Mine noter.<br><br>Dine noter og de redskaber, du bygger undervejs, ligger i Værktøjskassen.", m: ['#sideNav [data-k="d6"]', "#bn-d6", "#burgerVaerktoej"], burger: true }),   /* v3456: på telefonen står Værktøjskassen i bundmenuen hos kursuskunden (ikke i Mere) — trinnet pegede på ingenting */
     /* FASTGØR MENUEN · INDBAKKEN · PROFIL (Idas tekster 15/11, testperson). Fold-knappen findes kun på computeren — på telefonen springes trinnet over. */
     { t: "Fastgør menuen", x: "Her kan du klikke for at folde menuen ind og ud.", m: ["#snPin"], kunPc: true },
-    { t: "Indbakken", x: "Her får du beskeder fra mig og besked, når nye funktioner åbner.", m: ["#snIndKnap", "#screen3 .hf-klokke", "#burgerIndbakke"], burger: true, kraever: "indbakke" },   /* v3456: på telefonen er Indbakken klokken øverst på Forsiden */
+    { t: "Indbakken", x: "Her får du beskeder fra mig og besked, når nye funktioner åbner.", m: ["#snIndKnap", '#screen3 .hf-klokke[onclick^="indbakkenAaben"]', "#burgerIndbakke"], burger: true, kraever: "indbakke" },   /* KLOKKEN, IKKE MAPPEN (16/12, Hans: »Klokken … bliver ikke lyst op«): ».hf-klokke« ramte først mappe-ikonet (hf-mappe), som står uden for skærmen — kopien blev tegnet dér */   /* v3456: på telefonen er Indbakken klokken øverst på Forsiden */
     { t: "Profil", x: "Her kan du ændre alle dine oplysninger og tilpasse din profil.", m: ["#sideNav .sn-virk-knap", '#burgerMenu [onclick*="minProfilAaben"]'], burger: true }];
   for (let q = st.length - 1; q >= 0; q--) {
     if (st[q].kunPc) { try { if (window.matchMedia("(max-width: 899px)").matches) { st.splice(q, 1); continue; } } catch (e) {} }
@@ -42571,8 +42577,10 @@ function turFlStopsByg() {
   for (let q = st.length - 1; q >= 1; q--) { const m = st[q].m; if (!m) continue; let findes = false;
     try { findes = m.some(function (sel) { return Array.prototype.some.call(document.querySelectorAll(sel), function (x) { for (let e = x; e && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).display === "none") return false; } return true; }); }); } catch (e) { findes = true; }
     if (!findes) st.splice(q, 1); }
-  if (fejl) st.push({ t: "Meld en fejl", x: "Skulle du mod forventning opleve, at noget ikke virker, så tryk her, så fikser jeg det hurtigst muligt.", m: ["#sideNav .sn-fejl", "#burgerFejl"], burger: true });
-  st.push({ slut: true, t: "Rigtig god fornøjelse.", x: "Din første lektion venter." });
+  /* TELEFONEN MED PROFIL I BUNDMENUEN (16/12): Profil-trinnet ovenfor dækker Profil og Meld en fejl — menuen »Mere«, som trinene pegede ind i, kan kunden ikke selv åbne */
+  if (st.some(function (x) { return x.tlfProfil; })) { for (let q = st.length - 1; q >= 1; q--) { if (!st[q].tlfProfil && (st[q].t === "Profil" || st[q].t === "Meld en fejl")) st.splice(q, 1); } }
+  else if (fejl) st.push({ t: "Meld en fejl", x: "Skulle du mod forventning opleve, at noget ikke virker, så tryk her, så fikser jeg det hurtigst muligt.", m: ["#sideNav .sn-fejl", "#burgerFejl"], burger: true });
+  st.push({ slut: true, t: "Din første lektion venter.", x: "" });   /* »Rigtig god fornøjelse« siges én gang: sidst i lektionssidens rundvisning (Le Chef 16/12, ingen gentagelse) */
   return st;
 }
 function turFlHtml(i) {
@@ -42605,8 +42613,28 @@ function turStartKortTegn() {
   const html = vis ? turFlHtml(Math.min(TUR_FL_I, turFlStops().length - 1)) : "";
   hs.forEach(function (h) { h.innerHTML = html; });
   if (vis) turFlVelkH();   /* v3450: velkomstflisen har den fælles højde fra første billede */
+  if (vis && TUR_FL_I === 0) { document.body.classList.add("tur-foerst"); turFlGenoptag(); }
   document.body.classList.toggle("tur-foerst", vis);
   if (!vis) { document.body.classList.remove("tur-lag"); turFlOverlayFjern(); }
+}
+/* EN GENINDLÆSNING MIDT I RUNDVISNINGEN STARTER DEN ALDRIG FORFRA (Le Chef 16/12, Hans: »Lukker Hans appen på trin 3, starter han forfra«): trinnet huskes på enheden, og rundvisningen fortsætter dér, når Forsiden står igen (efter startkortet). */
+/* Trinlisten følger menuen, og menuen bygges færdig først, når forløbet er hentet (målt 16/12 på 390: lige efter genindlæsningen stod den gamle bundmenu i ca. 0,3 s). Derfor fortsætter rundvisningen først, når listen er den samme som før genindlæsningen;
+   ellers prøves der igen hvert 0,4 sekund i op til 8 sekunder, og derefter fortsættes på samme trin i den nye liste. Startkortet (z-index 600) dækker, til kunden swiper. */
+function turFlSig(S) { return (S || []).map(function (x) { return x.v ? "v" : (x.slut ? "slut" : x.t); }).join("|"); }
+function turFlTrinGem(i) { try { if (i >= 1) localStorage.setItem(nsKey("tur_fl_trin"), JSON.stringify({ i: i, sig: turFlSig(turFlStops()) })); else localStorage.removeItem(nsKey("tur_fl_trin")); } catch (e) {} }
+function turFlTrinGemt() { try { const v = localStorage.getItem(nsKey("tur_fl_trin")); if (!v) return null; const o = JSON.parse(v); return (o && o.i >= 1) ? o : null; } catch (e) { return null; } }
+function turFlGenoptag() {
+  try {
+    if (TUR_FL_I !== 0 || window.__TUR_FL_NU > 0 || window.__TUR_FL_SLUTTER || TUR_FL_FORCE) return;
+    const g = turFlTrinGemt(); if (!g) return;
+    if (!window.__TUR_FL_GEN_T0) window.__TUR_FL_GEN_T0 = Date.now();
+    const igen = function () { clearTimeout(window.__TUR_FL_GEN_T); if (Date.now() - window.__TUR_FL_GEN_T0 < 8000) window.__TUR_FL_GEN_T = setTimeout(turFlGenoptag, 400); };
+    if (!document.body.classList.contains("tur-foerst") || !turFlSynlig()) { igen(); return; }
+    window.__TUR_FL_LISTE = null; const S = turFlStopsByg(); window.__TUR_FL_LISTE = null;
+    if (turFlSig(S) !== g.sig && Date.now() - window.__TUR_FL_GEN_T0 < 8000) { igen(); return; }
+    clearTimeout(window.__TUR_FL_GEN_T);
+    turFl(Math.min(g.i, S.length - 1));
+  } catch (e) {}
 }
 function turFlOverlayFjern() { const o = document.getElementById("turFlOverlay"); if (o) o.remove(); }   /* klassen tur-lag tages af dér, hvor rundvisningen slutter; mellem to trin bliver den, så flisen under ikke ses */
 function turFlSynlig() { return Array.prototype.find.call(document.querySelectorAll("#turStartKort .tfl, #turStartKortTlf .tfl"), function (e) { return e.getBoundingClientRect().height > 0; }) || null; }
@@ -42620,7 +42648,7 @@ function turFlBoksSaet() {
    og den højeste bestemmer; velkomstflisen får samme højde fra første billede, så intet flytter sig, når rundvisningen starter eller skifter trin. */
 function turFlFaellesH(bredde) {
   try {
-    const noegle = Math.round(bredde) + "·" + turFlStops().length; if (window.__TUR_FL_H && window.__TUR_FL_H.k === noegle) return window.__TUR_FL_H.h;
+    const noegle = Math.round(bredde) + "·" + turFlSig(turFlStops()); if (window.__TUR_FL_H && window.__TUR_FL_H.k === noegle) return window.__TUR_FL_H.h;   /* nøglen er trinenes navne, ikke kun antallet (16/12: listen før og efter forløbet var hentet havde samme længde, så højden fra den gamle liste klippede Profil-trinnet) */
     const m = document.createElement("div"); m.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;width:" + bredde + "px;"; document.body.appendChild(m);
     let h = 0; const S = turFlStops();
     for (let i = 0; i < S.length; i++) { m.innerHTML = turFlHtml(i); const e = m.firstElementChild; if (!e) continue; e.style.width = bredde + "px"; e.style.maxWidth = "none"; e.style.height = "auto"; e.style.minHeight = "0"; e.style.margin = "0"; e.style.overflow = "visible"; h = Math.max(h, Math.ceil(e.getBoundingClientRect().height)); }
@@ -42630,7 +42658,8 @@ function turFlFaellesH(bredde) {
 function turFlVelkH() { try { document.querySelectorAll("#turStartKort .tfl.tfl-velk, #turStartKortTlf .tfl.tfl-velk").forEach(function (e) { const b = e.getBoundingClientRect().width; if (b < 2) return; const h = turFlFaellesH(b); if (h) { e.style.boxSizing = "border-box"; e.style.height = h + "px"; } }); } catch (e) {} }
 /* SPRING OVER (og Escape): rundvisningen er slut for altid (samme mærke som »Gå til lektion«), det mørke lag er væk, og kunden står på Forsiden. »Se rundvisningen igen« findes stadig i menuen. */
 function turFlSpring() {
-  window.__TUR_FL_NU = -1; document.body.classList.remove("tur-lag"); turFlOverlayFjern();
+  window.__TUR_FL_NU = -1; document.body.classList.remove("tur-lag"); turFlOverlayFjern(); turFlTrinGem(0);
+  try { if (typeof ftKlarMarker === "function") ftKlarMarker(); } catch (e) {}   /* »SPRING OVER« PÅ FORSIDEN SPRINGER KUN FORSIDENS OVER (Le Chef 16/12, Hans og Birgit): lektionssidens rundvisning kommer stadig i den første lektion — vælter 15/12 »Spring over … sætter den IKKE« */
   try { const bm = document.getElementById("burgerMenu"); if (bm && bm.classList.contains("open")) toggleBurger(); } catch (e) {}
   TUR_FL_FORCE = false; TUR_FL_I = 0; window.__TUR_FL_BOKS = null;
   turMarker();
@@ -42646,6 +42675,7 @@ function turFl(i) {
   if (i >= 1 && !window.__TUR_FL_BOKS) { try { const v = turFlSynlig(); if (v) { const q = v.getBoundingClientRect(), c = getComputedStyle(v); window.__TUR_FL_BOKS = { w: Math.round(q.width * 100) / 100, h: Math.round(q.height * 100) / 100, m: c.marginTop + " " + c.marginRight + " " + c.marginBottom + " " + c.marginLeft }; } } catch (e) {} }
   TUR_FL_I = i; window.__TUR_FL_NU = i;
   const S = turFlStops(); if (i >= S.length) { turFlSlut(); return; }
+  if (i >= 1) turFlTrinGem(i);
   const s = S[i];
   /* v3410 (Ida 20/11: »når man klikker næste forsvinder den mørke baggrund mellem klippene! man får altså et lyst blink indimellem«): det mørke lag blev fjernet straks og først tegnet igen 60–380 ms senere.
      Har næste trin en markering, bliver det gamle lag stående, til det nye er klar (turFlOverlay skifter dem i samme øjeblik). Knapperne i det gamle lag slås fra, så man ikke kan trykke to gange. */
@@ -42726,7 +42756,7 @@ function turFlOverlay(i, forsoeg) {
 /* v3450 · »GÅ TIL LEKTION« ER ÉT SKIFT (Ida 23/11: »når man afslutter rundvisningen - så ser man lige hurtigt dashboardet indtil man bliver sendt ind på forløbet?!«): før blev laget og flisen fjernet, og lektionen åbnede 80 ms senere.
    Nu åbnes lektionen først; laget og flisen bliver stående, til en anden skærm end Forsiden står fremme (højst 3 sekunder), og først da ryddes rundvisningen op bagved. */
 function turFlSlut() {
-  window.__TUR_FL_NU = -1;
+  window.__TUR_FL_NU = -1; turFlTrinGem(0);
   try { const bm = document.getElementById("burgerMenu"); if (bm && bm.classList.contains("open")) toggleBurger(); } catch (e) {}
   TUR_FL_FORCE = false; TUR_FL_I = 0;
   turMarker();
@@ -42747,7 +42777,7 @@ function turFlSlut() {
 function turStart(igen) {
   if (!igen && turSet()) return;
   /* INGEN POP-UP AF SIG SELV I YOU GOT THIS (Ida 11/11): kunden lander i ro på Forsiden; flisen Kom godt i gang starter turen */
-  try { if (typeof ygtHold === "function" && ygtHold(typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null)) { if (igen) { TUR_FL_FORCE = true; TUR_FL_I = 0; try { showTab(3); } catch (e) {} } setTimeout(function () { try { turStartKortTegn(); const t = turFlSynlig(); if (t && igen) t.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) {} }, 60); return; } } catch (e) {}
+  try { if (typeof ygtHold === "function" && ygtHold(typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null)) { if (igen) { TUR_FL_FORCE = true; TUR_FL_I = 0; turFlTrinGem(0); try { showTab(3); } catch (e) {} } setTimeout(function () { try { turStartKortTegn(); const t = turFlSynlig(); if (t && igen) t.scrollIntoView({ block: "center", behavior: "auto" }); } catch (e) {} }, 60); return; } } catch (e) {}
   /* ALDRIG AF SIG SELV I ADMIN (23/10: kundernes »Din Drejebog bor her« lå oven på Get shit done i testkopien) — samme vagt som profilarket */
   try { if (!igen && ((typeof DEPLOY !== "undefined" && DEPLOY === "crm") || document.body.classList.contains("dash-mode") || (typeof KLIP_ER_IDA !== "undefined" && KLIP_ER_IDA))) return; } catch (e) {}
   if (!igen && typeof velkomstSkalVises === "function" && velkomstSkalVises()) return;   /* velkomsten foerst (4/10) — den starter selv rundvisningen bagefter */
@@ -42785,6 +42815,10 @@ function ftMenu(tlf) {   /* LÆSER MENUEN, SOM DEN STÅR: en kunde med både SoM
   const q = function (s) { try { return document.querySelector(s); } catch (e) { return null; } };
   const burger = function (navn) { try { return [].some.call(document.querySelectorAll("#burgerItems button, #burgerItems a, #burgerItems > *"), function (e) { return (e.textContent || "").replace(/\s+/g, " ").trim().indexOf(navn) === 0; }); } catch (e) { return false; } };
   const sn = function (k, navn) { const e = q('#sideNav [data-k="' + k + '"]'); return !!e && (!navn || (e.textContent || "").indexOf(navn) >= 0); };
+  const vis = function (s) { const e = q(s); return !!(e && e.getBoundingClientRect().height > 0); };
+  /* NOTERNE HAR ÉT NAVN: MIN NOTESBOG (Le Chef 16/12): på telefonen står Min notesbog under Profil (bundmenuen Forsiden · Forløbet · Værktøjskassen · Profil) eller under Mere (fra modul 7) */
+  if (tlf) { const mere = vis("#bn-mere") && burger("Min notesbog"), profil = !mere && vis("#bn-d24") && typeof mredTaendt === "function" && mredTaendt();
+    return { mred: !!q("#bn-dmr") || burger("Mine redskaber"), notesbog: mere || profil, notesbogSted: mere ? "mere" : (profil ? "profil" : ""), vk: !!q("#bn-d6") || burger("Værktøjskassen") }; }
   return tlf ? { mred: !!q("#bn-dmr") || burger("Mine redskaber"), notesbog: false, vk: !!q("#bn-d6") || burger("Værktøjskassen") }
              : { mred: sn("dmr", "Mine redskaber"), notesbog: sn("d27", "Min notesbog"), vk: sn("d6", "Værktøjskassen") };
 }
@@ -42795,14 +42829,15 @@ const FT_TEKST = {
   top: "Rundvisning", knap_naeste: "Næste", knap_tilbage: "Tilbage", knap_spring: "Spring over", knap_slut: "Færdig",
   t1_titel: "Markér som færdig", t1_tekst: "Når du har set videoen til ende, bliver knappen rød. Tryk på den, så kan du altid se, hvor langt du er nået.",
   t2_titel: "Skriv noter", t2_tekst: "Skriv dine noter her, mens du ser. De gemmes af sig selv. Vil du hellere tale end skrive, så tryk på mikrofonen.",
-  t2_noter_notesbog: "Du finder noterne igen i Min notesbog i menuen.", t2_noter_mineredskaber: "Du finder noterne igen øverst under Mine redskaber.", t2_noter_vaerktoejskassen: "Du finder noterne igen i Værktøjskassen under »Mine noter«.",
+  t2_noter_notesbog: "Du finder noterne igen i Min notesbog i menuen.", t2_noter_notesbog_profil: "Du finder noterne igen i Min notesbog under Profil.", t2_noter_notesbog_mere: "Du finder noterne igen i Min notesbog under Mere.",
+  slut_hilsen: "Rigtig god fornøjelse.", t2_noter_mineredskaber: "Du finder noterne igen øverst under Mine redskaber.", t2_noter_vaerktoejskassen: "Du finder noterne igen i Værktøjskassen under »Mine noter«.",
   t3_titel: "Gem som favorit", t3_tekst: "Tryk på hjertet, hvis du vil se lektionen igen. Du finder den under »Favoritter« i forløbet.",
   t4_titel: "Opgaverne", t4_tekst: "Her starter du lektionens opgave. Passer det ikke lige nu, så tryk »Jeg gør det senere«.",
   t5_mineredskaber_titel: "Mine redskaber", t5_mineredskaber_tekst: "Det, du bygger i opgaverne, kommer løbende ind her. Rigtig god fornøjelse.",
   t5_vaerktoejskassen_titel: "Værktøjskassen", t5_vaerktoejskassen_tekst: "Dine noter og det, du bygger i opgaverne, kommer løbende ind her. Rigtig god fornøjelse."
 };
 function ftT(k) { const std = FT_TEKST[k] || ""; try { if (typeof turTekst === "function") { const v = turTekst("forloeb", k, std); if (typeof v === "string" && v.trim()) return esc(v); } } catch (e) {} return std; }   /* Studios tekst escapes; standarden står her */
-function ftNoteSted(tlf) { const m = ftMenu(tlf); return m.notesbog ? " " + ftT("t2_noter_notesbog") : (tlf && m.mred) ? " " + ftT("t2_noter_mineredskaber") : m.vk ? " " + ftT("t2_noter_vaerktoejskassen") : ""; }
+function ftNoteSted(tlf) { const m = ftMenu(tlf); return m.notesbog ? " " + ftT(m.notesbogSted === "profil" ? "t2_noter_notesbog_profil" : (m.notesbogSted === "mere" ? "t2_noter_notesbog_mere" : "t2_noter_notesbog")) : (tlf && m.mred) ? " " + ftT("t2_noter_mineredskaber") : m.vk ? " " + ftT("t2_noter_vaerktoejskassen") : ""; }
 /* HVERT TRIN PEGER PÅ DET RIGTIGE I LEKTIONEN (Le Chef 15/12): et trin, hvis del ikke står synligt i lektionen, er ikke med — aldrig et tomt lag */
 function ftSynlig(sel) { try { return Array.prototype.find.call(document.querySelectorAll(sel), function (x) { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (x.offsetParent !== null || getComputedStyle(x).position === "fixed"); }) || null; } catch (e) { return null; } }
 function ftTrin() {
@@ -42817,8 +42852,11 @@ function ftTrin() {
     (menu.mred && ftSynlig('#sideNav [data-k="dmr"], #bn-dmr')) ? { t: ftT("t5_mineredskaber_titel"), x: ftT("t5_mineredskaber_tekst"), m: function () { return ftSynlig('#sideNav [data-k="dmr"], #bn-dmr'); } }
     : ftSynlig('#sideNav [data-k="d6"], #bn-d6') ? { t: ftT("t5_vaerktoejskassen_titel"), x: ftT("t5_vaerktoejskassen_tekst"), m: function () { return ftSynlig('#sideNav [data-k="d6"], #bn-d6'); } } : null
   ];
+  /* LEKTIONSSIDENS RUNDVISNING VISER LEKTIONSSIDEN (Le Chef 16/12, ingen gentagelse): menupunktet (Mine redskaber/Værktøjskassen) vises i Forsidens rundvisning og er ikke med her — på telefonen sagde det, at noterne lå i Værktøjskassen (Hans: »finder ikke sine noter«).
+     Kun det sidste trin siger »Rigtig god fornøjelse«. Spærre: RUNDVISMAX. */
+  alle.length = 4;
   const S = alle.filter(function (s) { return s && s.m(); });
-  if (S.length) S[S.length - 1].slut = true;
+  if (S.length) { const sl = Object.assign({}, S[S.length - 1]); sl.slut = true; sl.x = sl.x + " " + ftT("slut_hilsen"); S[S.length - 1] = sl; }
   return S;
 }
 function ftSet() { if (window.__FT_SET) return true; try { return localStorage.getItem(nsKey("forloeb_tur_set")) === "1"; } catch (e) { return false; } }
@@ -42903,13 +42941,16 @@ function ftTegn() {
   ark.style.left = Math.round(left) + "px"; ark.style.top = Math.round(top) + "px";
   turFlFremhaev(l, maal, "ftMaske", o.left, o.top, W, Hs);   /* samme fremhævning som Forsidens: delens egen form, ingen ramme (Ida 15/12) */
 }
-function ftGaa(i) { FT_I = i; ftTegn(); }
-function ftSlut() { FT_FORCE = false; FT_I = 0; ftMarker(); ftLagVaek(); }
+function ftTrinGem(i) { try { if (i >= 1) localStorage.setItem(nsKey("forloeb_tur_trin"), String(i)); else localStorage.removeItem(nsKey("forloeb_tur_trin")); } catch (e) {} }   /* genindlæsning midt i rundvisningen fortsætter på trinnet (16/12) */
+function ftTrinGemt() { try { return parseInt(localStorage.getItem(nsKey("forloeb_tur_trin")) || "0", 10) || 0; } catch (e) { return 0; } }
+function ftGaa(i) { FT_I = i; ftTrinGem(i); ftTegn(); }
+function ftSlut() { FT_FORCE = false; FT_I = 0; ftTrinGem(0); ftMarker(); ftLagVaek(); }
 /* lektionen åbner: rundvisningen tegnes, når lektionen står (og Forsidens rundvisning er helt væk) */
 /* ÉT KLIK = ÉT SKIFT (MELLEMTILSTANDE 16/12, »Rundvisningen: Gå til lektion«: #lekNotePanel rykkede 7 px op på 390 og 160 px på 1440 ca. 1,3 sek. efter, at lektionen stod):
    rundvisningen kom først 400 ms × n + 500 ms efter lektionen og rullede SÅ lektionen på plads til trin 1 — et ryk i en side, kunden allerede så. Nu tegnes rundvisningen (og lektionen rulles)
    i samme billede, som lektionen åbner. Er Forsidens rundvisning lige sluttet (»Gå til lektion«), tages dens lag væk i samme billede; forsiden bagved tegnes stadig først om, når lektionen dækker (turFlSlut). */
 function ftNaarLektion(forsoeg) { forsoeg = forsoeg || 0; try { if (!FORLOEB_TUR_TIL || ftSet()) return;
+  if (!FT_I && !FT_FORCE) FT_I = ftTrinGemt();
   if (!forsoeg) { const slutter = !!window.__TUR_FL_SLUTTER; if (ftVises(slutter)) { if (slutter) { turFlOverlayFjern(); document.body.classList.remove("tur-lag"); } ftTegn(); if (document.getElementById("ftFlow")) return; } }
   if ((window.__TUR_FL_SLUTTER || document.body.classList.contains("tur-lag")) && forsoeg < 12) { setTimeout(function () { ftNaarLektion(forsoeg + 1); }, 400); return; } setTimeout(ftTegn, 500); } catch (e) {} }
 window.addEventListener("resize", function () { try { if (document.getElementById("ftFlow")) ftTegn(); } catch (e) {} });
@@ -93576,7 +93617,7 @@ function dagensKortLuk(forsoeg) { try { dagensKortHusk(); } catch (e) {}
     const venter = (window.__NET || 0) > 0 || tekst < 40 || (dash && !window.__BF3_KLAR);
     if (venter && n < 40) { setTimeout(function () { dagensKortLuk(n + 1); }, 100); return; }
   } catch (e) {}
-  d.classList.add("vaek"); setTimeout(function () { d.remove(); }, 280);
+  d.classList.add("vaek"); setTimeout(function () { d.remove(); try { if (typeof turFlGenoptag === "function") turFlGenoptag(); } catch (e) {} }, 280);   /* rundvisningen fortsætter på sit trin efter en genindlæsning (16/12) */
   /* Stod beskeden paa kortet, maa den ikke forsvinde med kortet — saa flytter den over i banneret. */
   try { if (NY_VERSION_KLAR && !NY_VERSION_AFVIST && window.__NY_VERSION_UDE) { const e = document.getElementById("nyVersion"); if (e) e.style.display = "block"; } } catch (e) {}
 }

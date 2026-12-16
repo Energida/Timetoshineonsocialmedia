@@ -156,7 +156,8 @@
     var navn6 = (function () { try { MRED_SIDE = "kontoudtog"; return mredSideNavn(); } catch (e) { return ""; } })(); if (navn6 !== "Kontoudtoget") fejl.push("siden hedder ikke Kontoudtoget");
     try { MRED_SIDE = "redskaber"; } catch (e) {}
     /* rundvisningen peger på et menupunkt, der findes */
-    try { var st = turFlStopsByg().find(function (x) { return x.t === "Mine redskaber"; }); if (!st) fejl.push("rundvisningen har ikke trinnet »Mine redskaber«");
+    /* TELEFONEN MED PROFIL I BUNDMENUEN (Le Chef 16/12, PRIORITET 1: »Hvert trin lyser præcis det op, det taler om«): Mine redskaber ligger på Profil, så trinnet hedder »Profil«, lyser Profil op og siger, at Mine redskaber ligger dér */
+    try { var stA = turFlStopsByg(); var st = stA.find(function (x) { return x.t === "Mine redskaber"; }) || stA.find(function (x) { return x.tlfProfil && /Mine redskaber/.test(x.x) && x.t === "Profil"; }); if (!st) fejl.push("rundvisningen har ikke trinnet »Mine redskaber« (telefonen: »Profil«, der nævner Mine redskaber)");
       else if (!(st.m || []).some(function (sel) { try { return synlig(document.querySelector(sel)); } catch (x) { return false; } }) && !st.burger) fejl.push("rundvisningens trin »Mine redskaber« peger ikke på et menupunkt, der findes"); } catch (e) {}
     if (MB_NAVNE[27] !== "Mine noter") fejl.push("navnet på skærm 27 er ændret for alle");
 

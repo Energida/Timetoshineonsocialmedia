@@ -105,7 +105,7 @@ setTimeout(async function () {
     T(typeof turFlLagSvg === "function" && typeof turFlFremhaev === "function" && /turFlFremhaev\(/.test(kOv) && /turFlFremhaev\(/.test(kFt), "Forsidens lag og rundvisningen i lektionen tegnes ikke af samme funktion (turFlFremhaev)");
     T(/kursusNaeste\(\)/.test(kSlut) && !/showTab\(12\)/.test(kSlut), "Forsidens rundvisning slutter ikke som live (»Gå til lektion« åbner lektionen)");
     T(/ftKlarMarker\(\)/.test(kSlut), "Forsidens slutning åbner ikke for rundvisningen i lektionen");
-    T(!/ftKlarMarker/.test(kSpring), "»Spring over« i Forsidens rundvisning åbner for rundvisningen i lektionen");
+    T(/ftKlarMarker/.test(kSpring), "»Spring over« i Forsidens rundvisning fjerner rundvisningen i lektionen (Le Chef 16/12, PRIORITET 1: »Spring over« på forsiden springer kun forsidens over — vælter 15/12)");
     T(!/ftTegn/.test(String(window.showTab || "")), "Mit forløb (showTab) starter stadig rundvisningen");
 
     /* 2 · STARTEN */
@@ -114,7 +114,8 @@ setTimeout(async function () {
     try { showTab(3); await V(600); } catch (e) {} T(!lag(), "rundvisningen står på Forsiden");
     try { visLektion(L1); await V(2200); } catch (e) {} T(!lag(), "rundvisningen kommer i en lektion, før Forsidens rundvisning er sluttet");
     try { lukLektion(); await V(400); } catch (e) {}
-    try { turFlSpring(); await V(300); visLektion(L1); await V(2200); } catch (e) {} T(!lag(), "rundvisningen kommer efter »Spring over« midt i Forsidens rundvisning");
+    try { turFlSpring(); await V(300); visLektion(L1); await V(2200); } catch (e) {} T(!!flise(), "rundvisningen kommer ikke i den første lektion efter »Spring over« midt i Forsidens rundvisning (Le Chef 16/12: lektionssidens kommer stadig)");
+    try { ftLagVaek(); } catch (e) {}
     try { lukLektion(); await V(400); } catch (e) {}
     nul(); try { showTab(3); await V(500); TUR_FL_FORCE = true; renderHome(); await V(400); turFl(1); await V(800); turFlSlut(); } catch (e) { fejl.push("turFlSlut: " + e.message); }
     for (var w = 0; w < 30 && !flise(); w++) await V(250);
@@ -127,7 +128,10 @@ setTimeout(async function () {
     var S = []; try { S = ftTrin(); } catch (e) {}
     var titler = S.map(function (s) { return s.t; });
     var tlf = W < 900, menuF = (function () { try { return ftMenu(tlf); } catch (e) { return {}; } })();
-    var forv = ["Markér som færdig", "Skriv noter", "Gem som favorit"].concat((function () { try { return lekTurKnap() ? ["Opgaverne"] : []; } catch (e) { return []; } })()).concat((function () { var vis = function (q) { return [].some.call(document.querySelectorAll(q), function (e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); }; return menuF.mred && vis('#sideNav [data-k="dmr"], #bn-dmr') ? ["Mine redskaber"] : vis('#sideNav [data-k="d6"], #bn-d6') ? ["Værktøjskassen"] : []; })());   /* det menupunkt, der står synligt */
+    /* LEKTIONSSIDENS RUNDVISNING VISER LEKTIONSSIDEN (Le Chef 16/12, PRIORITET 1 — vælter menutrinnet fra 15/12): intet menupunkt; Forsidens rundvisning viser menuen */
+    var forv = ["Markér som færdig", "Skriv noter", "Gem som favorit"].concat((function () { try { return lekTurKnap() ? ["Opgaverne"] : []; } catch (e) { return []; } })());
+    void menuF;
+    T(S.length > 0 && S.every(function (s, i) { return /Rigtig god fornøjelse/.test(s.x) === (i === S.length - 1); }), "»Rigtig god fornøjelse« står ikke kun på sidste trin");
     T(JSON.stringify(titler) === JSON.stringify(forv), "trinene er " + JSON.stringify(titler) + ", lektionen har delene til " + JSON.stringify(forv));
     var vaelger = { "Markér som færdig": "#lekVis .lk-faerdig", "Skriv noter": "#lekVis .lk-felt-ramme", "Gem som favorit": "#lekVis .lek-fav", "Mine redskaber": '#sideNav [data-k="dmr"], #bn-dmr', "Værktøjskassen": '#sideNav [data-k="d6"], #bn-d6' };
     /* LE CHEFS TRE KRAV (15/12, efter t4-390 og t2-1440): udskæringen = delens kasse (±8 px) med synligt indhold i hullet · arket helt på skærmen · bundmenuen nederst på 390 — målt i lagets egen ramme */
@@ -208,7 +212,7 @@ setTimeout(async function () {
       nul(); window.__FT_KLAR = true; try { visLektion(L1); await V(2200); } catch (e) {}
       var S2 = []; try { S2 = ftTrin(); } catch (e) {} var m2 = (function () { try { return ftMenu(W < 900); } catch (e) { return {}; } })();
       var sid = S2.length ? S2[S2.length - 1] : null, vis2 = function (q) { return [].some.call(document.querySelectorAll(q), function (e) { var b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; }); }, fs = m2.mred && vis2('#sideNav [data-k="dmr"], #bn-dmr') ? "Mine redskaber" : vis2('#sideNav [data-k="d6"], #bn-d6') ? "Værktøjskassen" : "";   /* det menupunkt, der står synligt */
-      T(!fs || (!!sid && sid.t === fs && !!sid.m()), "MINE_REDSKABER " + (MINE_REDSKABER ? "tændt" : "slukket") + ": sidste trin er »" + (sid && sid.t) + "«, menuen har »" + fs + "«");
+      T(!S2.some(function (t) { return /redskaber|Værktøjskassen/.test(t.t); }) && !!sid && !!sid.m(), "MINE_REDSKABER " + (MINE_REDSKABER ? "tændt" : "slukket") + ": lektionens rundvisning har et menutrin (»" + (sid && sid.t) + "«) — menuen vises i Forsidens rundvisning (Le Chef 16/12)"); void fs;
       try { ftSlut(); lukLektion(); } catch (e) {} MINE_REDSKABER = gl; try { buildSideNav(CURRENT_DEF); } catch (e) {} try { buildBottomNav(CURRENT_DEF); } catch (e) {}
       console.log("SELE FORLOEBTUR MENU " + W + ": begge kontaktstillinger prøvet");
     }

@@ -1174,6 +1174,15 @@ for FFB in "390 844" "1440 940"; do
   echo "${UDFF:-SELE FAVFLISER FEJL $1: ingen maaling}"
   echo "$UDFF" | grep -q "SELE FAVFLISER OK $1" || HERO_OK=0
 done
+# RUNDVISNINGEN SPILLER MAX (Ida 16/12 via Le Chef, PRIORITET 1: »De ting her, der bliver fundet omkring rundvisningen, skal være absolut prioritet 1 … så skal oplevelsen spille max«; Hans/Mette og Birgit 16/12): probe-rundvismax.js som ny YOU GOT THIS-kunde paa 390 og 1440 — noterne hedder Min notesbog alle steder, hvert trin lyser det op, det taler om, og det staar paa skaermen (klokken, ikke mappen), »Rigtig god fornøjelse« kun sidst i lektionen, intet menutrin i lektionen, Spring over paa Forsiden fjerner ikke lektionens rundvisning, en genindlaesning fortsaetter paa trinnet, 7 dage nævnt, kortenes tekst og Spring over mindst 14 px, foedselsaaret aabner ved en voksen. Faldt paa 3754 (b07bf20b), bestaar med rettelsen.
+KRVM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-rundvismax.js")
+for RVMB in "390 844" "1440 940"; do
+  set -- $RVMB
+  RAARVM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRVM" 2>&1)
+  UDRVM=$(echo "$RAARVM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE RUNDVISMAX' | tail -1)
+  echo "${UDRVM:-SELE RUNDVISMAX FEJL $1: ingen maaling}"
+  echo "$UDRVM" | grep -q "SELE RUNDVISMAX OK $1" || HERO_OK=0
+done
 # RUNDVISNINGEN I MIT FORLØB (Ida 14/12: »endnu en rundvisning når folk klikker første gang på mit forløb«; bygget SLUKKET bag FORLOEB_TUR_TIL, proben tænder den selv): probe-forloebtur.js som kunde paa 390 og 1440 — fem trin, kun menupunkter der findes (MINE_REDSKABER slukket og tændt, Le Chef 15/12) med appens egne dele, hvid flise med kant og dyb skygge, ens højde, Spring over huskes; Forsidens rundvisning uden lektionsting. Faldt paa v3668, bestaar med rundvisningen.
 KFT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-forloebtur.js")
 for FTB in "390 844" "1440 940"; do
