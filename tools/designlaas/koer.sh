@@ -2046,6 +2046,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDM2B:-SELE M2BLYANT FEJL $1: ingen maaling}"
   echo "$UDM2B" | grep -q "SELE M2BLYANT OK $1" || HERO_OK=0
 done
+# M2BRUG (Le Chef for Ida 16/12, nr. 15 fra brugertestene): når Ida har gemt sine tekster i Studio (ret_ind og ret_brug på 2.3, som live), har brugsvejledningen ved skemaet stadig en blyant, der gemmer som ret_brug, og kunden ser hendes ord
+KM2BR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2brug.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAAM2BR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2BR" 2>&1)
+  UDM2BR=$(echo "$RAAM2BR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2BRUG')
+  echo "${UDM2BR:-SELE M2BRUG FEJL $1: ingen maaling}"
+  echo "$UDM2BR" | grep -q "SELE M2BRUG OK $1" || HERO_OK=0
+done
 # HVEMSVAR (Ida 15/12 via Le Chef, 2.5: »når det er en reflektionsøvelse skal hvem kan se dit svar ikke være der - for der er ikke noget svar«): hver side i hver opgave i alle moduler, hos kunden og i Studio — »Hvem kan se dit svar« ses, hvis og kun hvis kunden kan skrive eller lave noget, der gemmes, på siden
 KHVS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvemsvar.js")
 for M2XRB in "390 844" "1440 940"; do
