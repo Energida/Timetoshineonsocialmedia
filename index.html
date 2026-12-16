@@ -48968,11 +48968,10 @@ function indbakkeRegn() {
     (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).forEach(function (b) {
       const n = "besked:" + String(b.id).replace(/[^A-Za-z0-9_-]/g, "");
       if (!b || !b.t || set["fjern:" + n]) return;   /* EN LÆST BESKED BLIVER STÅENDE (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): klik = læst, ikke væk; kun Slet fjerner den */
-      const laest = !!set[n] || !!(b.set_af_kunde_at && typeof ibkForslag === "function" && ibkForslag());   /* KUNDENS INDBAKKE A: set på en anden enhed er også læst — klokkens tal = prikkerne på siden */
+      const laest = !!set[n];
       if (b.fra === "kunde") return;   /* KUNDENS EGEN BESKED ER IKKE »BESKED FRA IDA« (15/12, spærre EGENBESKED): den ligger på samme række, men er kundens egen — den stod under »Besked fra Ida« med »Fra {kundens navn}« og talte i menuen */
       const s0 = (/^ida$/i.test(String(b.af || "Ida")) ? '' : 'Fra ' + esc(String(b.af)) + (b.dato ? ' · ' : '')) + (b.dato ? esc(dkDatoKort(String(b.dato))) : '');
       orientering.push({ fraIda: true, laest: laest, t: esc(String(b.t)), s: laest ? (s0 ? s0 + ' · ' : '') + 'Læst' : s0, aabn: "", knap: laest ? "" : "Set", klik: laest ? "" : "ibSetMark('" + n + "');indbakkenAaben()", slet: "ibSetMark('fjern:" + n + "');ibSetMark('" + n + "');indbakkenAaben();try{husKvit('Fjernet fra Indbakken.')}catch(e){}" });   /* BESKED FRA IDA STAAR OEVERST I SORT (Ida/natten 7/10, revision fund 16): beskeden er titlen, datoen under */
-      if (idaSvarTaendt()) { const r9 = orientering[orientering.length - 1], idS = String(b.id).replace(/[^A-Za-z0-9_-]/g, ""); r9.knap = "Svar"; r9.visOrd = true; r9.klik = "ibSetMark('" + n + "');kundeSvarArk('" + idS + "')"; r9.aabn = r9.klik; r9.slet = "ibSetMark('fjern:" + n + "');ibSetMark('" + n + "');indbakkenAaben();try{husKvit('Fjernet fra Indbakken.')}catch(e){}"; }   /* SVAR PÅ IDAS BESKED (15/12, slukket): hele flisen og ordet »Svar« åbner svar-arket; Set er swipe/skraldespand */   /* BESKED FRA IDA STAAR OEVERST I SORT (Ida/natten 7/10, revision fund 16): beskeden er titlen, datoen under */
     });
   } catch (e) {}
   /* KOMMENTAR FRA TEAMET (Ida 29/9: »automatisk kommer op i indbakken som notifikation«): den nyeste kommentar paa et opslag fra en anden end en selv, til der trykkes Set */
@@ -49387,7 +49386,7 @@ function indbakkenAaben() {
      hvide flise med sort titel og graa forklaring. Det tomme tilfaelde er ogsaa en flise. */
   /* ORDET »ÅBN« ER UDE (Ida 16/9 kl. 08.42: »havde vi ikke fjernet alle disse knapper?«): flisen ER doeren — hele raekken aabner. Kun et ord,
      der goer noget ANDET end at aabne (Godkend · Vælg dato · Slet · Set), staar stadig til hoejre. */
-  const raekke = r0 => { const stum = { "Åbn": 1, "Åbn briefen": 1, "Set": 1, "Svar": 1 }; const r = Object.assign({}, r0); const aabn = r.aabn || (r.knap && stum[r.knap] ? r.klik : ""); const ord = (r.knap && (!stum[r.knap] || r.visOrd)) ? r.knap : "";   /* visOrd: »Svar« på Idas besked står som ord (Idas klik 15/12 »en svarknap på din besked«) */   /* HELE FLISEN ER KNAPPEN (Ida 3/11): Åbn briefen · Set · Svar står aldrig som ord */
+  const raekke = r0 => { const stum = { "Åbn": 1, "Åbn briefen": 1, "Set": 1, "Svar": 1 }; const r = Object.assign({}, r0); const aabn = r.aabn || (r.knap && stum[r.knap] ? r.klik : ""); const ord = (r.knap && !stum[r.knap]) ? r.knap : "";   /* HELE FLISEN ER KNAPPEN (Ida 3/11): Åbn briefen · Set · Svar står aldrig som ord */
     /* ALT I INDBAKKEN KAN SLETTES (Ida 10/12: »en kunde kan ikke slette i indbakken også! Dette skal vi også have gjort bedre så det fungerer!!«): en række, der har et set-mærke (ibSetMark),
        fjernes fra Indbakken med det mærke — intet i basen slettes. Telefonen: swipe mod venstre (data-slet). Computeren: husets skraldespand i flisens højre side. */
     if (!r.slet) { const m = /ibSetMark\('([^']+)'\)/.exec(String(r.klik || "") + " " + String(r.aabn || "")); if (m) r.slet = "ibSetMark('" + m[1] + "');indbakkenAaben();try{husKvit('Fjernet fra Indbakken.')}catch(e){}"; }
@@ -49417,7 +49416,7 @@ function indbakkenAaben() {
     + (pushKanVises() ? '<div style="margin-bottom:18px;">' + raekke({ t: "Få besked på telefonen", s: "", knap: "Slå til", klik: "pushTil()", aabn: "pushTil()" }) + '</div>' : '')
     /* (beskrivende tekst slettet 6/9 — Ida: aldrig beskrivende tekster uden hendes ja) */
     /* ER DET POSTET? oeverst (Idas valg 7/9) — kun naar der er noget. */
-    + (ibkForslag() ? ibkHtml() : ((ib.orientering.some(function (r) { return r.fraIda; }) || ibNyBeskedTil()) ? sektion('Besked fra Ida', (ibNyBeskedTil() ? [{ t: "Ny besked til Ida", s: "", knap: "Skriv", klik: "kundeBeskedArk()", aabn: "kundeBeskedArk()" }] : []).concat(ib.orientering.filter(function (r) { return r.fraIda; })), '') : ''))   /* KUNDENS INDBAKKE · A (slukket, IBK_FORSLAG) — ellers som i dag */   /* Ny besked til Ida (Ida 15/12, slukket bag IB_KLOKKE_TIL) */   /* oeverst (Ida/natten 7/10, revision fund 16) */
+    + ((ib.orientering.some(function (r) { return r.fraIda; }) || ibNyBeskedTil()) ? sektion('Besked fra Ida', (ibNyBeskedTil() ? [{ t: "Ny besked til Ida", s: "", knap: "Skriv", klik: "kundeBeskedArk()", aabn: "kundeBeskedArk()" }] : []).concat(ib.orientering.filter(function (r) { return r.fraIda; })), '') : '')   /* Ny besked til Ida (Ida 15/12, slukket bag IB_KLOKKE_TIL) */   /* oeverst (Ida/natten 7/10, revision fund 16) */
     + ((ib.postet || []).length ? sektion('Er det postet?', ib.postet, '') : '')
     + sektion('Afventer din godkendelse', ib.handling, 'Intet nyt.')
     + ((ib.tildig || []).length ? sektion('Til dig', ib.tildig, '') : '')
@@ -49440,185 +49439,28 @@ function indbakkenAaben() {
     + '</div>'
     + '';   /* Indbakkens »Besked til Ida«-plus er ude (29/9) */
   /* ER ALT TOMT I YOU GOT THIS, STÅR ÉN LINJE — Idas eget ord »Intet nyt.« (19/9), ikke to tomme sektioner med overskrifter (Ida 9/10) */
-  try { if (ygtHold() && !w.querySelector(".cf-sek") && !w.querySelector(".ibk-blok")) w.innerHTML = '<div><div class="ch-titel" style="margin-bottom:6px;">Indbakken</div>' + tomKortHtml("Intet nyt.", "", "") + '</div>'; } catch (e) {}
+  try { if (ygtHold() && !w.querySelector(".cf-sek")) w.innerHTML = '<div><div class="ch-titel" style="margin-bottom:6px;">Indbakken</div>' + tomKortHtml("Intet nyt.", "", "") + '</div>'; } catch (e) {}
   try { bf3Swipe(w); } catch (e) {}   /* NOTERNE SWIPES VÆK MED SKRALDESPANDEN (Ida 2/11: »som mobilindbakken«) */
   showTab(23);
-  try { if (!ibkForslag() && ib.orientering.some(function (r) { return r.fraIda; })) setTimeout(function () { try { kundeBeskedSetGem(); } catch (e) {} }, 800); } catch (e) {}   /* SET (15/12, slukket) */
-}
-/* SET PÅ IDAS BESKED (Ida 15/12: »jeg vil gerne have, at der står set, hvis de har set den«; slukket med IB2_OUTLOOK): når kundens Indbakke med Idas besked er på skærmen,
-   gemmes tidspunktet på beskeden (set_af_kunde_at) — kun på kundens egen række, kun på Idas beskeder og kun én gang. Ida, der kigger som kunden, sætter det aldrig. */
-let KUNDE_SET_SKRIVER = false;
-async function kundeBeskedSetGem(kunIds) {
-  const kun = Array.isArray(kunIds) ? kunIds.map(String) : null;   /* A (IBK_FORSLAG): kun den besked, kunden åbner, er set — ikke hele listen */
-  try { if (!(kun ? ibkForslag() : (typeof ib2OlTil === "function" && ib2OlTil()))) return 0; if (!sb || !currentKode || somKundeKigger() || document.visibilityState !== "visible") return 0; } catch (e) { return 0; }
-  if (KUNDE_SET_SKRIVER) return 0;
-  const w = document.getElementById("indbakkenWrap"); if (!w || !w.getBoundingClientRect().height) return 0;
-  const set = ibSetLaes();
-  const vist = (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).filter(function (b) { return b && b.t && b.fra !== "kunde" && b.fra !== "team" && !b.set_af_kunde_at && (kun ? kun.indexOf(String(b.id)) > -1 : (!set["besked:" + String(b.id).replace(/[^A-Za-z0-9_-]/g, "")] && w.textContent.indexOf(String(b.t).slice(0, 40)) > -1)); });
-  if (!vist.length) return 0;
-  KUNDE_SET_SKRIVER = true;
-  try {
-    const r = await sb.from("skema_svar").select("svar").eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
-    if (r.error || !r.data || !r.data.svar || !Array.isArray(r.data.svar.liste)) return 0;
-    const nu = new Date().toISOString(), ids = {}; vist.forEach(function (b) { ids[String(b.id)] = 1; });
-    let n = 0; const liste = r.data.svar.liste.map(function (b) { if (b && ids[String(b.id)] && b.fra !== "kunde" && b.fra !== "team" && !b.set_af_kunde_at) { n++; return Object.assign({}, b, { set_af_kunde_at: nu }); } return b; });
-    if (!n) return 0;
-    const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").select();
-    if (u.data && u.data.length) { KUNDE_BESKEDER = liste; return n; }
-    return 0;
-  } catch (e) { return 0; } finally { KUNDE_SET_SKRIVER = false; }
 }
 /* det lille ark: én besked til Ida — lander i samme liste som Idas beskeder (skema_svar · config · beskeder), maerket fra: kunde; Backstage viser den i Indbakken som »Fra {kunde}« */
 function kundeBeskedArk() {
   arkAabn({ titel: "Besked til Ida", ph: "Hvad vil du sige til Ida?", tekst: "", send: "Send", chips: [],
-    gem: async function (t) { return await kundeBeskedSend(t, ""); } });
-}
-/* kundens besked til Ida — én skrivevej for »Besked til Ida« og svaret på Idas besked: samme række (skema_svar · config · beskeder · fra: kunde), ingen ny tabel og ingen ny policy.
-   Svaret bærer svarPaa = id på Idas besked. Backstage viser det i samtalen med kunden som »{kundens navn}« og »Venter på dit svar«, og det tæller på Indbakkens tal. */
-async function kundeBeskedSend(t, svarPaa) {
-  const tekst = String(t || "").trim(); if (!tekst) return false;
-  if (!sb || !currentKode) return false;
-  const ny = { id: "k" + Date.now(), t: tekst, af: (typeof godkMig === "function" && godkMig()) || "Kunden", fra: "kunde", dato: datoDK() };   /* som kunden = Ida (27/10) */
-  if (svarPaa) ny.svarPaa = String(svarPaa);
-  try {
-    const r = await sb.from("skema_svar").select("svar").eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
-    if (r.error) return false;
-    let liste = (r.data && r.data.svar && Array.isArray(r.data.svar.liste)) ? r.data.svar.liste.concat([ny]) : [ny];
-    if (r.data) { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").select(); if (!(u.data && u.data.length)) return false; }
-    else { const i = await sb.from("skema_svar").insert({ kode: currentKode, navn: "config", skema: "beskeder", svar: { liste: liste } }).select(); if (!(i.data && i.data.length)) return false; }
-    KUNDE_BESKEDER = liste;
-  } catch (e) { return false; }
-  try { indbakkenAaben(); } catch (e) {}
-  return "Sendt til Ida.";
-}
-/* SVAR PÅ IDAS BESKED (Idas klik 15/12 via Le Chef: »Ja, de skal kunne svare« — Heidi kunne ikke svare på Idas besked, fordi YOU GOT THIS-kunder ikke har »Besked til Ida« (27/9)).
-   Kun et svar på Idas besked: plusset og »Besked til Ida« i menuen forbliver ude. Svaret skrives i husets ark med mikrofon.
-   SLUKKET: kun testkoderne ser »Svar«, til Ida har set det byggede og sagt ja i kundeporten; så sættes YGT_SVAR_ALLE til true. */
-let YGT_SVAR_ALLE = true;   /* TÆNDT: Idas klik 15/12 »Ja, læg det ud« (kundeporten) */   /* også Backstage: tændt tæller kundernes svar på Indbakkens tal */
-const YGT_SVAR_KODER = ["TESTKUNDEA2026", "TESTKUNDEB2026", "IDALIVETEST2026"];
-function idaSvarTaendt() {
-  try {
-    if (!sb || !currentKode) return false;
-    if (YGT_SVAR_KODER.indexOf(String(currentKode).toUpperCase().replace(/\s+/g, "")) > -1) return true;
-    return YGT_SVAR_ALLE && !!(CURRENT_DEF && CURRENT_DEF.type === "kursus");
-  } catch (e) { return false; }
-}
-function kundeSvarArk(id) {
-  const b = (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).find(function (x) { return x && String(x.id) === String(id) && x.fra !== "kunde"; }); if (!b) return;
-  arkAabn({ titel: "Svar " + String(b.af || "Ida"), ph: "Hvad vil du svare?", tekst: "", send: "Send", chips: [],
-    gem: async function (t) { return await kundeBeskedSend(t, b.id); } });
-}
-
-/* ===== KUNDENS INDBAKKE · TRE FORSLAG (Ida 15/12 via Le Chef: »vil du sende mig 3 stærke og gennemarbejdede layouts for hvordan en kundes indbakke kan se ud?« · »ville jo gerne have det blev lidt outlook besked agtig?«).
-   SLUKKET bag IBK_FORSLAG ("" = som i dag · "a" · "b" · "c"; prøve og billeder: ?ibk=a|b|c), til Ida har valgt. Afløser kun afsnittet »Besked fra Ida«; resten af Indbakken står uændret.
-   Fælles for alle tre: fanerne Indbakke · Sendt (husets bs3-faner) · hver besked i sin egen flise (husets ib3-pkt) · ulæst = den røde prik foran »Ida« · husets skrivefelt med mikrofonen (sendFeltHtml + taleMikHtml) ·
-   Sendt viser under hver besked »Ikke set endnu«, »Set {dato} kl. {tid}« eller »Besvaret« · slet = swipe på telefonen og »Slet« ved musen på computeren (kun i kundens egen visning; intet slettes i basen) ·
-   en læst besked bliver stående (den forsvinder ikke, når den er set).
-   A · To spalter som Outlook: listen til venstre, den åbne besked med svarfeltet til højre; »Ny besked til Ida« øverst i listen (Hurtigsporets ord). Telefonen: listen, et tryk åbner beskeden med Tilbage.
-   B · Én samtale med Ida: alle beskeder i tidsorden, kundens egne rykket ind fra højre, ét felt nederst — at svare og at skrive nyt er det samme.
-   C · Fliser, der foldes ud: feltet til en ny besked øverst; et tryk på en besked folder den ud, og svaret skrives i samme flise.
-   Data: samme række som i dag (skema_svar · config · beskeder). set_af_kunde_at (samme felt som Backstages Outlook-gren) gemmes, når kunden åbner Idas besked. set_af_ida_at læses, når Backstage skriver det. Et svar får svarPaa = id på Idas besked. */
-let IBK_FORSLAG = "a";   /* TÆNDT — Idas kundeport-klik 15/12: »Ja, læg det ud« */
-function ibkForslag() { try { const m = /[?&]ibk=(a)\b/.exec(location.search); return IBK_FORSLAG === "a" || m ? "a" : ""; } catch (e) { return IBK_FORSLAG === "a" ? "a" : ""; } }
-let IBK_FANE = "ind", IBK_AABEN = "", IBK_NY = false;
-const IBK_SET_LOKAL = {};
-function ibkId(b) { return String((b && b.id) || ""); }
-function ibkNoegle(id) { return String(id).replace(/[^A-Za-z0-9_-]/g, ""); }
-function ibkQ(s) { return String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
-function ibkSletLaes() { const ud = {}; try { const m = ibSetLaes(); Object.keys(m).forEach(function (k) { const r = /^fjern:besked:(.+)$/.exec(k); if (r) ud[r[1]] = 1; }); } catch (e) {} return ud; }   /* samme nøgle som Hurtigsporets Slet (fjern:besked:id) */
-function ibkSlet(id) { try { ibSetMark("fjern:besked:" + ibkNoegle(id)); } catch (e) {} if (IBK_AABEN === String(id)) IBK_AABEN = ""; try { indbakkenAaben(); } catch (e) {} try { husKvit("Fjernet fra Indbakken."); } catch (e) {} }
-function ibkErIda(b) { return !!(b && b.fra !== "kunde"); }
-function ibkAlle() { const s = ibkSletLaes(); return (Array.isArray(KUNDE_BESKEDER) ? KUNDE_BESKEDER : []).filter(function (b) { return b && b.t && b.fra !== "team" && !s[ibkNoegle(ibkId(b))]; }); }   /* listens rækkefølge = tidsorden */
-function ibkUlaest(b) { let l = false; try { l = !!ibSetLaes()["besked:" + ibkNoegle(ibkId(b))]; } catch (e) {} return ibkErIda(b) && !b.set_af_kunde_at && !IBK_SET_LOKAL[ibkId(b)] && !l; }   /* læst = Hurtigsporets ibSetMark("besked:id") eller set_af_kunde_at */
-function ibkKl(v) { try { const d = new Date(v); if (isNaN(d.getTime())) return ""; return dkDatoKort(d.toLocaleDateString("sv-SE")) + " kl. " + String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0"); } catch (e) { return ""; } }
-function ibkDato(b) { return b && b.dato ? dkDatoKort(String(b.dato)) : ""; }
-/* status under kundens egen besked: besvaret (Ida har svaret på netop den) · set af Ida · ikke set endnu */
-function ibkStatus(b, alle) {
-  if (alle.some(function (x) { return ibkErIda(x) && String(x.svarPaa || "") === ibkId(b); })) return "Besvaret";   /* kun når Idas besked er et svar på netop denne — en ny besked fra Ida til alle er ikke et svar */
-  const k = b.set_af_ida_at ? ibkKl(b.set_af_ida_at) : "";
-  return k ? "Set " + k : "Ikke set endnu";
-}
-/* svarene på én af Idas beskeder: dem med svarPaa = beskeden, ellers kundens beskeder efter den og før Idas næste */
-function ibkSvar(b, alle) {
-  const id = ibkId(b), med = alle.filter(function (x) { return !ibkErIda(x) && String(x.svarPaa || "") === id; });
-  if (med.length) return med;
-  const ud = []; for (let i = alle.indexOf(b) + 1; i < alle.length; i++) { const x = alle[i]; if (ibkErIda(x)) break; if (!x.svarPaa) ud.push(x); }
-  return ud;
-}
-/* SET: kunden har åbnet Idas besked → set_af_kunde_at på netop den (aldrig når Ida kigger som kunden) */
-async function ibkSetGem(ids) {
-  ids = (ids || []).map(String).filter(function (id) { return id && !IBK_SET_LOKAL[id]; }); if (!ids.length) return 0;
-  ids.forEach(function (id) { IBK_SET_LOKAL[id] = 1; try { ibSetMark("besked:" + ibkNoegle(id)); } catch (e) {} });
-  try { return await kundeBeskedSetGem(ids); } catch (e) { return 0; }   /* Hurtigsporets ene skrivevej for set_af_kunde_at — her kun de åbnede beskeder */
-}
-function ibkFane(f) { IBK_FANE = f === "sendt" ? "sendt" : "ind"; IBK_NY = false; if (bf3Tlf()) IBK_AABEN = ""; try { indbakkenAaben(); } catch (e) {} }
-function ibkAabn(id) { IBK_AABEN = String(id); IBK_NY = false; if (IBK_AABEN) ibkSetGem([IBK_AABEN]); try { indbakkenAaben(); } catch (e) {} if (bf3Tlf()) { try { window.scrollTo(0, 0); } catch (e) {} } }
-function ibkTilbage() { IBK_AABEN = ""; IBK_NY = false; try { indbakkenAaben(); } catch (e) {} }
-function ibkNyAabn() { IBK_NY = true; IBK_AABEN = ""; IBK_FANE = "ind"; try { indbakkenAaben(); } catch (e) {} setTimeout(function () { try { document.getElementById("ibkNy").focus(); } catch (e) {} }, 60); }
-/* SEND: samme række og samme form som »Besked til Ida« (kundeBeskedArk) + svarPaa ved et svar */
-let IBK_SENDER = false;
-async function ibkSend(feltId, svarPaa) {
-  const f = document.getElementById(feltId); const tekst = String((f && f.value) || "").trim(); if (!tekst || IBK_SENDER || typeof kundeBeskedSend !== "function") return false;
-  IBK_SENDER = true; let ok = false;
-  try { ok = await kundeBeskedSend(tekst, svarPaa || ""); } catch (e) { ok = false; } finally { IBK_SENDER = false; }   /* Hurtigsporets ene skrivevej (svarPaa ved svar) */
-  if (!ok) return false;
-  IBK_NY = false; try { indbakkenAaben(); } catch (e) {}
-  return true;
-}
-function ibkFelt(id, ph, svarPaa) {
-  const mik = (typeof taleMikHtml === "function") ? taleMikHtml(id) : "";   /* den grå mikrofon i fritekstfeltet (20/11) */
-  return '<div class="ib3-skriv ibk-skriv">' + sendFeltHtml({ id: id, ph: ph, fn: "ibkSend('" + id + "','" + ibkQ(svarPaa || "") + "')", textarea: true, aria: "Send", attr: ' oninput="ibkVoks(this)"', klasse: "ib3-felt" + (mik ? " ib3-med-mik" : "") })
-    .replace('<button type="button" class="mq-tap sendfelt-knap"', mik + '<button type="button" class="mq-tap sendfelt-knap"') + '</div>';
-}
-/* feltet vokser med teksten (højst 160 px, så ruller det) — telefonens faste 48 px skar anden linje over (set i billedet 15/12) */
-function ibkVoks(el) { try { el.style.setProperty("height", "auto", "important"); el.style.setProperty("height", Math.min(160, Math.max(44, el.scrollHeight + 2)) + "px", "important"); el.style.setProperty("overflow-y", el.scrollHeight > 160 ? "auto" : "hidden", "important"); } catch (e) {} }
-function ibkSletDel(id) { return { attr: bf3Tlf() ? ' data-slet="ibkSlet(\'' + ibkQ(id) + '\')"' : '', knap: bf3Tlf() ? '' : '<button type="button" class="bs3-lil mq-tap ib3-knap ib3-slet ibk-slet" onclick="event.stopPropagation();ibkSlet(\'' + ibkQ(id) + '\')">Slet</button>' }; }
-/* én flise: etiket (med prik ved ulæst) · dato til højre · teksten · grå linje under */
-function ibkPkt(o) {
-  const sl = o.slet ? ibkSletDel(o.slet) : { attr: "", knap: "" };
-  return '<div class="ib3-pkt ibk-pkt' + (o.kl ? ' ' + o.kl : '') + '"' + (o.klik ? ' role="button" tabindex="0" onclick="' + o.klik + '"' : '') + (o.aaben ? ' data-aaben="1"' : '') + (o.attr || '') + sl.attr + '>'
-    + '<div class="ib3-top' + (sl.knap ? ' m-knap' : '') + '"><div class="bs3-et">' + (o.prik ? '<i class="ibk-prik" aria-label="Ulæst"></i>' : '') + esc(o.et) + '</div>'
-    + (o.dato ? '<div class="ibk-dato">' + esc(o.dato) + '</div>' : '') + (sl.knap ? '<div class="ib3-knapper">' + sl.knap + '</div>' : '') + '</div>'
-    + '<div class="bs3-n">' + o.n + '</div>' + (o.s ? '<div class="bs3-s">' + o.s + '</div>' : '') + (o.under || '') + '</div>';
-}
-function ibkTekst(b) { return esc(String(b.t || "")).replace(/\n/g, "<br>"); }
-function ibkFaner() {
-  return '<div class="bs3-faner ibk-faner" role="tablist" aria-label="Beskeder">' + [["ind", "Indbakke"], ["sendt", "Sendt"]].map(function (x) {
-    const on = x[0] === IBK_FANE; return '<button type="button" role="tab" class="bs3-fane' + (on ? ' on' : '') + '" aria-selected="' + on + '" data-f="' + x[0] + '" onclick="ibkFane(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
-}
-function ibkSendtListe(alle) {
-  const mine = alle.filter(function (b) { return !ibkErIda(b); }).slice().reverse();
-  if (!mine.length) return tomKortHtml("Intet sendt endnu.", "", "");
-  return mine.map(function (b) {
-    const p = b.svarPaa ? alle.find(function (x) { return ibkId(x) === String(b.svarPaa); }) : null;
-    return ibkPkt({ et: "Til Ida", dato: ibkDato(b), n: ibkTekst(b), s: esc(ibkStatus(b, alle)), slet: ibkId(b), kl: "ibk-mig", attr: ' data-ibk="sendt" data-id="' + esc(ibkId(b)) + '"',
-      under: p ? '<div class="ibk-svarpaa">Svar på: ' + esc(String(p.t).split("\n")[0].slice(0, 90)) + '</div>' : '' });
-  }).join('');
-}
-/* A · TO SPALTER SOM OUTLOOK */
-function ibkHtmlA(alle) {
-  const tlf = bf3Tlf(), ida = alle.filter(ibkErIda).slice().reverse();
-  let valgt = IBK_FANE === "ind" && !IBK_NY ? ida.find(function (b) { return ibkId(b) === IBK_AABEN; }) : null;
-  if (!valgt && !tlf && !IBK_NY && IBK_FANE === "ind" && ida.length) { valgt = ida[0]; IBK_AABEN = ibkId(valgt); ibkSetGem([IBK_AABEN]); }   /* computeren: den nyeste besked står åben */
-  const liste = '<div class="ibk-liste">' + ibkFaner()
-    + (IBK_FANE === "ind" ? '<button type="button" class="dbtn primary mq-tap bs3-lang ibk-nyknap" onclick="ibkNyAabn()">Ny besked til Ida</button>'
-        + (ida.length ? ida.map(function (b) { return ibkPkt({ et: "Ida", dato: ibkDato(b), prik: ibkUlaest(b), n: '<span class="ibk-linje" data-vedh-ok>' + esc(String(b.t).split("\n")[0]) + '</span>', klik: "ibkAabn('" + ibkQ(ibkId(b)) + "')", aaben: valgt === b, slet: ibkId(b), attr: ' data-ibk="ida" data-id="' + esc(ibkId(b)) + '"' }); }).join('') : tomKortHtml("Intet nyt.", "", ""))
-      : ibkSendtListe(alle)) + '</div>';
-  let laes = '';
-  if (IBK_NY) laes = '<div class="ibk-laes"><div class="ib3-traad-top"><span>Ny besked til Ida</span>' + (tlf ? ib3Knap("Tilbage", "ibkTilbage()") : '') + '</div>' + ibkFelt("ibkNy", "Skriv til Ida", "") + '</div>';
-  else if (valgt) {
-    const sv = ibkSvar(valgt, alle);
-    laes = '<div class="ibk-laes"><div class="ib3-traad-top"><span>Fra Ida' + (valgt.dato ? ' · ' + esc(ibkDato(valgt)) : '') + '</span>' + (tlf ? ib3Knap("Tilbage", "ibkTilbage()") : '') + '</div>'
-      + ibkPkt({ et: "Ida", dato: ibkDato(valgt), n: ibkTekst(valgt), attr: ' data-ibk="laes" data-id="' + esc(ibkId(valgt)) + '"' })
-      + sv.map(function (b) { return ibkPkt({ et: "Dit svar", dato: ibkDato(b), n: ibkTekst(b), s: esc(ibkStatus(b, alle)), kl: "ibk-mig", attr: ' data-ibk="svar" data-id="' + esc(ibkId(b)) + '"' }); }).join('')
-      + ibkFelt("ibkSvar", "Svar Ida", ibkId(valgt)) + '</div>';
-  }
-  if (tlf) return '<div class="ib3 ibk ibk-a">' + (laes || liste) + '</div>';
-  return '<div class="ib3 ibk ibk-a' + (laes ? '' : ' ibk-en') + '">' + liste + laes + '</div>';
-}
-function ibkHtml() {
-  const v = ibkForslag(), alle = ibkAlle();
-  return '<div class="ibk-blok" data-forslag="' + v + '">' + ibkHtmlA(alle) + '</div>';
+    gem: async function (t) {
+      const tekst = String(t || "").trim(); if (!tekst) return false;
+      if (!sb || !currentKode) return false;
+      const ny = { id: "k" + Date.now(), t: tekst, af: (typeof godkMig === "function" && godkMig()) || "Kunden", fra: "kunde", dato: datoDK() };   /* som kunden = Ida (27/10) */
+      try {
+        const r = await sb.from("skema_svar").select("svar").eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
+        if (r.error) return false;
+        let liste = (r.data && r.data.svar && Array.isArray(r.data.svar.liste)) ? r.data.svar.liste.concat([ny]) : [ny];
+        if (r.data) { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", currentKode).eq("navn", "config").eq("skema", "beskeder").select(); if (!(u.data && u.data.length)) return false; }
+        else { const i = await sb.from("skema_svar").insert({ kode: currentKode, navn: "config", skema: "beskeder", svar: { liste: liste } }).select(); if (!(i.data && i.data.length)) return false; }
+        KUNDE_BESKEDER = liste;
+      } catch (e) { return false; }
+      try { indbakkenAaben(); } catch (e) {}
+      return "Sendt til Ida.";
+    } });
 }
 
 /* ---------- KURSUS-MOTOREN: moduler, lektioner, øvelser (ét spørgsmål ad gangen) og hængelåse ---------- */
@@ -74733,7 +74575,7 @@ async function bsPlacerNu(id, k) {
 function bsRodeSlet(id) { RODEBUTIK = RODEBUTIK.filter(function (x) { return String(x.id) !== String(id); }); rodebutikGem(); try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} }
 function bsIndbakkeBadge() {
   try {
-    const n = (typeof ib3Til === "function" && ib3Til()) ? ib3Antal() : (RODEBUTIK || []).length + ((window.__VENTER || []).length || 0) + ((typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE && Array.isArray(BF3_BESKEDER)) ? ib3Samtaler(BF3_BESKEDER).filter(ib3Venter).length : 0);   /* SVAR PÅ IDAS BESKED (15/12, slukket): en samtale, hvor kunden skrev sidst, tæller på Indbakkens tal */   /* i den nye Indbakke tæller det, der står der (13/12) */
+    const n = (typeof ib3Til === "function" && ib3Til()) ? ib3Antal() : (RODEBUTIK || []).length + ((window.__VENTER || []).length || 0);   /* i den nye Indbakke tæller det, der står der (13/12) */
     document.querySelectorAll("[data-doer-m=indbakke] .dsb-badge, #dsbIndKnap .dsb-badge").forEach(function (b) { b.textContent = n; b.style.display = n ? "inline-flex" : "none"; });
   } catch (e) {}
 }
@@ -74958,7 +74800,7 @@ function dsbDoereTegn(aktivSide) {
   }).join("");
   /* Menuen tegnes EEN gang til, naar placeringer, rum og naale er i hus — ellers staar den med boot-tidens tomme data. */
   if (!window.__MENU_DATA_KLAR) { window.__MENU_DATA_KLAR = true; Promise.all([bsFlytHent(), mrRumHent(), kundePinsHent()]).then(function () { dsbDoereTegn(); }).catch(function () {}); }
-  try { bsIndbakkeBadge(); if (!window.__RODE_TIL_BADGE) { window.__RODE_TIL_BADGE = true; rodebutikHent().then(bsIndbakkeBadge).catch(function () {});  if (typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE) { try { bf3BeskederHent().then(bsIndbakkeBadge).catch(function () {}); } catch (e) {} } } } catch (e) {}
+  try { bsIndbakkeBadge(); if (!window.__RODE_TIL_BADGE) { window.__RODE_TIL_BADGE = true; rodebutikHent().then(bsIndbakkeBadge).catch(function () {}); } } catch (e) {}
 }
 /* HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«)
    Chips på Hjem, menuens punkter og kunderne i CRM er rigtige links med en dyb adresse (#admin&menu=… / &under=… / &side=… / &crm=…, kundernes genvej #somkunde=…).
@@ -102748,71 +102590,6 @@ async function ib2Send() {
   husKvit(sendt.length === 1 ? "Sendt til " + venterKundeNavn(sendt[0]) : "Sendt til " + sendt.length + " kunder");
   try { await indbakkeTegn(); } catch (e) {}
 }
-/* ===== BESKEDER TIL KUNDER SOM OUTLOOK (Ida 15/12 via Le Chef: »men hvad kan man i vælg under beskeden? Det virker ikke logisk? ville jo gerne have det blev lidt outlook besked agtig?«).
-   SLUKKET bag IB2_OUTLOOK (?ibol=1), til Ida har set det byggede. »Vælg« under hver besked er væk: Svar = feltet i samtalen, Gå til kunden = kundens navn øverst i samtalen, Slet = swipe (telefon) / Slet ved musen (computer).
-   1440: til venstre én række pr. kunde (navn, nyeste linje, dato, rød prik ved ulæst svar; nyeste øverst), til højre samtalen i tidsorden med hver besked i sin egen flise og svarfeltet med mikrofon nederst.
-   390: listen først; et tryk åbner samtalen med Tilbage. Ny besked = sidens ene plus (bf3BeskedArk: én kunde eller en gruppe).
-   Samme rækker i basen (skema_svar · config · beskeder), ingen ny tabel. Ulæst huskes kun i Backstage (localStorage · ib2_ol_laest = id på den sidst sete besked pr. kunde). */
-let IB2_OUTLOOK = false;
-function ib2OlTil() { try { return IB2_OUTLOOK || /[?&]ibol=1/.test(location.search); } catch (e) { return IB2_OUTLOOK; } }
-let IB2_OL_KODE = "";
-let IB2_OL_FANE = "ind";   /* »Indbakke« · »Sendt« (Ida 15/12: »så kommer det frem inde i noget, der hedder sendt inde i indbakken, ikke? Så jeg kan holde overblik«) */
-function ib2OlFane(f) { IB2_OL_FANE = f === "sendt" ? "sendt" : "ind"; try { indbakkeTegn(); } catch (e) {} }
-function ib2OlFraIda(b) { return !!(b && b.fra !== "kunde" && b.fra !== "team"); }
-/* SET (Ida 15/12: »jeg vil gerne have, at der står set, hvis de har set den, men bare ikke svarer«): kundens app gemmer tidspunktet på Idas besked (set_af_kunde_at), når Indbakken med beskeden er på skærmen */
-function ib2OlSetTekst(b) {
-  if (!ib2OlFraIda(b)) return "";
-  const v = b.set_af_kunde_at; if (!v) return "Ikke set endnu";
-  try { const d = new Date(v); if (isNaN(d.getTime())) return "Ikke set endnu"; return "Set " + dkDatoKort(d.toLocaleDateString("sv-SE")) + " kl. " + String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0"); } catch (e) { return "Ikke set endnu"; }
-}
-function ib2OlLaest() { try { return JSON.parse(localStorage.getItem("ib2_ol_laest") || "{}") || {}; } catch (e) { return {}; } }
-function ib2OlMarkLaest(kode, id) { try { const m = ib2OlLaest(); if (m[kode] === String(id)) return; m[kode] = String(id); localStorage.setItem("ib2_ol_laest", JSON.stringify(m)); } catch (e) {} }
-function ib2OlUlaest(s) { return !!(s && s.sidst && s.sidst.fra === "kunde" && ib2OlLaest()[s.kode] !== String(s.sidst.id)); }
-function ib2OlAabn(kode) { try { idaSetGem(kode); } catch (e) {} IB2_OL_KODE = String(kode || ""); BF3_DROP_VALG.ib2Kunde = IB2_OL_KODE; try { indbakkeTegn(); } catch (e) {} if (bf3Tlf()) { try { window.scrollTo(0, 0); } catch (e) {} } }
-function ib2OlTilbage() { IB2_OL_KODE = ""; BF3_DROP_VALG.ib2Kunde = ""; try { indbakkeTegn(); } catch (e) {} }
-function ib2OlHvem(b, kode) { return b.fra === "kunde" ? "Fra " + venterKundeNavn(kode) : "Fra " + (b.af && String(b.af).trim() ? String(b.af) : "Ida"); }
-function ib2OlHtml(beskeder) {
-  const tlf = bf3Tlf();
-  const S = ib3Samtaler(beskeder || []).filter(function (s) { return !ib3Skjult("samtale", s.kode, ""); });
-  let valgt = S.find(function (s) { return String(s.kode) === String(IB2_OL_KODE); }) || null;
-  if (!valgt && !tlf && S.length) { valgt = S[0]; IB2_OL_KODE = String(S[0].kode); }   /* computeren: den nyeste samtale står åben */
-  if (valgt) { BF3_DROP_VALG.ib2Kunde = String(valgt.kode); if (valgt.sidst) ib2OlMarkLaest(valgt.kode, valgt.sidst.id); }
-  const faner = '<div class="bs3-faner ib2-ol-faner" role="tablist" aria-label="Beskeder">' + [["ind", "Indbakke"], ["sendt", "Sendt"]].map(function (x) { return '<button type="button" role="tab" class="bs3-fane' + (x[0] === IB2_OL_FANE ? ' on' : '') + '" aria-selected="' + (x[0] === IB2_OL_FANE ? 'true' : 'false') + '" data-f="' + x[0] + '" onclick="ib2OlFane(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("") + '</div>';
-  const sendt = (beskeder || []).filter(function (b) { return ib2OlFraIda(b) && b.kode && !ib3Skjult("samtale", b.kode, "") && !ib3Skjult("besked", b.kode, b.id); }).slice().sort(function (a, b) { return ib3Tid(b, a); });
-  const sendtListe = '<div class="ib2-ol-liste">' + faner + (sendt.length ? sendt.map(function (b) {
-      const k = ib3Kq(b.kode), aab = !!(valgt && valgt.kode === b.kode);
-      return '<div class="ib3-pkt ib2-ol-rk" role="button" tabindex="0" data-ol="' + k + '" data-sendt="' + ib3Kq(b.id) + '" data-aaben="' + (aab ? 1 : 0) + '" onclick="ib2OlAabn(\'' + k + '\')"' + (b.id ? ib3SletAttr("besked", b.kode, b.id) : '') + '>'
-        + '<div class="ib3-top"><div class="bs3-et">' + esc(venterKundeNavn(b.kode)) + '</div>' + (b.dato ? '<div class="ib2-ol-dato">' + esc(dkDatoKort(String(b.dato))) + '</div>' : '') + '</div>'
-        + '<div class="bs3-n ib2-ol-linje">' + esc(String(b.t || (b.fil ? (b.fil.navn || "Fil") : "")).split("\n")[0].slice(0, 160)) + '</div>'
-        + '<div class="bs3-s ib2-ol-set">' + esc(ib2OlSetTekst(b)) + '</div>'
-        + (b.id ? ib3SletKnap("besked", b.kode, b.id) : '') + '</div>';
-    }).join('') : bf3Tom("Ingen sendte beskeder.")) + '</div>';
-  const liste = IB2_OL_FANE === "sendt" ? sendtListe : ('<div class="ib2-ol-liste">' + faner + (S.length ? S.map(function (s) {
-      const k = ib3Kq(s.kode), b = s.sidst, aab = !!(valgt && valgt.kode === s.kode), ul = ib2OlUlaest(s);
-      return '<div class="ib3-pkt ib2-ol-rk" role="button" tabindex="0" data-ol="' + k + '" data-aaben="' + (aab ? 1 : 0) + '" onclick="ib2OlAabn(\'' + k + '\')"' + ib3SletAttr("samtale", s.kode, "") + '>'
-        + '<div class="ib3-top"><div class="bs3-et">' + (ul ? '<i class="ib2-ol-prik" aria-label="Ulæst"></i>' : '') + esc(venterKundeNavn(s.kode)) + '</div>' + (b.dato ? '<div class="ib2-ol-dato">' + esc(dkDatoKort(String(b.dato))) + '</div>' : '') + '</div>'
-        + '<div class="bs3-n ib2-ol-linje">' + esc(String(b.t || (b.fil ? (b.fil.navn || "Fil") : "")).slice(0, 160)) + '</div>'
-        + ib3SletKnap("samtale", s.kode, "") + '</div>';
-    }).join('') : bf3Tom("Ingen beskeder endnu.")) + '</div>');
-  let traad = '';
-  if (valgt) {
-    const k = ib3Kq(valgt.kode), navn = venterKundeNavn(valgt.kode);
-    const mik = (typeof taleMikHtml === "function") ? taleMikHtml("ib2Tekst") : "";   /* den grå mikrofon i fritekstfeltet (20/11) */
-    const felt = sendFeltHtml({ id: "ib2Tekst", ph: "Skriv til " + navn, fn: "ib2Send()", textarea: true, aria: "Send", klasse: "ib3-felt" + (mik ? " ib3-med-mik" : "") })
-      .replace('<button type="button" class="mq-tap sendfelt-knap"', mik + '<button type="button" class="mq-tap sendfelt-knap"');
-    traad = '<div class="ib2-ol-traad">'
-      + '<div class="ib3-traad-top"><span class="ib2-ol-navn" role="button" tabindex="0" onclick="openKundeKort(\'' + k + '\')">' + esc(navn) + '</span>' + (tlf ? ib3Knap("Tilbage", "ib2OlTilbage()") : '') + '</div>'
-      + valgt.l.filter(function (b) { return !ib3Skjult("besked", valgt.kode, b.id); }).map(function (b) {
-          const fil = (b.fil && b.fil.sti) ? ib3Knap(String(b.fil.navn || "Fil"), "ib2FilHent('" + ib3Kq(b.fil.sti) + "','" + ib3Kq(b.fil.navn) + "')") : "";
-          return ib3Pkt(ib2OlHvem(b, valgt.kode) + (b.dato ? " · " + dkDatoKort(String(b.dato)) : ""), esc(String(b.t || "")).replace(/\n/g, "<br>"), esc(ib2OlSetTekst(b)), fil + (b.id ? ib3SletKnap("besked", valgt.kode, b.id) : ""),
-            ' data-ib3="besked" data-fra="' + (b.fra === "kunde" ? "kunde" : "ida") + '"' + (b.id ? ib3SletAttr("besked", valgt.kode, b.id) : ''));
-        }).join('')
-      + '<div class="ib3-skriv ib2-ol-skriv" id="ib2OlSkriv">' + felt + '</div>'
-      + '</div>';
-  }
-  if (tlf) return '<div class="ib3 ib2-ol">' + (valgt ? traad : liste) + '</div>';
-  return '<div class="ib3 ib2-ol">' + liste + (traad || '<div class="ib2-ol-traad">' + bf3Tom("Vælg en kunde.") + '</div>') + '</div>';
-}
 async function ib2Tegn() {
   if (typeof ib3Til === "function" && ib3Til()) return ib3Tegn();   /* Indbakken, så Ida kan arbejde i den (Ida 13/12), slukket bag IB3_TAENDT */
   const el = document.getElementById("bsIndbakke"); if (!el) return;
@@ -102845,17 +102622,15 @@ async function ib2Tegn() {
       return ib2Fl(u.et + (u.r.dato ? " · " + dkDatoKort(String(u.r.dato).slice(0, 10)) : ""), (u.type === "ideer" ? miTekstHtml(u.r.t) : esc(String(u.r.t || ""))), "", [["Vælg produkt", "bf3UdenProdArk('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"], ["Slet", "ib2UdenProdSlet('" + u.type + "','" + esc(String(u.r.id)).replace(/'/g, "") + "')"]]);
     }).join('');
   const rKunder = ib2Ramme("Opgaver fra kunder", venter.length, kunderHtml);
-  const OL = ib2OlTil();
-  const rBeskeder = OL ? ib2Ramme("Beskeder til kunder", 0, ib2OlHtml(beskeder)) + (fbHtml ? ib2Ramme("Feedback på lektioner", (fbHtml.match(/data-hjs="fb"/g) || []).length, fbHtml) : '') : ib2Ramme("Beskeder til kunder", beskeder.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
+  const rBeskeder = ib2Ramme("Beskeder til kunder", beskeder.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
   const rNoter = ib2Ramme("Jeg skal bare have skrevet det ned", noter.length, noterHtml);
   const rProd = udenProd.length ? ib2Ramme("Mangler et produkt", udenProd.length, udenProdHtml) : '';
   let rAkt = ''; try { rAkt = await aktIndbakkeHtml(false); } catch (e) { rAkt = ''; }   /* Nyt aktivitetsforslag (Ida 14/12): kun navn og kategori */
   el.innerHTML = '<div class="bs-hero bs-hero-streg">Indbakken</div><div class="bs3 ib2">'
-    + (OL ? (bf3Tlf() ? rBeskeder + rKunder + rAkt + rNoter + rProd : rBeskeder + '<div class="bs3-to"><div>' + rKunder + rAkt + rProd + '</div><div>' + rNoter + '</div></div>')   /* Outlook (15/12, slukket): beskederne i fuld bredde øverst */
-      : (bf3Tlf() ? rKunder + rAkt + rBeskeder + rNoter + rProd : '<div class="bs3-to"><div>' + rKunder + rAkt + rProd + '</div><div>' + rBeskeder + rNoter + '</div></div>'))
+    + (bf3Tlf() ? rKunder + rAkt + rBeskeder + rNoter + rProd : '<div class="bs3-to"><div>' + rKunder + rAkt + rProd + '</div><div>' + rBeskeder + rNoter + '</div></div>')
     + '</div>';
   if (skrevet) { const f = document.getElementById("ib2Tekst"); if (f) f.value = skrevet; }
-  try { bf3BaandKnapVis(OL ? "indbakke" : ""); } catch (e) {}   /* intet plus: beskeden skrives i feltet på siden, og to-do står under Get shit done · Outlook (15/12): sidens ene plus er »Ny besked« */
+  try { bf3BaandKnapVis(""); } catch (e) {}   /* intet plus: beskeden skrives i feltet på siden, og to-do står under Get shit done */
   bf3Swipe(el);
   try { navstiBackstage("indbakke"); } catch (e) {}
   try { bsIndbakkeBadge(); } catch (e) {}
@@ -102935,13 +102710,12 @@ function ib3SamtaleListe(S) {
   }).join('') + '</div>';
 }
 function ib3Aabn(kode) {
-  try { idaSetGem(kode); } catch (e) {}
   IB3_TRAAD = String(kode || ""); BF3_DROP_VALG.ib2Kunde = IB3_TRAAD;
   Promise.resolve(indbakkeTegn()).then(function () { try { const t = document.getElementById("ib3Traad") || document.getElementById("ib2Skriv"); if (t) t.scrollIntoView({ block: "nearest" }); } catch (e) {} });
 }
 function ib3Luk() { IB3_TRAAD = ""; BF3_DROP_VALG.ib2Kunde = ""; try { indbakkeTegn(); } catch (e) {} }
 /* når kunden vælges i rullemenuen, åbner samtalen med hende (en gruppe har ingen samtale) */
-window.bf3Drop_ib2Kunde = function (k) { if (!ib3Til()) return; if (/^til:/.test(String(k))) { IB3_TRAAD = ""; } else { IB3_TRAAD = String(k || ""); try { idaSetGem(IB3_TRAAD); } catch (e) {} } try { indbakkeTegn(); } catch (e) {} };
+window.bf3Drop_ib2Kunde = function (k) { if (!ib3Til()) return; if (/^til:/.test(String(k))) { IB3_TRAAD = ""; } else { IB3_TRAAD = String(k || ""); } try { indbakkeTegn(); } catch (e) {} };
 /* hele samtalen slettes i samme række, den står i — teamets interne beskeder bliver stående; de forsvinder også hos kunden (som ib2BeskedSletNu) */
 async function ib3SamtaleSletNu(kode, stille) {
   if (!sb || !kode) return;
@@ -103083,26 +102857,7 @@ function bf3BeskedArk(kode) {
 function bf3BeskedTilTegn(knap) {
   try { const rk = knap.closest(".ark-chips"); rk.querySelectorAll(".ark-chip").forEach(function (c) { c.classList.toggle("on", c === knap); }); const d = document.getElementById("bf3BeskedKundeRk"); if (d) d.style.display = (window.__BF3_BESKED_TIL === "en") ? "" : "none"; } catch (e) {}
 }
-/* SET AF IDA (Le Chef 15/12 efter Idas valg »A · To spalter«): når Ida åbner samtalen med kunden i Backstage, gemmes tidspunktet på kundens egne beskeder (set_af_ida_at),
-   så kundens Sendt viser »Set {dato} kl. {tid}«. Samme række og samme adgang som Idas svar (bf3BeskedGem) — ingen ny tabel, ingen ny policy. Kun én gang pr. besked,
-   kun beskeder fra kunden, aldrig når Ida kigger som kunden, og kun med A tændt (IBK_FORSLAG = "a"). Skrivningen tælles med .select(). */
-let IDA_SET_SKRIVER = {};
-async function idaSetGem(kode) {
-  kode = String(kode || ""); if (!kode || /^til:/.test(kode) || IDA_SET_SKRIVER[kode]) return 0;
-  try { if (!ibkForslag() || !sb || somKundeKigger()) return 0; } catch (e) { return 0; }
-  IDA_SET_SKRIVER[kode] = true;
-  try {
-    const r = await sb.from("skema_svar").select("svar").eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").maybeSingle();
-    if (r.error || !r.data || !r.data.svar || !Array.isArray(r.data.svar.liste)) return 0;
-    const nu = new Date().toISOString(); let n = 0;
-    const liste = r.data.svar.liste.map(function (b) { if (b && b.fra === "kunde" && !b.set_af_ida_at) { n++; return Object.assign({}, b, { set_af_ida_at: nu }); } return b; });
-    if (!n) return 0;
-    const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").select();
-    return (u.data && u.data.length) ? n : 0;
-  } catch (e) { return 0; } finally { delete IDA_SET_SKRIVER[kode]; }
-}
 function ksySvarArk(kode, navn) {
-  try { idaSetGem(kode); } catch (e) {}
   arkAabn({ titel: "Svar " + (navn || venterKundeNavn(kode)), ph: "Hvad vil du sige?", send: "Send", tekst: "", chips: [],
     gem: async function (t) { const r = await bf3BeskedGem(kode, t); if (!r) throw new Error("!Beskeden kunne ikke sendes. Prøv igen."); try { pushSend(kode, "Besked fra Ida", t); } catch (e) {} return r; } });
 }
@@ -108846,7 +108601,7 @@ function bf3BaandKnapVis(side, iRummet) {
     /* INDE I ET RUM ER PLUSSET ROEDT og aabner rummets Tilfoej-ark (note · idé · rum · link · tjekliste · program) — Ida 21/9 kl. 16.50 */
     k.classList.toggle("roed", !!iRummet);
     if (side !== "auto") { k.dataset.egen = String(side); k.dataset.egenRum = iRummet ? "1" : ""; }
-    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (typeof ib2OlTil === "function" && ib2OlTil()) bf3BeskedArk(); else if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
+    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
     if (String(side).indexOf("prod_") === 0) { const pk = side.slice(5); b2.title = pk === "ideer" ? "Tilføj idé" : pk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll"; b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { if (pk === "ideer") manusIdeFang(); else bf3SlNyArk(pk, BF3_PROD_VALGT); } catch (e) {} }; }   /* produktets faner (11/10) */
     if (String(side).indexOf("sl_") === 0) { const sk = side.slice(3); b2.title = sk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll";   /* ordet »Tilføj« lader telefonens bundmenu-plus finde knappen (bsCoverKnapperStil) — plusset staar aldrig i coveret */ b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { bf3SlNyArk(sk); } catch (e) {} }; }   /* Kildehenvisninger + B-rolls (27/9) */
   } catch (e) {}
@@ -117334,29 +117089,6 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-to { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:32px !important; align-items:start !important; }
 html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):not(#ib8):not(#ib9):not(#ib10):not(#ib11):not(#ib12):not(#ib13):not(#ib14) .ib3 .ib3-to > .ib2-ramme { margin-bottom:0 !important; }
 }
-/* KUNDENS INDBAKKE · A · TO SPALTER (Idas valg 15/12, slukket IBK_FORSLAG): husets faner, fliser og skrivefelt; kun bredder, rækkefølge og prikken er nye */
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk { box-sizing:border-box; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .bs3-n, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .bs3-s, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .bs3-et, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-pkt, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-laes, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-liste { overflow-wrap:anywhere; min-width:0; }   /* lange links og navne uden mellemrum går aldrig ud over skærmen (OVERKANT 390–1920) */
-/* IKKE RØDE RAMMER (Ida 15/12 via Le Chef: »ikke røde rammer«): den åbne/valgte besked får husets grå ramme med skygge, ikke husets røde åbne-ramme; prikken og den røde knap bliver */
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ib3-pkt[data-aaben="1"] { border-color:#DEDEDE !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-faner { margin:0 0 16px !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-prik { display:inline-block; width:8px; height:8px; border-radius:50%; background:#FC2404; margin:0 8px 1px 0; vertical-align:middle; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-dato { flex:none; font:400 12px/16px Poppins,sans-serif; color:#686868; white-space:nowrap; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ib3-top > .bs3-et { color:#1A1A1A !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ib3-traad-top { font-weight:400 !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-skriv { margin:0 0 16px !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-pkt .ibk-skriv { margin:12px 0 0 !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-svarpaa { margin-top:2px; font:400 13px/18px Poppins,sans-serif; color:#686868; overflow-wrap:anywhere; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-nyknap { display:flex; width:100% !important; justify-content:center; min-height:44px; margin:0 0 16px !important; font-size:13.5px !important; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-linje { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ibk-slet { opacity:0; transition:opacity .15s; }
-html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ib3-pkt:hover .ibk-slet, html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk .ib3-pkt:focus-within .ibk-slet { opacity:1; }
-/* A · to spalter på computeren */
-@media (min-width:1000px) {
-  html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk-a { display:grid; grid-template-columns:minmax(300px, 380px) minmax(0, 1fr); gap:24px; align-items:start; }
-  html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk-a.ibk-en { display:block; max-width:760px; }
-  html body:not(#ibk1):not(#ibk2):not(#ibk3):not(#ibk4):not(#ibk5):not(#ibk6):not(#ibk7):not(#ibk8):not(#ibk9):not(#ibk10):not(#ibk11):not(#ibk12):not(#ibk13):not(#ibk14):not(#ibk15) .ibk-a .ibk-laes { min-width:0; }
-}
 </style>
 <style>
 /* HVER HVID FLISE PÅ HVID HAR GRÅ RAMME OG DYB SKYGGE (Ida 13/12 på live 3648, Content kalenderen 14 dage på 1440: »jeg mangler grå rammer om alle fliser på b2b og admin og kan stadig
@@ -117464,22 +117196,6 @@ html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body.
 html body .kw .lk-opg-forside .lof-nr .kw-e { display:inline-block !important; width:auto !important; max-width:100%; vertical-align:baseline; }
 /* AFRUND HVID OG LIGE STOR (Ida 15/12 via Le Chef: »Det er alfa og omega, at de fliser har samme størrelse. Og det er kun forsiden, der skal have den røde farve. Resten skal være hvide.«): hvid flade, husets grå ramme og låste skygge, mørk tekst; præcis forsidens højde (440 px) på alle bredder, så hver afrunding er lige stor. Spærre AFRUND. */ html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund { background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-color:#DEDEDE !important; box-shadow:0 1px 2px rgba(26,26,26,.05),0 10px 24px rgba(26,26,26,.07),0 28px 56px rgba(26,26,26,.07) !important; color:#1A1A1A !important; height:440px !important; min-height:440px !important; max-height:440px !important; box-sizing:border-box !important; padding-top:0 !important; padding-bottom:0 !important; justify-content:center !important; } @media (max-width:899px) { html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund { height:440px !important; min-height:440px !important; max-height:440px !important; padding-top:0 !important; padding-bottom:0 !important; } } html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-nr, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-nr, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-nr, html body #lekVis .lk-afrund .lof-nr, html body #lekVis .lk-afrund .lof-navn, html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-navn, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-navn, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-navn { color:#1A1A1A !important; } html body .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-streg, html body.lek-mb #lekVis .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-streg, html body .kw .kw-kundeside > .lk-flise.lk-skema.lk-skema-intro.lk-opg-forside.lk-afrund .lof-streg { background:#DEDEDE !important; } html body .lk-afrund .afr-tekst p, html body #lekVis .lk-afrund .afr-tekst p { margin:0 0 8px; font:400 16px/1.5 Poppins,sans-serif; color:#1A1A1A !important; } html body .lk-afrund .afr-tekst p:last-child { margin-bottom:0; }
 html body .rd.u26r .u26-ph { border:1px dashed #DEDEDE; border-radius:12px; padding:12px 14px; color:#686868; } html body .rd.u26r .u26-ph-m { display:block; font:500 11px/1.4 Poppins,sans-serif; color:#686868; margin:0 0 4px; } html body .rd.u26r .m2x-blok { margin-top:16px; }   /* 2.6 refleksion (14/12) */
-/* BESKEDER SOM OUTLOOK (15/12, slukket bag IB2_OUTLOOK): husets fliser (.ib3 .ib3-pkt: hvid, 1 px #DEDEDE, skygge); listen til venstre, samtalen til højre på computeren */
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:16px !important; align-items:start !important; }
-@media (min-width:900px) { html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol { grid-template-columns:minmax(0,2fr) minmax(0,3fr) !important; gap:24px !important; } }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-liste, html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-traad { display:flex !important; flex-direction:column !important; gap:12px !important; min-width:0 !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol .ib3-pkt { margin:0 !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-rk { cursor:pointer !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-rk .bs3-et { font:500 15px/22px Poppins,sans-serif !important; color:#1A1A1A !important; display:flex !important; align-items:center !important; gap:8px !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-dato { flex:0 0 auto !important; font:400 12px/18px Poppins,sans-serif !important; color:#686868 !important; white-space:nowrap !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-rk > .ib2-ol-linje { font:400 14px/20px Poppins,sans-serif !important; color:#686868 !important; display:-webkit-box !important; -webkit-line-clamp:2 !important; -webkit-box-orient:vertical !important; overflow:hidden !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-prik { flex:0 0 auto !important; display:inline-block !important; width:8px !important; height:8px !important; border-radius:50% !important; background:#FC2404 !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol .ib3-traad-top { margin:0 !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-navn { cursor:pointer !important; font:500 18px/26px Poppins,sans-serif !important; color:#1A1A1A !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol-skriv { margin:4px 0 0 !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol .ib2-ol-faner { margin:0 0 4px !important; }
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) #bsIndbakke .ib2-ol #ib2OlSkriv.ib2-ol-skriv.ib3-skriv { border:0 !important; box-shadow:none !important; background:transparent !important; padding:0 !important; border-radius:0 !important; }   /* svarfeltet er selv feltet: ingen ekstra ramme udenom (15/12) */
-html body:not(#ol1):not(#ol2):not(#ol3):not(#ol4):not(#ol5):not(#ol6):not(#ol7):not(#ol8):not(#ol9):not(#ol10):not(#ol11):not(#ol12):not(#ol13):not(#ol14):not(#ol15) .ib2-ol .ib2-ol-rk .ib3-top .bs3-et { display:flex !important; justify-content:flex-start !important; align-items:center !important; gap:8px !important; min-width:0 !important; }   /* prikken står lige foran navnet (15/12) */
 </style>
 <style id="forloebtur">
 /* RUNDVISNINGEN I LEKTIONEN (15/12): Forsidens lag (turFlLagSvg) over hele skærmen, z-index som Forsidens (230), og Forsidens røde flise (.tfl) ved siden af det fremhævede. Ingen egne farver eller former. */
