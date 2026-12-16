@@ -2,7 +2,7 @@
 """FAST OPRYDNING AF GAMLE ARBEJDSKOPIER (Ida 15/12 via Le Chef: »Ja, ryd op« — disken løb tom igen; Le Chef fjernede 35 rene worktrees i hånden).
 Køres hver nat fra Sikkerhedstjekket. En mappe ~/Energida-byg-* fjernes KUN når ALT dette holder:
   1) den er en git-worktree (.git er en FIL, ikke en mappe — en klon røres aldrig),
-  2) intet i den er ændret i 2 døgn (nyeste ændringstid på en fil i kopien, og dens seneste commit/skift),
+  2) intet i den er ændret i 2 døgn (nyeste ændringstid på en fil i kopien, og dens seneste commit/skift — målt ved reflog- og commit-tidsstempler, ikke metadatafilernes ændringstid),
   3) git status er ren (intet ændret, intet nyt),
   4) ingen proces har sin arbejdsmappe i den,
   5) dens commit findes på en gren eller et mærke (en løsrevet HEAD med egne commits fjernes ikke — de ville gå tabt).
@@ -37,6 +37,19 @@ def nyeste(*mapper):
                 except OSError: pass
     return n
 
+def sidste_skift(d, g):
+    """Tidspunktet for kopiens seneste commit eller skift: nyeste tidsstempel i dens reflog (logs/HEAD — git skriver selve tiden i hver linje)
+    og HEAD-commits egen tid. Filernes ændringstid i .git/worktrees/<navn> bruges ikke; den flytter sig, når git rydder op eller reparerer."""
+    n = 0.0
+    try:
+        for l in open(os.path.join(g, "logs", "HEAD"), encoding="utf-8", errors="replace"):
+            hoved = l.split("\t", 1)[0].split()
+            if len(hoved) >= 2 and hoved[-2].isdigit(): n = max(n, float(hoved[-2]))
+    except OSError: pass
+    c = sh(["git", "-C", d, "log", "-1", "--format=%ct", "HEAD"]).stdout.strip()
+    if c.isdigit(): n = max(n, float(c))
+    return n
+
 def cwd_mapper():
     """Alle processers arbejdsmappe (lsof -d cwd). Kan lsof ikke køres, er svaret None — så fjernes intet."""
     try: p = sh(["lsof", "-a", "-d", "cwd", "-Fn"], timeout=60)
@@ -55,9 +68,9 @@ def vurder(d, graense, cwds):
     if not g or not os.path.isdir(g): return "worktreeens git-mappe findes ikke"
     if os.path.exists(os.path.join(g, "locked")): return "låst worktree"
     t = nyeste(d)   # filerne i kopien selv; git-mappens indeks tæller ikke (et git status andetsteds fra opdaterer det uden at noget er ændret)
-    for f in ("HEAD", os.path.join("logs", "HEAD")):   # men en commit eller et skift i kopien tæller
-        try: t = max(t, os.path.getmtime(os.path.join(g, f)))
-        except OSError: pass
+    # en commit eller et skift i kopien tæller — men målt ved git's egne TIDSSTEMPLER, ikke ved metadatafilernes ændringstid (Le Chef 16/12:
+    # 239 af 268 kopier fik ændringstid kl. 21.41 i går, fordi git skrev alle worktrees' logs/HEAD om — så ryddede værktøjet ingenting).
+    t = max(t, sidste_skift(d, g))
     if t > graense: return "ændret for %.1f døgn siden" % ((time.time() - t) / 86400)
     st = sh(["git", "-C", d, "status", "--porcelain", "--untracked-files=all"])
     if st.returncode != 0: return "git status kunne ikke læses"
