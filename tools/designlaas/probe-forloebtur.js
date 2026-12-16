@@ -141,6 +141,12 @@ setTimeout(async function () {
       if (!(maal.closest && maal.closest("#sideNav, #bottomNav, .bottom-nav"))) T(fr.t >= rr.b - 0.5, tr + "arket står ikke under den fremhævede del, så det dækker det, der står over (fx videoen og »Markér som færdig«)");
       if (Wr < 900) { var bn = [].find.call(document.querySelectorAll("#bottomNav, .bottom-nav"), function (e) { return e.getBoundingClientRect().height > 0; }); if (bn) { var bb = bn.getBoundingClientRect().bottom - ob.top; T(Math.abs(bb - Hr) <= 2, tr + "bundmenuen står ikke nederst på skærmen (bund " + Math.round(bb) + ", skærmen " + Math.round(Hr) + ")"); } }
     };
+    /* FASTE RULLEBJÆLKER (GitHub 3734 rød, FORLOEBTUR 1440: »laget dækker ikke hjørnet 1437,937«): på Windows og Linux fylder rullebjælken 15 px, og html har scrollbar-gutter:stable
+       (og overflow-y:scroll i dash-mode). Mac-Chrome tegner den oven i siden, så fejlen sås kun hos GitHub. På computeren lægges en fast rullebjælke på 15 px under alle trin:
+       laget skal stadig fylde hele vinduet, og siden bagved må ikke kunne rulles. Faldt på da755612 (laget 1425×940), består med html:has(body.ft-aaben). */
+    var rbSim = null; if (W >= 900) { rbSim = document.createElement("style"); rbSim.id = "probeFasteRullebjaelker"; rbSim.textContent = "html{overflow-y:scroll}::-webkit-scrollbar{width:15px;height:15px;background:#EEEEEE}::-webkit-scrollbar-thumb{background:#999999}"; document.head.appendChild(rbSim); await V(150);
+      var rbT = document.createElement("div"); rbT.style.cssText = "position:absolute;left:-999px;top:0;width:100px;height:50px;overflow:scroll"; document.body.appendChild(rbT); var rbB = rbT.offsetWidth - rbT.clientWidth; rbT.remove();
+      T(rbB === 15, "prøven fik ingen fast rullebjælke (" + rbB + " px) — den måler ikke det, den skal"); }
     for (var k = 0; k < S.length; k++) {
       try { ftGaa(k); } catch (e) {} await V(350);
       var o = lag(), f = flise(), tr = "trin " + (k + 1) + " (" + S[k].t + "): ";
@@ -169,10 +175,12 @@ setTimeout(async function () {
       var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       T(!!hit && o.contains(hit), tr + "det fremhævede kan trykkes på gennem laget (siden bagved er ikke låst)");
       [[2, 2], [innerWidth - 3, innerHeight - 3], [2, innerHeight - 3]].forEach(function (p) { var e = document.elementFromPoint(p[0], p[1]); T(!!e && o.contains(e), tr + "laget dækker ikke hjørnet " + p.join(",")); });
+      var lb = o.getBoundingClientRect(); T(Math.abs(lb.left) <= 0.5 && Math.abs(lb.top) <= 0.5 && Math.abs(lb.width - innerWidth) <= 0.5 && Math.abs(lb.height - innerHeight) <= 0.5, tr + "laget fylder ikke hele vinduet (" + Math.round(lb.width) + "×" + Math.round(lb.height) + " af " + innerWidth + "×" + innerHeight + (rbSim ? ", fast rullebjælke" : "") + ")");
       T(document.getElementById("lekVis").classList.contains("on"), tr + "kunden står ikke i lektionen");
       nyeTjek(o, f, maal, tr);
       if (/redskaber|Værktøjskassen/.test(S[k].t)) { var mt = (maal.getAttribute("aria-label") || maal.textContent || "").replace(/\s+/g, " ").trim(); T(mt.indexOf(S[k].t) >= 0, tr + "menupunktet hedder »" + mt + "«"); }
     }
+    if (rbSim) { rbSim.remove(); await V(100); }
     /* SAMME TRIN I EN SKÆRM, DER IKKE STÅR I VINDUETS HJØRNE (fx »Se som kunde«, billedskridtet): appen tegnes i en ramme 8/12 px inde — udskæringen, arket og bundmenuen skal stadig passe */
     var bst = document.body.getAttribute("style") || "";
     [["width", (W - 16) + "px"], ["height", (innerHeight - 24) + "px"], ["min-height", "0"], ["max-height", (innerHeight - 24) + "px"], ["margin", "12px 8px"], ["position", "relative"], ["overflow", "hidden"], ["transform", "translateZ(0)"]].forEach(function (p) { document.body.style.setProperty(p[0], p[1], "important"); });
