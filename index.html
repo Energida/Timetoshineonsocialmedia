@@ -42823,7 +42823,7 @@ async function ftMarker() {
   try { localStorage.setItem(nsKey("forloeb_tur_set"), "1"); } catch (e) {}
   try { if (sb && !(typeof SOM_KUNDE !== "undefined" && SOM_KUNDE)) await sb.auth.updateUser({ data: { forloeb_tur_set: true } }); } catch (e) {}   /* huskes på tværs af enheder */
 }
-function ftVises() {
+function ftVises(udenForsidensLag) {   /* udenForsidensLag: Forsidens rundvisning er sluttet (turFlSlut), og dens lag tages væk i samme billede, som rundvisningen her tegnes (ftNaarLektion) */
   try {
     if (!FORLOEB_TUR_TIL) return false;
     const d = typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null;
@@ -42835,7 +42835,7 @@ function ftVises() {
     if (FT_FORCE) return true;
     if (ftSet()) return false;
     if (!ftKlar()) return false;   /* først efter at Forsidens rundvisning er sluttet (ikke sprunget over) */
-    if (document.body.classList.contains("tur-lag") || document.getElementById("turFlOverlay")) return false;   /* aldrig samtidig med Forsidens rundvisning */
+    if (!udenForsidensLag && (document.body.classList.contains("tur-lag") || document.getElementById("turFlOverlay"))) return false;   /* aldrig samtidig med Forsidens rundvisning */
     if (typeof turSet === "function" && !turSet()) return false;
     return true;
   } catch (e) { return false; }
@@ -42902,7 +42902,12 @@ function ftTegn() {
 function ftGaa(i) { FT_I = i; ftTegn(); }
 function ftSlut() { FT_FORCE = false; FT_I = 0; ftMarker(); ftLagVaek(); }
 /* lektionen åbner: rundvisningen tegnes, når lektionen står (og Forsidens rundvisning er helt væk) */
-function ftNaarLektion(forsoeg) { forsoeg = forsoeg || 0; try { if (!FORLOEB_TUR_TIL || ftSet()) return; if ((window.__TUR_FL_SLUTTER || document.body.classList.contains("tur-lag")) && forsoeg < 12) { setTimeout(function () { ftNaarLektion(forsoeg + 1); }, 400); return; } setTimeout(ftTegn, 500); } catch (e) {} }
+/* ÉT KLIK = ÉT SKIFT (MELLEMTILSTANDE 16/12, »Rundvisningen: Gå til lektion«: #lekNotePanel rykkede 7 px op på 390 og 160 px på 1440 ca. 1,3 sek. efter, at lektionen stod):
+   rundvisningen kom først 400 ms × n + 500 ms efter lektionen og rullede SÅ lektionen på plads til trin 1 — et ryk i en side, kunden allerede så. Nu tegnes rundvisningen (og lektionen rulles)
+   i samme billede, som lektionen åbner. Er Forsidens rundvisning lige sluttet (»Gå til lektion«), tages dens lag væk i samme billede; forsiden bagved tegnes stadig først om, når lektionen dækker (turFlSlut). */
+function ftNaarLektion(forsoeg) { forsoeg = forsoeg || 0; try { if (!FORLOEB_TUR_TIL || ftSet()) return;
+  if (!forsoeg) { const slutter = !!window.__TUR_FL_SLUTTER; if (ftVises(slutter)) { if (slutter) { turFlOverlayFjern(); document.body.classList.remove("tur-lag"); } ftTegn(); if (document.getElementById("ftFlow")) return; } }
+  if ((window.__TUR_FL_SLUTTER || document.body.classList.contains("tur-lag")) && forsoeg < 12) { setTimeout(function () { ftNaarLektion(forsoeg + 1); }, 400); return; } setTimeout(ftTegn, 500); } catch (e) {} }
 window.addEventListener("resize", function () { try { if (document.getElementById("ftFlow")) ftTegn(); } catch (e) {} });
 document.addEventListener("keydown", function (e) { try { if (e.key === "Escape" && document.getElementById("ftFlow")) { e.preventDefault(); ftSlut(); } } catch (x) {} });   /* Escape = Spring over */
 /* ---------- RUNDVISNINGEN PÅ LEKTIONSSIDEN (Idas klik »Ja, byg den« 22/10: »en rundvisning på selve lektionssiden … med noter og hvor de kan

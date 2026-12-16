@@ -40,7 +40,11 @@
          Indholdet af et tæppe måles ikke — siden under tæppet måles stadig, og dækket selv (plads, størrelse) også. */
       if (e.closest && e.closest("#skDaek, #appLoader, #privCover, #somkundeLoader, #energidaLoader") && TAEPPE_ID.indexOf(e.id) < 0) continue;
       var b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.bottom < 0 || b.top > H || b.right < 0 || b.left > W) continue;
-      if (daek && !daek.contains(e)) { var mx = Math.min(W - 1, Math.max(0, b.left + b.width / 2)), my = Math.min(H - 1, Math.max(0, b.top + b.height / 2)), tp = document.elementFromPoint(mx, my); if (tp && daek.contains(tp)) continue; }
+      if (daek && !daek.contains(e)) { var mx = Math.min(W - 1, Math.max(0, b.left + b.width / 2)), my = Math.min(H - 1, Math.max(0, b.top + b.height / 2)), tp = document.elementFromPoint(mx, my); if (tp && daek.contains(tp)) continue;
+        /* ET LAG OVEN PÅ LEKTIONEN (16/12, lektionens rundvisning #ftFlow tegnes nu i samme billede som lektionen): det øverste punkt er så rundvisningens gennemsigtige slør, ikke lektionen — men lektionen
+           (uigennemsigtig, hele vinduet) ligger stadig mellem sløret og forsiden. Står lektionen OVER elementet i stakken i dets midte, kan det ikke ses. Elementer i lektionen og alt over den måles som før. */
+        var stak = document.elementsFromPoint ? document.elementsFromPoint(mx, my) : [], iD = -1, iE = stak.indexOf(e); for (var si = 0; si < stak.length; si++) { if (daek.contains(stak[si])) { iD = si; break; } }
+        if (iD >= 0 && (iE < 0 || iD < iE)) continue; }
       /* TEKSTSKIFT I EN UÆNDRET BOKS (23/11): rundvisningens flise har samme boks på alle trin, og notefeltet vokser ikke af ét tegn — uden teksten med i aftrykket gav de klik »intet synligt skift«.
          Kun dér tages tekstens længde og en lille sum med; alle andre steder er aftrykket som før. */
       var n = nr(e), pv = [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)];
