@@ -1626,8 +1626,7 @@ for IKB in "390 844" "1440 940"; do
   echo "$UDIK" | grep -q "SELE IBKLOKKE OK $1" || HERO_OK=0
 done
 # EN BESKED FRA IDA FORSVINDER IKKE VED KLIK (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): et klik paa flisen skjulte beskeden for altid (ibSetMark + filter).
-# probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0
-# (16/12) Proeven slukker kundens indbakke A under maalingen; samme krav med A taendt (listen → tryk → aaben, laest, tallet falder, Slet) maales i probe-ibk.js »laest-kravet«, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
+# probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
 KBL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibbeskedlaest.js")
 for BLB in "390 844" "1440 940"; do
   set -- $BLB
