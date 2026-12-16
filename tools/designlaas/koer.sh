@@ -1099,7 +1099,7 @@ for USYNTANKEB in "390 844" "1440 940"; do
   echo "$UDUSYNTANKE" | grep -q "SELE USYNTANKE OK $1" || HERO_OK=0
 done
 # »DINE SVAR« VED 2.6 VISER REFLEKSIONEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: oversigten viste de gamle tanker fra foer Tanketurneringen, ikke kundens svar paa refleksionen, noeglen refl).
-# probe-m2svar.js: med M2X taendt staar refl i Dine svar ved 2.6 og de gamle tanker ikke; 2.3 staar som foer. 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6), bestaar med ovSvarTekst/ovSvarSpm.
+# probe-m2svar.js: med M2X taendt staar refl i Dine svar ved 2.6 og de gamle tanker ikke; 2.3 staar som foer; overskrifterne i Dine svar uden versaler og spatiering (11/12) og med menuens nummer. 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6), bestaar med ovSvarTekst/ovSvarSpm.
 KM2SV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2svar.js")
 for M2SVB in "390 844" "1440 940"; do
   set -- $M2SVB

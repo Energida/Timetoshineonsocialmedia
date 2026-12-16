@@ -1,5 +1,5 @@
 /* M2SVAR (ekstern test af Modul 2 16/12, QA16): »Dine svar« viste ved 2.6 de gamle tanker (d.p) fra før Tanketurneringen, ikke kundens svar på refleksionen (nøglen refl).
-   Med M2X tændt skal »Dine svar« ved 2.6 vise refleksionen og ikke de gamle tanker; 2.3 vises som før. 390 og 1440. Prøvedata, intet gemmes. */
+   Med M2X tændt skal »Dine svar« ved 2.6 vise refleksionen og ikke de gamle tanker; 2.3 vises som før. Overskrifterne står uden versaler og spatiering (11/12) med lektionens nummer som i menuen. 390 og 1440. Prøvedata, intet gemmes. */
 setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth;
@@ -35,6 +35,10 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       tjek(tx.indexOf('QA16 · mit svar på Tanketurneringen') > -1, '2.6: kundens svar på refleksionen (refl) står ikke i Dine svar');
       tjek(tx.indexOf('Gammel QA16-tanke') < 0, '2.6: Dine svar viser stadig de gamle tanker fra før Tanketurneringen');
       tjek(tx.indexOf('Stod i butikken') > -1, '2.3: kontoudtoget står ikke længere i Dine svar');
+      [].forEach.call(w ? w.querySelectorAll('.vks-eti') : [], function (e) { var cs = getComputedStyle(e), t = ren(e.textContent);
+        tjek(cs.textTransform === 'none', 'overskriften »' + t.slice(0, 40) + '« står i versaler (text-transform ' + cs.textTransform + ', reglen 11/12)');
+        tjek(cs.letterSpacing === 'normal' || parseFloat(cs.letterSpacing) === 0, 'overskriften »' + t.slice(0, 40) + '« har spatiering ' + cs.letterSpacing);
+        var m = /^Lektion (\d+\.\d+)/.exec(t); if (m && /Tanketurneringen/.test(t)) tjek(m[1] === lekVisNr(lu.id), '2.6-overskriften har nummer ' + m[1] + ', men menuen siger ' + lekVisNr(lu.id)); });
       var rq = String(rdT('usynlig', 'refl') || '').trim(); if (rq) tjek(tx.indexOf(ren(rq).slice(0, 30)) > -1, '2.6: Idas refleksion står ikke over svaret'); }
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }
   console.log(fejl.length ? 'SELE M2SVAR FEJL ' + B + ' (' + fejl.length + ' fund) | ' + fejl.map(function (f) { return 'SELE M2SVAR FEJL ' + B + ': ' + f; }).join(' | ') : 'SELE M2SVAR OK ' + B + ' (' + n + ' tjek)');
