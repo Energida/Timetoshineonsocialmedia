@@ -7,7 +7,11 @@
     var kand = [].filter.call(document.querySelectorAll("h1, h2, div, span"), function (e) {
       if (!e.getClientRects().length || e.children.length > 2) return false; var s = getComputedStyle(e);
       if (!/didot|bodoni/i.test(s.fontFamily) || parseFloat(s.fontSize) < 30 || s.visibility === "hidden" || +s.opacity < 0.1) return false;
-      var b = e.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0;
+      var b = e.getBoundingClientRect(); if (!(b.top < innerHeight && b.bottom > 0)) return false;
+      /* KUN DEN OVERSKRIFT, MAN KAN SE (fund 37, 16/12): mødet (#planRit) lægger sig over Idébanken, hvis cover-titel stadig står i DOM'en bagved i samme størrelse.
+         Prøven tog den skjulte »Idébanken« og meldte »Det ugentlige contentmøde åbner Idébanken«, selv om skærmen viste mødets egen overskrift. Nu tæller en titel kun, når den øverste ting midt i den er titlen selv. */
+      var x = Math.min(innerWidth - 1, Math.max(0, b.left + Math.min(b.width, 40) / 2)), y = Math.min(innerHeight - 1, Math.max(0, (Math.max(b.top, 0) + Math.min(b.bottom, innerHeight)) / 2));
+      var o = document.elementFromPoint(x, y); return !!o && (o === e || e.contains(o) || o.contains(e));
     });
     kand.sort(function (a, b) { return parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize); });
     if (!kand.length) return "";

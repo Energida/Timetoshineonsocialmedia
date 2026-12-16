@@ -164,8 +164,14 @@
       await film("Browserens Tilbage", function () { history.back(); }, 2500);
       await film("Browserens Frem", function () { history.forward(); }, 2500);
       try { showTab(3); } catch (e) {} await V(1500);
-      await film("Forsiden: næste dag", function () { var e = find("[onclick*='hjemDagSkift(1)']") || [].filter.call(document.querySelectorAll("[onclick*='huDagVaelg']"), synlig)[2]; if (!e) return false; e.click(); });
-      await film("Forsiden: dagen tilbage", function () { var e = find("[onclick*='hjemDagSkift(-1)']") || [].filter.call(document.querySelectorAll("[onclick*='huDagVaelg']"), synlig)[1]; if (!e) return false; e.click(); });
+      /* DAGEN VED SIDEN AF DEN VALGTE (fund 57, morgentjekket 16/12: »Forsiden: næste dag · klikket gav intet synligt skift (91 billeder)« på 390 og 1440):
+         scenen trykkede altid på dag nr. 3 i ugestriben. Om onsdagen ER dag nr. 3 i dag og allerede valgt, så klikket viste med rette intet nyt. Nu trykkes dagen efter den valgte
+         (søndag: dagen før), og »dagen tilbage« trykker dagen før den valgte (mandag: dagen efter) — samme skift alle ugens dage. */
+      var dagVed = function (ret) { var l = [].filter.call(document.querySelectorAll("[onclick*='huDagVaelg']"), synlig); if (l.length < 2) return null;
+        var v = -1; l.forEach(function (x, i) { if (x.classList.contains("valgt")) v = i; }); if (v < 0) l.forEach(function (x, i) { if (v < 0 && x.classList.contains("idag")) v = i; }); if (v < 0) v = 0;
+        var n = v + ret; if (n < 0 || n >= l.length) n = v - ret; return l[n] || null; };
+      await film("Forsiden: næste dag", function () { var e = find("[onclick*='hjemDagSkift(1)']") || dagVed(1); if (!e) return false; e.click(); });
+      await film("Forsiden: dagen tilbage", function () { var e = find("[onclick*='hjemDagSkift(-1)']") || dagVed(-1); if (!e) return false; e.click(); });
       await film("Plusset: åbn", K("plusArk"));
       await film("Plusset → Aftale", K("plusArkVaelg", "akt"));
       await film("Aftale → Ugens møde", klik("#aftPlusChips .ark-chip, .aft-plus-chips .ark-chip", /Ugens møde/));
