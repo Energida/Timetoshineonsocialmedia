@@ -2354,6 +2354,16 @@ for M2B in "390 844" "1440 940"; do
   echo "${UDM2:-SELE M2KT FEJL $1: ingen maaling}"
   echo "$UDM2" | grep -q "SELE M2KT OK $1" || HERO_OK=0
 done
+# MODUL 2 EFTER BRUGERTESTENE · 2.8 (Hans og Mette + Birgit 16/12 via Le Chef): kontrolcirklen viser med husets røde kant, hvilken ring spørgsmålet gælder, etiketterne er mindst 12,5 px på skærmen, og Idas sluttekst står over feltet.
+# probe-m2kontrol.js — faldt på 394c9dd9 (19 fund på 390 og 1440).
+KM2K=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2kontrol.js")
+for M2KB in "390 844" "1440 940"; do
+  set -- $M2KB
+  RAAM2K=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2K" 2>&1)
+  UDM2K=$(echo "$RAAM2K" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2KONTROL')
+  echo "${UDM2K:-SELE M2KONTROL FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDM2K" | grep -q "SELE M2KONTROL OK $1" || HERO_OK=0
+done
 # STUDIO OG KUNDEN VISER DET SAMME I MODUL 2'S OPGAVER (Ida 9/12).
 KSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiosync.js")
 for SS in "390 844" "1440 940"; do
