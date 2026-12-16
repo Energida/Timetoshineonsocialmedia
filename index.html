@@ -110290,8 +110290,41 @@ async function b2TraekGem(id, slipAfsnit) {
 function b2Boern2(n) { return BIB2.emner.filter(function (x) { return x.foraelder_id === n.id; }); }
 function b2Efterkommere(n) { let ud = [n], i = 0; while (i < ud.length) { b2Boern2(ud[i]).forEach(function (k) { ud.push(k); }); i++; } return ud; }
 function b2Nr(id) { return b2Emne(id); }
+/* TITLERNE RETTES DIREKTE PÅ SIDEN (Ida 14/12 via Le Chef: »jeg skal kunne redigere i titlerne! Fx skal jeg kunne omdøbe dit fag...«).
+   Et tryk på en afsnitstitel (»Dit fag«), eller »Omdøb« i husets menu på en flise (højreklik / langt tryk) gør navnet til et felt på stedet: Enter eller et tryk udenfor gemmer, Escape fortryder.
+   Før krævede »Omdøb« feltet #bbNy, som Bibliotekets forside ikke har, så intet skete. Kun navnet skrives (bib_emne.navn via b2Struktur); intet slettes. Holdes af probe-bibnavn.js. */
+function b2NavnRet(el, n) {
+  if (!el || !n || el.__ret) return; el.__ret = true;
+  const c = getComputedStyle(el), flise = el.classList.contains("bb-doer");
+  let q = el.getBoundingClientRect(); if (!flise) { try { const rg = document.createRange(); rg.selectNodeContents(el); const t = rg.getBoundingClientRect(); q = { width: Math.min(q.width, t.width + 64), height: q.height }; } catch (e) {} }
+  const inp = document.createElement("input"); inp.type = "text"; inp.value = n.navn || ""; inp.className = "b2-navn-ret" + (flise ? " b2-navn-flise" : " b2-navn-sek");
+  inp.setAttribute("aria-label", "Nyt navn"); inp.setAttribute("enterkeyhint", "done"); inp.setAttribute("autocomplete", "off");
+  inp.style.cssText = "font-family:" + c.fontFamily + ";font-size:" + c.fontSize + ";font-weight:" + c.fontWeight + ";line-height:" + c.lineHeight + ";letter-spacing:" + c.letterSpacing + ";color:#1A1A1A;box-sizing:border-box;"
+    + (flise ? "width:" + Math.round(q.width) + "px;height:" + Math.round(q.height) + "px;border-radius:" + c.borderTopLeftRadius + ";padding:0 16px;background:#FFFFFF;border:1px solid #686868;" : "display:block;width:min(100%," + Math.max(240, Math.round(q.width)) + "px);padding:4px 10px;margin:calc(" + c.marginTop + " - 5px) 0 calc(" + c.marginBottom + " - 5px) 0;background:#FFFFFF;border:1px solid #DEDEDE;border-radius:12px;")
+    + "outline:none;box-shadow:none;";
+  /* husets fælles feltstil (16 px på telefonen, mørk kant ved fokus) må ikke gøre titlen mindre eller give en mørk ramme */
+  inp.style.setProperty("font-size", c.fontSize, "important"); inp.style.setProperty("border-color", flise ? "#686868" : "#DEDEDE", "important");
+  el.style.display = "none"; el.insertAdjacentElement("afterend", inp); inp.focus(); inp.select();
+  let slut = false;
+  const faerdig = async function (gem) {
+    if (slut) return; slut = true; const ny = String(inp.value || "").trim(); inp.remove(); el.style.display = ""; el.__ret = false;
+    if (!gem || !ny || ny === n.navn) return;
+    const gl = n.navn; el.textContent = ny;
+    const ok = await b2Struktur("bib_emne", n, { navn: ny });
+    if (!ok) { el.textContent = gl; try { husBesked("Navnet blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+    try { husKvit("Gemt"); } catch (e) {} b2Selects.c = null; try { b2Behold(); } catch (e) {}
+  };
+  inp.addEventListener("keydown", function (ev) { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); faerdig(true); } else if (ev.key === "Escape") { ev.preventDefault(); faerdig(false); } });
+  inp.addEventListener("blur", function () { faerdig(true); });
+  inp.addEventListener("click", function (ev) { ev.stopPropagation(); });
+}
+document.addEventListener("click", function (ev) {
+  try { if (!bib2Aktiv() || BIB2.vis.papirkurv || BIB2.vis.importer) return; const s = ev.target.closest && ev.target.closest(".bib2 .bb-sek[data-node]"); if (!s) return; const n = b2Emne(s.getAttribute("data-node")); if (!n) return; ev.stopPropagation(); b2NavnRet(s, n); } catch (e) {}
+}, true);
 function b2Omdoeb(typ, id) {
-  const host = b2Lag(); const holder = host && host.querySelector("#bbNy"); if (!holder) return;
+  const host = b2Lag();
+  if (typ === "node") { const el = host && host.querySelector('.bb-sek[data-node="' + id + '"], .bb-doer[data-node="' + id + '"]'); const n = b2Emne(id); if (el && n && el.getClientRects().length) return b2NavnRet(el, n); }
+  const holder = host && host.querySelector("#bbNy"); if (!holder) return;
   if (typ === "node") { const n = b2Emne(id); if (!n) return; b2NyInput(holder, "Nyt navn", async function (navn) { if (navn === n.navn) return; if (!(await b2Struktur("bib_emne", n, { navn: navn }))) throw new Error("x"); b2Selects.c = null; b2Behold(); }, n.navn); }
   else if (typ === "sek") { const e = b2Emne(BIB2.vis.emne); const gammel = BIB2.mt.sek; b2NyInput(holder, "Nyt navn på dropdown", async function (ny) { if (ny === gammel) return; if (!(await b2OmdoebSek(e, gammel, ny))) throw new Error("x"); b2Behold(); }, gammel); }
   else if (typ === "ting") { BIB2.aabne["r|" + id] = true; BIB2.vis.aabenTing = id; b2Behold(); setTimeout(function () { const i = host.querySelector('.bb-fl[data-id="' + id + '"] .bb-titelfelt'); if (i) { i.focus(); i.select(); } }, 120); }
@@ -110660,6 +110693,10 @@ function seStil() {
     "html body.se-ens #dashMain .se-et{font-family:Poppins,sans-serif!important;font-size:13px!important;letter-spacing:0!important;text-transform:none!important;color:#686868!important;}" +
     "body.se-ens .se-top{display:block;width:100%;pointer-events:none;}" +
     "body.se-ens .bib2 .bb-tilfoej,body.se-ens .se-skjul{display:none!important;}" +
+    /* ÉT PLUS, INGEN EKSTRA FELTER NEDERST (Ida 14/12 via Le Chef: »når der er et plus skal feltet nederst tilføj nyt underemne jo ikke være der!!«): rækken står kun fremme, når plusset har åbnet den */
+    "body.se-ens .se-nyrk:not(.se-vis){display:none!important;}" +
+    /* FLISERNE UDEN TOM LUFT ØVERST (Ida 14/12 via Le Chef, DEN STØRSTE REGEL): navnet stod nederst i en 96 px høj flise; nu lige luft over og under */
+    "body.se-ens .bib2 .bb-doer{min-height:56px!important;align-items:center!important;padding:16px 20px!important;}" +
     "body.se-ens .se-nyrk{display:flex;align-items:center;gap:12px;min-height:52px;margin:16px 0 10px;padding:0 16px;box-sizing:border-box;background:#FFFFFF;border:1px solid #DEDEDE;border-radius:20px;box-shadow:" + SE_SKYGGE + ";}" +
     "body.se-ens .se-nyrk i{flex:0 0 auto;width:20px;height:20px;background:no-repeat center/20px url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686868' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E\");}" +
     "body.se-ens .se-nyrk input{flex:1;min-width:0;height:50px;border:0;outline:0;background:transparent;font:400 15px/22px Poppins,sans-serif;color:#1A1A1A;}" +
@@ -110700,11 +110737,27 @@ function seAnvend() {
     const bb = b.getBoundingClientRect().bottom;
     top.style.height = "0px";
     const iRaekken = ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl"].some(function (id) { const k = document.getElementById(id); return !!(k && k.getClientRects().length && getComputedStyle(k).display !== "none"); });
-    const t0 = top.getBoundingClientRect().top;
-    const knapTop = bb + 16;
-    top.style.height = iRaekken ? Math.max(0, Math.round(knapTop + 44 + 16 - t0)) + "px" : "0px";
-    /* knapperne har nu deres egen række: indholdet får hele bredden igen (motoren holdt 120 px fri til højre) */
-    [].forEach.call(rod.querySelectorAll("*"), function (e) { const mr = parseFloat(getComputedStyle(e).marginRight) || 0; if (mr >= 50 && mr <= 140 && e.getBoundingClientRect().top < knapTop + 160) e.style.setProperty("margin-right", "0px", "important"); });
+    /* HJØRNEKNAPPERNE FÅR ALDRIG DERES EGEN RÆKKE (Ida 14/12 via Le Chef: »overskriften aldrig må stå på linjer nede bare fordi der er knapper i højre hjørme?«).
+       Før fik plus og ⋯ en række for sig 16 px under coveret, og søgefeltet/overskriften blev skubbet ned. Nu står de på linje med det første indhold
+       (overskrift, søgefelt eller faner), og kun det indhold, der deler linje med dem, holder plads fri til højre. Holdes af probe-hjoerneknap.js. */
+    const KNAP_IDS = ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl", "bibSoegTgl"];
+    const erKnap = function (e) { return KNAP_IDS.some(function (id) { const k = document.getElementById(id); return k && (k === e || k.contains(e)); }); };
+    let t1 = Infinity, h1 = 44;
+    if (iRaekken) [].forEach.call(rod.querySelectorAll("input, textarea, h1, h2, h3, .se-ov, .bb-sek, .bs3-ver, [role=tab], button, a, p, .bs3-fl, .bs3-doer"), function (e) {
+      if (erKnap(e) || e.closest(".bs-baand, .se-top")) return; const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || q.top < bb) return;
+      if (q.top < t1) { t1 = q.top; h1 = q.height; }
+    });
+    const knapTop = isFinite(t1) ? Math.round(Math.max(bb + 12, t1 + Math.min(0, (h1 - 44) / 2))) : bb + 16;
+    const knapBund = knapTop + 44;
+    /* indhold under knapperne får hele bredden; indhold på knappernes linje beholder motorens frie plads til højre */
+    [].forEach.call(rod.querySelectorAll("*"), function (e) { const mr = parseFloat(getComputedStyle(e).marginRight) || 0; if (mr >= 50 && mr <= 140 && e.getBoundingClientRect().top >= knapBund + 4) e.style.setProperty("margin-right", "0px", "important"); });
+    if (iRaekken && isFinite(t1)) {
+      let venstre = Infinity; ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl"].forEach(function (id) { const k = document.getElementById(id); if (k && k.getClientRects().length && getComputedStyle(k).display !== "none") venstre = Math.min(venstre, k.getBoundingClientRect().left); });
+      if (isFinite(venstre)) [].forEach.call(rod.querySelectorAll("input, textarea, .bb-soeg, h1, h2, h3, .se-ov, .bb-sek, .bs3-ver, [role=tablist]"), function (e) {
+        if (erKnap(e) || e.closest(".bs-baand, .se-top")) return; const q = e.getBoundingClientRect(); if (q.width < 2 || q.top >= knapBund || q.bottom <= knapTop) return;
+        const over = Math.round(q.right - (venstre - 12)); if (over > 0 && !(e.parentElement && e.parentElement.closest(".bb-soeg") && e.tagName === "INPUT")) e.style.setProperty("margin-right", (parseFloat(getComputedStyle(e).marginRight) || 0) + over + "px", "important");
+      });
+    }
     ["bf3RumKnap", "bf3RumTgl", "klipHeadTgl", "bibSoegTgl"].forEach(function (id) {
       const k = document.getElementById(id); if (!k || !k.getClientRects().length) return;
       const op = k.offsetParent || k.parentElement; if (!op) return;
@@ -110761,11 +110814,13 @@ function seBibRaekker() {
   }
   if (!host.__seNy) {
     host.__seNy = true;
+    /* en tom række, man forlader, forsvinder igen — plusset er vejen ind (Ida 14/12) */
+    host.addEventListener("focusout", function (ev) { const rk = ev.target && ev.target.closest ? ev.target.closest(".se-nyrk") : null; if (rk && !String(ev.target.value || "").trim()) setTimeout(function () { if (!rk.contains(document.activeElement)) rk.classList.remove("se-vis"); }, 150); });
     host.addEventListener("keydown", function (ev) {
       const inp = ev.target; const rk = inp && inp.closest ? inp.closest(".se-nyrk") : null; if (!rk) return;
-      if (ev.key === "Escape") { inp.value = ""; inp.blur(); return; }
+      if (ev.key === "Escape") { inp.value = ""; inp.blur(); rk.classList.remove("se-vis"); return; }
       if (ev.key !== "Enter") return; ev.preventDefault(); const navn = inp.value.trim(); if (!navn || inp.disabled) return;
-      inp.disabled = true; seOpret(rk.dataset.seNy, navn, rk.dataset.seAfs || "").then(function (ok) { inp.disabled = false; if (ok) { inp.value = ""; } setTimeout(function () { const ny = b2Lag() && b2Lag().querySelector('.se-nyrk[data-se-ny="' + rk.dataset.seNy + '"]' + (rk.dataset.seAfs !== undefined ? '[data-se-afs="' + String(rk.dataset.seAfs).replace(/"/g, '\\"') + '"]' : "")); if (ny) { const i = ny.querySelector("input"); if (i) i.focus(); } }, 60); });
+      inp.disabled = true; seOpret(rk.dataset.seNy, navn, rk.dataset.seAfs || "").then(function (ok) { inp.disabled = false; if (ok) { inp.value = ""; } setTimeout(function () { const ny = b2Lag() && b2Lag().querySelector('.se-nyrk[data-se-ny="' + rk.dataset.seNy + '"]' + (rk.dataset.seAfs !== undefined ? '[data-se-afs="' + String(rk.dataset.seAfs).replace(/"/g, '\\"') + '"]' : "")); if (ny) { ny.classList.add("se-vis"); const i = ny.querySelector("input"); if (i) i.focus(); } }, 60); });
     });
   }
 }
@@ -110788,13 +110843,13 @@ async function seOpret(art, navn, afs) {
       const e = b2Emne(v.emne); if (!e) return false;
       if (b2Afsnit(e.id).some(function (g) { return g.navn.toLowerCase() === navn.toLowerCase(); })) { try { husBesked("Den dropdown findes allerede."); } catch (x) {} return false; }
       (BIB2.tomme[e.id] = BIB2.tomme[e.id] || []).push(navn); BIB2.aabne[e.id + "|" + navn] = true; v.holdScroll = true; b2Tegn();
-      setTimeout(function () { const r = b2Lag().querySelector('.se-nyrk[data-se-ny="note"][data-se-afs="' + navn.replace(/"/g, '\\"') + '"] input'); if (r) r.focus(); }, 80);
+      setTimeout(function () { seFokus("note", navn); }, 80);
       return true;
     }
   } catch (x) { return false; }
   return false;
 }
-function seFokus(art, afs) { const host = b2Lag(); if (!host) return; let r = host.querySelector('.se-nyrk[data-se-ny="' + art + '"]' + (afs !== undefined ? '[data-se-afs="' + String(afs).replace(/"/g, '\\"') + '"]' : "")); if (!r && art === "note") r = host.querySelector('.se-nyrk[data-se-ny="note"]'); if (!r) return; const i = r.querySelector("input"); try { r.scrollIntoView({ block: "center" }); } catch (x) {} if (i) i.focus(); }
+function seFokus(art, afs) { const host = b2Lag(); if (!host) return; let r = host.querySelector('.se-nyrk[data-se-ny="' + art + '"]' + (afs !== undefined ? '[data-se-afs="' + String(afs).replace(/"/g, '\\"') + '"]' : "")); if (!r && art === "note") r = host.querySelector('.se-nyrk[data-se-ny="note"]'); if (!r) return; r.classList.add("se-vis"); const i = r.querySelector("input"); try { r.scrollIntoView({ block: "center" }); } catch (x) {} if (i) i.focus(); }
 /* ---------- PLUSSET: kun det, siden kan, med tydelige ord ---------- */
 (function () {
   const g = window.bib2Plus;

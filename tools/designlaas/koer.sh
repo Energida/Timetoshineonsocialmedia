@@ -242,7 +242,7 @@ for IDSB in "390 1200" "1440 940"; do
 done
 # STUDIOENS (Ida 12/12: »mine undersider i Energida Studio, altså i mit bibliotek … ikke så mange gamle knapper … ikke et plus på skillelinjen på coveret … ikke 3 prikker, som ikke har funktioner«): probe-studioens.js paa Bibliotekets
 # seks sider og Energida Studios fire, 390 og 1440 — praecis 1 plus pr. side (telefonen: bundmenuens), intet plus eller ⋯ paa coverets kant, ⋯ aabner noget, der virker (rummet: kun Omdøb · Flyt · Slet),
-# hvide fliser med den laaste dybe skygge og 1 px #DEDEDE, ingen versaler, og Notion-raekken »Nyt underemne« opretter paa siden. Taender selv STUDIO_ENS_TIL. Faldt paa live (3630), bestaar paa grenen.
+# hvide fliser med den laaste dybe skygge og 1 px #DEDEDE, ingen versaler, og Notion-raekken »Nyt underemne« opretter paa siden (14/12: raekken staar kun fremme, naar plusset har aabnet den). Taender selv STUDIO_ENS_TIL. Faldt paa live (3630), bestaar paa grenen.
 KSE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioens.js")
 for SEB in "390 1200" "1440 940"; do
   set -- $SEB
@@ -251,6 +251,22 @@ for SEB in "390 1200" "1440 940"; do
   [ -z "$UDSE" ] && UDSE="SELE STUDIOENS FEJL: ingen maaling fra browseren"
   echo "$UDSE" | sed "s/^/[$1] /"
   echo "$UDSE" | grep -q "SELE STUDIOENS OK" || BS_OK=0
+done
+# HJOERNEKNAP + BIBNAVN (Ida 14/12 via Le Chef: »overskriften aldrig må stå på linjer nede bare fordi der er knapper i højre hjørme« · »når der er et plus skal feltet nederst tilføj nyt underemne jo ikke være der!! jeg skal kunne redigere i titlerne!«):
+# probe-hjoerneknap.js gaar Bibliotekets og Studios sider + alle Backstages menupunkter igennem paa 390 og 1440 — plus og ⋯ staar aldrig paa en raekke for sig.
+# probe-bibnavn.js: ingen »Nyt underemne«-raekke fremme (plusset aabner den), afsnitstitler og fliser omdoebes og gemmes uden at slette, fliserne uden tom luft oeverst.
+# Begge laaner STUDIOENS' proevedata (SE_DATA/SE_SIDER). Faldt paa 3668 (7931d0fb), bestaar paa grenen.
+for HKP in hjoerneknap:HJOERNEKNAP bibnavn:BIBNAVN; do
+  HKF=${HKP%%:*}; HKN=${HKP##*:}
+  KHK=$(python3 -c "import urllib.parse,sys;s=open(sys.argv[1]).read();h=s[s.index('/* Prøvedata'):s.index('/* ---- STUDIOENS: selve spærren')];print(urllib.parse.quote(h+open(sys.argv[2]).read()))" "$ROD/tools/designlaas/probe-studioens.js" "$ROD/tools/designlaas/probe-$HKF.js")
+  for HKB in "390 1200" "1440 940"; do
+    set -- $HKB
+    RAASE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHK" 2>&1)
+    UDSE=$(echo "$RAASE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a "SELE $HKN" | grep -v "SELE $HKN FUND")
+    [ -z "$UDSE" ] && UDSE="SELE $HKN FEJL: ingen maaling fra browseren"
+    echo "$UDSE" | sed "s/^/[$1] /"
+    echo "$UDSE" | grep -q "SELE $HKN OK" || BS_OK=0
+  done
 done
 # MODULSIDEN SOM IDAS VAERKTOEJ (Ida 9/12: »menu-siden i energida studio giver ikke meníng - det er jo ikke en kundeside!« · klik »Ja, sådan«): probe-modulside.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KMS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modulside.js")
