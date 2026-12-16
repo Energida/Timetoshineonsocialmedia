@@ -1572,9 +1572,6 @@ for EBB in "390 844" "1440 940"; do
   echo "${UDEB:-SELE EGENBESKED FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDEB" | grep -q "SELE EGENBESKED OK $1" || HERO_OK=0
 done
-# KLOKKEN PAA COVERET RINGER + NY BESKED TIL IDA (Ida 15/12 via Le Chef: »Jeg mangler klokken i højre hjørne på coverbilledet som skal stå og ringe … og hun skal kunne svare mig og skrive ny besked til mig!«), slukket bag IB_KLOKKE_TIL.
-# probe-ibklokke.js hos YOU GOT THIS-proevekunden: slukket intet; taendt klokke i coverets hoejre hjoerne (computer) / Hjems klokke (telefon) med husets roede tal, ringer een gang pr. login, laest taeller ikke,
-# »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (3729 cab1658f), bestaar (28 tjek x 2). Udgaven: klokken TAENDT (Idas »Ja, læg det ud« 15/12), »Ny besked til Ida« SLUKKET for sig selv (IB_NYBESKED_TIL).
 # SVAR PAA IDAS BESKED (Idas klik 15/12 via Le Chef: »Ja, de skal kunne svare« — Heidi kunne ikke svare paa Idas besked): probe-ygtsvar.js hos YOU GOT THIS-proevekunden (RINGKOBING2026).
 # Slukket: intet »Svar« og ingen »Besked til Ida« i plusset. Taendt: »Svar« paa Idas besked aabner husets ark med mikrofon; svaret skrives een gang paa kundens egen beskedraekke (fra: kunde, svarPaa) og staar ikke under »Besked fra Ida«.
 # Modproevet: faldt uden svarknappen (2 fund x 2), bestaar (13 tjek x 2).
@@ -1617,7 +1614,9 @@ for ISB in "390 844" "1440 940"; do
   echo "${UDIS:-SELE IBSET FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIS" | grep -q "SELE IBSET OK $1" || HERO_OK=0
 done
-# »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (4f6298d6), bestaar (25 tjek x 2).
+# KLOKKEN PAA COVERET RINGER + NY BESKED TIL IDA (Ida 15/12 via Le Chef: »Jeg mangler klokken i højre hjørne på coverbilledet som skal stå og ringe … og hun skal kunne svare mig og skrive ny besked til mig!«), slukket bag IB_KLOKKE_TIL.
+# probe-ibklokke.js hos YOU GOT THIS-proevekunden: slukket intet; taendt klokke i coverets hoejre hjoerne (computer) / Hjems klokke (telefon) med husets roede tal, ringer een gang pr. login, laest taeller ikke,
+# »Ny besked til Ida« oeverst under »Besked fra Ida« skriver een gang paa kundens egen beskedraekke. Modproevet: faldt uden klokken (3729 cab1658f), bestaar (28 tjek x 2). Udgaven: klokken TAENDT (Idas »Ja, læg det ud« 15/12), »Ny besked til Ida« SLUKKET for sig selv (IB_NYBESKED_TIL).
 KIK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibklokke.js")
 for IKB in "390 844" "1440 940"; do
   set -- $IKB
