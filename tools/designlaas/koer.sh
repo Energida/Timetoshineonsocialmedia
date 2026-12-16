@@ -1801,7 +1801,7 @@ for IBKB in "390 844" "1440 940"; do
   echo "$UDIBK" | grep -q "SELE IBK OK $1" || HERO_OK=0
 done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
-# probe-m2tildag.js: med fire dage og hver af dem valgt staar »Tilfoej dag« helt paa skaermen og i kalenderen, ligger ikke i en vandret raekke, der ruller, og et tryk rammer den. 360, 390, 1440 og 1920. Modproevet: faldt paa 3752 (360 og 390), bestaar med .kok-fanerk.
+# probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
 for M2TDB in "360 780" "390 844" "1440 940" "1920 1000"; do
   set -- $M2TDB
