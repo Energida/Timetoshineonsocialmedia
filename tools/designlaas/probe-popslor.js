@@ -3,14 +3,14 @@
    - RIGTIGE POPUPS: prøven åbner de popups, der findes i visningen (lektionens popup, feedback, opgaven, »Ønsker til appen«, låsearket, adgangskoden, »Føj til fælles forslag« …) og finder
      laget bag hver af dem med sin EGEN regel (fast lag over hele skærmen, ikke en side, med et kort): laget skal bære den fælles klasse .pop-slor og have præcis #1A1A1A med 38 %
      (rgba(26, 26, 26, 0.38)), ingen sløring af billedet bagved, og fade ind på 150 ms. Mindst fire popups skal være åbnet og målt.
-   - ALLE POPUPS I SIDEN: hvert skjult fast lag i siden vises et øjeblik; er det et popup-lag efter prøvens regel, skal det få sløret. Ingen undtagelser ud over rundvisningerne, Mere-menuen og skemaets kort i 2.3/2.4 (Ida 16/12: »Ja, uden slør dér«); dér skal laget stå uden slør.
+   - ALLE POPUPS I SIDEN: hvert skjult fast lag i siden vises et øjeblik; er det et popup-lag efter prøvens regel, skal det få sløret. Ingen undtagelser ud over rundvisningerne og Mere-menuen.
    - KLIK PÅ SLØRET: har kunden skrevet noget i popuppen, lukker et klik på sløret IKKE popuppen; uden ændringer lukker det som før (der, hvor popuppen lukker ved klik udenfor).
    - Ingen popup bliver sort: sløret er aldrig over 40 %. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth, maalt = [];
   var T = function (ok, d) { n++; if (!ok) fejl.push(d); };
   var alfa = function (c) { var m = String(c || "").match(/rgba?\(([^)]+)\)/); if (!m) return c === "transparent" ? 0 : 1; var d = m[1].split(",").map(parseFloat); return d.length > 3 ? d[3] : 1; };
-  var UNDT = function (e) { return !!e.closest("#ftFlow, #turFlOverlay, #burgerMenu, #burgerDim, #aktPop.kt-skema"); };   /* skemaets kort i 2.3/2.4 (#aktPop.kt-skema) står uden slør — Idas klik 16/12: »Ja, uden slør dér« (»Skal skemaet stå i sine egne farver dér?«) */
+  var UNDT = function (e) { return !!e.closest("#ftFlow, #turFlOverlay, #burgerMenu, #burgerDim"); };
   /* prøvens egen regel for et popup-lag (skrevet uafhængigt af appens popSlorErLag) */
   var erPopLag = function (e) {
     if (!e || e.nodeType !== 1 || UNDT(e)) return false; var q = getComputedStyle(e); if (q.position !== "fixed" || q.display === "none" || q.visibility === "hidden") return false;
