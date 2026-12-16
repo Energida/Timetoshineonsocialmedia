@@ -1233,6 +1233,15 @@ for MNB in "390 844" "1440 940"; do
   echo "${UDMN:-SELE MODULNAVN FEJL $1: ingen maaling}"
   echo "$UDMN" | grep -q "SELE MODULNAVN OK $1" || HERO_OK=0
 done
+# MODUL 3 TÆLLER FRA 3.1 (fejl 16/12, Modul 2/3-klippetråden: »Lektion 3.2 … 3.5«, én for højt; basen har ingen 4-1): probe-leknr3.js paa 390 og 1440 — lektionsnumrene kommer af pladsen i modulet, og modulets navn staar, ogsaa naar moduler.titel er tom. Faldt paa 3778, bestaar med rettelsen.
+KLN3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-leknr3.js")
+for LN3B in "390 844" "1440 940"; do
+  set -- $LN3B
+  RAALN3=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=20000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KLN3" 2>&1)
+  UDLN3=$(echo "$RAALN3" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKNR3' | tail -1)
+  echo "${UDLN3:-SELE LEKNR3 FEJL $1: ingen maaling}"
+  echo "$UDLN3" | grep -q "SELE LEKNR3 OK $1" || HERO_OK=0
+done
 # EN GENINDLAESNING BLIVER I LEKTIONEN (Le Chef 16/12, beslutning 7 · Birgit og Hans/Mette paa 3758: »En genindlæsning midt i en lektion sender kunden til Forsiden«): probe-lekgenindl.js paa 390 og 1440 — den aabne lektion aabnes igen, naar lektionerne er hentet, og lektionens rundvisning fortsaetter paa sit trin; en lukket lektion aabnes ikke. Faldt paa 3758, bestaar med rettelsen.
 KLG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekgenindl.js")
 for LGB in "390 844" "1440 940"; do
