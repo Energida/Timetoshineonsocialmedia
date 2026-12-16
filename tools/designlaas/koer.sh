@@ -1040,6 +1040,16 @@ for EDB in "390 844" "1440 940"; do
   echo "${UDED:-SELE EKSDAG FEJL $1: ingen maaling}"
   echo "$UDED" | grep -q "SELE EKSDAG OK $1" || HERO_OK=0
 done
+# TIMERNE I KONTOUDTOGETS SKEMA STAAR I HUSETS KLOKKESLAET 12,5 GRAA (fejltraaden 16/12, brugertestene af Modul 2: Birgit fandt timerne i 2.3 for smaa, 11 px paa computer og 10 px paa telefon).
+# probe-m2kl.js: hver time i skemaet i 2.3 og 2.4 er mindst 12,5 px, graa #686868 (LAAST 2/12), inde i tidsaksen og fri af nabotimen. 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 32 fund pr. bredde), bestaar med .kok-kl 12,5.
+KM2KL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2kl.js")
+for M2KLB in "390 844" "1440 940"; do
+  set -- $M2KLB
+  RAAM2KL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2KL" 2>&1)
+  UDM2KL=$(echo "$RAAM2KL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2KL ')
+  echo "${UDM2KL:-SELE M2KL FEJL $1: ingen maaling}"
+  echo "$UDM2KL" | grep -q "SELE M2KL OK $1" || HERO_OK=0
+done
 # STREGER OGSAA OPPE VED DATOERNE I KONTOUDTOGETS KALENDER (Ida 11/12: »der ikke er opdelinger oppe ved datoerne«): probe-kokstreg.js paa 390 og 1440 —
 # i 2.3 (eksemplet og kundens egen kalender) har hver datocelle samme lodrette streg som dagen under. Faldt paa 3614 (6 fund paa 1440), bestaar efter.
 KKS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kokstreg.js")
