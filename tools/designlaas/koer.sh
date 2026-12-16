@@ -672,6 +672,16 @@ for M2FAB in "390 844" "1440 940"; do
   echo "${UDM2FA:-SELE M2FARVE FEJL $1: ingen maaling}"
   echo "$UDM2FA" | grep -q "SELE M2FARVE OK $1" || HERO_OK=0
 done
+# FARVEKORTET I 2.4 BRUGER IDAS EGNE FARVEORD (fejltraaden 16/12, ekstern test af Modul 2, QA16: introen sagde »Roed: Aktiviteten tog din energi«, kortet »draenede dig for energi«).
+# probe-m2farveord.js: med Idas Studio-tekst (ret_ind) staar kortets tre linjer ordret som hendes; uden den kodens ord som foer. 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6), bestaar med kontoBesk.
+KM2FO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2farveord.js")
+for M2FOB in "390 844" "1440 940"; do
+  set -- $M2FOB
+  RAAM2FO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2FO" 2>&1)
+  UDM2FO=$(echo "$RAAM2FO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2FARVEORD')
+  echo "${UDM2FO:-SELE M2FARVEORD FEJL $1: ingen maaling}"
+  echo "$UDM2FO" | grep -q "SELE M2FARVEORD OK $1" || HERO_OK=0
+done
 # K24HAK (Ida 15/12 via Le Chef: »ikke en rød ramme … men så bliver der bare sat et flueben … et energida flueben … det med cirklen«): farvekortet i skemaet med kontakten K24_HAK_TIL tændt —
 # grå ramme om alle tre fliser, husets 24 px enkeltvalgs-cirkel (tom grå / rød med hvidt flueben), intet tyndt rødt ✓. Modproevet: faldt paa aa614a25, bestaar med bygningen.
 KKH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-k24hak.js")
