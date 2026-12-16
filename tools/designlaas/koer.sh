@@ -662,6 +662,16 @@ for PMA in "390 844" "1440 940"; do
   echo "${UDMA:-SELE MENUAFSTAND FEJL $1: ingen maaling}"
   echo "$UDMA" | grep -q "SELE MENUAFSTAND OK $1" || HERO_OK=0
 done
+# FARVEKORTET AABENT UDEN FARVE SPAERRER DEN ROEDE KNAP I 2.4 (fejltraaden 16/12, brugertestene af Modul 2: Birgit kunne paa 1440 markere 2.4 faerdig, mens farvekortet for »Lavede mad« stod aabent uden farve).
+# probe-m2farve.js: kort aabent paa en aktivitet uden farve = knappen graa (computer) eller skjult (telefon) og intet markeres; kort paa en aktivitet med farve og lukket kort = knappen virker (Idas regel 14/12). 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6), bestaar med k24KortUdenFarve.
+KM2FA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2farve.js")
+for M2FAB in "390 844" "1440 940"; do
+  set -- $M2FAB
+  RAAM2FA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2FA" 2>&1)
+  UDM2FA=$(echo "$RAAM2FA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2FARVE')
+  echo "${UDM2FA:-SELE M2FARVE FEJL $1: ingen maaling}"
+  echo "$UDM2FA" | grep -q "SELE M2FARVE OK $1" || HERO_OK=0
+done
 # K24HAK (Ida 15/12 via Le Chef: »ikke en rød ramme … men så bliver der bare sat et flueben … et energida flueben … det med cirklen«): farvekortet i skemaet med kontakten K24_HAK_TIL tændt —
 # grå ramme om alle tre fliser, husets 24 px enkeltvalgs-cirkel (tom grå / rød med hvidt flueben), intet tyndt rødt ✓. Modproevet: faldt paa aa614a25, bestaar med bygningen.
 KKH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-k24hak.js")
