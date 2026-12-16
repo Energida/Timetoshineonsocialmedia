@@ -39614,7 +39614,15 @@ function aktSkjold() { try { const k = document.querySelector("#aktPop .akt-pop"
 /* ESC LUKKER HVERKEN KORTET ELLER OPGAVEN (Hans og Mette 14/12, 1440: Esc i »Hvad lavede du her?« lukkede opgaven bagved): mens kortet står, tager kortet Esc — kun en åben rulleliste lukkes; kortet lukkes kun på × eller Tilføj */
 window.addEventListener("keydown", function (e) { if (e.key !== "Escape" || !document.getElementById("aktPop")) return; e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try { eVaelgLuk(); } catch (x) {} }, true);
 function aktVoks() { try { const f = document.getElementById("aktFelt"); if (!f) return; f.style.height = "auto"; f.style.height = (f.scrollHeight + 2) + "px"; } catch (e) {} }
-function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } }
+function aktFelt() { aktVoks(); const f = document.getElementById("aktFelt"); if (f && AKT) { if (AKT.ny) AKT.navn = f.value; else AKT.tekst = f.value; } aktTidLaes(); }
+/* TIDEN RETTES I KORTET (Birgit 16/12 fund 3: »tiden kan kun ændres ved at trække«): kortet for en aktivitet, der står i skemaet, har husets Start og Slut (aftTiderHtml — husets tidsvælger på computeren,
+   telefonens egne tidsfelter). »Gem« flytter aktiviteten; Slut før Start gemmes ikke. Trækket i skemaet virker som før. Spærre M2AKT. */
+function aktKlMin(v) { const m = String(v || "").match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : NaN; }
+function aktTidLaes() { try { if (!AKT || !AKT.ret) return; const a = document.getElementById("aktFra"), b = document.getElementById("aktTil"); if (a && a.value) AKT.fraV = a.value; if (b && b.value) AKT.tilV = b.value; } catch (e) {} }
+function aktTidHtml(A) { let p = null; try { p = (rdSvar("synlig").p || []).find(function (x) { return String(x.id) === String(A.pid); }); } catch (e) {}
+  const kl = function (m) { return ktKl(m).replace(".", ":"); }, fra = A.fraV || (p ? kl(p.fra) : ""), til = A.tilV || (p ? kl(p.til) : ""); return '<div class="akt-tid">' + aftTiderHtml("aktFra", "aktTil", fra, til).replace(/>(\d{2}):(\d{2})</g, ">$1.$2<") + '</div>'; }   /* klokkeslæt med punktum som skemaet (»10.00«, Le Chef 16/12); værdien i feltet er stadig »10:00« */
+/* »TILFØJ« UDEN VALG SIGER, HVAD DER MANGLER (Birgit 16/12 fund 8): feltet, der mangler, får husets røde kant og blinker med husets blink (lkFaerdigBlink, som »Markér som færdig«); mangler aktiviteten, folder listen sig ud. Ingen hjælpelinje. Spærre M2AKT. */
+function aktMangler(sel) { try { const e = document.querySelector(String(sel).split(",").map(function (x) { return "#aktPop " + x.trim(); }).join(", ")); if (!e) return; e.classList.remove("akt-mangler"); void e.offsetWidth; e.classList.add("akt-mangler"); try { e.focus({ preventScroll: true }); } catch (x) {} } catch (e) {} }
 function aktKat(v) { aktFelt(); AKT.kat = v; AKT.valgt = ""; AKT.tekst = ""; AKT.ny = false; AKT.liste = true; aktTegn(); }
 function aktVaelg(i) { aktFelt(); const n = aktLinjer(AKT.kat)[i]; if (AKT.valgt === n) { AKT.valgt = ""; AKT.tekst = ""; } else { AKT.valgt = n; AKT.tekst = n; AKT.ny = false; } aktTegn(); }
 function aktNy() { aktFelt(); AKT.ny = true; AKT.valgt = ""; aktTegn(); setTimeout(function () { const f = document.getElementById("aktFelt"); if (f) f.focus(); }, 30); }
@@ -39645,6 +39653,7 @@ function aktTegn() {
     h += '<div class="akt-dd-2"><button type="button" class="akt-dd akd-felt' + (tom ? ' tom' : '') + (A.liste ? ' aaben' : '') + '" aria-expanded="' + (A.liste ? 'true' : 'false') + '" onclick="aktListeSkift()"><span>' + esc(A.ny ? "Opret ny aktivitet" : (A.valgt || "Vælg aktivitet")) + '</span><span class="akt-p" aria-hidden="true"></span></button>' + (A.liste ? aktDdListe() : '') + '</div>'; }
   if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea>';
   else if (A.valgt || A.ret) h += '<p class="akt-lb">Tilpas din aktivitet</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Tilpas din aktivitet" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';   /* Ida 14/12: »din tekst skal være Tilpas din aktivitet« */
+  if (A.ret) h += aktTidHtml(A);
   h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">' + (A.ret ? 'Gem' : 'Tilføj') + '</button></div>' + (A.ret ? '<button type="button" class="akt-slet" onclick="aktRetSlet()">Slet aktivitet</button>' : '') + '</div>';
   m.innerHTML = h; aktVoks(); aktMarkTegn(); aktPlacer(m);
 }
@@ -39722,13 +39731,16 @@ function aktTilfoej() {
   if (A.gemt) return;   /* dobbeltklik: anden gang gør intet */
   const t = String(A.ny ? A.navn : A.tekst).trim();
   if (A.ret && !t) { aktRetSlet(); return; }   /* en tømt tekst sletter */
-  if (A.ret && !A.ny) { A.gemt = true; rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); if (A.kat) p.kat = A.kat; } }); }, true); aktLuk(); return; }
-  if (!A.kat || !t) { const f = document.getElementById("aktFelt"); if (f) f.focus(); return; }
+  let tf = NaN, tt = NaN; if (A.ret) { aktTidLaes(); tf = aktKlMin(A.fraV); tt = aktKlMin(A.tilV); if (!isNaN(tf) && !isNaN(tt) && !(tt > tf && tf >= KT_FRA * 60 && tt <= KT_TIL * 60)) { aktMangler("#aktTil_drop .bdrop-knap, #aktTil"); return; } }
+  const nyTid = function (p) { if (!isNaN(tf) && !isNaN(tt) && (tf !== p.fra || tt !== p.til)) { p.fra = tf; p.til = tt; p.tid = ktTidTekst(tf, tt); } };
+  if (A.ret && !A.ny) { A.gemt = true; rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); if (A.kat) p.kat = A.kat; nyTid(p); } }); }, true); aktLuk(); return; }
+  if (!A.kat) { aktMangler(".akt-dd"); return; }
+  if (!t) { if (A.ny) { aktMangler("#aktFelt"); return; } if (!A.liste) { A.liste = true; aktTegn(); } aktMangler(".akd-felt"); return; }
   A.gemt = true;
   try {
     rdRet(function (d) {
       d.dage = ktDage(d); if (d.dage.indexOf(A.d) < 0) d.dage.push(A.d); d.dage.sort(); d.p = Array.isArray(d.p) ? d.p : [];
-      if (A.ret) (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); p.kat = A.kat; } });
+      if (A.ret) (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); p.kat = A.kat; nyTid(p); } });
       else if (!d.p.some(function (p) { return p && p.id === A.pid; })) d.p.push({ id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat });
       if (A.ny) { d.mine = Array.isArray(d.mine) ? d.mine : []; if (!d.mine.some(function (m) { return m && m.kat === A.kat && String(m.navn).toLowerCase() === t.toLowerCase(); })) d.mine.push({ id: A.fid, navn: t.slice(0, 80), kat: A.kat }); }
     }, true);
@@ -52525,6 +52537,7 @@ function ovKundeKnPar(l, sd0, sidst) {
 function ovKundeKn(l, sd0, sidst) { const kp = ovKundeKnPar(l, sd0, sidst); return String(kp[0]).replace('class="lsi-knap lsi-hvid"', 'class="lk-pil"') + String(kp[1]).replace('class="lsi-knap"', 'class="lk-pil roed"'); }   /* som kundens par(): samme klasser */
 /* »GEM ÆNDRINGER« SÆTTES IND, HVOR KUNDEN KAN SKRIVE ELLER VÆLGE (Ida 14/12 22.12) — samme regel hos kunden og i Studios forhåndsvisning */
 function ovGemIndsaet(kn, ind) {
+  if (/kok-flise-eks|kok-eks-rk/.test(String(ind || ""))) return kn;   /* EKSEMPLET HAR INTET AT GEMME (Hans og Mette 16/12 fund 10, Birgit fund 7): eksempelsiden i 2.3 får ikke »Gem ændringer« — spærre M2AKT */
   return kn && kn.indexOf("kt-gem") < 0 && kn.indexOf('data-ov="senere"') > -1 && /<textarea|<input|<select|rd-vaelg|m2x-lst|m2x-akt|k24-fl|kok-kal|ovelseDage/.test(ind) ? kn.replace(/(<button type="button" class="lk-pil roed")/, OV_GEM_KN + "$1") : kn;
 }
 /* KUNDENS KNAPRÆKKE PÅ EN SIDE I EN OPGAVE MED SIDER (2.5–2.8) — én funktion, som kunden og Studios forhåndsvisning bruger (Ida 14/12: »ser ikke præcis hvordan kunden ser det«) */
@@ -116956,6 +116969,9 @@ html body #lekVis .lk-oev.kt-ramme.kt-kal-side > .lsi-e-rk, html body #lekVis .l
 .kok-hov .kok-dh { cursor:pointer; }
 .kok-kal .kok-dh.uge-top { flex-direction:column; gap:2px; margin:0; padding:0 0 10px; border-bottom:1px solid #DEDEDE; justify-content:center; align-items:center; }
 .kok-kal .kok-dh .uge-dn { font-size:9.5px; letter-spacing:1px; line-height:1.3; }
+html body .kok-dh .uge-dn { font-size:12.5px !important; line-height:1.3 !important; }   /* DAGNAVN OG MÅNED 12,5 (Birgit 16/12 fund E: »dagnavnet 9,5 px grå«; låsen 2/12: 12,5 grå) — spærre M2AKT */
+html body #aktPop .akt-mangler { border-color:#FC2404 !important; animation:lkFaerdigBlink 1.6s ease-out 2; }   /* »Tilføj« uden valg (Birgit 16/12 fund 8): husets røde kant og blink på feltet, der mangler */
+html body #aktPop .akt-tid .aft-tider { margin:4px 0 12px; }
 html body .kok-dh .uge-dn { text-transform:none !important; letter-spacing:0 !important; }   /* datohovederne i opgaverne uden versaler (14/12) */
 html body .kok-flise-eks .kok-fl .kok-tid { display:none !important; }   /* Ida 14/12: »tidspunkterne i selve fliserne … skal fjernes så det kun er teksten der står i flisen« — også i eksemplet, hos kunden og i Studio; tidsaksen viser klokkeslættene */
 .kok-kal .kok-dh .uge-dato { font-size:21px; font-weight:300; line-height:1.1; }

@@ -1661,6 +1661,16 @@ for ADB in "390 844" "1440 940"; do
   echo "${UDAD:-SELE AKTDD FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDAD" | grep -q "SELE AKTDD OK $1" || HERO_OK=0
 done
+# MODUL 2 EFTER BRUGERTESTENE · 2.3 (Hans og Mette + Birgit 16/12 via Le Chef): eksempelsiden uden »Gem ændringer«, dagnavn og måned 12,5 px, »Tilføj« uden valg viser feltet, der mangler, og kortet for en aktivitet har Start og Slut.
+# probe-m2akt.js — faldt på 394c9dd9 (7 fund på 390 og 1440).
+KM2A=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2akt.js")
+for M2AB in "390 844" "1440 940"; do
+  set -- $M2AB
+  RAAM2A=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2A" 2>&1)
+  UDM2A=$(echo "$RAAM2A" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2AKT')
+  echo "${UDM2A:-SELE M2AKT FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDM2A" | grep -q "SELE M2AKT OK $1" || HERO_OK=0
+done
 # DE SYV KATEGORIER I 2.3 (Ida 15/12 via Le Chef: »Praktiske opgaver« i stedet for Driftsudgifter · »Familie og venner« · »ro og hvile og måltider«), TÆNDT (Idas kundeport-klik »Ja, læg det ud«).
 # probe-aktkat7.js — kontakten tændt; slukket alt som før; syv kategorier i rækkefølge; Idas fælles liste først under de nye navne; gamle poster og forslag vises under de nye navne. Intet i data skrives om. Faldt uden kategorierne (21 fund) og med kontakten slukket, består tændt.
 KAK7=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktkat7.js")
