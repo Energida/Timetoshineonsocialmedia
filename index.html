@@ -51177,6 +51177,7 @@ async function kursusHent() {
   modulForsiderInit();
   try { modulAfslEfterHent(modAfslLokal); } catch (e) {}
   renderKursusHjem();
+  lekAabenGenaabn();
 }
 /* DAGENS PROGRAM (#37): ét samlet dagsskema med done-klik — starten på kundens streaks.
    Punkterne samles automatisk: dagens opslag, optagedage, opgaver med frist og næste lektion.
@@ -51835,6 +51836,7 @@ function visLektion(id) {
   const mnr = modulNrFor(id);
   /* MODULETS FORSIDE VISES ALDRIG (Ida 11/11: »denne side er en fejl?? den må aldrig komme frem for NOGEN«). Modulbeskrivelsen står under modulnavnet i Forløbet. */
   LEK_AABEN = id;
+  lekAabenHusk(id);   /* en genindlæsning bliver i lektionen (16/12) */
   /* VISNINGER = DAGE (Ida 16/11: »jeg tror ikke på den statistik«): før talte hver åbning (også »Ret dine svar«, Forrige-pilen og Ida, der kiggede med).
      Nu: én pr. lektion pr. dag, og aldrig når Ida kigger med som kunden. */
   try { if (!somKundeKigger()) { const dag = new Date().toLocaleDateString("sv-SE"); const dg = Array.isArray(KURSUS_VISDAGE[id]) ? KURSUS_VISDAGE[id] : (KURSUS_VISDAGE[id] = []); if (dg.indexOf(dag) < 0) { dg.push(dag); KURSUS_VIS[id] = (KURSUS_VIS[id] || 0) + 1; kursusBlobGem("lektion_visdage", KURSUS_VISDAGE); kursusBlobGem("lektion_visninger", KURSUS_VIS); } } } catch(e) {}
@@ -51854,6 +51856,22 @@ function visLektion(id) {
    og saa skete der bogstaveligt talt ingenting, naar man trykkede.
    Nu lukkes der FOERST, og oprydningen sker bagefter, hver ting for sig. En fejl i
    oprydningen kan ikke laengere holde nogen fanget. */
+/* EN GENINDLÆSNING BLIVER I LEKTIONEN (Le Chef 16/12, beslutning 7 · Birgit og Hans/Mette på 3758: »En genindlæsning midt i en lektion sender kunden til Forsiden«): den åbne lektion huskes i fanens
+   sessionStorage (kun en genindlæsning i samme fane, aldrig et nyt besøg dagen efter) og åbnes igen, når lektionerne er hentet — lektionssidens rundvisning fortsætter så på sit gemte trin. Spærre: LEKGENINDL. */
+function lekAabenNoegle() { return nsKey("lek_aaben"); }
+function lekAabenHusk(id) { try { if (id && String(id).indexOf("w-") !== 0) sessionStorage.setItem(lekAabenNoegle(), String(id)); else sessionStorage.removeItem(lekAabenNoegle()); } catch (e) {} }
+function lekAabenGenaabn() {   /* lektionerne hentes i flere trin efter en genindlæsning: der ventes, til lektionen findes (højst 15 sek.), og der gives op, hvis kunden selv er gået videre */
+  try { if (window.__LEK_GENAABNET || !currentKode) return; window.__LEK_GENAABNET = 1;
+    const id = sessionStorage.getItem(lekAabenNoegle()); if (!id) return; const t0 = Date.now();
+    const forsoeg = function () { try {
+      if (LEK_AABEN || document.body.classList.contains("dash-mode")) return;
+      const akt = document.querySelector(".screen.active"); if (akt && akt.id !== "screen3") return;   /* kunden er gået et andet sted hen */
+      const klar = document.readyState === "complete" && !(document.fonts && document.fonts.status === "loading");   /* siden og skrifterne er færdige: ellers måles rundvisningens lag, før stilarket er der (kortet blev 194 px bredt) */
+      if ((klar || Date.now() - t0 >= 15000) && (kursusLektionerAktive() || []).some(function (x) { return String(x.id) === String(id); })) { visLektion(id); return; }
+      if (Date.now() - t0 < 15000) setTimeout(forsoeg, 300); else lekAabenHusk(null);
+    } catch (e) {} };
+    forsoeg();
+  } catch (e) {} }
 function lukLektion() {
   try { if (typeof ftLagVaek === "function") ftLagVaek(); } catch (e) {}
   lekSkemaUd();
@@ -51863,6 +51881,7 @@ function lukLektion() {
   try { if (document.body.classList.contains("lek-mb")) { lekNoteGemRig(); } } catch(e) {}
   document.body.classList.remove("lek-mb"); document.body.classList.remove("lek-ucov");
   LEK_AABEN = null;
+  lekAabenHusk(null);
   try { WORKOUT_LEK_AABEN = null; } catch(e) {}
   try { lukNotePanel(true); } catch(e) {}
   try { renderKursusHjem(); } catch(e) {}

@@ -1212,6 +1212,15 @@ for MNB in "390 844" "1440 940"; do
   echo "${UDMN:-SELE MODULNAVN FEJL $1: ingen maaling}"
   echo "$UDMN" | grep -q "SELE MODULNAVN OK $1" || HERO_OK=0
 done
+# EN GENINDLAESNING BLIVER I LEKTIONEN (Le Chef 16/12, beslutning 7 · Birgit og Hans/Mette paa 3758: »En genindlæsning midt i en lektion sender kunden til Forsiden«): probe-lekgenindl.js paa 390 og 1440 — den aabne lektion aabnes igen, naar lektionerne er hentet, og lektionens rundvisning fortsaetter paa sit trin; en lukket lektion aabnes ikke. Faldt paa 3758, bestaar med rettelsen.
+KLG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekgenindl.js")
+for LGB in "390 844" "1440 940"; do
+  set -- $LGB
+  RAALG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KLG" 2>&1)
+  UDLG=$(echo "$RAALG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKGENINDL' | tail -1)
+  echo "${UDLG:-SELE LEKGENINDL FEJL $1: ingen maaling}"
+  echo "$UDLG" | grep -q "SELE LEKGENINDL OK $1" || HERO_OK=0
+done
 # RUNDVISNINGEN I MIT FORLØB (Ida 14/12: »endnu en rundvisning når folk klikker første gang på mit forløb«; bygget SLUKKET bag FORLOEB_TUR_TIL, proben tænder den selv): probe-forloebtur.js som kunde paa 390 og 1440 — fem trin, kun menupunkter der findes (MINE_REDSKABER slukket og tændt, Le Chef 15/12) med appens egne dele, hvid flise med kant og dyb skygge, ens højde, Spring over huskes; Forsidens rundvisning uden lektionsting. Faldt paa v3668, bestaar med rundvisningen.
 KFT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-forloebtur.js")
 for FTB in "390 844" "1440 940"; do
