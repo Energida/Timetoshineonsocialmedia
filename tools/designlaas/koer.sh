@@ -1118,6 +1118,17 @@ for M2SVB in "390 844" "1440 940"; do
   echo "${UDM2SV:-SELE M2SVAR FEJL $1: ingen maaling}"
   echo "$UDM2SV" | grep -q "SELE M2SVAR OK $1" || HERO_OK=0
 done
+# MODUL 4 FYLDER ENERGIBANKEN (Idas klik 16/12 via Le Chef: »Ja, laeg det ud«): probe-m4eb.js som kunde paa 390 og 1440 med 60 kontoudtogsposter og lange ord. 4.1–4.7 er hver sin opgave,
+# 4.1 gennem skaermen lander under det valgte omraade og staar der igen efter »Jeg goer det senere«, de andre under deres omraade, 4.6's private svar ALDRIG i Energibanken,
+# intet over kanten, tomt omraade har »Tag opgaven« til egen lektion, alle tekster har blyant i Studio, og Idas rettelse vinder. Modproevet 16/12: faldt med 4.6 c i Energibanken, bestaar uden.
+KM4EB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m4eb.js")
+for M4EBB in "390 844" "1440 940"; do
+  set -- $M4EBB
+  RAAM4EB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM4EB" 2>&1)
+  UDM4EB=$(echo "$RAAM4EB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M4EB')
+  echo "${UDM4EB:-SELE M4EB FEJL $1: ingen maaling}"
+  echo "$UDM4EB" | grep -q "SELE M4EB OK $1" || HERO_OK=0
+done
 # »DINE SVAR« VISER KUN DE AKTUELLE SPOERGSMAAL I MODUL 2 (Ida 13/12 kl. ca. 16.15, gentesten punkt 3): probe-dinesvarm2.js som kunde paa 390 og 1440 — svar med nye og gamle felter i 2.5, 2.7 og 2.8;
 # kun de nye vises, de gamle ligger urørt i kundens data, og »Jeg har ingen røde aktiviteter« staar uden gamle aktivitetssvar. Faldt paa 3656 (7 fund), bestaar efter.
 KDSM2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-dinesvarm2.js")

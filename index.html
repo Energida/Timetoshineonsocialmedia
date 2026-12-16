@@ -40452,6 +40452,7 @@ function rdTomStudio(t) { if (!RD_STUDIO || !m2tTil()) return ""; return '<div c
 function redskabHtml(it, v, k) {
   if (!it || typeof it !== "object") return "";
   RD_SIDE_N[it.type] = 1;
+  if (/^m4/.test(it.type)) return m4Html(it, v);   /* BUD M4EB (16/12) */
   if (it.type === "synlig") return synligHtml(it, v);
   if (it.type === "farve") return farveHtml(it, v);
   if (it.type === "usynlig") return usynligHtml(it, v) + (m2xTil() ? "" : rdTomStudio("usynlig"));   /* M2X: 2.6 er refleksionen — teksten om det tomme kontoudtog findes ikke hos kunden (STUDIOM2X 15/12) */
@@ -40465,6 +40466,7 @@ function ovSvarSpm(it) { try { if (it && it.type === "usynlig" && m2xTil()) { co
 /* Svaret som læsbar tekst (Dine svar m.fl.) — aldrig rå JSON foran kunden */
 function ovSvarTekst(it, a) {
   if (!ovErRedskab(it)) return a;
+  if (/^m4/.test(it.type)) return m4SvarTekst(it, a);   /* BUD M4EB (16/12) */
   const d = rdJson(a), fo = function (f) { return KONTO_F[f] ? " (" + KONTO_F[f].ord.toLowerCase() + ")" : ""; };
   if (it.type === "synlig") return ktDage(d).map(function (x) { const p = (d.p || []).filter(function (q) { return q.d === x; }); return p.length ? rdDagNavn(x) + ": " + p.map(function (q) { return q.t + (q.tid ? " · " + q.tid : "") + (q.u ? " · usikker" : ""); }).join(", ") : ""; }).filter(Boolean).join("\n");
   if (it.type === "farve") { const k = kontoHent(); return k.p.filter(function (p) { return p.s === "tid" && (d.f || {})[p.id]; }).map(function (p) { const x = d.f[p.id]; return p.t + fo(x.f) + (x.b ? " · " + x.b : ""); }).join("\n"); }
@@ -40498,6 +40500,7 @@ function ebAabn() {
 /* MIN ENERGIBANK bygges af kontoudtoget fra 2.4 (Ida 25/11: ét system — kunden registrerer kun én gang). Indbetalinger = de grønne poster, Udgifter = de gule og røde, delt i Tid og Tanker. */
 function ebTegn() {
   const w = document.getElementById("ebWrap"); if (!w) return;
+  if (m4ebTil()) { m4EbTegn(w); return; }   /* BUD M4EB (16/12): de fire områder */
   const d = kontoHent(), t = kontoTal(d.p);
   const linjer = function (ps) { return '<div class="rd-poster">' + ps.map(function (p) { return '<div class="rd-post"' + rdPostStil(p.f) + '>' + esc(p.t) + '</div>'; }).join("") + '</div>'; };
   const knap = function (tekst) { return '<div class="vks-knapper"><button type="button" class="dbtn mq-tap vks-knap" onclick="ebRet(\'' + rdLekId("synlig") + '\')">' + tekst + '</button></div>'; };
@@ -40514,6 +40517,92 @@ function ebTegn() {
   try { if (typeof markbaandTegn === "function") markbaandTegn(33); } catch (e) {}
 }
 function ebRet(lek) { try { lekOevFortsaet(lek); } catch (e) {} }   /* kundetesten 9/12: »Gå til dit kontoudtog« åbnede den gamle helside (»1 af 1«, »Gem mine svar«); nu samme vej som alle andre steder — opgaven i lektionens flise */
+
+/* ---------- MODUL 4 · OPGAVERNE FYLDER KUNDENS ENERGIBANK (BUD 16/12, SLUKKET bag M4EB_TAENDT · ?m4eb=1) ----------
+   Idas bestilling 16/12 (bud/modul4-energibanken/BESTILLING-16-december.md): »kunden kan udfylde direkte i sin energibank med de her opgaver, der kommer efter lektionerne«.
+   Husets dele: opgavesiden og redskabskortene fra Modul 2 (rd · rd-fl · rd-spm · rdFeltHtml med mikrofon · rd-post som valg · rdDagVaelg · rdSiderUd), Min Energibank (vkFlise · vks-q · rd-poster).
+   Data: hver opgave gemmer ÉT JSON-svar på sit eget id, samme vej som alle svar (kladde, autogem, lektion_svar_privat — Modul 4 er privat, oevIdaSer = false).
+   Energibanken læser kun KURSUS_SVAR (kundens egne svar) — intet nyt i basen. 4.6: kun selve måden (svaret på »Hvad føles naturligt for dig …«) står i Energibanken; de to andre svar bliver i opgaven. */
+let M4EB_TAENDT = true;   /* TÆNDT: Idas klik 16/12 via Le Chef, ordret: »Ja, læg det ud« */
+function m4ebTil() { try { return M4EB_TAENDT || /[?&]m4eb=1/.test(location.search); } catch (e) { return M4EB_TAENDT; } }
+const M4_MODUL = "5";
+const EB_OMR = [["kost", "Kost og væske"], ["ro", "Ro og hvile"], ["glaede", "Glæde og mening"], ["udtryk", "Udtryk"]];   /* Idas rækkefølge 16/12 */
+const M4_REGLER = [[/indbetalingerne/i, "m4ind"], [/kost og væske/i, "m4kost"], [/fysisk pause/i, "m4ro"], [/mental pause/i, "m4mental"], [/glæde og mening/i, "m4glaede"], [/^\s*(\d+\.\d+\s*·\s*)?udtryk\b/i, "m4udtryk"], [/energiplan|energibudget/i, "m4plan"]];
+/* Spørgsmålene er Idas ord fra manus FINAL (tabellen i bestillingen), ordret. »ind« er det svar, der lander i Energibanken. ovs = lektionens eget ord (titlen før kolon) som sidens ene overskrift. */
+const M4_OPG = {
+  m4ind: { omr: "", ovs: "Det, der giver energi", spm: [["lille", "Hvad giver dig noget tilbage, når du kun har få minutter?"], ["stor", "Hvad giver dig noget tilbage, når du har mere tid og plads?"]] },
+  m4kost: { omr: "kost", ovs: "Kost og væske", spm: [["a", "Se på en almindelig dag. Hvornår får du faktisk spist og drukket?"], ["b", "Kan du genkende nogle af dine Rykker 1-signaler på de dage, hvor det grundlæggende glipper?"], ["ind", "Hvad er én realistisk justering, du kan afprøve uden at gøre det til et nyt projekt?"]] },
+  m4ro: { omr: "ro", ovs: "Fysisk pause", spm: [["a", "Hvordan har din søvn været den seneste uge, både længde og kvalitet?"], ["b", "Hvad forstyrrer typisk din ro eller søvn fysisk eller mentalt?"], ["c", "Hvad omkring din aften hjælper dig ned i gear, og hvad gør det sværere?"], ["ind", "Hvad er én lille ting, du vil afprøve for at give kroppen bedre mulighed for hvile?"]] },
+  m4mental: { omr: "ro", ovs: "Mental pause", spm: [["a", "Hvornår får dit hoved reelt en pause fra krav, beslutninger og nye indtryk?"], ["b", "Hvilke aktiviteter giver dig mere plads bagefter, og hvilke fylder bare hovedet med nyt input?"], ["ind", "Hvor kan en kort mental pause realistisk få plads i din hverdag?"]] },
+  m4glaede: { omr: "glaede", ovs: "Glæde og mening", spm: [["a", "Hvad giver dig glæde, mening eller følelsen af at være mere dig?"], ["b", "Hvad ryger typisk først, når du får travlt, selvom det giver dig noget tilbage?"], ["ind", "Hvad er én lille ting, du vil give plads den kommende uge?"]] },
+  m4udtryk: { omr: "udtryk", ovs: "Udtryk", spm: [["a", "Hvornår oplever du lettelsen ved at få noget sagt eller udtrykt?"], ["ind", "Hvad føles naturligt for dig: at tale med nogen, skrive, spille musik eller bevæge dig?"], ["c", "Er der noget, du har lyst til at give plads til, bare for dig selv?"]] },
+  m4plan: { omr: "", ovs: "Din energiplan", spm: [["post", "Vælg en gul eller rød post, som også venter dig i den kommende uge. Hvad vil du gøre anderledes omkring den?"], ["ind", "Vælg den indbetaling fra din Energibank, der er nemmest for dig at give plads. Hvornår og hvor gør du det?"], ["synlig", "Hvordan gør du det synligt, lyst og nemt for dig selv? Og hvad får du ud af det?"]] }
+};
+const M4_TYPER = Object.keys(M4_OPG);
+try { M4_TYPER.forEach(function (t) { const o = M4_OPG[t]; REDSKAB_OV[t] = REDSKAB_OV[t] || { id: t, type: t, spm: o.ovs, besk: "" }; RD_TEKST[t] = RD_TEKST[t] || o.spm.map(function (x) { return [x[0], "Spørgsmål", x[1]]; }); }); } catch (e) {}   /* ALT KAN RETTES I STUDIO: hvert spørgsmål og overskriften har blyant som i Modul 2 (ret_<nøgle> vinder) */
+try { M4_TYPER.forEach(function (t) { if (RD_TYPER.indexOf(t) < 0) RD_TYPER.push(t); }); } catch (e) {}
+function m4TypeFor(l) { if (!m4ebTil() || !l || String(l.id || "").split("-")[0] !== M4_MODUL) return null; const t = String(l.titel || ""); for (let i = 0; i < M4_REGLER.length; i++) if (M4_REGLER[i][0].test(t)) return M4_REGLER[i][1]; return null; }
+function m4Lek(t) { return (KURSUS_LEKTIONER || []).find(function (l) { return Array.isArray(l.ovelse) && l.ovelse.some(function (x) { return x && x.type === t; }); }) || null; }
+/* indbetalingerne pr. område — kun kundens egne svar */
+function m4Indbetalinger() {
+  const o = {}; EB_OMR.forEach(function (a) { o[a[0]] = []; });
+  const a = rdSvar("m4ind"); ["lille", "stor"].forEach(function (k) { const t = String(a[k] || "").trim(), om = a["o_" + k]; if (t && o[om]) o[om].push(t); });
+  ["m4kost", "m4ro", "m4mental", "m4glaede", "m4udtryk"].forEach(function (ty) { const t = String(rdSvar(ty).ind || "").trim(); if (t) o[M4_OPG[ty].omr].push(t); });
+  return o;
+}
+function m4OmrLek(om) { const ty = om === "kost" ? "m4kost" : om === "ro" ? "m4ro" : om === "glaede" ? "m4glaede" : "m4udtryk"; const l = m4Lek(ty); return l ? l.id : ""; }
+function m4Vaelg(liste, valgt, fn, stil) { return '<div class="rd-poster">' + liste.map(function (x, i) { return '<button type="button" class="rd-post' + (x[1] === valgt ? ' valgt' : '') + (stil ? '' : ' rd-pu') + '"' + (stil ? rdPostStil(stil(x)) : '') + ' onclick="' + fn + '(' + i + ')">' + esc(x[1]) + '</button>'; }).join("") + '</div>'; }
+let M4_VALG = [];
+function m4Html(it, v) {
+  const d = rdJson(v), o = M4_OPG[it.type]; if (!o) return "";
+  const kort = function (k, q, ekstra) { return '<div class="rd-fl"><div class="rd-spm">' + esc(q) + '</div>' + (ekstra || "") + rdFeltHtml(k, d[k] || "", "", false, 3) + '</div>'; };
+  if (it.type === "m4ind") {
+    const omr = function (k) { return m4Vaelg(EB_OMR.map(function (a) { return [a[0], a[1]]; }), (EB_OMR.find(function (a) { return a[0] === d["o_" + k]; }) || [])[1], "m4Omr_" + k); };
+    return '<div class="rd">' + rdSiderUd(it.type, o.spm.map(function (x) { return '<div class="rd-fl"><div class="rd-spm">' + esc(rdT(it.type, x[0])) + '</div>' + rdFeltHtml(x[0], d[x[0]] || "", "", false, 3) + omr(x[0]) + '</div>'; })) + '</div>';
+  }
+  if (it.type === "m4plan") {
+    const k = kontoHent(), poster = k.p.filter(function (p) { return p.f === "y" || p.f === "r"; });
+    const ib = m4Indbetalinger(), alle = []; EB_OMR.forEach(function (a) { ib[a[0]].forEach(function (t) { alle.push(t); }); });
+    M4_VALG = alle;
+    const dage = [1, 2, 3, 4, 5, 6, 7].map(function (n) { return rdPlus(rdIdag(), n); }), dag = dage.indexOf(d.dag) > -1 ? d.dag : "";
+    return '<div class="rd">' + rdSiderUd(it.type, [
+      '<div class="rd-fl"><div class="rd-spm">' + esc(rdT(it.type, o.spm[0][0])) + '</div>' + (poster.length ? '<div class="rd-poster">' + poster.map(function (p) { return '<button type="button" class="rd-post' + (d.post === p.id ? ' valgt' : '') + '"' + rdPostStil(p.f) + ' onclick="m4Post(\'' + p.id + '\')">' + esc(p.t) + '</button>'; }).join("") + '</div>' : '') + rdFeltHtml("aendring", d.aendring || "", "", false, 3) + '</div>',
+      '<div class="rd-fl"><div class="rd-spm">' + esc(rdT(it.type, o.spm[1][0])) + '</div>' + (alle.length ? '<div class="rd-poster">' + alle.map(function (t, i) { return '<button type="button" class="rd-post' + (d.ind === t ? ' valgt' : '') + '"' + rdPostStil("g") + ' onclick="m4Ind(' + i + ')">' + esc(t) + '</button>'; }).join("") + '</div>' : '')
+        + rdDagVaelg([""].concat(dage).filter(function (x, i) { return i > 0; }), dag || dage[0], "m4Dag") + rdFeltHtml("hvor", d.hvor || "", "", false, 2) + '</div>',
+      kort("synlig", rdT(it.type, "synlig"))]) + '</div>';
+  }
+  return '<div class="rd">' + rdSiderUd(it.type, o.spm.map(function (x) { return kort(x[0], rdT(it.type, x[0])); })) + '</div>';
+}
+function m4Omr(k, i) { const a = EB_OMR[i]; if (!a) return; rdRet(function (d) { d["o_" + k] = d["o_" + k] === a[0] ? "" : a[0]; }, true); }
+function m4Omr_lille(i) { m4Omr("lille", i); }
+function m4Omr_stor(i) { m4Omr("stor", i); }
+function m4Post(id) { const p = kontoHent().p.find(function (x) { return x.id === id; }); if (!p) return; rdRet(function (d) { if (d.post === id) { d.post = ""; d.post_t = ""; d.post_f = ""; } else { d.post = id; d.post_t = p.t; d.post_f = p.f; } }, true); }
+function m4Ind(i) { const t = M4_VALG[i]; if (!t) return; rdRet(function (d) { d.ind = d.ind === t ? "" : t; if (!d.dag) d.dag = rdPlus(rdIdag(), 1); }, true); }
+function m4Dag(v) { rdRet(function (d) { d.dag = String(v || ""); }, true); }
+function m4SvarTekst(it, a) {
+  const d = rdJson(a), o = M4_OPG[it.type]; if (!o) return a;
+  if (it.type === "m4plan") return [d.post_t ? "Posten: " + d.post_t : "", d.aendring ? "Det, jeg gør anderledes: " + d.aendring : "", d.ind ? "Indbetalingen: " + d.ind + (rdGyldig(d.dag) ? " · " + rdDagNavn(d.dag) : "") : "", d.hvor ? "Hvor: " + d.hvor : "", d.synlig ? o.spm[2][1] + " " + d.synlig : ""].filter(Boolean).join("\n");
+  return o.spm.filter(function (x) { return String(d[x[0]] || "").trim(); }).map(function (x) { const om = (EB_OMR.find(function (a) { return a[0] === d["o_" + x[0]]; }) || [])[1]; return x[1] + " " + String(d[x[0]]).trim() + (om ? " (" + om + ")" : ""); }).join("\n");
+}
+/* MIN ENERGIBANK MED DE FIRE OMRÅDER: Dit energibudget (4.7) · Indbetalinger pr. område (4.1–4.6) + de grønne fra kontoudtoget · Udgifter som før */
+function m4EbTegn(w) {
+  const d = kontoHent(), t = kontoTal(d.p), ib = m4Indbetalinger(), plan = rdSvar("m4plan");
+  const linjer = function (ps, f) { return '<div class="rd"><div class="rd-poster">' + ps.map(function (p) { return '<div class="rd-post"' + rdPostStil(f || p.f) + '>' + esc(p.t || p) + '</div>'; }).join("") + '</div></div>'; };   /* husets post-kort gælder kun inde i .rd (som Mine redskaber) */
+  let html = '';
+  if (d.p.length) html += '<div class="rd"><div class="rd-fl">' + (t.g + t.y + t.r ? '<div class="rd-fordeling">' + KONTO_RK.filter(function (f) { return t[f]; }).map(function (f) { return '<span style="flex:' + t[f] + ';background:' + KONTO_F[f].farve + '"></span>'; }).join("") + '</div>' : '') + kontoTalHtml(t) + '</div></div>';
+  if (plan.ind || plan.post_t) html += vkFlise("Dit energibudget", ''
+    + (plan.post_t ? '<div class="vks-q">Posten</div>' + linjer([{ t: plan.post_t, f: plan.post_f }]) + (plan.aendring ? '<div class="vks-a">' + esc(plan.aendring) + '</div>' : '') : '')
+    + (plan.ind ? '<div class="vks-q">Indbetalingen</div>' + linjer([plan.ind], "g") + '<div class="vks-a">' + esc([rdGyldig(plan.dag) ? rdDagNavn(plan.dag) : "", String(plan.hvor || "").trim()].filter(Boolean).join(" · ")) + '</div>' : '')
+    + (String(plan.synlig || "").trim() ? '<div class="vks-q">Synligt, lyst og nemt</div><div class="vks-a">' + esc(plan.synlig) + '</div>' : ''));
+  html += vkFlise("Indbetalinger",  EB_OMR.map(function (a) { const ps = ib[a[0]], lek = m4OmrLek(a[0]);
+    return '<div class="vks-q">' + esc(a[1]) + '</div>' + (ps.length ? linjer(ps, "g") : (lek ? '<div class="rd"><div class="rd-poster"><button type="button" class="rd-post rd-pu" onclick="ebRet(\'' + lek + '\')">Tag opgaven</button></div></div>' : '')); }).join("")
+    + (d.p.some(function (p) { return p.f === "g"; }) ? '<div class="vks-q">Fra dit kontoudtog</div>' + linjer(d.p.filter(function (p) { return p.f === "g"; })) : ''));
+  const ud = d.p.filter(function (p) { return p.f === "y" || p.f === "r"; });
+  if (ud.length) html += vkFlise("Udgifter", ["tid", "tanke"].map(function (s) { const ps = ud.filter(function (p) { return p.s === s; }); return ps.length ? '<div class="vks-q">' + esc(KONTO_SIDER[s].navn) + '</div>' + linjer(ps) : ''; }).join(""));
+  html += '<div class="vks-knapper"><button type="button" class="dbtn mq-tap vks-knap" onclick="ebRet(\'' + rdLekId("synlig") + '\')">' + (d.p.length ? "Ret dit kontoudtog" : "Tag opgaven") + '</button></div>';
+  w.innerHTML = '<div class="vks-side">' + html + '</div>';
+  try { if (typeof markbaandTegn === "function") markbaandTegn(33); } catch (e) {}
+}
 
 /* ---------- SPØRGSMÅLSBOBLEN (Ida 19/11: »fucking genialt - skal vi lægge den i værktøjskassen« · »Kun Acorns« · »byg den ind i værktøjskassen nu») ----------
    Kunden skriver afsender og spørgsmål, ser boblen og henter den som PNG uden baggrund til at lægge oven på en reel eller et karrusel-slide.
@@ -51079,6 +51168,7 @@ function oevelserFlet() {
       else delete l.ovelse;             /* tom liste = Ida har fjernet alle spoergsmaal, og det skal respekteres */
     });
     /* MODUL 2 · ENERGIBANKEN (Ida 25/11): redskaberne følger det nye manus og vinder over de gamle spørgsmål i Studio for 3-1 … 3-6 */
+    (m.lektioner || []).forEach(function (l) { const t = m4TypeFor(l); if (t) l.ovelse = [rdOvMedRet(t, l.ovelse, null)]; });   /* BUD M4EB (16/12): Modul 4's opgaver som redskaber, kun med kontakten tændt */
     (m.lektioner || []).forEach(function (l) { const t = rdTypeFor(l); if (t === null) return; if (t) l.ovelse = [rdOvMedRet(t, l.ovelse, OEVELSER_DB[l.id])]; else delete l.ovelse; });   /* 9/12: det, Ida har rettet i Studio (retSpm · retInd), vinder over kodens tekst — Ida: »Energida studio er ikke synkroniseret med det kunden ser!!« */   /* Ida 1/12: redskaberne følger hendes endelige opgavetekster; 2.1 og 2.2 har ingen skriftlig opgave */
   });
   KURSUS_LEKTIONER = KURSUS_MODULER.flatMap(function (m) { return m.lektioner; });
