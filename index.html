@@ -53791,7 +53791,9 @@ function modulAfslGem() {
 }
 function modulAfslLektioner(nr) { const k = String(parseInt(nr, 10)); try { return kursusLektionerAktive().filter(function (l) { return String(parseInt(modulNrFor(l.id), 10)) === k; }); } catch (e) { return []; } }
 function modulAfslKraeverOev(l) { try { return !!(l && l.ovelse && l.ovelse.length && String(l.id) !== "0-1" && !mgErGentagelig(l.id)); } catch (e) { return false; } }
-function modulErFaerdig(nr) { const lek = modulAfslLektioner(nr); return lek.length > 0 && lek.every(function (l) { return !!KURSUS_SET[l.id] && (!modulAfslKraeverOev(l) || oevKlaret(l.id)); }); }
+/* MODUL 0 ER FØRST FÆRDIGT MED 0.6 (Hans og Mette på live 3775, 16/12: efter 0.5 sagde popuppen »Modul 1 er nu åben«, og »Videre til Modul 1« åbnede straks »Modul 1 åbner, når du har fundet dit udgangspunkt«): skemaet »Find dit udgangspunkt« er Modul 0's sidste punkt og åbner Modul 1, så modulet er ikke gennemført, før det er sendt. Spærre MODULAABEN. */
+function modulErFaerdig(nr) { const lek = modulAfslLektioner(nr); if (!(lek.length > 0 && lek.every(function (l) { return !!KURSUS_SET[l.id] && (!modulAfslKraeverOev(l) || oevKlaret(l.id)); }))) return false;
+  try { if (String(parseInt(nr, 10)) === "1" && lksSkemaHer("1") && OB_SKEMA !== true) return false; } catch (e) {} return true; }
 function modulAfslMaa() { try { return ygtModulHold() && !somKundeKigger() && !(typeof kursusReserveSkjult === "function" && kursusReserveSkjult()); } catch (e) { return false; } }
 /* Grundlinjen: alt, der var færdigt, før funktionen kom, mærkes som vist uden popup. »uden« = det modul, der netop nu bliver færdigt. */
 function modulAfslGrundlinje(uden) {
@@ -53842,10 +53844,14 @@ function modulAfslVisVenter() {
   return modulAfslVis(nr);
 }
 function modulAfslNaeste(nr) { const n = parseInt(nr, 10); try { return kursusLektionerAktive().find(function (l) { return (parseInt(modulNrFor(l.id), 10) || 0) > n; }) || null; } catch (e) { return null; } }
+/* NÆSTE MODUL SKAL STÅ ÅBENT (Hans og Mette 16/12): popuppen lover kun »Videre«, når næste moduls første lektion kan åbnes nu — ikke låst af skemaet (lekLaastAfSkema) eller af datoen (ygtModulLaast). Ellers står »Tilbage til …«. Spærre MODULAABEN. */
+function modulAfslNaesteAaben(nr) { const n = modulAfslNaeste(nr); if (!n) return null; try { if (lekLaastAfSkema(n.id) || ygtModulLaast(modulNrFor(n.id))) return null; } catch (e) {} return n; }
+/* Efter »Send« i 0.6: nu er Modul 0 gennemført, og Modul 1 står åbent — det er her, Ida ville sige »Modul 1 er nu åben« (25/11: »kunne vi efter 0.6 sige …«) */
+function modulAfslEfterSkema() { try { const l = modulAfslLektioner("1")[0]; if (l && modulAfslTjek(l.id)) modulAfslVisVenter(); } catch (e) {} }
 function modulAfslVis(nr, opt) {
   opt = opt || {}; const k = String(parseInt(nr, 10)), p = modulPopFor(k);
   try { const gl = document.getElementById("modslutPop"); if (gl) gl.remove(); } catch (e) {}
-  const harNaeste = opt.proeve ? true : !!modulAfslNaeste(k);
+  const harNaeste = opt.proeve ? true : !!modulAfslNaesteAaben(k);
   /* Modul 0 uden Modul 1 åbent: aldrig »nu åben« — kun standardteksten skiftes; har Ida skrevet sin egen, står den */
   try { if (k === "1" && !harNaeste && !(MODUL_POP["1"] && typeof MODUL_POP["1"] === "object" && (MODUL_POP["1"].titel || MODUL_POP["1"].tekst))) { p.titel = "Modul 0 er klaret"; p.tekst = "Modul 1 åbner senere i forløbet."; } } catch (e) {}
   const knap = harNaeste ? p.knap : "Tilbage til " + String(lekSideNavn()).toLowerCase();
@@ -53875,7 +53881,7 @@ function modulAfslVidere() {
   const o = document.getElementById("modslutPop"); if (!o) return;
   const nr = o.getAttribute("data-nr"), proeve = o.getAttribute("data-proeve") === "1";
   modulAfslLuk(); if (proeve) return;
-  const n = modulAfslNaeste(nr);
+  const n = modulAfslNaesteAaben(nr);
   if (n) { try { visLektion(n.id); } catch (e) {} return; }
   try { if (LEK_AABEN) lukLektion(); } catch (e) {}
 }
@@ -68162,6 +68168,7 @@ async function saveSkemaInd() {
   /* NAESTE SKRIDT PAA HJEM FLYTTER SIG, NAAR SKEMAET ER SENDT (21/9): startskemaet saetter rejsens trin, slutskemaet fjerner den roede flise */
   try { if (SKEMA_KEY === "inden_start" || SKEMA_KEY === "inden_workshoppen") OB_SKEMA = true; if (SKEMA_KEY === "efter_forloebet") OB_EFTER = true; } catch (e) {}
   setTimeout(() => { if (LEK_SKEMA) { try { lekSkemaUd(); LEK_SKEMA = true; renderLektionVis(); } catch (e) {} } else skemaBack(); refreshSkemaStatus(); try { renderHome(); } catch (e) {} try { if (typeof renderKursusHjem === "function") renderKursusHjem(); } catch (e) {}   /* Lektionernes Næste skridt flytter sig ogsaa (1/10: stod paa »Spørgeskema« efter send) */
+    try { if (SKEMA_KEY === "inden_start" || SKEMA_KEY === "inden_workshoppen") modulAfslEfterSkema(); } catch (e) {}   /* Modul 0 er gennemført nu (MODULAABEN) */
     try { if ((SKEMA_KEY === "inden_start" || SKEMA_KEY === "inden_workshoppen") && !SOM_KUNDE && !turSet()) setTimeout(function () { try { turStart(); } catch (e2) {} }, 700); } catch (e) {} }, 1200);
 }
 
