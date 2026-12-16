@@ -62,20 +62,28 @@ setTimeout(async function () {
     var o = document.getElementById("turFlOverlay"), f = o && o.querySelector(".tfl");
     T(!!f, "Forsidens trin 1 tegner intet kort");
     if (f) { var px = function (q) { var e = f.querySelector(q); return e ? parseFloat(getComputedStyle(e).fontSize) : 99; }; T(px(".tfl-x") >= 14, "Forsidens kort: brødteksten er " + px(".tfl-x") + " px (husets er 14)"); T(px(".tfl-spring-l") >= 14, "Forsidens kort: »Spring over« er " + px(".tfl-spring-l") + " px (husets brødtekst er 14)"); }
-    /* genindlæsning: trin 2 huskes og genoptages */
-    try { turFl(2); await V(900); } catch (e) {}
+    /* genindlæsning på HVERT trin (Le Chef 16/12): trinnet huskes og genoptages */
+    var nTrin = (function () { try { return turFlStops().length; } catch (e) { return 3; } })();
+    for (var gk = 1; gk < nTrin; gk++) {
+    try { turFlOverlayFjern(); document.body.classList.remove("tur-lag"); TUR_FL_I = 0; window.__TUR_FL_NU = -1; window.__TUR_FL_BOKS = null; TUR_FL_FORCE = true; window.__TUR_FL_LISTE = null; turStartKortTegn(); await V(200); turFl(1); await V(500); } catch (e) {}
+    try { turFl(gk); await V(900); } catch (e) {}
     var gem = (function () { try { return turFlTrinGemt(); } catch (e) { return null; } })();
-    T(!!gem && (gem.i === 2 || gem === 2), "Forsidens trin huskes ikke til en genindlæsning (gemt: " + JSON.stringify(gem) + ")");
+    T(!!gem && (gem.i === gk || gem === gk), "Forsidens trin " + gk + " huskes ikke til en genindlæsning (gemt: " + JSON.stringify(gem) + ")");
     var boks0 = window.__TUR_FL_BOKS ? window.__TUR_FL_BOKS.w : 0;
+    var boksH0 = window.__TUR_FL_BOKS ? window.__TUR_FL_BOKS.h : 0;
     var straks = -1;
     try { window.__TUR_FL_NU = -1; TUR_FL_I = 0; TUR_FL_FORCE = false; window.__TUR_FL_LISTE = null; window.__TUR_FL_BOKS = null; turFlOverlayFjern(); document.body.classList.remove("tur-lag"); window.__TUR_FL_GEN_T0 = 0; window.__TUR_FL_GEN_FP = null; turStartKortTegn(); straks = TUR_FL_I; await V(1800); } catch (e) { T(false, "genoptag: " + e.message); }
-    T(TUR_FL_I === 2 && !!document.getElementById("turFlOverlay"), "efter en genindlæsning midt i Forsidens rundvisning starter den forfra (står på trin " + TUR_FL_I + ", ikke 2)");
+    T(TUR_FL_I === gk && (!!document.getElementById("turFlOverlay") || !!(turFlStops()[gk] || {}).slut), "efter en genindlæsning på Forsidens trin " + gk + " står rundvisningen på trin " + TUR_FL_I);
     /* GENOPTAG FØRST, NÅR SIDEN STÅR STILLE (fund i live 3758 på 1440, 16/12): trinnet blev genoptaget i samme øjeblik, velkomstflisen blev tegnet, før siden havde sin bredde —
        flisen blev 1092 px i stedet for 720, og kopien af »Mine redskaber« stod 62 px for lavt. Her: ingen genoptagelse i samme øjeblik, samme flisebredde som før, og kopien står over sit menupunkt. */
-    T(straks === 0, "efter en genindlæsning genoptages Forsidens rundvisning i samme øjeblik, velkomstflisen tegnes (før siden står stille)");
-    T(!boks0 || (window.__TUR_FL_BOKS && Math.abs(window.__TUR_FL_BOKS.w - boks0) <= 1), "efter en genindlæsning har Forsidens flise en anden bredde (" + (window.__TUR_FL_BOKS && window.__TUR_FL_BOKS.w) + " px, før " + boks0 + " px)");
-    (function () { try { var s2 = turFlStops()[2], kop = document.querySelector("#turFlOverlay .tur-lys"); if (!s2 || !kop) return; var mal = null; (s2.m || []).some(function (q) { return Array.prototype.some.call(document.querySelectorAll(q), function (e) { if (e.closest("#turFlOverlay")) return false; var b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0) { mal = b; return true; } return false; }); }); if (!mal) return; var k = kop.getBoundingClientRect();
+    T(straks === 0, "efter en genindlæsning på trin " + gk + " genoptages Forsidens rundvisning i samme øjeblik, velkomstflisen tegnes (før siden står stille)");
+    T(!boks0 || (window.__TUR_FL_BOKS && Math.abs(window.__TUR_FL_BOKS.w - boks0) <= 1), "efter en genindlæsning på trin " + gk + " har Forsidens flise en anden bredde (" + (window.__TUR_FL_BOKS && window.__TUR_FL_BOKS.w) + " px, før " + boks0 + " px)");
+    (function () { try { var s2 = turFlStops()[gk], kop = document.querySelector("#turFlOverlay .tur-lys"); if (!s2 || !kop) return; var mal = null; (s2.m || []).some(function (q) { return Array.prototype.some.call(document.querySelectorAll(q), function (e) { if (e.closest("#turFlOverlay")) return false; var b = e.getBoundingClientRect(); if (b.width > 0 && b.height > 0) { mal = b; return true; } return false; }); }); if (!mal) return; var k = kop.getBoundingClientRect();
       T(Math.abs(k.left - mal.left) <= 1 && Math.abs(k.top - mal.top) <= 1, "efter en genindlæsning står kopien af »" + s2.t + "« " + Math.round(k.top - mal.top) + " px fra sit menupunkt"); } catch (e) {} })();
+    /* Forsiden tegnes om midt i rundvisningen (data hentet efter genindlæsningen): flisen beholder rundvisningens ene størrelse (fund i live 3758: sidste trin blev 1140 px bredt) */
+    try { turStartKortTegn(); await V(150); var fs2 = turFlSynlig(), fw2 = fs2 ? fs2.getBoundingClientRect().width : 0; T(!fs2 || !boks0 || Math.abs(fw2 - boks0) <= 1, "Forsiden tegnes om på trin " + gk + ": flisen er " + Math.round(fw2) + " px bred, rundvisningens er " + boks0 + " px"); var fh2 = fs2 ? fs2.getBoundingClientRect().height : 0; T(!fs2 || !boksH0 || Math.abs(fh2 - boksH0) <= 1, "Forsiden tegnes om på trin " + gk + ": flisen er " + Math.round(fh2) + " px høj, rundvisningens er " + boksH0 + " px"); } catch (e) {}
+    }
+    try { turFlOverlayFjern(); TUR_FL_FORCE = true; window.__TUR_FL_LISTE = null; turStartKortTegn(); await V(200); } catch (e) {}
     try { turFl(1); await V(600); var sp = document.querySelector("#turFlOverlay .tfl-spring-l"); if (sp) sp.click(); await V(500); } catch (e) {}
     T(!document.getElementById("turFlOverlay"), "»Spring over« fjerner ikke Forsidens rundvisning");
     T((function () { try { return ftKlar(); } catch (e) { return false; } })(), "»Spring over« på Forsiden fjerner også lektionssidens rundvisning");
@@ -88,9 +96,13 @@ setTimeout(async function () {
     T(!FS.some(function (s) { return /Mine redskaber|Værktøjskassen|Min notesbog/.test(ren(s.t)); }), "lektionssidens rundvisning har et menutrin (" + FS.map(function (s) { return ren(s.t); }).join(", ") + ") — menuen vises i Forsidens rundvisning");
     FS.forEach(function (s, i) { alleTekster.push({ hvor: "lektionen trin " + (i + 1) + " (" + ren(s.t) + ")", t: ren(s.t) + " " + ren(s.x), slut: i === FS.length - 1 }); });
     if (lagL) { var fL = lagL.querySelector(".tfl"), pxL = function (q) { var e = fL && fL.querySelector(q); return e ? parseFloat(getComputedStyle(e).fontSize) : 99; }; T(pxL(".tfl-x") >= 14, "lektionens kort: brødteksten er " + pxL(".tfl-x") + " px"); T(pxL(".tfl-spring-l") >= 14, "lektionens kort: »Spring over« er " + pxL(".tfl-spring-l") + " px"); }
-    if (lagL && FS.length > 1) { try { ftGaa(1); await V(500); } catch (e) {} T((function () { try { return ftTrinGemt() === 1; } catch (e) { return false; } })(), "lektionssidens trin huskes ikke til en genindlæsning");
+    /* genindlæsning på HVERT trin i lektionen (Le Chef 16/12) */
+    if (lagL && FS.length > 1) for (var lk = 0; lk < FS.length; lk++) {
+      try { if (!document.getElementById("ftFlow")) { lukLektion(); await V(300); visLektion(L1); await V(2000); } ftGaa(lk); await V(500); } catch (e) {}
+      var gemL = (function () { try { return ftTrinGemt(); } catch (e) { return null; } })();
+      T(lk === 0 ? (gemL === 0 || gemL === null) : gemL === lk, "lektionssidens trin " + (lk + 1) + " huskes ikke til en genindlæsning (gemt: " + gemL + ")");
       try { ftLagVaek(); FT_I = 0; lukLektion(); await V(400); visLektion(L1); await V(2500); } catch (e) {}
-      var barL = document.querySelector("#ftFlow .tfl-bar-l"); T(!!barL && /\b2 af\b/.test(barL.textContent), "efter en genindlæsning midt i lektionssidens rundvisning starter den forfra (»" + (barL && barL.textContent) + "«)"); }
+      var barL = document.querySelector("#ftFlow .tfl-bar-l"); T(!!barL && new RegExp("\\b" + (lk + 1) + " af\\b").test(barL.textContent), "efter en genindlæsning på lektionssidens trin " + (lk + 1) + " står rundvisningen på »" + (barL && barL.textContent) + "«"); }
     try { ftSlut(); lukLektion(); } catch (e) {}
 
     /* D · ÉT NAVN TIL NOTERNE, ÉN »RIGTIG GOD FORNØJELSE« */
