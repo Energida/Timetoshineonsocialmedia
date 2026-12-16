@@ -1620,6 +1620,14 @@ for BHB in "390 844" "1440 940"; do
   echo "${UDBH:-SELE BRIEFHAK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDBH" | grep -q "SELE BRIEFHAK OK $1" || HERO_OK=0
 done
+# MØDESIDEN HOLDER KALENDEREN STILLE (fejltråden 16/12 for Le Chef — MELLEMTILSTANDE 390 »Mødesiden: åbn«, gammel fejl på 3712–3733: Kalenderens body-klasser blev taget af,
+# mens holdet stadig viste Kalenderen; html:has(body.kal-ny-tlf) skiftede sidens baggrund i første billede). probe-moedehold.js på telefonen (klasserne findes kun dér):
+# Kalenderen beholder klasser og baggrund under holdet, mødesiden måles uden dem, og de er væk, når den vises. Strukturel. Faldt på 3733, består med skBodyKl.
+KMH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-moedehold.js")
+RAAMH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=430,1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=390&hoej=844&kode=$KMH" 2>&1)
+UDMH=$(echo "$RAAMH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MOEDEHOLD')
+echo "${UDMH:-SELE MOEDEHOLD FEJL 390: ingen maaling (kunde)}" | sed "s/^/[kunde 390] /"
+echo "$UDMH" | grep -q "SELE MOEDEHOLD OK 390" || HERO_OK=0
 # STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
 # probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
 # KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden åbnes; mikrofonen står i kommentarfeltet. Skrivninger fanges i prøven.

@@ -27307,7 +27307,7 @@ function markbaandTegn0(n) {
     let bred = false; try { bred = window.matchMedia("(min-width:900px)").matches; } catch (e) {}
     const sk = document.querySelector(".screen.active"); if (!sk) return;
     document.body.classList.add("mb");
-    try { document.body.classList.toggle("kal-uden-mark", n === 8 && (kalUdenCover() || (kalNyTlf() && !bred))); } catch (e) {}   /* KALENDEREN UDEN COVERBILLEDE (Idas lås 19/11 + klik 9/12) — slukket bag KAL_UDEN_COVER_TIL */
+    try { skBodyKl("kal-uden-mark", n === 8 && (kalUdenCover() || (kalNyTlf() && !bred))); } catch (e) {}   /* MOEDEHOLD */   /* KALENDEREN UDEN COVERBILLEDE (Idas lås 19/11 + klik 9/12) — slukket bag KAL_UDEN_COVER_TIL */
     document.body.classList.toggle("mb-brief-tlf", !bred);   /* telefonens brief = computerens i een spalte (17/9) */
     let b = null;
     for (let i = 0; i < sk.children.length; i++) { if (sk.children[i].classList && sk.children[i].classList.contains("mb-baand")) { b = sk.children[i]; break; } }
@@ -30955,6 +30955,23 @@ function skHoldUdvid(l) {   /* BRIEFENS HAK 2: ensretteren måler kun de element
   if (!l || !l.length) return null; const s = new Set();
   for (let i = 0; i < l.length; i++) { const x = l[i]; if (!x || s.has(x)) continue; s.add(x); const a = x.getElementsByTagName("*"); for (let j = 0; j < a.length; j++) s.add(a[j]); if (s.size > 800) return null; }
   return Array.from(s);
+/* DEN GAMLE SIDES BODY-KLASSER BLIVER, TIL HOLDET SLIPPER (fejltråden 16/12 for Le Chef — MELLEMTILSTANDE 390 »Mødesiden: åbn«, gammel fejl, også på 3712–3733: Kalenderens
+   klasser content-facit, kal-ny-tlf og kal-uden-mark blev taget af i samme øjeblik som skiftet, mens holdet stadig viste Kalenderen. html:has(body.kal-ny-tlf) skifter sidens baggrund,
+   som frysningen ikke holder fast). Under et hold noteres en klasse, der skal AF, og tages af, når siden skiftes (skHoldSlip); mens den nye side forberedes, er den taget af (så den
+   måles, som den vises). Skal den PÅ igen for den nye side, gælder det straks. Spærre MOEDEHOLD. */
+/* EN OMSKRIVNING AF DEN HOLDTE SIDE VENTER, TIL DEN ER SKJULT (fejltråden 16/12, samme fund: MÅLT i rigtig tid ved 390, CPU sat 8 gange ned — refreshOpgaver → renderKundeOpgaver →
+   hjemUgeTegn skrev Kalenderens uge (#kalUgeTlf) om 570–740 ms inde i holdet, mens holdet viste Kalenderen: nye elementer uden de frosne mål, og den gamle side ændrede sig før mødesiden).
+   fn køres straks, medmindre el ligger i den side, holdet viser; så køres den i skHoldSlip, lige efter siden er skjult. */
+function skEfterHold(el, fn) {
+  const h = SK_HOLD;
+  if (h && h.gammel && el && h.gammel.contains(el)) { (h.efter || (h.efter = [])).push(fn); return; }
+  fn();
+}
+function skBodyKl(k, til) {
+  const h = SK_HOLD, b = document.body;
+  if (til) { if (h && h.kUd) h.kUd.delete(k); b.classList.add(k); return; }
+  if (h && h.gammel && !h.iForb && b.classList.contains(k)) { (h.kUd || (h.kUd = new Set())).add(k); return; }
+  b.classList.remove(k);
 }
 function skHoldEgen(m) {
   if (m.type !== "attributes" || !m.target || m.target.nodeType !== 1) return false;
@@ -30984,6 +31001,7 @@ function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elemente
   try { window.scrollTo(0, 0); cs.forEach(function (c) { c[0].scrollTop = 0; }); } catch (e) {}
   const hk = document.body.classList.contains("sk-holder"); if (hk) document.body.classList.remove("sk-holder");   /* MÅLT 15/12 (Hjem efter lektionen): med holdets mærke på gav båndet 0 px luft over indholdet, uden 72 px — siden måles uden mærket, som den vises */
   window.__MB_FRI = 1;
+  const kUd = h.kUd ? Array.from(h.kUd) : []; kUd.forEach(function (k) { document.body.classList.remove(k); }); h.iForb = 1;   /* MOEDEHOLD: den nye side måles uden den gamle sides klasser */
   try {
     try { phPlads(); if (typeof briefTomCirkel === "function" && document.querySelector("#briefWrap .fs-rk")) briefTomCirkel(); } catch (e) {}
     if (helt) try { markbaandTegn(current); } catch (e) {}
@@ -30992,7 +31010,7 @@ function skHoldForbered(h, liste) {   /* liste (BRIEFENS HAK 2): kun de elemente
     try { if (liste) ensTegn(null, liste); else ensTegn(); } catch (e) {} try { luftVagt(); } catch (e) {} try { skyggeVagt(); } catch (e) {}
     try { if (current === 2 && n.id === "screen2") { clearTimeout(window.__IBN_MT); ibnMarkTegn(); } } catch (e) {}   /* båndet på Idébanken planlægger rækken ved navnet; den placeres her i stedet, så den ikke ændrer siden igen efter forberedelsen */
   } finally {
-    window.__MB_FRI = 0; if (hk) document.body.classList.add("sk-holder"); n.setAttribute("data-bs-hold", "1"); P.forEach(function (k, i) { if (gem[i]) n.style.setProperty(k, gem[i]); }); if (g && g !== n) g.style.display = gD;
+    window.__MB_FRI = 0; h.iForb = 0; kUd.forEach(function (k) { if (h.kUd && h.kUd.has(k)) document.body.classList.add(k); }); if (hk) document.body.classList.add("sk-holder"); n.setAttribute("data-bs-hold", "1"); P.forEach(function (k, i) { if (gem[i]) n.style.setProperty(k, gem[i]); }); if (g && g !== n) g.style.display = gD;
     try { cs.forEach(function (c) { c[0].scrollTop = c[1]; }); window.scrollTo(0, sy); } catch (e) {}
     try { h.mo.takeRecords(); } catch (e) {}
   }
@@ -31007,8 +31025,10 @@ function skHoldSlip(tvang) {
   const visListe = (!fri && h.forb && !h.aendAlt && h.aend && h.aend.length && h.ny) ? skHoldUdvid(h.aend.filter(function (x) { return x.isConnected && h.ny.contains(x); })) : null;
   const visHelt = !visListe || !visListe.length || visListe.some(function (x) { return x === h.ny || x.closest(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover") || x.querySelector(".mb-baand, .hf-hero, .hero, .brief-hero, .mb-cover"); });
   SK_HOLD = null; holdFrysTjek(); clearTimeout(h.ro); try { if (h.navK != null) markNav(h.navK); } catch (e) {} clearTimeout(h.loft); try { h.mo.disconnect(); } catch (e) {}
+  try { if (h.kUd) { h.kUd.forEach(function (k) { document.body.classList.remove(k); }); h.kUd = null; } } catch (e) {}   /* MOEDEHOLD: den gamle sides klasser af, i samme øjeblik den skjules */
   try { if (window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } } catch (e) {}   /* v3417: den gamle sides body-klasser tages først af, når den skjules (spøgelset ved »Tilbage« fra briefen) */
   skToe();   /* den gamle side faar sine egne regler igen, i samme oejeblik den skjules (22/10) */
+  try { const ef = h.efter; h.efter = null; if (ef) ef.forEach(function (f) { try { f(); } catch (e) {} }); } catch (e) {}   /* MOEDEHOLD: omskrivninger af den holdte side, nu den er skjult */
   /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12, HAK 1440, MÅLT i CPU-profilen: luftVagt og skyggeVagt kørte to gange i samme opgave, og køen målte elementer, som ensTegn() lige nedenfor måler igen).
      Køens elementer på den nye side tages af ensTegn() for hele siden; resten (fx et ark uden for siden) køres som før. luftVagt og skyggeVagt kører én gang, efter ensTegn. */
   try { clearTimeout(ENS_KOE_T); const nyS = h.ny; if (nyS) ENS_KOE = ENS_KOE.filter(function (x) { return !nyS.contains(x); }); ensKoeKoer(true); } catch (e) {}
@@ -48415,9 +48435,9 @@ function contentFacitTegn(){
   const aktiv = mobil && def && current === 8
     && !document.body.classList.contains("dash-mode")
     && !(typeof csErAaben === "function" && csErAaben());
-  document.body.classList.toggle("content-facit", !!aktiv);
+  skBodyKl("content-facit", !!aktiv);   /* MOEDEHOLD */
   el.style.display = aktiv ? "block" : "none";
-  try { document.body.classList.toggle("kal-ny-tlf", !!aktiv && kalNyTlf()); } catch (e) {}   /* telefonens nye kalender (Idas ord/klik 9/12) — slukket bag KAL_NY_TLF */
+  try { skBodyKl("kal-ny-tlf", !!aktiv && kalNyTlf()); } catch (e) {}   /* MOEDEHOLD */   /* telefonens nye kalender (Idas ord/klik 9/12) — slukket bag KAL_NY_TLF */
   if (!aktiv) return;
   if (kalNyTlf()) {
     /* NY FORM (Idas ord/klik 9/12): titlen står i markbåndets plads uden billede; resten er ugen, dagene, »Det skal gøres« og fordelingen */
@@ -65208,13 +65228,16 @@ function hjemUgeTegn() {
       document.body.classList.add("hjem-uge");
       const pc = document.getElementById("hjemUge");
       const gemtRul = (function () { try { const v = pc && pc.querySelector(".hk-ruller"); return v ? v.scrollTop : null; } catch (e) { return null; } })();
+      const t = document.getElementById("hjemUgeTlf");
+      /* MOEDEHOLD (fejltråden 16/12): står holdet med Forsiden eller Kalenderen, skrives den først om, når holdet har skjult den (skEfterHold) */
+      skEfterHold(pc || t, function () {
       if (pc) pc.innerHTML = hjemUgeHtml(false);
       try { huKalRul(pc, gemtRul); } catch (e) {}
-      const t = document.getElementById("hjemUgeTlf");
       if (t) t.innerHTML = hjemUgeHtml(true);
-      try { if (document.querySelector("#screen3.active")) { hfTilpas(pc); hfTilpas(t); window.__hfTilpasVent = false; } else window.__hfTilpasVent = true; } catch (e) {}   /* forsiden måles kun, når den vises — skjult koster målingen en hel omregning af siden (nedbrud 3/12) */
-      const k8 = document.getElementById("kalUgeTlf"); if (k8) { k8.innerHTML = hjemUgeHtml(true, true); try { if (kalNyTlf()) hfTilpas(k8); } catch (e) {} }
-      try { huSwipeBind(t); huSwipeBind(k8); } catch (e) {}
+      try { if (document.querySelector("#screen3.active")) { hfTilpas(pc); hfTilpas(t); window.__hfTilpasVent = false; } else window.__hfTilpasVent = true; } catch (e) {}
+      try { huSwipeBind(t); } catch (e) {}
+      });   /* forsiden måles kun, når den vises — skjult koster målingen en hel omregning af siden (nedbrud 3/12) */
+      const k8 = document.getElementById("kalUgeTlf"); if (k8) skEfterHold(k8, function () { k8.innerHTML = hjemUgeHtml(true, true); try { if (kalNyTlf()) hfTilpas(k8); } catch (e) {} try { huSwipeBind(k8); } catch (e) {} });
       window.__huRetning = "";
     } catch (e) { try { console.log("hjemUge", e); } catch (e2) {} }
   }, 30);
