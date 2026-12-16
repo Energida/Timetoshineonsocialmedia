@@ -92944,6 +92944,60 @@ function arkErEnLinje(ph, tving) {
   if (tving === true) return true; if (tving === false) return false;
   return /^(Navn|Produktets navn|Lektionens titel|https|Skriv temaet|Hvad skal du\?|Hvad skal gøres\?|What to do|Hvad handler aftalen om|Titel|Hvad sker der\?)/.test(String(ph || ""));
 }
+/* ÉT FÆLLES SLØR BAG ALLE POPUPS (Ida 15/12 via Le Chef: »kan man gøre sådan at baggrunden bliver lidt mørkere når der kommer en pop up? så den står tydeligere frem?«): SLUKKET bag POP_SLOER, til Ida har klikket ja på det byggede.
+   Tændt får hvert popup-lag i hele appen (kunden, Backstage og Studio) klassen .pop-slor: #1A1A1A med 38 % gennemsigtighed, fader ind på 150 ms. Et popup-lag er et fast lag over hele skærmen,
+   der selv er gennemsigtigt eller halvgennemsigtigt (ikke en side), og som bærer et kort (role="dialog" eller en hvid flade mindre end skærmen). Rundvisningerne og Mere-menuen er ikke popups.
+   Vælter de enkelte slør (arket rgba(17,17,17,.30), modal-back rgba(26,26,26,.32), »INGEN hinde« på #aktPop 14/12 m.fl.), når kontakten tændes.
+   KLIK PÅ SLØRET LUKKER ALDRIG EN POPUP MED USAGTE ÆNDRINGER: har kunden skrevet eller valgt noget i popuppen, sluges et klik direkte på sløret; krydset og knapperne virker som før. */
+let POP_SLOER = true;
+const POP_SLOER_UNDTAGET = ["ftFlow", "turFlOverlay", "burgerMenu", "burgerDim", "loginSlor", "loadingOverlay"];
+function popSlorAlfa(c) { const m = String(c || "").match(/rgba?\(([^)]+)\)/); if (!m) return c === "transparent" ? 0 : 1; const d = m[1].split(",").map(function (x) { return parseFloat(x); }); return d.length > 3 ? d[3] : 1; }
+function popSlorErLag(el) {
+  try {
+    if (!el || el.nodeType !== 1 || POP_SLOER_UNDTAGET.indexOf(el.id) > -1 || el.closest("#burgerMenu, #ftFlow, #turFlOverlay")) return false;
+    const q = getComputedStyle(el); if (q.position !== "fixed" || q.display === "none" || q.visibility === "hidden") return false;
+    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth || innerWidth, vh = document.documentElement.clientHeight || innerHeight;
+    if (r.left > 2 || r.top > 2 || r.right < vw - 2 || r.bottom < vh - 2) return false;   /* dækker hele det synlige vindue (Backstage har en fast rullebjælke: 1425 af 1440) */
+    if (el.classList.contains("pop-slor")) return true;
+    if (q.backgroundImage && q.backgroundImage !== "none") return false;   /* loginets billede og sider med baggrund */
+    if (popSlorAlfa(q.backgroundColor) >= 0.9) return false;   /* en hel side, ikke et slør */
+    const kort = el.querySelector('[role="dialog"], [aria-modal="true"]') || [].find.call(el.querySelectorAll(":scope > *, :scope > * > *"), function (k) {
+      const b = k.getBoundingClientRect(); if (b.width < 120 || b.height < 60 || b.width * b.height > vw * vh * 0.95) return false;
+      return popSlorAlfa(getComputedStyle(k).backgroundColor) >= 0.9; });
+    return !!kort;
+  } catch (e) { return false; }
+}
+let POP_SLOER_OBS = null, POP_SLOER_RAF = 0;
+function popSlorFej() {
+  POP_SLOER_RAF = 0; if (!POP_SLOER) return;
+  const kand = new Set([].slice.call(document.body.children));
+  document.querySelectorAll('.ark-slor, .modal-back, .auth-back, [class*="slor"], [class$="-bg"], [class*="-bg "], [class*="-back"]').forEach(function (e) { kand.add(e); });
+  document.querySelectorAll('[role="dialog"], [aria-modal="true"]').forEach(function (d) { for (let e = d.parentElement, i = 0; e && e !== document.body && i < 6; e = e.parentElement, i++) kand.add(e); });
+  kand.forEach(function (e) { if (!e.classList || e.classList.contains("pop-slor")) return; if (popSlorErLag(e)) e.classList.add("pop-slor"); });
+}
+function popSlorPlan(ml) {
+  /* MED DET SAMME (16/12): det lag, der lige er vist eller sat ind, får sløret, før siden tegnes — ellers ses popuppen et øjeblik med sit gamle slør. Hele siden gennemgås i næste billede. */
+  try { if (POP_SLOER && ml) ml.forEach(function (m) { const t = m.type === "attributes" ? [m.target] : [].slice.call(m.addedNodes || []); t.forEach(function (e) { if (e && e.nodeType === 1 && !e.classList.contains("pop-slor") && popSlorErLag(e)) e.classList.add("pop-slor"); }); }); } catch (e) {}
+  if (!POP_SLOER_RAF) POP_SLOER_RAF = requestAnimationFrame(popSlorFej);
+}
+function popSlorStart() {
+  if (!POP_SLOER || POP_SLOER_OBS || !document.body) return;
+  document.body.classList.add("pop-slor-til");
+  POP_SLOER_OBS = new MutationObserver(popSlorPlan);
+  POP_SLOER_OBS.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "open", "hidden"] });
+  /* usagte ændringer: et input i et popup-lag mærker laget; mærket forsvinder, når laget lukkes eller tegnes om */
+  const maerk = function (ev) { const l = ev.target && ev.target.closest && ev.target.closest(".pop-slor"); if (l) l.setAttribute("data-pop-aendret", "1"); };
+  document.addEventListener("input", maerk, true); document.addEventListener("change", maerk, true);
+  const vagt = function (ev) {
+    const l = ev.target; if (!l || !l.classList || !l.classList.contains("pop-slor")) return;
+    if (l.getAttribute("data-pop-aendret") === "1" && getComputedStyle(l).display !== "none") { ev.stopImmediatePropagation(); ev.preventDefault(); }
+  };
+  ["pointerdown", "mousedown", "touchstart", "touchend", "mouseup", "click"].forEach(function (t) { document.addEventListener(t, vagt, true); });
+  const ryd = new MutationObserver(function (ml) { ml.forEach(function (m) { const t = m.target; if (t && t.classList && t.classList.contains("pop-slor") && t.hasAttribute("data-pop-aendret") && getComputedStyle(t).display === "none") t.removeAttribute("data-pop-aendret"); }); });   /* lukket = ændringerne er sagt eller kasseret */
+  ryd.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+  popSlorFej();
+}
+try { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", popSlorStart); else setTimeout(popSlorStart, 0); } catch (e) {}
 function arkAabn(o) {
   arkLuk(true);
   ARK = o; ARK.valgt = o.typeFoerst ? "" : (o.valgt || ((o.chips && o.chips[0]) ? o.chips[0].k : ""));   /* typeFoerst: intet valgt, til kunden vaelger (24/9) */
@@ -117949,6 +118003,10 @@ html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):n
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred .hf-blok.mred-ktfl { padding:20px 16px !important; }
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred-kn .mred-roed { width:100% !important; min-width:0; }
 }
+
+/* ÉT FÆLLES SLØR BAG ALLE POPUPS (Ida 15/12): kun når POP_SLOER er tændt (body.pop-slor-til) — #1A1A1A, 38 %, fader ind på 150 ms */
+@keyframes popSlorInd { from { background-color: rgba(26,26,26,0); } to { background-color: rgba(26,26,26,.38); } }
+html body.pop-slor-til .pop-slor:not(#ps1):not(#ps2):not(#ps3):not(#ps4) { background-color: rgba(26,26,26,.38) !important; background-image: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: popSlorInd 150ms ease-out both; }
 </style>
 </body>
 </html>
