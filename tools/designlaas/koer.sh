@@ -890,6 +890,18 @@ for LPB in "390 844" "1440 940"; do
   echo "$UDLPL" | grep -q "SELE LEKPLUS OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-lekplus" "$MAAL/sb-stub.js"
+# POPUP-SLØRET (Ida 15/12 via Le Chef: »kan man gøre sådan at baggrunden bliver lidt mørkere når der kommer en pop up?«; kundeport-klik 16/12 »Ja, læg det ud«; v3753):
+# probe-popslor.js hos kunden (HINGES2026) og i Backstage paa 390 og 1440 — hvert popup-lag har .pop-slor, #1A1A1A 38 %, ingen sloering, fade 150 ms; klik paa sloeret lukker ikke en aendret popup.
+# Spaerre lagt ind af byggetraaden paa Le Chefs ordre 16/12 (stramning): proeven var kun koert i haanden.
+KPSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-popslor.js")
+for PSLV in "kunde 390 844" "kunde 1440 940" "dash 390 844" "dash 1440 940"; do
+  set -- $PSLV
+  if [ "$1" = "kunde" ]; then PSLU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; else PSLU="vis=dash&side=overblik&fil=index-sele.html"; fi
+  RAAPSL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($2+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/popslor-$1-$2.png" "http://127.0.0.1:$PORT/sele.html?$PSLU&bred=$2&hoej=$3&kode=$KPSL" 2>&1)
+  UDPSL=$(echo "$RAAPSL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE POPSLOR' | sed "s/^SELE POPSLOR/SELE POPSLOR $1/")
+  echo "${UDPSL:-SELE POPSLOR $1 FEJL $2: ingen maaling}"
+  echo "$UDPSL" | grep -q "SELE POPSLOR $1 OK $2" || HERO_OK=0
+done
 # HEALTH COACH AABNER ET DASHBOARD MED MAPPEN »KLIENTER« (Ida 8/12). probe-hcdash.js, Backstage 390 og 1440.
 KHCD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hcdash.js")
 for HCDM in "390 844" "1440 940"; do
