@@ -135,6 +135,25 @@ setTimeout(async function () {
     tjek(!fb(bs, "bIbkIda1").set_af_ida_at && !fb(bs, "bIbkIda2").set_af_ida_at, "Backstage: set_af_ida_at står på Idas egne beskeder");
     skrevet = []; await idaSetGem("IBKPRØVE"); tjek(!skrevet.length, "Backstage: skriver igen, selv om alt er set");
     sb = glSb; currentKode = glKode; window.somKundeKigger = glKig;
+    /* IBBESKEDLAEST-KRAVET MED A TÆNDT (byggetråden 16/12; Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): én besked fra Ida, menuen tæller 1;
+       listen → et rigtigt tryk på flisen → beskeden åbner; på telefonen Tilbage → flisen står der stadig, uden rød prik (læst); menuens tal er 0; Slet fjerner den stadig */
+    IBK_FORSLAG = "a"; IBK_FANE = "ind"; IBK_AABEN = ""; IBK_NY = false; for (var k4 in IBK_SET_LOKAL) delete IBK_SET_LOKAL[k4]; try { localStorage.removeItem(nsKey("ib_set")); } catch (e) {}
+    var glSG4 = window.kundeBeskedSetGem; window.kundeBeskedSetGem = async function () { return 0; }; window.ibkSetGem = glSet;   /* den rigtige ibkSetGem, men intet skrives i basen */
+    KUNDE_BESKEDER = [{ id: "bLaestIdaA", t: "LAESTPROEVE A fra Ida", af: "Ida", dato: datoDK() }];
+    var mtal = function () { return (indbakkeRegn().orientering || []).filter(function (r) { return r.fraIda && !r.laest; }).length; };
+    tjek(mtal() === 1, "læst-kravet: før tryk tæller menuen " + mtal() + " (skal være 1)");
+    indbakkenAaben(); await V(500);
+    var fA = pkt("bLaestIdaA"); tjek(!!fA && synlig(fA), "læst-kravet: beskeden fra Ida står ikke i listen");
+    if (tlf) tjek(!!fA && !!fA.querySelector(".ibk-prik"), "læst-kravet: den ulæste besked har ingen rød prik");   /* på computeren står den nyeste besked åben fra start (A), så den er læst med det samme */
+    if (fA) { fA.click(); await V(600); }
+    var lA = blok() && blok().querySelector('[data-ibk="laes"]'); tjek(!!lA && synlig(lA) && /LAESTPROEVE A fra Ida/.test(lA.textContent), "læst-kravet: et tryk på flisen åbner ikke beskeden");
+    if (tlf) { tjek(/Tilbage/.test(tekst()), "læst-kravet: telefonen har ingen Tilbage"); try { ibkTilbage(); } catch (e) {} await V(400); }
+    indbakkenAaben(); await V(400);
+    var fB = pkt("bLaestIdaA"); tjek(!!fB && synlig(fB), "læst-kravet: beskeden fra Ida forsvandt, da der blev trykket på den");
+    tjek(!!fB && !fB.querySelector(".ibk-prik"), "læst-kravet: beskeden står ikke som læst (den røde prik er der stadig)");
+    tjek(mtal() === 0, "læst-kravet: efter tryk tæller menuen stadig " + mtal() + " (en læst besked skal ikke tælle)");
+    if (fB) { var knA = fB.querySelector(".ibk-slet"), slA = knA ? "" : (fB.getAttribute("data-slet") || ""); tjek(!!(knA || slA), "læst-kravet: den læste besked kan ikke slettes"); if (knA || slA) { if (knA) knA.click(); else { try { new Function(slA)(); } catch (e) {} } await V(500); try { var bek = [].find.call(document.querySelectorAll("button, .dbtn"), function (x) { return synlig(x) && /^\s*Slet\s*$/.test(x.textContent) && !x.closest(".ibk-pkt"); }); if (bek) { bek.click(); await V(500); } } catch (e) {} indbakkenAaben(); await V(300); tjek(!pkt("bLaestIdaA"), "læst-kravet: Slet fjerner ikke den læste besked"); } }
+    window.kundeBeskedSetGem = glSG4; try { localStorage.removeItem(nsKey("ib_set")); } catch (e) {}
     /* klokkens tal med A tændt: én ulæst besked fra Ida = 1; åbnet = intet tal (Hurtigsporets ibBadgeTegn) */
     if (typeof ibBadgeTegn === "function") { IBK_FORSLAG = "a"; try { localStorage.removeItem(nsKey("ib_set")); } catch (e) {} for (var k3 in IBK_SET_LOKAL) delete IBK_SET_LOKAL[k3]; window.ibkSetGem = glSet;
       var glSG = window.kundeBeskedSetGem; window.kundeBeskedSetGem = async function () { return 0; };

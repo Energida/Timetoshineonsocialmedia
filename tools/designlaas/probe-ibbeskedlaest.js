@@ -2,6 +2,7 @@
    Fejlen: flisen bar »Set«, og et klik skjulte beskeden for altid (ibSetMark + filter). Prøven lægger én besked fra Ida i KUNDE_BESKEDER (intet skrives i basen), åbner Indbakken,
    klikker på flisen og tjekker: beskeden står der stadig under »Besked fra Ida«, markeret »Læst«; menuens tal falder fra 1 til 0; Slet fjerner den stadig. */
 setTimeout(async function () {
+  var glIbk = (typeof IBK_FORSLAG !== "undefined") ? IBK_FORSLAG : ""; try { IBK_FORSLAG = ""; } catch (e) {}   /* måler den gamle »Besked fra Ida«, der kun står, når kundens indbakke A er slukket — samme krav med A tændt måles i probe-ibk.js (»læst-kravet«) */
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
   var glHent = window.kundeBeskederHent, glFrisk = window.kundeBeskederFrisk;
   try {
@@ -22,6 +23,7 @@ setTimeout(async function () {
     if (f1) { var sl = f1.getAttribute("data-slet") || (f1.closest("[data-slet]") && f1.closest("[data-slet]").getAttribute("data-slet")); tjek(!!sl, "den læste besked kan ikke slettes"); if (sl) { try { new Function(sl)(); } catch (e) {} await V(900); tjek(!fl(), "Slet fjerner ikke den læste besked"); } }
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   try { window.kundeBeskederHent = glHent; window.kundeBeskederFrisk = glFrisk; localStorage.removeItem(nsKey("ib_set")); } catch (e) {}
+  try { IBK_FORSLAG = glIbk; } catch (e) {}
   fejl.forEach(function (f) { console.log("SELE IBBESKEDLAEST FEJL " + innerWidth + ": " + f); });
   console.log(fejl.length ? "SELE IBBESKEDLAEST FEJL " + innerWidth + ": " + fejl.length + " fund" : "SELE IBBESKEDLAEST OK " + innerWidth + ": " + n + " tjek (beskeden fra Ida bliver stående som læst og kan stadig slettes)");
 }, 3000);
