@@ -126,6 +126,20 @@ RAA4=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual
 UD4=$(echo "$RAA4" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SIDER')
 echo "$UD4" | sed 's/^SELE SIDER/SELE SMAL/'
 [ -z "$UD4" ] && { echo "SELE SMAL FEJL: ingen maaling fra chromium — de foerste linjer:"; echo "$RAA4" | head -20; }
+# SIDEMAALINGEN MED KUNDEDATA (Le Chef 16/12: SIDER med kundekoderne HINGES2026 og ACORNS2026 gav 16 fund paa 3743 — personchips og dagfliser paa Hjem og i Content,
+# filterpillerne paa Arkivet og blyanterne paa Tilpas — men porten saa dem ikke, fordi sidemaalingen kun koerte uden kundedata). Samme probe, samme regler og
+# samme vindue som sidemaalingen og skinne-maalingen ovenfor, nu ogsaa med begge kundekoder paa 390 og HINGES2026 paa 1440. Faldt paa 3743 (16 fund), bestaar paa rettelsen.
+KSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-sider.js")
+KSK4=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('window.SELE_SMAL=1;' + open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-sider.js")
+for SKV in "HINGES2026 390" "ACORNS2026 390" "HINGES2026 1440"; do
+  read -r SKK SKB <<< "$SKV"
+  if [ "$SKB" = "390" ]; then SKVIN="390,1200"; SKURL="bred=390&kode=$KSK"; else SKVIN="1480,1000"; SKURL="bred=1440&hoej=940&kode=$KSK4"; fi
+  RAASK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$SKVIN --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/siderkunde-$SKK-$SKB.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3D$SKK&$SKURL" 2>&1)
+  UDSK2=$(echo "$RAASK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SIDER' | sed "s/^SELE SIDER/SELE SIDERKUNDE $SKK $SKB/")
+  echo "$UDSK2"
+  [ -z "$UDSK2" ] && echo "SELE SIDERKUNDE $SKK $SKB FEJL: ingen maaling fra chromium"
+  echo "$UDSK2" | grep -q "SELE SIDERKUNDE $SKK $SKB OK" || HERO_OK=0
+done
 # BUD-LAASEN (LOVET Ida 20/9 kl. 21.50): det klikkede buds loefter som maalinger — paa 390 og 1440, fuld og tom forside.
 K5=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-bud.js")
 RAA5=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=390,1200 --virtual-time-budget=30000 --enable-logging=stderr --v=0 --screenshot="$MAAL/bud390.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=390&hoej=1600&kode=$K5" 2>&1)

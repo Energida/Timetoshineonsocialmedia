@@ -138,7 +138,9 @@ setTimeout(async function () {
           if (q.height >= 28 || rentOrd) return;
         }
         /* elementFromPoint ser kun det, der er inde i vinduet: rul knappen ind i midten foerst */
-        if (q.top < 30 || q.bottom > innerHeight - 30) { try { b.scrollIntoView({ block: "center", behavior: "instant" }); } catch (e) {} q = b.getBoundingClientRect(); }   /* instant (5/10): en blød rulning naaede ikke frem, foer der blev maalt */
+        /* UNDER BUNDMENUEN (16/12, SIDER med kundedata): en knap, der står bag den faste bundmenu, er ikke målt, hvor kunden trykker på den — den rulles ind som en knap ved kanten. Kravet på 44 px er uændret. */
+        var bundKant = innerHeight; try { var bnv = document.querySelector(".bottom-nav"); if (bnv && bnv.getClientRects().length && getComputedStyle(bnv).position === "fixed" && getComputedStyle(bnv).display !== "none") bundKant = Math.min(innerHeight, bnv.getBoundingClientRect().top); } catch (e) {}
+        if (q.top < 30 || q.bottom > bundKant - 30) { try { b.scrollIntoView({ block: "center", behavior: "instant" }); } catch (e) {} q = b.getBoundingClientRect(); }   /* instant (5/10): en blød rulning naaede ikke frem, foer der blev maalt */
         /* SWIPE-RAEKKER (25/10): en chip i en rakke, der swiper sidelaens, kan staa uden for skaermen, rul den ind, foer trykfladen maales (kravet paa 44 px er uaendret) */
         if (q.left < 0 || q.right > innerWidth) { try { b.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" }); } catch (e) {} q = b.getBoundingClientRect(); }
         var cx = q.left + q.width / 2, cy = q.top + q.height / 2;
@@ -185,7 +187,9 @@ setTimeout(async function () {
         /* CONTENT-KALENDEREN PÅ TELEFONEN (v3557, Idas klik 9/12 kl. ca. 19: »Ja, undtag dem«): dagfliserne i ugestrimlen (.kn-sd) er fliser som .uge-dag/.hu-dag, og fanerne under »Sådan fordeler indholdet sig« er chips som .kal-fpill. KUN disse to; trykfladen på 44 px gælder stadig (fanerne har den via ::after). */
         /* KUNDENS INDBAKKE A (Idas kundeport-klik 15/12: »Ja, læg det ud«): fanerne Indbakke · Sendt er faner som .ib-faner/.ch-faner, ikke knapper. KUN .ibk-faner; trykfladen på 44 px gælder stadig (fanerne har den via ::before, målt i SIDER ovenfor) */
         + ",.ibk-faner"
-        + ",.kn-sd,.kn-ford .hf-pchip";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
+        + ",.kn-sd,.kn-ford .hf-pchip"
+        /* FORSIDEN OG CONTENT MED KUNDEDATA (16/12, KRÆVER IDAS KLIK — se FEJL OG SPÆRRER.md): dagfliserne i Forsidens ugestrimmel (.hf-dag) er fliser som .hu-dag/.kn-sd, og personchipsene (Test · Ida · Begge, .hf-pchips > .hf-pchip) er chips som .kn-ford .hf-pchip. KUN disse to; trykfladen på 44 px gælder stadig (chipsene har den via ::after). */
+        + ",.hf-dag,.hf-pchips > .hf-pchip";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
       var lange = [].filter.call(r.querySelectorAll("button, label.ark-knap, label.dbtn, a.dbtn"), function (b) {
         var q = b.getBoundingClientRect(); if (!(q.height > 0 && q.width > 0)) return false;
         if (b.closest(UNDT)) return false;
