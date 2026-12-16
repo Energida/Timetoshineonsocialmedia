@@ -17,7 +17,12 @@ eval(fn);
 const navne=JSON.parse(process.argv[2]||"[]");
 const ikke=["622a4038-1987-40c3-b7a7-eebf4526fc67","app_fejl","app_puls","kunde@butik.dk","config","delt",""], ja=["Annette","Ida","Per Hansen"];
 const fejl=[]; ikke.forEach(n=>{ if(erPersonNavn(n)) fejl.push("godtog "+JSON.stringify(n)); }); ja.forEach(n=>{ if(!erPersonNavn(n)) fejl.push("afviste "+n); });
-const mistaenkt=navne.filter(n=>erPersonNavn(n) && (/[0-9a-f]{8}-/i.test(n) || /^\S{25,}$/.test(n) || /\d{4,}/.test(n)));
+/* EN DATO ER IKKE ET ID (fund 50, morgentjekket 16/12: »TEST YOU GOT THIS 22-11-2026« — testkunden TESTENERSTZM fra 22/11 — faldt på »fire cifre i træk«, fordi årstallet er fire cifre).
+   Datoer (22-11-2026, 2026-11-22, 22/11/2026, 22.11.2026) og et årstal for sig (1900–2099) tages ud, før cifrene tælles; uuid, lange tokens og andre tal med 4+ cifre fanges som før. */
+const udenDato=n=>String(n).replace(/\b\d{1,2}[-./]\d{1,2}[-./](19|20)\d\d\b/g," ").replace(/\b(19|20)\d\d[-./]\d{1,2}[-./]\d{1,2}\b/g," ").replace(/\b(19|20)\d\d\b/g," ");
+const lignerId=n=>/[0-9a-f]{8}-/i.test(n) || /^\S{25,}$/.test(n) || /\d{4,}/.test(udenDato(n));
+[["622a4038-1987-40c3-b7a7-eebf4526fc67",1],["Kunde 48213",1],["Ida2026x1234",1],["a1b2c3d4e5f6g7h8i9j0k1l2m3n4",1],["TEST YOU GOT THIS 22-11-2026",0],["Annette",0],["Per Hansen 2026",0]].forEach(function(t){ if(lignerId(t[0])!==!!t[1]) fejl.push("id-genkendelsen tog fejl af "+JSON.stringify(t[0])); });
+const mistaenkt=navne.filter(n=>erPersonNavn(n) && lignerId(n));
 console.log(JSON.stringify({fejl, mistaenkt}));
 '''
 def koer(repo=REPO):
