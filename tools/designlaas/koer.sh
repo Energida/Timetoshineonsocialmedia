@@ -1098,6 +1098,16 @@ for USYNTANKEB in "390 844" "1440 940"; do
   echo "${UDUSYNTANKE:-SELE USYNTANKE FEJL $1: ingen maaling}"
   echo "$UDUSYNTANKE" | grep -q "SELE USYNTANKE OK $1" || HERO_OK=0
 done
+# »DINE SVAR« VED 2.6 VISER REFLEKSIONEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: oversigten viste de gamle tanker fra foer Tanketurneringen, ikke kundens svar paa refleksionen, noeglen refl).
+# probe-m2svar.js: med M2X taendt staar refl i Dine svar ved 2.6 og de gamle tanker ikke; 2.3 staar som foer. 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6), bestaar med ovSvarTekst/ovSvarSpm.
+KM2SV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2svar.js")
+for M2SVB in "390 844" "1440 940"; do
+  set -- $M2SVB
+  RAAM2SV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2SV" 2>&1)
+  UDM2SV=$(echo "$RAAM2SV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2SVAR')
+  echo "${UDM2SV:-SELE M2SVAR FEJL $1: ingen maaling}"
+  echo "$UDM2SV" | grep -q "SELE M2SVAR OK $1" || HERO_OK=0
+done
 # »DINE SVAR« VISER KUN DE AKTUELLE SPOERGSMAAL I MODUL 2 (Ida 13/12 kl. ca. 16.15, gentesten punkt 3): probe-dinesvarm2.js som kunde paa 390 og 1440 — svar med nye og gamle felter i 2.5, 2.7 og 2.8;
 # kun de nye vises, de gamle ligger urørt i kundens data, og »Jeg har ingen røde aktiviteter« staar uden gamle aktivitetssvar. Faldt paa 3656 (7 fund), bestaar efter.
 KDSM2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-dinesvarm2.js")
