@@ -1898,6 +1898,17 @@ for MMB in "390 844" "1440 940"; do
   echo "${UDMM:-SELE MODULMENU FEJL $1: ingen maaling}"
   echo "$UDMM" | grep -q "SELE MODULMENU OK $1" || HERO_OK=0
 done
+# MENUFOLD (Ida 16/12 via Le Chef: »Menuen med forløbet skal ALTID kunne foldes sammen og man skal kunne lukke dem samme igen! og hvis en kunde klikker på et modul skal det være markeret at kunden står der.«) — DESIGNLÅS 16/12: »Menuer med underpunkter kan ALTID foldes sammen og ud igen; det aktive punkt er altid markeret.«
+# probe-menufold.js som YOU GOT THIS-kunde paa 390 og 1440 — Forløbet har Værktøjskassens pil i sidemenuen og i Mere-menuen; et tryk folder modulerne sammen og et nyt ud, uden at skifte side; hver anden gruppe med underpunkter lukker og aabner igen;
+# modulet, kunden staar i, har menuens graa markering og er det eneste markerede punkt, Forløbet staar foldet ud og kan stadig foldes sammen. Faldt paa 394c9dd9 (6 fund paa 390, 9 paa 1440), bestaar med rettelsen.
+KMF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-menufold.js")
+for MFB in "390 844" "1440 940"; do
+  set -- $MFB
+  RAAMF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMF" 2>&1)
+  UDMF=$(echo "$RAAMF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MENUFOLD')
+  echo "${UDMF:-SELE MENUFOLD FEJL $1: ingen maaling}"
+  echo "$UDMF" | grep -q "SELE MENUFOLD OK $1" || HERO_OK=0
+done
 # STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
 # probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
 # KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden åbnes; mikrofonen står i kommentarfeltet. Skrivninger fanges i prøven.

@@ -10438,7 +10438,13 @@ body.mb .burger-menu #burgerProdukt + div { font-size:10px; letter-spacing:1.5px
 body.mb .burger-linje { background:var(--border); margin:8px 0 12px; }
 body.mb .burger-item { font-size:15px; letter-spacing:0; text-transform:none; color:var(--black); padding:12px 0; min-height:44px; line-height:1.3; }
 body.mb .burger-item.burger-under { padding-left:16px; color:var(--gray2); font-size:14px; }   /* underpunkterne i en gruppe, rykket ind som i sidemenuen (24/9) */
-body.mb .burger-item.burger-modul { white-space:normal; }   /* et langt modulnavn (»Modul 1 · Mindset, motivation & retning«) går på to linjer i stedet for at stikke ud over Mere-menuen (Ida 15/12) */
+body.mb .burger-item.burger-modul { white-space:normal; }
+body.mb .burger-item.burger-fl { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+body.mb .burger-item.burger-fl .sn-fl-pil { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-12px -10px -12px 0; border-radius:50%; color:#686868; flex:0 0 44px; }
+body.mb .burger-item.burger-on { background:#F8F8F8; border-radius:10px; color:var(--black); }   /* modulet, kunden står i: samme grå flade som menuens aktive punkt (Ida 16/12) */
+body.has-nav #sideNav .sn-ikon .sn-fl-pil svg, #burgerItems .sn-fl-pil svg { display:block; }   /* menuens ikoner er skjult (kun tekst), men foldepilen skal kunne ses (Ida 16/12) */
+.sn-fl-pil svg { transition:transform .15s ease; }
+.sn-fl-pil.aaben svg { transform:rotate(180deg); }   /* et langt modulnavn (»Modul 1 · Mindset, motivation & retning«) går på to linjer i stedet for at stikke ud over Mere-menuen (Ida 15/12) */
 .burger-tal { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:var(--red); color:#fff; font-size:10px; margin-left:8px; vertical-align:middle; }
 body.mb .burger-item:hover, body.mb .burger-item:active { color:var(--red); }
 body.mb #burgerItems > div[style*="uppercase"] { font-size:10px !important; letter-spacing:1.5px !important; color:var(--gray3) !important; padding:12px 0 4px !important; }
@@ -38700,6 +38706,22 @@ function forloebModulLek(ids) {
 /* ER MODULET GENNEMFØRT? Én regel for Forløbets modulflise og oversigten — menuen viser kun navnene (Ida 15/12: »det er vigtigt at der automatisk kommer et flueben ud for modulerne når de er gennemført«):
    alle modulets lektioner er set, og spørgeskemaet er sendt, hvis det hører til modulet. Fremdriften er KURSUS_SET/OB_SKEMA — den samme, Forløbet læser (også i »Se som kunde« efter FREMSYNK). */
 function forloebModulGjort(ids, nr) { try { ids = ids || []; const skemaHer = lksSkemaHer(nr); return ids.length > 0 && ids.every(function (x) { return KURSUS_SET[x.id]; }) && (!skemaHer || OB_SKEMA === true); } catch (e) { return false; } }
+/* MENUER MED UNDERPUNKTER KAN ALTID FOLDES SAMMEN OG UD IGEN; DET AKTIVE PUNKT ER ALTID MARKERET (Ida 16/12 via Le Chef: »Menuen med forløbet skal ALTID kunne foldes sammen og man skal kunne lukke dem samme igen! og hvis en kunde klikker på et modul skal det være markeret at kunden står der.«).
+   Forløbet får Værktøjskassens pil (.sn-vk-pil, samme tegning); et tryk på pilen folder modulerne sammen og ud, et tryk på »Forløbet« åbner Forløbet som før. Går kunden ind i et modul, står Forløbet foldet ud, og modulet har menuens grå markering (som Forløbet havde).
+   Lukker hun den, mens hun står i modulet, forbliver den lukket, til hun går ind i et andet modul. Samme i Mere-menuen på telefonen. Spærre: MENUFOLD. */
+let SN_FL_LUKKET = false, SN_FL_SIDSTE = "";
+function SN_FL_PIL_HTML(klik) { return '<span class="sn-vk-pil sn-fl-pil' + (SN_FL_LUKKET ? '' : ' aaben') + '" role="button" tabindex="0" aria-label="Vis eller skjul modulerne" aria-expanded="' + String(!SN_FL_LUKKET) + '" onclick="event.stopPropagation();' + klik + '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>'; }
+function snForloebNr() { try { if (LEK_AABEN && document.body.classList.contains("lek-open")) return String(modulNrFor(LEK_AABEN)); if (MODUL_AABEN !== null && MODUL_AABEN !== undefined && MODUL_AABEN !== "") return String(MODUL_AABEN); } catch (e) {} return ""; }
+function snForloebSync() {
+  const u = document.getElementById("snForloebUnder"); if (!u) return;
+  const nr = snForloebNr(); if (nr && nr !== SN_FL_SIDSTE) SN_FL_LUKKET = false; SN_FL_SIDSTE = nr;   /* et nyt modul folder Forløbet ud */
+  u.style.display = SN_FL_LUKKET ? "none" : "";
+  const sn = document.getElementById("sideNav"), f = sn ? sn.querySelector(':scope > .sn-item[data-k="d12"]') : null, p = f ? f.querySelector(".sn-fl-pil") : null;
+  if (p) { p.setAttribute("aria-expanded", String(!SN_FL_LUKKET)); p.classList.toggle("aaben", !SN_FL_LUKKET); }
+  let fundet = false; [].forEach.call(u.querySelectorAll(".sn-item[data-modul]"), function (b) { const on = !!nr && b.getAttribute("data-modul") === nr; b.classList.toggle("on", on); if (on) fundet = true; });
+  if (fundet && f) f.classList.remove("on");   /* ét aktivt punkt: modulet, ikke Forløbet */
+}
+function snForloebPil() { SN_FL_LUKKET = !SN_FL_LUKKET; snForloebSync(); try { if (document.getElementById("burgerMenu").classList.contains("open")) burgerSpejl(); } catch (e) {} }
 function forloebModulAabn(nr) {
   try {
     const m = (kursusModulerAktive() || []).find(function (x) { return modulNrFor(((x.lektioner || [])[0] || {}).id) === String(nr); });
@@ -51935,6 +51957,7 @@ function visLektion(id) {
   /* MODULETS FORSIDE VISES ALDRIG (Ida 11/11: »denne side er en fejl?? den må aldrig komme frem for NOGEN«). Modulbeskrivelsen står under modulnavnet i Forløbet. */
   LEK_AABEN = id;
   lekAabenHusk(id);   /* en genindlæsning bliver i lektionen (16/12) */
+  try { setTimeout(snForloebSync, 0); } catch (e) {}   /* modulet i menuen markeres (Ida 16/12) */
   /* VISNINGER = DAGE (Ida 16/11: »jeg tror ikke på den statistik«): før talte hver åbning (også »Ret dine svar«, Forrige-pilen og Ida, der kiggede med).
      Nu: én pr. lektion pr. dag, og aldrig når Ida kigger med som kunden. */
   try { if (!somKundeKigger()) { const dag = new Date().toLocaleDateString("sv-SE"); const dg = Array.isArray(KURSUS_VISDAGE[id]) ? KURSUS_VISDAGE[id] : (KURSUS_VISDAGE[id] = []); if (dg.indexOf(dag) < 0) { dg.push(dag); KURSUS_VIS[id] = (KURSUS_VIS[id] || 0) + 1; kursusBlobGem("lektion_visdage", KURSUS_VISDAGE); kursusBlobGem("lektion_visninger", KURSUS_VIS); } } } catch(e) {}
@@ -51981,6 +52004,7 @@ function lukLektion() {
   LEK_AABEN = null;
   lekAabenHusk(null);
   try { WORKOUT_LEK_AABEN = null; } catch(e) {}
+  try { setTimeout(snForloebSync, 0); } catch (e) {}
   try { lukNotePanel(true); } catch(e) {}
   try { renderKursusHjem(); } catch(e) {}
   /* HJEM FØLGER MED (krydstjekket 22/10, Hans): fra den røde flise ind i en lektion og Tilbage viste Hjem de gamle tal og den samme lektion */
@@ -52006,6 +52030,7 @@ function visModulForside(nr, startLekId) {
   const start = startLekId || (lek[0] ? lek[0].id : "");
   if (!start) return;                     /* ingen lektioner at starte paa — saa ingen forside */
   MODUL_AABEN = nr; MODUL_START_LEK = start;
+  try { setTimeout(snForloebSync, 0); } catch (e) {}
 
   const titel = mod ? mod.navn : modulVisNavn(nr, info.titel);
   const harFase = MODUL_FASER.some(function (f) { return f.n === info.fase; });
@@ -52042,6 +52067,7 @@ function modulStart() {
 }
 function lukModulForside() {
   MODUL_AABEN = null; MODUL_START_LEK = null;
+  try { setTimeout(snForloebSync, 0); } catch (e) {}
   const el = document.getElementById("modulVis");
   if (el) el.classList.remove("on");
   document.body.classList.remove("modul-open");
@@ -68298,9 +68324,10 @@ function burgerSpejl() {
   };
   let html = "";
   [].forEach.call(sn.children, function (c) {
-    if (c.classList.contains("sn-item") && !skjult(c)) { html += knap(c, false); }   /* ARKIV BOR I MERE-MENUEN paa telefonen, lige efter Idébanken (Ida 8/10) */
+    if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "d12" && document.getElementById("snForloebUnder")) { html += knap(c, false).replace(/<\/button>$/, SN_FL_PIL_HTML("snForloebPil()") + '</button>').replace('class="burger-item', 'class="burger-item burger-fl'); }   /* Forløbet med pilen i Mere-menuen (Ida 16/12) */
+    else if (c.classList.contains("sn-item") && !skjult(c)) { html += knap(c, false); }   /* ARKIV BOR I MERE-MENUEN paa telefonen, lige efter Idébanken (Ida 8/10) */
     else if (c.id === "snPlanUnder") { /* Tema, Målsætninger, Årshjulet og Ugentlig planlægning er knapper på Planlægning-siden, ikke underpunkter (Ida 9/10) */ }
-    else if (c.id === "snForloebUnder") { [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul'); }); }   /* MODULERNE UNDER FORLØBET OGSÅ I MERE-MENUEN (Ida 15/12) — rykket ind som underpunkter */
+    else if (c.id === "snForloebUnder") { if (!SN_FL_LUKKET) [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul' + (u.classList.contains("on") ? ' burger-on' : '')); }); }   /* foldet sammen = ingen moduler; modulet, kunden står i, har den grå markering (Ida 16/12) */   /* MODULERNE UNDER FORLØBET OGSÅ I MERE-MENUEN (Ida 15/12) — rykket ind som underpunkter */
     else if (/Under$/.test(c.id || "")) { /* underpunkter er ikke foldet ud paa telefonen (Ida 9/10) */ }
   });
   /* TILBAGE TIL BACKSTAGE OGSÅ PÅ TELEFONEN (Ida 10/12: »Når jeg står på en kunde … så kan jeg ikke komme tilbage til min admin«): spejlet tog kun menupunkterne med, ikke døren nederst i sidemenuen (.sn-bagud). Den står øverst i Mere, rød tekst som på computeren. */
@@ -68759,8 +68786,9 @@ function buildSideNav(def) {
   /* MODULERNE UNDER FORLØBET (kontakten FORLOEB_MODULMENU): husets underpunkter (uPkt), altid foldet ud lige under »Forløbet« */
   try {
     const modL = forloebModulMenuListe(def), fM = sn.querySelector(':scope > .sn-item[data-k="d12"]');
-    if (modL.length && fM) fM.insertAdjacentHTML("afterend", '<div id="snForloebUnder" class="sn-modul-under">' + modL.map(function (x) { return uPkt("", esc(x.titel), "forloebModulAabn('" + esc(String(x.nr)).replace(/'/g, "") + "')"); }).join("")   /* kun tekst — menuen er kun til navigation (Ida 15/12: »ikke med cirkler bare tekst« · »det er kun til navigation«) */ + '</div>');
+    if (modL.length && fM) fM.insertAdjacentHTML("afterend", '<div id="snForloebUnder" class="sn-modul-under">' + modL.map(function (x) { return uPkt("", esc(x.titel), "forloebModulAabn('" + esc(String(x.nr)).replace(/'/g, "") + "')").replace('<button class="sn-item sn-ikon"', '<button class="sn-item sn-ikon" data-modul="' + esc(String(x.nr)) + '"'); }).join("")   /* kun tekst — menuen er kun til navigation (Ida 15/12: »ikke med cirkler bare tekst« · »det er kun til navigation«) */ + '</div>');
   } catch (e) {}
+  try { const fM2 = sn.querySelector(':scope > .sn-item[data-k="d12"]'); if (fM2 && document.getElementById("snForloebUnder") && !fM2.querySelector(".sn-fl-pil")) { fM2.setAttribute("data-underpunkter", "1"); fM2.insertAdjacentHTML("beforeend", SN_FL_PIL_HTML("snForloebPil()")); } snForloebSync(); } catch (e) {}   /* FORLØBET FOLDES SAMMEN OG UD (Ida 16/12) */
   /* KALENDEREN OG GET SHIT DONE HAR BYTTET PLADS (Ida 7/10): Indbakken · Kalenderen · Get shit done · Idébanken */
   try { const gsdM = sn.querySelector('[data-k="d25"]'), kalM = sn.querySelector('[data-k="d8"]'); if (gsdM && kalM && (gsdM.compareDocumentPosition(kalM) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && gsdM.parentNode === kalM.parentNode) gsdM.parentNode.insertBefore(kalM, gsdM); } catch (e) {}
   /* TELEFONENS BURGER FOELGER MED (13/8: en layout-aendring skal ind ALLE steder).
@@ -71610,6 +71638,7 @@ function markNav(k) {
   document.querySelectorAll(".bn-item").forEach(b => b.classList.toggle("active", b.id === "bn-" + k));
   document.querySelectorAll("#sideNav .sn-item[data-k]").forEach(b => b.classList.toggle("on", b.getAttribute("data-k") === k));
   try { snMarkerEkstra(k); } catch (e) {}
+  try { snForloebSync(); } catch (e) {}
 }
 /* MENUEN MARKERER DET PUNKT, MAN TRYKKEDE PÅ (b2b runde 1, 19/11 — målt på 1440: Tema, Målsætninger, Årshjulet, mødesiden og Profil lyste alle »De 4 byggesten«).
    ÅRSAG: markeringen går efter skærmens nummer, og de sider deler skærm 24 med De 4 byggesten (nøglen d24). Nu siger den, der åbner skærm 24, hvilken side det er (SN_SIDE24),
