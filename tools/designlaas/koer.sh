@@ -1531,6 +1531,16 @@ for ADB in "390 844" "1440 940"; do
   echo "${UDAD:-SELE AKTDD FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDAD" | grep -q "SELE AKTDD OK $1" || HERO_OK=0
 done
+# DE SYV KATEGORIER I 2.3 (Ida 15/12 via Le Chef: »Praktiske opgaver« i stedet for Driftsudgifter · »Familie og venner« · »ro og hvile og måltider«), TÆNDT (Idas kundeport-klik »Ja, læg det ud«).
+# probe-aktkat7.js — kontakten tændt; slukket alt som før; syv kategorier i rækkefølge; Idas fælles liste først under de nye navne; gamle poster og forslag vises under de nye navne. Intet i data skrives om. Faldt uden kategorierne (21 fund) og med kontakten slukket, består tændt.
+KAK7=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktkat7.js")
+for AK7B in "390 844" "1440 940"; do
+  set -- $AK7B
+  RAAAK7=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAK7" 2>&1)
+  UDAK7=$(echo "$RAAAK7" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTKAT7')
+  echo "${UDAK7:-SELE AKTKAT7 FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDAK7" | grep -q "SELE AKTKAT7 OK $1" || HERO_OK=0
+done
 # DET VALGTE FELT STÅR MARKERET (Ida 15/12: »… feltet man har klikket på hvor pop uppen spørger "hvad laverde du her?" være markeret så man kan se hvad den snakker om«), TÆNDT 15/12 (Idas »Ja, læg det ud«).
 # probe-aktmark.js — tryk i skemaet kl. første time, 9, 13 og sidste time: timen står markeret (lyseblå, 2 px rød, runde hjørner), kortet dækker den ikke, intet ligger over den; × og Tilføj fjerner den. Faldt på 3709 (12 fund), består med rettelsen.
 KAM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktmark.js")

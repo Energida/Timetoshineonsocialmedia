@@ -47,7 +47,7 @@
         /* kortet dækker aldrig knapperne under skemaet (AKTVALG 1440 15/12: kortet under feltet lå over »Jeg gør det senere« · »Gem ændringer« · »Marker opgave som færdig«) */
         [].forEach.call(document.querySelectorAll('.lk-oev-kn button, .lk-oev-kn a'), function (kn) { var r = kn.getBoundingClientRect(); if (r.height < 1 || getComputedStyle(kn).visibility === 'hidden') return; tjek(!(a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top), tt + 'kortet dækker knappen »' + kn.textContent.trim() + '«'); });
         var fx = k.querySelector('.akt-x'); tjek(!!fx && fx.getBoundingClientRect().top >= 0, tt + 'kortets × kan ikke ses');
-        if (!trin) { aktKat('Driftsudgifter'); await V(350); }
+        if (!trin) { aktKat(aktKat7() ? 'Praktiske opgaver' : 'Driftsudgifter');   /* AKTKAT7 tændt */ await V(350); }
       }
       /* VINDUET ÆNDRER STØRRELSE, MENS KORTET ER ÅBENT (billedet 15/12 på 1440 × 1256: skemaet tegnede timerne om, og kortet blev stående over markeringen): rammen gøres 300 px højere og så tilbage — markeringen står stadig fri */
       if (window.frameElement) { var fe = window.frameElement, h0 = fe.style.height, hp = fe.getBoundingClientRect().height;

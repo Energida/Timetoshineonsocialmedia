@@ -14,7 +14,7 @@
     var l = rdLek('synlig'); LEK_OEV = null; lekOevFortsaet(l.id); await V(800); try { lekOevForbi(); } catch (e) {} await V(300);
     var d1 = rdPlus(rdIdag(), -2); rdRet(function (d) { d.dage = [d1]; d.p = []; }, false); try { KT_DAG_TLF = d1; } catch (e) {} ktTil(String(l.id), (typeof KT_VEJL2 !== 'undefined' && KT_VEJL2 ? 4 : 3)); await V(1200);
     AKT_TAENDT = true; try { turLuk(); } catch (e) {}
-    var KAT = 'Driftsudgifter', idas = (AKT_STD.find(function (k) { return k.navn === KAT; }) || {}).akt || [];
+    var KAT = aktKat7() ? 'Praktiske opgaver' : 'Driftsudgifter', idas = (aktFaelles().find(function (k) { return k.navn === KAT; }) || {}).akt || [];   /* AKTKAT7 tændt (Idas klik 15/12): Driftsudgifter hedder »Praktiske opgaver«; listen er den, kunden ser */
     var synlig = function (e) { return e && e.getBoundingClientRect().height > 0.5; };
     var linjer = function (e) { var r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; };
     aktAabn(d1, 600); await V(300); aktKat(KAT); await V(400);
