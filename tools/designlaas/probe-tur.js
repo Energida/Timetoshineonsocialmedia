@@ -42,6 +42,11 @@
     var glYgt = window.ygtHold, glSet = window.__TUR_SET, glLs = null; try { glLs = localStorage.getItem(nsKey("tur_set")); } catch (e) {}
     var glUpd = sb.auth.updateUser; sb.auth.updateUser = function () { return Promise.resolve({ data: {}, error: null }); };
     window.ygtHold = function () { return true; }; window.__TUR_SET = false; try { localStorage.removeItem(nsKey("tur_set")); } catch (e) {}
+    /* FASTE RULLEBJÆLKER (16/12, samme fejl som FORLOEBTUR på GitHub 3734): på Windows og Linux fylder rullebjælken 15 px, og html har scrollbar-gutter:stable (og overflow-y:scroll i dash-mode).
+       Mac-Chrome tegner den oven i siden. På computeren lægges en fast rullebjælke på 15 px: det mørke lag skal fylde hele vinduet ved hvert trin, også hjørnet nederst til højre. */
+    var rbSim = null; if (innerWidth >= 900) { rbSim = document.createElement("style"); rbSim.id = "probeFasteRullebjaelker"; rbSim.textContent = "html{overflow-y:scroll}::-webkit-scrollbar{width:15px;height:15px;background:#EEEEEE}::-webkit-scrollbar-thumb{background:#999999}"; document.head.appendChild(rbSim); await V(150);
+      var rbT = document.createElement("div"); rbT.style.cssText = "position:absolute;left:-999px;top:0;width:100px;height:50px;overflow:scroll"; document.body.appendChild(rbT); var rbB = rbT.offsetWidth - rbT.clientWidth; rbT.remove();
+      if (rbB !== 15) fejl.push("prøven fik ingen fast rullebjælke (" + rbB + " px) — den måler ikke det, den skal"); }
     TUR_FL_FORCE = true; TUR_FL_I = 0; window.__TUR_FL_BOKS = null; showTab(3); await V(900); turStartKortTegn(); await V(500);
     var v = synlige(); if (v.length !== 1) fejl.push("velkomsten: " + v.length + " synlige fliser (skal 1)"); else {
       var b0 = boks(v[0]), S = turFlStops();
@@ -50,12 +55,16 @@
         var e = l[0]; if (boks(e) !== b0) fejl.push("trin " + i + " »" + (S[i].t || "") + "«: boks " + boks(e) + " (velkomsten " + b0 + ")");
         if (e.scrollHeight > e.clientHeight + 1) fejl.push("trin " + i + " »" + (S[i].t || "") + "« er klippet (" + e.scrollHeight + " > " + e.clientHeight + ")");
         await V(500); if (synlige().length !== 1) fejl.push("trin " + i + ": " + synlige().length + " synlige fliser efter 0,6 s");
+        var lo = document.getElementById("turFlOverlay"); if (lo) { n++; var lr = lo.getBoundingClientRect(), hj = document.elementFromPoint(innerWidth - 3, innerHeight - 3);
+          if (Math.abs(lr.left) > 0.5 || Math.abs(lr.top) > 0.5 || Math.abs(lr.width - innerWidth) > 0.5 || Math.abs(lr.height - innerHeight) > 0.5) fejl.push("trin " + i + " »" + (S[i].t || "") + "«: det mørke lag fylder ikke hele vinduet (" + Math.round(lr.width) + "×" + Math.round(lr.height) + " af " + innerWidth + "×" + innerHeight + (rbSim ? ", fast rullebjælke" : "") + ")");
+          if (!hj || !lo.contains(hj)) fejl.push("trin " + i + " »" + (S[i].t || "") + "«: laget dækker ikke hjørnet " + (innerWidth - 3) + "," + (innerHeight - 3)); }
         var ov = document.getElementById("turFlOverlay"); if (ov && S[i].m) { var me = null; S[i].m.some(function (q) { me = [].find.call(document.querySelectorAll(q), function (x) { var b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (x.offsetParent !== null || getComputedStyle(x).position === "fixed"); }); return !!me; }); if (me) { nf++; formTjek(ov, me, "trin " + i + " »" + (S[i].t || "") + "«: ", function (ok, t) { if (!ok) fejl.push(t); }); } } }
       turFl(1); await V(700); var sp = [].filter.call(document.querySelectorAll(".tfl-spring, .tfl-spring-l"), function (x) { var c = getComputedStyle(x); return x.getBoundingClientRect().height > 0 && c.visibility !== "hidden" && !x.closest("[style*='visibility: hidden']") && (x.closest("#turFlOverlay") || !document.getElementById("turFlOverlay")); })[0];
       if (!sp) fejl.push("trin 1 har ingen »Spring over«"); else { var q = sp.getBoundingClientRect(), p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (p !== sp) fejl.push("»Spring over« er dækket af " + (p ? p.tagName.toLowerCase() + "." + String(p.className).slice(0, 30) : "intet"));
         sp.click(); await V(500); n++;
         if (document.getElementById("turFlOverlay")) fejl.push("det mørke lag står stadig efter »Spring over«"); if (synlige().length) fejl.push("rundvisningens flise står stadig efter »Spring over«"); if (!turSet()) fejl.push("rundvisningen er ikke mærket som set efter »Spring over«"); if (document.body.classList.contains("tur-lag")) fejl.push("klassen tur-lag hænger efter »Spring over«"); }
     }
+    if (rbSim) { rbSim.remove(); await V(100); }
     window.ygtHold = glYgt; window.__TUR_SET = glSet; try { if (glLs == null) localStorage.removeItem(nsKey("tur_set")); else localStorage.setItem(nsKey("tur_set"), glLs); } catch (e) {} sb.auth.updateUser = glUpd; TUR_FL_FORCE = false; try { turStartKortTegn(); } catch (e) {}
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE TUR FEJL " + innerWidth + ": " + f); });
