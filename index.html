@@ -42774,6 +42774,9 @@ async function turFlProfilTrin(i) {
     window.__TUR_PROFIL = true;
     await minProfilAaben();
     if (window.__TUR_FL_NU !== i) return;   /* kunden er gået videre, mens Profil blev hentet */
+    /* HOLDET SLIPPES FØRST (16/12, FORLOEBTUR rød på 390 oven på 3768): kundeappen holder den gamle side, til Profil er klar, og ruller Profil til toppen, når holdet slippes (skHoldSlip).
+       Profil er hentet nu, så trinnet slipper holdet selv (som appens eget loft efter 4 sek.) — nulstillingen sker før trinnets rulning, aldrig efter. Spærre PROFILRK del 4 */
+    try { if (typeof SK_HOLD !== "undefined" && SK_HOLD) skHoldSlip(true); } catch (e) {}
     const stille = function () { return new Promise(function (r) { turFlVentStille(function () { const e = document.getElementById("profRkNotesbog"); return e && e.getBoundingClientRect().height > 0 ? e : null; }, r); }); };
     let rk = await stille();
     if (!rk || window.__TUR_FL_NU !== i) return;
@@ -42786,11 +42789,16 @@ async function turFlProfilTrin(i) {
     /* rækken rulles frem, så den står helt over flisen */
     const q0 = rk.getBoundingClientRect(), nb = rk.nextElementSibling, nh = nb ? nb.getBoundingClientRect().height : 0;   /* »Mine redskaber«, som trinnet også nævner, står over flisen */
     const mal = Math.max(kant + pad, top - luft - pad - q0.height - nh - 8);
-    const dy = Math.round((q0.top - lo.top) - mal); let sc = null;
+    let sc = null;
     for (let e = rk.parentElement; e && e !== document.body && e !== document.documentElement; e = e.parentElement) { const oy = getComputedStyle(e).overflowY; if ((oy === "auto" || oy === "scroll") && e.scrollHeight > e.clientHeight + 1) { sc = e; break; } }
     window.__TUR_PROFIL_RUL = { sc: sc, y: sc ? sc.scrollTop : window.scrollY };   /* rulningen stilles tilbage, når rundvisningen forlader Profil */
-    if (sc) sc.scrollTop += dy; else window.scrollBy(0, dy);
-    rk = await stille(); if (!rk || window.__TUR_FL_NU !== i) { turFlOverlayFjern(); return; }
+    /* RULLES, TIL RÆKKEN STÅR DER (16/12, oven på 3768: Profil satte af og til sin rulning tilbage til toppen lige efter trinnets rulning, så »Min notesbog« stod under skærmen): rækkens plads måles efter hver rulning, og der rulles igen, til den står, hvor flisen giver plads — højst fire gange */
+    for (let f = 0; f < 4; f++) {
+      const dy = Math.round((rk.getBoundingClientRect().top - lo.top) - mal); if (Math.abs(dy) <= 1) break;
+      const y0 = sc ? sc.scrollTop : window.scrollY; if (sc) sc.scrollTop += dy; else window.scrollBy(0, dy); if ((sc ? sc.scrollTop : window.scrollY) === y0) break;   /* kan ikke rulle længere */
+      rk = await new Promise(function (r) { turFlVentStille(function () { const e = document.getElementById("profRkNotesbog"); return e && e.getBoundingClientRect().height > 0 ? e : null; }, r); });
+      if (!rk || window.__TUR_FL_NU !== i) { turFlOverlayFjern(); return; }
+    }
     turFlFremhaev(el, rk, "turFlMaske", lo.left, lo.top, lo.width, lo.height);
     const d = document.createElement("div"); d.innerHTML = k.h; const klon = d.firstElementChild;
     klon.style.cssText = "position:fixed;margin:0;left:" + Math.round((lo.width - k.w) / 2) + "px;top:" + Math.round(top) + "px;width:" + k.w + "px;height:" + k.ht + "px;min-height:0;max-width:none;z-index:1;";

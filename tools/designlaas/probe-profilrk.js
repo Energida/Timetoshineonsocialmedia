@@ -50,6 +50,17 @@ setTimeout(async function () {
         try { turFlSpring(); } catch (e) {} await V(800);
         T(aktiv() === "screen3", "»Spring over« på Profil-trinnet lader kunden stå på Profil");
         T(!document.getElementById("turFlOverlay"), "»Spring over« på Profil-trinnet fjerner ikke laget");
+        /* 4 · PROFIL KOMMER SENT FREM (16/12, FORLOEBTUR rød på 390 oven på 3768): kundeappen holder Forsiden, til Profil er klar, og ruller Profil til toppen, når holdet slippes.
+           Holdet slipper af sig selv 700 ms senere end ellers (som på en langsom telefon) — rækken skal stadig stå på skærmen og være det, der lyser op, også 2,5 sek. efter */
+        var hs0 = window.skHoldSlip, holdt = 0; window.skHoldSlip = function (tv) { var a = arguments; holdt++; if (tv === true) return hs0.apply(null, a); setTimeout(function () { hs0.apply(null, a); }, 700); };   /* et tvunget slip (appens loft, eller trinnet selv) sker straks */
+        try { showTab(3); await V(900); turFl(1); await V(900); turFl(pi);
+          for (var w4 = 0; w4 < 60; w4++) { await V(100); if (aktiv() === "screen24" && document.querySelector("#turFlOverlay .tur-lys")) break; } await V(2500);
+        } finally { window.skHoldSlip = hs0; }
+        var rk4 = rr(document.getElementById("profRkNotesbog")), ly4 = rr(document.querySelector("#turFlOverlay .tur-lys")), bn4 = [].find.call(document.querySelectorAll("#bottomNav, .bottom-nav"), function (e) { return e.getBoundingClientRect().height > 0; }), bt4 = bn4 ? bn4.getBoundingClientRect().top : innerHeight;
+        T(holdt > 0, "Profil blev vist uden hold (proben kan ikke måle et sent hold)");
+        T(!!rk4 && rk4.t >= 0 && rk4.b <= bt4, "Profil kom sent frem: »Min notesbog« står ikke på skærmen over bundmenuen (top " + (rk4 ? Math.round(rk4.t) : "-") + ")");
+        T(!!rk4 && !!ly4 && Math.abs(ly4.t - rk4.t) <= 1 && Math.abs(ly4.l - rk4.l) <= 1, "Profil kom sent frem: det, der lyser op, står ikke på »Min notesbog« (" + (ly4 ? Math.round(ly4.t) : "intet") + " · rækken " + (rk4 ? Math.round(rk4.t) : "-") + ")");
+        try { turFlSpring(); } catch (e) {} await V(800);
       }
     }
   } catch (e) { fejl.push("proben stoppede: " + e.message); }
