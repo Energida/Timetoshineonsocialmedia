@@ -1883,6 +1883,16 @@ for STJB in "390 844" "1440 940"; do
   echo "${UDSTJ:-SELE STJERNEPLIGT FEJL $1: ingen maaling}"
   echo "$UDSTJ" | grep -q "SELE STJERNEPLIGT OK $1" || HERO_OK=0
 done
+# »VIDERE« UDEN STJERNER (Birgit 16/12 fund 5 via Le Chef: knappen er blegrød og gør ingenting, intet fortæller hvorfor) — stjernekravet står; et tryk får stjernerne til at blinke med husets blink, og den første stjerne får fokus. Ingen hjælpelinje.
+# probe-stjvidere.js — faldt på 394c9dd9 (3 fund på 390 og 1440).
+KSTV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-stjvidere.js")
+for STVB in "390 844" "1440 940"; do
+  set -- $STVB
+  RAASTV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTV" 2>&1)
+  UDSTV=$(echo "$RAASTV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STJVIDERE')
+  echo "${UDSTV:-SELE STJVIDERE FEJL $1: ingen maaling}"
+  echo "$UDSTV" | grep -q "SELE STJVIDERE OK $1" || HERO_OK=0
+done
 # FRYS OVER VINDUET (fejltråden 15/12 for Le Chef: MELLEMTILSTANDE 390 »Kalenderen (rullet ned) → briefen« — hele ugen rykkede 158 px ned i holdet, målt på live 3709).
 # skFrys sprang elementer helt over vinduet over; båndet over kanten skiftede højde, da briefen ændrede body-klasserne. probe-frysover.js i rigtig tid med kunde2-dataene:
 # kalenderen rulles ned, der trykkes på et opslag, båndet over vinduet får en anden højde — dagkortene må ikke flytte sig 1 px, mens kalenderen holdes. Uafhængig af klokken.
