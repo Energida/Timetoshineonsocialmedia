@@ -1231,6 +1231,33 @@ for LGB in "390 844" "1440 940"; do
   echo "${UDLG:-SELE LEKGENINDL FEJL $1: ingen maaling}"
   echo "$UDLG" | grep -q "SELE LEKGENINDL OK $1" || HERO_OK=0
 done
+# HELE ORDET KAN SES I FOEDSELSDAGEN (Le Chef 16/12, beslutning 6 · Hans/Mette paa 3758: »Dag« stod som »Da«, og »september« var skaaret): probe-foedselsdag.js paa 390 og 1440 — hvert valg i Dag, Maaned og Aar maales med skriftens egne maal mod feltets indre bredde. Faldt paa 3758, bestaar med rettelsen.
+KFD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-foedselsdag.js")
+for FDB in "390 844" "1440 940"; do
+  set -- $FDB
+  RAAFD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFD" 2>&1)
+  UDFD=$(echo "$RAAFD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FOEDSELSDAG' | tail -1)
+  echo "${UDFD:-SELE FOEDSELSDAG FEJL $1: ingen maaling}"
+  echo "$UDFD" | grep -q "SELE FOEDSELSDAG OK $1" || HERO_OK=0
+done
+# TRINNET PROFIL VISER RAEKKEN »MIN NOTESBOG« (Le Chef 16/12, beslutning 1 · Birgit og Hans/Mette paa 3758: raekken stod 932 px nede, og trinnet lyste kun bundmenuen op; Profils raekkefoelge er laast 5/10): probe-profilrk.js paa 390 og 1440 — trinnet aabner Profil, raekken staar paa skaermen og lyser op, flisen daekker ingen af de to raekker, Naeste og Spring over gaar tilbage til Forsiden. Faldt paa 3758, bestaar med rettelsen.
+KPR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-profilrk.js")
+for PRB in "390 844" "1440 940"; do
+  set -- $PRB
+  RAAPR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPR" 2>&1)
+  UDPR=$(echo "$RAAPR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PROFILRK' | tail -1)
+  echo "${UDPR:-SELE PROFILRK FEJL $1: ingen maaling}"
+  echo "$UDPR" | grep -q "SELE PROFILRK OK $1" || HERO_OK=0
+done
+# DEN FOERSTE OPLEVELSE PASSER TIL KUNDENS STATUS (Le Chef 16/12, beslutning 3, 5 og 9 · Birgit og Hans/Mette paa 3758): probe-foersteopl.js paa 390 og 1440 — NAESTEMODUL (Modul 1 venter paa Find dit udgangspunkt), SKEMATLF (kortet ogsaa paa telefonens Forside) og FASTGOER (trinnet siger, hvad knappen goer). Faldt paa 3758, bestaar med rettelsen.
+KFO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-foersteopl.js")
+for FOB in "390 844" "1440 940"; do
+  set -- $FOB
+  RAAFO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFO" 2>&1)
+  UDFO=$(echo "$RAAFO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FOERSTEOPL' | tail -1)
+  echo "${UDFO:-SELE FOERSTEOPL FEJL $1: ingen maaling}"
+  echo "$UDFO" | grep -q "SELE FOERSTEOPL OK $1" || HERO_OK=0
+done
 # RUNDVISNINGEN I MIT FORLØB (Ida 14/12: »endnu en rundvisning når folk klikker første gang på mit forløb«; bygget SLUKKET bag FORLOEB_TUR_TIL, proben tænder den selv): probe-forloebtur.js som kunde paa 390 og 1440 — fem trin, kun menupunkter der findes (MINE_REDSKABER slukket og tændt, Le Chef 15/12) med appens egne dele, hvid flise med kant og dyb skygge, ens højde, Spring over huskes; Forsidens rundvisning uden lektionsting. Faldt paa v3668, bestaar med rundvisningen.
 KFT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-forloebtur.js")
 for FTB in "390 844" "1440 940"; do
