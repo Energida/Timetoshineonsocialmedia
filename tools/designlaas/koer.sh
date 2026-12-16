@@ -2246,6 +2246,13 @@ UDSR=$(CHROME="$C" python3 "$ROD/tools/hurtigspor/tjek_seleryd.py" "$ROD" 2>&1 |
 echo "$UDSR" | grep -q "SELE SELERYD OK" || HERO_OK=0
 UDOR=$(python3 "$ROD/tools/sikkerhedschefen/tjek_oprydning.py" 2>&1 | grep -a "SELE OPRYDNING"); echo "${UDOR:-SELE OPRYDNING FEJL: ingen maaling}" | cut -c1-400
 echo "$UDOR" | grep -q "SELE OPRYDNING OK" || HERO_OK=0
+# BRIEFENS FLISER LIGGER IKKE OVEN PAA HINANDEN PAA TELEFONEN (fejltraaden 16/12, loefte 36 i morgentjekket 15/12 og 16/12: »brief: Planlagt ← DIV.b3-trin-tlf mb-flise«).
+# Baandet over briefen blev frosset til 247 px med !important af reglen »en lang hero vokser aldrig op i Tilbage«, foer statuslinjen var tegnet; kortet blev 306 hoejt, og Fakta-flisen
+# laa oven paa »Planlagt«. Loefte 36 kørte kun om morgenen, så porten saa det ikke. Her koeres det samme tjek (tjek_usynlig.py) paa briefen ved 390.
+# Modproevet: faldt paa 3745 (2ee217ce), bestaar med rettelsen i markbaandTegn (briefKort).
+UDBL=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_usynlig.py" --bred 390 brief 2>&1 | grep -a "Intet lag")
+if echo "$UDBL" | grep -q "^BESTÅET"; then echo "SELE BRIEFLAAG OK: intet ligger oven på teksten i briefen ved 390"
+else echo "SELE BRIEFLAAG FEJL: ${UDBL:-ingen maaling}" | cut -c1-400; HERO_OK=0; fi
 # 1:1-KONTROLLEN (Ida 7/12: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«):
 # intet nummer kommer gennem porten uden en kontrolrapport for NETOP det nummer: tools/designlaas/kontrol/<nummer>.md. Rapporten laves af UX-politiet
 # (det byggede paa 390 og 1440 holdt op mod den godkendte tegning) og skal have linjen »UDGAVE <nummer>« og en linje, der begynder med »1:1-KONTROL:«.
