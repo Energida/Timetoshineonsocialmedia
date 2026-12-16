@@ -152,7 +152,10 @@ async function runde(n) {
   }
   t.push(await tryk(`${n}: Forsiden igen`, synligt("#bn-d3")));
   await pg("HeapProfiler.enable"); await pg("HeapProfiler.collectGarbage"); await vent(1500);
-  return { trin: t, hukommelse_efter: await hukommelse() };
+  // 16/12 (M4 og 3770): det, siden HOLDER FAST i, maales ogsaa direkte efter oprydningen — JavaScript-hukommelsen og antal elementer. Processens RSS svinger
+  // 40–70 MB mellem to runder af SAMME udgave (3769 maalt +73 og +63 MB), mens JS (8→9 MB) og elementerne (12906→12909) staar stille.
+  let js_mb = 0, dom = 0; try { const h = await pg("Runtime.getHeapUsage"); js_mb = Math.round(((h && h.usedSize) || 0) / 104857.6) / 10; dom = await ev("document.getElementsByTagName('*').length") || 0; } catch {}
+  return { trin: t, hukommelse_efter: await hukommelse(), js_mb, dom };
 }
 
 const r1 = await runde(1);

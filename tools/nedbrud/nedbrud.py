@@ -21,6 +21,7 @@ import json, os, shutil, socket, subprocess, sys, tempfile, time
 
 HER = os.path.dirname(os.path.abspath(__file__))
 GRAENSE_MB, VOKS_MB, BLOK_MS, FART_PCT, FART_MIN_MS, SEN_MS, MAKS_RAMMER = 450, 30, 500, 10, 200, 4500, 2
+JS_VOKS_MB, DOM_VOKS = 3, 100   # 16/12: runde 2 maa hoejst holde 3 MB JavaScript og 100 elementer mere end runde 1 efter oprydningen (maalt: +1 MB, +3 elementer)
 PAA_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
 DATASAET = [("kalender", "NEDBRUDKALENDER", "fuld"), ("ideer", "NEDBRUDIDEER", "ideer")]
 # KENDT OVER GRÆNSEN (1/12, målt på v3494 — den udgave, kunderne har): et tryk på en idé med 486 idéer blokerer 579–682 ms på Macen. Årsagen er målt:
@@ -81,6 +82,14 @@ def dom(ny, forrige, navn):
         fejl.append("%s · hukommelsen nåede %d MB — grænsen er %d" % (navn, top, GRAENSE_MB))
     if r2 - r1 > VOKS_MB:
         fejl.append("%s · runde 2 sluttede %d MB over runde 1 (%d → %d) — højst %d" % (navn, r2 - r1, r1, r2, VOKS_MB))
+    j1, j2 = ny.get("runde1", {}).get("js_mb"), ny.get("runde2", {}).get("js_mb")
+    d1, d2 = ny.get("runde1", {}).get("dom"), ny.get("runde2", {}).get("dom")
+    if not j1 or not j2:
+        fejl.append("%s · JavaScript-hukommelsen blev ikke målt efter runderne" % navn)
+    elif j2 - j1 > JS_VOKS_MB:
+        fejl.append("%s · siden holder fast i JavaScript: runde 2 sluttede %.1f MB over runde 1 (%.1f → %.1f) — højst %d" % (navn, j2 - j1, j1, j2, JS_VOKS_MB))
+    if d1 and d2 and d2 - d1 > DOM_VOKS:
+        fejl.append("%s · siden holder fast i elementer: runde 2 sluttede med %d flere end runde 1 (%d → %d) — højst %d" % (navn, d2 - d1, d1, d2, DOM_VOKS))
     # 4 FART
     lang = sorted([x for x in t if x.get("blok", 0) > BLOK_MS], key=lambda x: -x["blok"])
     for x in [x for x in lang if KENDT.get((navn, x["navn"].split(": ", 1)[-1]), 0) >= x["blok"]]:
@@ -117,7 +126,7 @@ def dom(ny, forrige, navn):
             (fund if PAA_GITHUB else fejl).append("%s · %s: siden falder ikke til ro (stadig ændringer eller tegning %s sek. efter trykket: %s)%s" % (navn, x["navn"], "4,5–6,5", ", ".join(x.get("uro_hvor", [])[:2]) or "tegnekald", " (GitHubs maskine: kun i rapporten)" if PAA_GITHUB else ""))
         elif x.get("uro"):
             fund.append("%s · %s: efterarbejde %s ms efter trykket (%s)" % (navn, x["navn"], "–".join(str(v) for v in x.get("uro_tid", [])), ", ".join(x.get("uro_hvor", [])[:2])))
-    tal = {"top_mb": top, "runde1_mb": r1, "runde2_mb": r2, "maks_rammer": mr, "laengste_blok_ms": max([x.get("blok", 0) for x in t] or [0]),
+    tal = {"top_mb": top, "runde1_mb": r1, "runde2_mb": r2, "js1_mb": j1 or 0, "js2_mb": j2 or 0, "dom1": d1 or 0, "dom2": d2 or 0, "maks_rammer": mr, "laengste_blok_ms": max([x.get("blok", 0) for x in t] or [0]),
            "blok_i_alt_ms": sum_ny, "blok_i_alt_forrige_ms": sum_f}
     return fejl, fund, tal
 
@@ -191,8 +200,8 @@ def main():
         for f in alle_fejl:
             print("NEDBRUD FEJL: " + f)
         k, i = resultat["datasaet"].get("kalender", {}).get("tal", {}), resultat["datasaet"].get("ideer", {}).get("tal", {})
-        linje = ("hukommelse %s/%s MB (grænse %d) · runde 2 %+d/%+d MB · længste tryk %s/%s ms · rammer højst %s · ruten blokerede %s ms%s · %d fund"
-                 % (k.get("top_mb", "?"), i.get("top_mb", "?"), GRAENSE_MB, k.get("runde2_mb", 0) - k.get("runde1_mb", 0), i.get("runde2_mb", 0) - i.get("runde1_mb", 0),
+        linje = ("hukommelse %s/%s MB (grænse %d) · runde 2 %+d/%+d MB (JavaScript %+.1f/%+.1f MB) · længste tryk %s/%s ms · rammer højst %s · ruten blokerede %s ms%s · %d fund"
+                 % (k.get("top_mb", "?"), i.get("top_mb", "?"), GRAENSE_MB, k.get("runde2_mb", 0) - k.get("runde1_mb", 0), i.get("runde2_mb", 0) - i.get("runde1_mb", 0), k.get("js2_mb", 0) - k.get("js1_mb", 0), i.get("js2_mb", 0) - i.get("js1_mb", 0),
                     k.get("laengste_blok_ms", "?"), i.get("laengste_blok_ms", "?"), max(k.get("maks_rammer", 0), i.get("maks_rammer", 0)),
                     (k.get("blok_i_alt_ms") or 0) + (i.get("blok_i_alt_ms") or 0),
                     (" mod %d i v%s" % ((k.get("blok_i_alt_forrige_ms") or 0) + (i.get("blok_i_alt_forrige_ms") or 0), vf)) if har_forrige else "", len(alle_fund)))
