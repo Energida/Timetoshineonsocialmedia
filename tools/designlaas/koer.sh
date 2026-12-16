@@ -483,6 +483,14 @@ for BVB in "390 844" "1440 940"; do
   echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
   echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
 done; fi
+# KALENDERENS RINGE TEGNES FÆRDIGE (Hurtigsporet 16/12 for Le Chef — SELE MELLEMTILSTANDE 1440 rød på 3752: »Kalenderen: plusset → Nyt opslag« UFÆRDIGT INDHOLD div.kfs-ringe.mb-flise,
+# 447 ms med CPU'en 4 gange ned): fordelingsflisens ringe-afsnit blev tegnet uden .mb-flise, og ensretteren satte den på bagefter. probe-kfsringe.js åbner kalenderen på 1440,
+# tegner ringene om og tjekker i samme øjeblik, at hvert afsnit allerede har .mb-flise. Modprøvet: faldt på 3753 (6389947d), består med rettelsen.
+KKF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kfsringe.js")
+RAAKF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=1440&hoej=940&kode=$KKF" 2>&1)
+UDKF=$(echo "$RAAKF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KFSRINGE' | tail -1)
+echo "${UDKF:-SELE KFSRINGE FEJL: ingen maaling fra chromium}"
+echo "$UDKF" | grep -q "SELE KFSRINGE OK" || HERO_OK=0
 # STARTKORTET STAAR — VAGTEN HENTER IKKE FORFRA (Hurtigsporet 16/12 for Le Chef, Idas Chrome på 3752: »Appen kunne ikke starte« tre gange i træk logget ind): appens ærlige kort »Kunne ikke åbne« (somKundeFejl —
 # login uden læsbar kundeopsætning, fx admin med kode eller en ny CRM-kunde) blev ikke kendt af startvagten; efter 9 sek. hentede den siden forfra (?frisk=), og næste start fik
 # fejlfladen oven på kortet. Selen logger ind med en kode uden opsætning (tom base), og forældresiden følger appen i 30 sek. virtuel tid, også hen over en genindlæsning:
