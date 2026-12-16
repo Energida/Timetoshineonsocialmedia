@@ -1961,6 +1961,16 @@ for M2KVB in "390 844" "1440 940"; do
   echo "${UDM2KV:-SELE M2KVIT FEJL $1: ingen maaling}"
   echo "$UDM2KV" | grep -q "SELE M2KVIT OK $1" || HERO_OK=0
 done
+# EJERENS OEVELSE KUN I DE FIRE BYGGESTEN (fejltraaden 16/12 for Le Chef, fra Mine redskaber-traaden: erEjerOevelse regnede 5-x som ejerens oevelse, men 5-x er nu Modul 4 · Fyld din konto —
+# kundens private energi-opgaver fik »Ejerens øvelse: ét fælles svar for forretningen.«). probe-ejeroev.js: 1-x til 5-x er aldrig ejerens oevelse, 6-x er det stadig. Modproevet: faldt paa 3755 (9 fund pr. bredde), bestaar efter.
+KEJO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ejeroev.js")
+for EJOB in "390 844" "1440 940"; do
+  set -- $EJOB
+  RAAEJO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KEJO" 2>&1)
+  UDEJO=$(echo "$RAAEJO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE EJEROEV')
+  echo "${UDEJO:-SELE EJEROEV FEJL $1: ingen maaling}"
+  echo "$UDEJO" | grep -q "SELE EJEROEV OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do
