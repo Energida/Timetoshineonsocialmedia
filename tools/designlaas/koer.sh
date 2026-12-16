@@ -2125,6 +2125,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
+# RUNDVST (Ida 15/12 via Le Chef: »så jeg kan selv rette i teksterne i selve Content Studio, og når jeg klikker udgive, at de så bliver tilpasset«): Rundvisning 1 i Studio = kundens trin 1:1 med blyant på hver tekst; slukket ser kunden kodens ord; tom tekst = kodens ord, aldrig pladsholder
+KRVST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-rundvst.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAARVST=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRVST" 2>&1)
+  UDRVST=$(echo "$RAARVST" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE RUNDVST')
+  echo "${UDRVST:-SELE RUNDVST FEJL $1: ingen maaling}"
+  echo "$UDRVST" | grep -q "SELE RUNDVST OK $1" || HERO_OK=0
+done
 # STUDIOM2X (15/12, ved tændingen af M2X): Studio = kunden i 2.5–2.8 — hver tekst kunden ser på hver side og i hver tilstand har en blyant, ingen blyant uden tekst hos kunden, rettelsen står hos kunden, lige mange sider
 KSM2X=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiom2x.js")
 for M2XRB in "390 844" "1440 940"; do

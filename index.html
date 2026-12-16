@@ -42688,6 +42688,173 @@ async function kundeValgHent() {
   if (!sb || !currentKode) return;
   try { const r = await sb.from("skema_svar").select("svar").eq("kode", currentKode).eq("navn", "config").eq("skema", "kunde_valg").maybeSingle(); KUNDE_VALG_TYPE = String((r.data && r.data.svar && r.data.svar.forretningstype) || ""); } catch (e) {}
 }
+/* ===== RUNDVISNINGERNE RETTES I STUDIO (Ida 15/12 via Le Chef, hendes ord: »… opretter rundvisning 1 og rundvisning 2, så jeg kan selv rette i teksterne i selve Content Studio, og når jeg klikker udgive, at de så bliver tilpasset«) =====
+   SLUKKET (RUNDV_STUDIO_TIL = false), til Ida har klikket ja til det byggede. Slukket er alt som før: kunden ser kodens ord, og Studio viser ingen rækker.
+   Samme vej som spørgeskemaet (ingen ny tabel, ingen ny funktion): kladden ligger i skema_svar (ENERGIDA · config · »tur_kladde_<tur>«), Udgiv skriver lektion_oevelser »tur:<tur>« — kursusstrukturens bord, åbent for læsning (kontrakten, baseline 9/8).
+   Hver tekst har en nøgle; kodens ord er standarden. En tom tekst = kundens nuværende tekst, aldrig en pladsholder. Spærre RUNDVST (probe-rundvst.js). */
+let RUNDV_STUDIO_TIL = true;   /* tændt 16/12 efter Idas »Ja, læg det ud« (via Le Chef) til billederne af Rundvisning 1 og 2 med blyanterne */
+let TUR_UDGIVET = {}, TUR_DEF_HENTET = false, TUR_ST_MAERKE = false;
+const TUR_STD = {};   /* tur → nøgle → kodens ord (HTML), samlet, når teksten tegnes */
+function turTekst(tur, k, std) {
+  try { (TUR_STD[tur] = TUR_STD[tur] || {})[k] = std; } catch (e) {}
+  if (TUR_ST_MAERKE) return "⁘" + tur + "|" + k + "⁘";   /* Studio: mærket bliver til blyanten */
+  try { if (RUNDV_STUDIO_TIL) { const v = String(((TUR_UDGIVET[tur] || {})[k]) || "").trim(); if (v) return esc(v).replace(/\n{2,}/g, "<br><br>").replace(/\n/g, "<br>"); } } catch (e) {}
+  return std;
+}
+function turHtmlTekst(h) { const d = document.createElement("div"); d.innerHTML = String(h || "").replace(/<br\s*\/?>/gi, "\n"); return String(d.textContent || "").replace(/\n{3,}/g, "\n\n").trim(); }
+async function turDefsHent(frisk) {
+  if (!RUNDV_STUDIO_TIL || (TUR_DEF_HENTET && !frisk) || typeof sb === "undefined" || !sb) return false;
+  try {
+    const r = await sb.from("lektion_oevelser").select("lektion_id,spm").like("lektion_id", "tur:%");
+    if (r.error) return false;
+    TUR_DEF_HENTET = true; TUR_UDGIVET = {};
+    (r.data || []).forEach(function (x) { if (x.spm && typeof x.spm === "object" && !Array.isArray(x.spm)) TUR_UDGIVET[String(x.lektion_id).slice(4)] = x.spm; });
+    try { turStartKortTegn(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+/* ---- Studio: »Rundvisning 1 · Forsiden« og »Rundvisning 2 · Mit forløb« som rækker under det første modul. Hvert trin står som kunden ser det (1:1), og hver tekst har en blyant. ---- */
+const TUR_ST_LISTE = [["forside", "Rundvisning 1", "Forsiden"], ["forloeb", "Rundvisning 2", "Mit forløb"]];
+let BF3_TUR_AABEN = null, TUR_ST_SIDE = 0;
+function bf3TurFoersteModul(nrK, grupper) { try { const f = Object.keys(grupper || {}).map(function (k) { return (String(k).match(/(\d+)/) || [])[1] || ""; }).filter(function (x) { return x !== "" && x != null && !isNaN(+x); }).sort(function (a, b) { return a - b; })[0]; return nrK !== "" && nrK != null && String(nrK) === String(f); } catch (e) { return false; } }
+const TUR_ST = {};   /* tur → { pub, kladde, hentet } */
+function turStTil(tur) { return RUNDV_STUDIO_TIL && (tur !== "forloeb" || typeof ftTrin === "function"); }   /* Rundvisning 2 findes kun, hvor Mit forløbs rundvisning er bygget */
+function turStSider(tur) {   /* hver side er en funktion, der tegner kundens flise for netop det trin */
+  if (tur === "forside") { const S = turFlStopsAlle(); return S.map(function (s, i) { return function () { return turFlHtml(i, S); }; }); }
+  if (tur === "forloeb" && typeof ftHtml === "function") return turStFtTrin().map(function (s, i) { return function () { return ftHtml(i, turStFtTrin()); }; });   /* teksterne læses, når siden tegnes (med Studios mærker) */
+  return [];
+}
+/* RUNDVISNING 2 I STUDIO (Le Chef 15/12): hvert trin, en kunde kan møde, som sin egen side — også de trin, der kun ses med en bestemt menu (noterne i Min notesbog · Mine redskaber · Værktøjskassen). Teksterne kommer fra ftT (FT_TEKST), flisen er kundens egen ftHtml. */
+function turStFtTrin() {
+  const n = function (k) { return " " + ftT(k); };
+  /* LEKTIONSSIDENS RUNDVISNING 1:1 (Le Chef 16/12): noterne har ét navn (Min notesbog i menuen · under Profil · under Mere; uden Min notesbog Mine redskaber/Værktøjskassen), intet menutrin,
+     og »Rigtig god fornøjelse« (slut_hilsen) står kun på det sidste trin — favoritten eller opgaverne, alt efter lektionen. Hver tekst har sin blyant. */
+  return [
+    { t: ftT("t1_titel"), x: ftT("t1_tekst") },
+    { t: ftT("t2_titel"), x: ftT("t2_tekst") + n("t2_noter_notesbog") },
+    { t: ftT("t2_titel"), x: ftT("t2_tekst") + n("t2_noter_notesbog_profil") },
+    { t: ftT("t2_titel"), x: ftT("t2_tekst") + n("t2_noter_notesbog_mere") },
+    { t: ftT("t2_titel"), x: ftT("t2_tekst") + n("t2_noter_mineredskaber") },
+    { t: ftT("t2_titel"), x: ftT("t2_tekst") + n("t2_noter_vaerktoejskassen") },
+    { t: ftT("t3_titel"), x: ftT("t3_tekst") },
+    { t: ftT("t3_titel"), x: ftT("t3_tekst") + n("slut_hilsen"), slut: true },
+    { t: ftT("t4_titel"), x: ftT("t4_tekst") + n("slut_hilsen"), slut: true }
+  ];
+}
+/* ORD, RUNDVISNINGEN SKAL HAVE (Rundvisningstråden 15/12): titlen på sidste trin er menupunktets navn, og noter-trinnet nævner mikrofonen. Studio gemmer aldrig en tekst, der bryder det. */
+function turStLaast(tur, k, v) {
+  if (tur !== "forloeb") return "";
+  if (k === "t2_tekst" && !/mikrofonen/i.test(v)) return "Teksten skal nævne mikrofonen. Den er ikke ændret.";
+  return "";
+}
+function turStNu(tur) { const x = TUR_ST[tur] || {}; return x.kladde || x.pub || {}; }
+function turStAendret(tur) { const x = TUR_ST[tur] || {}; return !!(x.kladde && JSON.stringify(x.kladde) !== JSON.stringify(x.pub || {})); }
+function turStUdgivet(tur) { const x = TUR_ST[tur] || {}; return !!(x.pub && Object.keys(x.pub).length); }
+async function turStHent(tur) {
+  const x = TUR_ST[tur] = TUR_ST[tur] || { pub: {}, kladde: null, hentet: false };
+  if (typeof sb === "undefined" || !sb) { x.hentet = true; return; }
+  try { const r = await sb.from("lektion_oevelser").select("spm").eq("lektion_id", "tur:" + tur).maybeSingle(); x.pub = (r && r.data && r.data.spm && typeof r.data.spm === "object" && !Array.isArray(r.data.spm)) ? r.data.spm : {}; } catch (e) {}
+  try { const r = await sb.from("skema_svar").select("svar").eq("kode", "ENERGIDA").eq("navn", "config").eq("skema", "tur_kladde_" + tur).maybeSingle(); const d = r && r.data && r.data.svar && r.data.svar.def; x.kladde = (d && typeof d === "object") ? d : null; } catch (e) {}
+  x.hentet = true;
+}
+async function turStKladdeGem(tur) {
+  const svar = { def: (TUR_ST[tur] || {}).kladde || null };
+  try {
+    const u = await sb.from("skema_svar").update({ svar: svar }).eq("kode", "ENERGIDA").eq("navn", "config").eq("skema", "tur_kladde_" + tur).select("id");
+    if (u.error) return false; if (u.data && u.data.length) return true;
+    const n = await sb.from("skema_svar").insert({ kode: "ENERGIDA", navn: "config", skema: "tur_kladde_" + tur, svar: svar }).select("id"); return !n.error && !!(n.data && n.data.length);
+  } catch (e) { return false; }
+}
+function bf3TurRkHtml(tosp) {   /* rækkerne står under det første moduls lektioner, som lektionerne: et tryk folder rundvisningen ud på stedet (modulsiden er én kolonne, Ida 9/12) */
+  try {
+    if (!KLIP_ER_IDA || !RUNDV_STUDIO_TIL) return '';
+    if (tosp) return TUR_ST_LISTE.filter(function (t) { return turStTil(t[0]); }).map(function (t) {   /* STUDIO I TO SPALTER (Ida 16/12): rundvisningen er en række i venstre spalte som lektionerne og åbner til højre; på telefonen med Tilbage. Status efter samme regel som lektionerne: »Ikke udgivet«, når kladden ikke er udgivet, ellers »Udgivet« */
+      const valgt = BF3_TUR_AABEN === t[0], st = turStAendret(t[0]) ? "Ikke udgivet" : "Udgivet";
+      return '<div class="ms2-fl ms2-klik ms2-lek tur-st-rk' + (valgt ? ' valgt' : '') + '" data-tur="' + t[0] + '" role="button" tabindex="0" aria-current="' + (valgt ? 'true' : 'false') + '" onclick="bf3TurAabn(\'' + t[0] + '\')" onkeydown="if(event.key===\'Enter\')bf3TurAabn(\'' + t[0] + '\')">'
+        + (turStAendret(t[0]) ? '<span class="lks-tom ms2-c"></span>' : '<span class="ms2-c">' + LKS_FB + '</span>') + '<span class="ms2-t"><span class="ms2-n">' + esc(t[1] + " · " + t[2]) + '</span><span class="ms2-st">' + st + '</span></span></div>';
+    }).join("");
+    return TUR_ST_LISTE.filter(function (t) { return turStTil(t[0]); }).map(function (t) {
+      if (BF3_TUR_AABEN === t[0]) return turStHtml();
+      const st = turStAendret(t[0]) ? '<div class="msv-maerke">' + bf3ObsHtml() + 'Ikke udgivet</div>' : '';
+      return '<div class="bs3-fl bs3-klik kv-flise msv-lek tur-st-rk" data-tur="' + t[0] + '" role="button" tabindex="0" aria-expanded="false" onclick="bf3TurAabn(\'' + t[0] + '\')" onkeydown="if(event.key===\'Enter\')bf3TurAabn(\'' + t[0] + '\')"><div class="msv-rk"><div class="msv-t"><div class="msv-n">' + esc(t[1] + " · " + t[2]) + '</div>' + st + '</div></div></div>';
+    }).join("");
+  } catch (e) { return ''; }
+}
+async function bf3TurAabn(tur) {
+  const tosp = (function () { try { return !!document.querySelector(".bs3-modside.ms2"); } catch (e) { return false; } })();
+  if (BF3_TUR_AABEN === tur && !tosp) { BF3_TUR_AABEN = null; renderKlipperum(); return; }   /* et tryk på hovedet folder den sammen igen */
+  if (BF3_TUR_AABEN === tur && tosp) { if (!BF3_TOSP_TLF) { BF3_TOSP_TLF = true; renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} } return; }   /* to spalter: rækken bliver valgt, som en lektion */
+  BF3_TUR_AABEN = tur; TUR_ST_SIDE = 0; window.__TUR_ST_KVIT = ""; if (tosp) { BF3_TOSP_TLF = true; window.__MS2_MOD = false; }
+  if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; }
+  renderKlipperum(); try { if (tosp) window.scrollTo(0, 0); else { const r = document.getElementById("turSt"); if (r) r.scrollIntoView({ block: "start" }); } } catch (e) {}
+  if (!(TUR_ST[tur] && TUR_ST[tur].hentet)) { await turStHent(tur); if (BF3_TUR_AABEN === tur) renderKlipperum(); }
+}
+function turStGaa(d) { TUR_ST_SIDE = Math.max(0, TUR_ST_SIDE + d); renderKlipperum(); }
+/* LEKTIONENS BJÆLKE ÉT STED (ÉT UDGIV, Ida 10/12: »der må kun være 1 sted jeg skal klikke på udgiv!«; 3776 rød i UDGIV 16/12, fordi rundvisningen i Studio havde sin egen Udgiv-knap): lektionen og rundvisningerne i Studio bruger samme bjælke, og dens Udgiv går altid gennem kbuOpgUdgivNu, der udgiver det, der står åbent til højre. Spærre: UDGIV. */
+function bf3LekBarHtml(medGem) {
+  const kv = medGem ? esc(String(window.__KBU_OPG_KVIT_ID || "") === String((typeof BF3_LEK_AABEN !== "undefined" && BF3_LEK_AABEN) || (KBU && KBU.id) || "") ? (window.__KBU_OPG_KVIT || "") : "") : "";
+  return '<div class="kbu-opg-bar ms2-bar"><div class="kbu-kvit"' + (medGem ? ' id="kbuOpgKvit"' : '') + '>' + kv + '</div>' + (medGem ? '<button type="button" class="kbu-knap mq-tap" onclick="kbuOpgGemNu()">Gem</button>' : '') + '<button type="button" class="bs3-udgiv mq-tap" onclick="kbuOpgUdgivNu()">Udgiv</button></div>';
+}
+function turStHtml() {
+  const tur = BF3_TUR_AABEN, def = TUR_ST_LISTE.find(function (t) { return t[0] === tur; }); if (!def) return '';
+  const sider = turStSider(tur), n = sider.length; TUR_ST_SIDE = Math.max(0, Math.min(TUR_ST_SIDE, n - 1)); const i = TUR_ST_SIDE;
+  let fl = ""; TUR_ST_MAERKE = true; try { fl = n ? sider[i]() : ""; } catch (e) { fl = ""; } finally { TUR_ST_MAERKE = false; }
+  const pilV = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>', pilH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const hentet = !!(TUR_ST[tur] && TUR_ST[tur].hentet), st = turStAendret(tur) ? "Ikke udgivet" : (turStUdgivet(tur) ? "Udgivet" : "");
+  setTimeout(turStEfter, 0);
+  return '<div class="bs3-fl bs3-lekkort tur-st" id="turSt" data-tur="' + tur + '"><div class="ms2-hd tur-st-hd" role="button" tabindex="0" aria-expanded="true" onclick="if(!event.target.closest(\'button\'))bf3TurAabn(\'' + tur + '\')"><div class="ms2-tt"><span class="ms2-ov">' + esc(def[1]) + '</span><span class="ms2-ti">' + esc(def[2]) + '</span></div><span class="tur-st-status">' + (hentet ? (st === "Ikke udgivet" ? bf3ObsHtml() : '') + esc(st) : 'Henter …') + '</span></div><div class="kbu-kvit ms2-kvit" id="turStKvit">' + esc(window.__TUR_ST_KVIT || "") + '</div>'
+    + '<div class="kw"><div class="kw-top"><span class="kw-blad"><span>Side ' + (i + 1) + ' af ' + n + '</span>'
+    + '<button type="button" class="kw-pil" aria-label="Forrige side"' + (i ? '' : ' disabled') + ' onclick="turStGaa(-1)">' + pilV + '</button><button type="button" class="kw-pil" aria-label="Næste side"' + (i < n - 1 ? '' : ' disabled') + ' onclick="turStGaa(1)">' + pilH + '</button></span></div>'
+    + '<div class="kw-fl"><div class="kw-1til1 kw-kundeside tur-st-kunde" id="turStKunde">' + fl + '</div></div></div>'
+    + bf3LekBarHtml(false) + '</div>';
+}
+/* blyanterne: hvert mærke ⁘tur|nøgle⁘ bliver et felt, der kan rettes (samme felt som opgavernes 1:1-tekster); knapper med tekst bliver til en flade med samme klasse, så feltet kan skrives i */
+function turStEfter() {
+  const rod = document.getElementById("turStKunde"); if (!rod) return; const tur = (document.getElementById("turSt") || {}).getAttribute ? document.getElementById("turSt").getAttribute("data-tur") : ""; const M = /⁘(\w+)\|(\w+)⁘/;
+  const nu = turStNu(tur);
+  const felt = function (t, k) { const e = document.createElement("span"); e.className = "kbu-ret kw-e kw-1e tur-ret"; e.setAttribute("contenteditable", "true"); e.setAttribute("spellcheck", "true"); e.setAttribute("role", "textbox"); e.setAttribute("data-tur", t); e.setAttribute("data-k", k);
+    const std = turHtmlTekst((TUR_STD[t] || {})[k]); e.setAttribute("data-ph", std); e.textContent = String(nu[k] || "").trim() || std;
+    e.setAttribute("onpaste", "event.preventDefault();try{document.execCommand('insertText',false,(event.clipboardData||window.clipboardData).getData('text/plain'))}catch(e){}");
+    e.setAttribute("onkeydown", "if(event.key==='Escape'){this.dataset.fortryd='1';this.blur()}"); e.setAttribute("onblur", "turStFelt(this)"); return e; };
+  [].forEach.call(rod.querySelectorAll("button, a"), function (b) { if (M.test(b.textContent)) { const d = document.createElement("div"); d.className = b.className + " kw-1kn"; while (b.firstChild) d.appendChild(b.firstChild); b.parentNode.replaceChild(d, b); } });
+  const w = document.createTreeWalker(rod, NodeFilter.SHOW_TEXT), ns = []; while (w.nextNode()) if (M.test(w.currentNode.nodeValue)) ns.push(w.currentNode);
+  ns.forEach(function (n) { const p = n.parentNode, dele = String(n.nodeValue).split(/(⁘\w+\|\w+⁘)/), fr = document.createDocumentFragment();
+    dele.forEach(function (x) { const m = M.exec(x); if (m && m[0] === x) fr.appendChild(felt(m[1], m[2])); else if (x) fr.appendChild(document.createTextNode(x)); }); p.replaceChild(fr, n); });
+  [].forEach.call(rod.querySelectorAll(".tur-ret"), function (e) { e.style.whiteSpace = e.closest(".kw-1kn") ? "nowrap" : "pre-wrap"; });   /* knapperne på én linje, som hos kunden */
+  /* BLYANTEN SES PÅ ALLE TEKSTER (Le Chef 16/12, »alt kan rettes i Studio«): på en rød flade (Mit forløbs røde flise, Forsidens røde knap) var den røde blyant usynlig — dér er den hvid, som på opgavernes røde knapper (M2BLYANT) */
+  [].forEach.call(rod.querySelectorAll(".tur-ret"), function (e) { try { for (let x = e.parentElement; x && x !== rod.parentElement; x = x.parentElement) { const m = getComputedStyle(x).backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.5)) continue; if (+m[1] > 200 && +m[2] < 120 && +m[3] < 120) e.classList.add("tur-ret-hvid"); break; } } catch (z) {} });
+  /* »RUNDVISNING 1 AF 8« PÅ ÉN LINJE (Le Chef 16/12: tallet stod klemt ind under mærkets stiplede ramme på 1440) */
+  [].forEach.call(rod.querySelectorAll(".tfl-bar-l"), function (e) { e.style.setProperty("white-space", "nowrap", "important"); [].forEach.call(e.querySelectorAll(".tur-ret"), function (f) { f.style.setProperty("display", "inline-block", "important"); f.style.setProperty("vertical-align", "baseline", "important"); f.style.setProperty("margin-right", "10px", "important"); });   /* rammen (3 px uden om feltet) rører aldrig tallet */ });
+  [].forEach.call(rod.querySelectorAll(".tfl-kn3"), function (r) { ["display", "flex-wrap", "justify-content", "align-items", "gap"].forEach(function (p, j) { r.style.setProperty(p, ["flex", "wrap", "space-between", "center", "8px"][j], "important"); });
+    [].forEach.call(r.children, function (k) { if (k.classList.contains("tfl-plads")) k.style.setProperty("flex", "1 1 0", "important"); else { k.style.setProperty("min-width", "max-content", "important"); k.style.setProperty("max-width", "none", "important"); } }); });   /* Studios flise er smallere end kundens på 390: med blyanterne må knapperne bryde om i stedet for at klemme teksten */
+  [].forEach.call(rod.querySelectorAll("button, a, input, textarea, select"), function (b) { b.setAttribute("tabindex", "-1"); b.setAttribute("aria-hidden", "true"); });
+  try { [].forEach.call(rod.querySelectorAll(".tfl"), function (e) { const b = e.getBoundingClientRect().width; const h = b > 1 ? turFlFaellesH(b) : 0; if (h) { e.style.boxSizing = "border-box"; e.style.height = h + "px"; } }); } catch (e) {}   /* samme fælles højde som hos kunden */
+}
+function turStFelt(el) {
+  const tur = el.getAttribute("data-tur"), k = el.getAttribute("data-k"); if (!tur || !k) return;
+  if (el.dataset.fortryd === "1") { el.dataset.fortryd = ""; renderKlipperum(); return; }
+  const v = String(el.innerText || "").replace(/ /g, " ").replace(/[ \t]+\n/g, "\n").trim(), std = turHtmlTekst((TUR_STD[tur] || {})[k]);
+  const x = TUR_ST[tur] = TUR_ST[tur] || { pub: {}, kladde: null, hentet: true }, ny = Object.assign({}, turStNu(tur));
+  const laas = v ? turStLaast(tur, k, v) : ""; if (laas) { window.__TUR_ST_KVIT = laas; renderKlipperum(); return; }
+  if (!v || v === std) delete ny[k]; else ny[k] = v;   /* tom = kundens nuværende tekst (kodens ord) */
+  if (JSON.stringify(ny) === JSON.stringify(turStNu(tur))) return;
+  x.kladde = ny; window.__TUR_ST_KVIT = "Gemmer …"; renderKlipperum();
+  turStKladdeGem(tur).then(function (ok) { window.__TUR_ST_KVIT = ok ? "Gemt i kladden. Kunderne ser det, når du trykker Udgiv." : "Kladden blev ikke gemt. Prøv igen."; renderKlipperum(); });
+}
+async function turStUdgiv(tur) {
+  const x = TUR_ST[tur]; if (!x || typeof sb === "undefined" || !sb) return;
+  if (!turStAendret(tur)) { window.__TUR_ST_KVIT = "Der er intet nyt at udgive."; renderKlipperum(); return; }
+  window.__TUR_ST_KVIT = "Udgiver …"; renderKlipperum();
+  const spm = x.kladde || {}, rk = "tur:" + tur, nu = new Date().toISOString();
+  try {
+    let u = await sb.from("lektion_oevelser").update({ spm: spm, opdateret: nu }).eq("lektion_id", rk).select("lektion_id");
+    if (!u.error && !(u.data && u.data.length)) u = await sb.from("lektion_oevelser").insert({ lektion_id: rk, spm: spm, opdateret: nu }).select("lektion_id");
+    if (u.error || !(u.data && u.data.length)) throw new Error("x");
+    x.pub = JSON.parse(JSON.stringify(spm)); x.kladde = null; TUR_UDGIVET[tur] = x.pub; await turStKladdeGem(tur);
+    window.__TUR_ST_KVIT = "Udgivet. Kunderne ser de nye tekster nu.";
+  } catch (e) { window.__TUR_ST_KVIT = "Ikke udgivet. Prøv igen."; }
+  renderKlipperum();
+}
 /* RUNDVISNINGEN I DEN RØDE FLISE (Ida 12/11: »Ja, godkendt« på bud for computer og telefon): første besøg viser KUN den røde flise øverst på Forsiden; turen kører i flisen. Trin 1 uden mørke; fra trin 2 mørknes siden, flisen står lys, og en hvid streg peger fra flisen ud på menuen; sidste trin uden mørke og med knappen »Se din første lektion«. Bagefter er flisen væk. */
 let TUR_FL_I = 0, TUR_FL_FORCE = false;
 /* v3456 · RUNDVISNINGENS TRIN LIGGER FAST, MENS DEN KØRER: listen bygges, når velkomsten står (trin 0), og bruges uændret til rundvisningen er slut. Før blev den bygget forfra ved hvert kald; fordi et trin kun er med, når dets punkt findes,
@@ -42702,46 +42869,58 @@ function turFlProfilTlf() {   /* telefonen med Profil i bundmenuen og Min notesb
 function turFlStopsByg() {
   if (window.__TUR_PROFIL && window.__TUR_FL_LISTE_FAST) return window.__TUR_FL_LISTE_FAST.slice();   /* mens Profil-trinnet har kunden på Profil, gælder Forsidens liste (klokken findes kun på Forsiden) */
   const fejl = (function () { try { return fejlKnapVises(); } catch (e) { return false; } })();
-  const st = [{ v: true },
-    /* FORSIDEN ER TAGET UD (Ida 15/11, testperson: »kunden forstår det godt«) */
-    /* RUNDVISNINGEN SPILLER MAX (Ida 16/12 via Le Chef, PRIORITET 1 · Hans/Mette og Birgit 16/12): trinnet hedder det, menupunktet hedder (lekSideNavn = menuens navn), og nævner, at der åbner et nyt modul hver 7. dag. Spærre: RUNDVISMAX. */
-    { t: (typeof lekSideNavn === "function" ? lekSideNavn() : "Forløbet"), x: "Her finder du forløbets indhold. Alle lektioner og opgaver ligger her. Der åbner et nyt modul hver 7. dag.", m: ['#sideNav [data-k="d12"]', "#bn-d12"] },
-    /* VÆRKTØJSKASSEN (Idas tekst 15/11, testperson; sproget rettet: komma før »du finder« og »du opbygger«) */
-    (turFlProfilTlf() ? { t: "Profil", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>Min notesbog og Mine redskaber med det, du bygger undervejs, finder du her under Profil. Her ændrer du også dine oplysninger" + (fejl ? " og melder en fejl." : "."), m: ["#profRkNotesbog", "#bn-d24"], tlfProfil: true, profilSide: true }
-    : mredTaendt() ? { t: "Mine redskaber", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>De redskaber, du bygger undervejs, ligger i Mine redskaber.", m: ['#sideNav [data-k="dmr"]', "#bn-d24"], burger: true }   /* MINE REDSKABER (slukket til Idas klik): trinnet peger på det nye sted */
-    : { t: "Værktøjskassen", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Mine noter.<br><br>Dine noter og de redskaber, du bygger undervejs, ligger i Værktøjskassen.", m: ['#sideNav [data-k="d6"]', "#bn-d6", "#burgerVaerktoej"], burger: true }),   /* v3456: på telefonen står Værktøjskassen i bundmenuen hos kursuskunden (ikke i Mere) — trinnet pegede på ingenting */
-    /* FASTGØR MENUEN · INDBAKKEN · PROFIL (Idas tekster 15/11, testperson). Fold-knappen findes kun på computeren — på telefonen springes trinnet over. */
-    { t: "Fastgør menuen", x: "Med denne knap skjuler du menuen, så siden får mere plads. Klik igen, så står menuen fast.", m: ["#snPin"], kunPc: true },   /* TITEL OG TEKST PASSER SAMMEN (Le Chef 16/12, beslutning 9 · Birgit: »Fastgør menuen«, men teksten sagde »folde menuen ind og ud«): teksten siger, hvad knappen gør — skjuler menuen og fastgør den igen (navPinSkift). Spærre: FASTGOER. */
-    { t: "Indbakken", x: "Her får du beskeder fra mig og besked, når nye funktioner åbner.", m: ["#snIndKnap", '#screen3 .hf-klokke[onclick^="indbakkenAaben"]', "#burgerIndbakke"], burger: true, kraever: "indbakke" },   /* KLOKKEN, IKKE MAPPEN (16/12, Hans: »Klokken … bliver ikke lyst op«): ».hf-klokke« ramte først mappe-ikonet (hf-mappe), som står uden for skærmen — kopien blev tegnet dér */   /* v3456: på telefonen er Indbakken klokken øverst på Forsiden */
-    { t: "Profil", x: "Her kan du ændre alle dine oplysninger og tilpasse din profil.", m: ["#sideNav .sn-virk-knap", '#burgerMenu [onclick*="minProfilAaben"]'], burger: true }];
+  const st = turFlGrund();
   for (let q = st.length - 1; q >= 0; q--) {
     if (st[q].kunPc) { try { if (window.matchMedia("(max-width: 899px)").matches) { st.splice(q, 1); continue; } } catch (e) {} }
     if (st[q].kraever) { try { if (!funkTaendt(CURRENT_DEF, st[q].kraever)) st.splice(q, 1); } catch (e) {} }
   }   /* på telefonen åbner menuen, som ved Meld en fejl */
+  return turFlStopsRest(st, fejl);
+}
+/* RUNDVISNINGENS TRIN ÉT STED (Studio 15/12): grundlisten bruges af kunden (turFlStopsByg, der fjerner trin uden noget at pege på) og af Studio (turFlStopsAlle, alle trin, så Ida kan rette hver tekst). Hvert trin har sit id = tekstens nøgle i Studio. */
+function turFlGrund() {
+  return [{ v: true, id: "velk" },
+    /* FORSIDEN ER TAGET UD (Ida 15/11, testperson: »kunden forstår det godt«) */
+    /* RUNDVISNINGEN SPILLER MAX (Le Chef 16/12, PRIORITET 1): titlen er menuens eget navn (lekSideNavn), og trinnet nævner, at der åbner et nyt modul hver 7. dag (Idas ord 29/10 til »Næste modul«: »Der åbner et nyt hver 7. dag«). Spærre: RUNDVISMAX. Teksten har blyant i Studio (x_forloeb). */
+    { id: "forloeb", t: (typeof lekSideNavn === "function" ? lekSideNavn() : "Forløbet"), x: "Her finder du forløbets indhold. Alle lektioner og opgaver ligger her. Der åbner et nyt modul hver 7. dag.", m: ['#sideNav [data-k="d12"]', "#bn-d12"] },
+    /* VÆRKTØJSKASSEN (Idas tekst 15/11, testperson; sproget rettet: komma før »du finder« og »du opbygger«) */
+    (turFlProfilTlf() ? turFlProfilTlfTrin()
+    : mredTaendt() ? { id: "mineredskaber", t: "Mine redskaber", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>De redskaber, du bygger undervejs, ligger i Mine redskaber.", m: ['#sideNav [data-k="dmr"]', "#bn-d24"], burger: true }   /* MINE REDSKABER: trinnet peger på det nye sted (v3718) — egen nøgle i Studio, så Idas tekst til Værktøjskassen ikke står ved Mine redskaber */
+    : { id: "vaerktoej", t: "Værktøjskassen", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Mine noter.<br><br>Dine noter og de redskaber, du bygger undervejs, ligger i Værktøjskassen.", m: ['#sideNav [data-k="d6"]', "#bn-d6", "#burgerVaerktoej"], burger: true }),   /* v3456: på telefonen står Værktøjskassen i bundmenuen hos kursuskunden (ikke i Mere) — trinnet pegede på ingenting */
+    /* FASTGØR MENUEN · INDBAKKEN · PROFIL (Idas tekster 15/11, testperson). Fold-knappen findes kun på computeren — på telefonen springes trinnet over. */
+    { id: "fastgoer", t: "Fastgør menuen", x: "Med denne knap skjuler du menuen, så siden får mere plads. Klik igen, så står menuen fast.", m: ["#snPin"], kunPc: true },   /* TITEL OG TEKST PASSER SAMMEN (Le Chef 16/12, beslutning 9 · Birgit: »Fastgør menuen«, men teksten sagde »folde menuen ind og ud«): teksten siger, hvad knappen gør — skjuler menuen og fastgør den igen (navPinSkift). Spærre: FASTGOER. */
+    { id: "indbakke", t: "Indbakken", x: "Her får du beskeder fra mig og besked, når nye funktioner åbner.", m: ["#snIndKnap", '#screen3 .hf-klokke[onclick^="indbakkenAaben"]', "#burgerIndbakke"], burger: true, kraever: "indbakke" },   /* KLOKKEN, IKKE MAPPEN (16/12, Hans: »Klokken … bliver ikke lyst op«): ».hf-klokke« ramte først mappe-ikonet (hf-mappe) uden for skærmen */   /* v3456: på telefonen er Indbakken klokken øverst på Forsiden */
+    { id: "profil", t: "Profil", x: "Her kan du ændre alle dine oplysninger og tilpasse din profil.", m: ["#sideNav .sn-virk-knap", '#burgerMenu [onclick*="minProfilAaben"]'], burger: true }];
+}
+function turFlFejl() { return { id: "fejl", t: "Meld en fejl", x: "Skulle du mod forventning opleve, at noget ikke virker, så tryk her, så fikser jeg det hurtigst muligt.", m: ["#sideNav .sn-fejl", "#burgerFejl"], burger: true }; }
+function turFlSlutTrin() { return { id: "slut", slut: true, t: "Din første lektion venter.", x: "" }; }   /* Le Chef 16/12 (ingen gentagelse): »Rigtig god fornøjelse« siges kun sidst i lektionssidens rundvisning; Idas »Din første lektion venter.« er titlen. Blyant i Studio: t_slut */
+/* TELEFONEN MED PROFIL I BUNDMENUEN (Le Chef 16/12): Min notesbog, Mine redskaber og Meld en fejl ligger under Profil — trinnet hedder Profil og lyser Profil op. Idas egne sætninger (15/11: noterne · Profil) med én sætning, der siger, hvor tingene ligger. Blyant i Studio: t_profil_tlf / x_profil_tlf */
+function turFlProfilTlfTrin(fejl) { if (fejl === undefined) { try { fejl = fejlKnapVises(); } catch (e) { fejl = false; } } return { id: "profil_tlf", t: "Profil", x: "Mens du ser lektionerne, kan du skrive noter. De samles i Min notesbog.<br><br>Min notesbog og Mine redskaber med det, du bygger undervejs, finder du her under Profil. Her ændrer du også dine oplysninger" + (fejl ? " og melder en fejl." : "."), m: ["#profRkNotesbog", "#bn-d24"], tlfProfil: true, profilSide: true }; }   /* RUNDVISMAX's ord (3758, Idas kundeport-klik) er standarden; Studio viser udgaven med Meld en fejl */
+function turFlStopsAlle() { const g = turFlGrund(); if (!g.some(function (x) { return x.id === "profil_tlf"; })) { const k = g.findIndex(function (x) { return x.id === "profil"; }); g.splice(k + 1, 0, turFlProfilTlfTrin(true)); } return g.concat([turFlFejl(), turFlSlutTrin()]); }   /* Studio: alle trin, uanset kundens menu — også telefonens Profil-trin (16/12) */   /* Studio: alle trin, uanset kundens menu */
+function turFlStopsRest(st, fejl) {
   /* v3456 · ET TRIN, DER IKKE HAR NOGET AT PEGE PÅ, ER IKKE MED (målt 23/11 på 390: hos en kursuskunde med den gamle bundmenu står »Værktøjskassen« hverken i bundmenuen eller i Mere, så trinnet pegede på ingenting,
      og det gamle tjek blev narret af et lag, der blev hængende). Et punkt tæller, når det findes og ikke er skjult (display:none hos sig selv eller en forælder); punkter i den lukkede menu »Mere« tæller, fordi menuen åbnes for dem. */
   try { if (typeof burgerSpejl === "function") burgerSpejl(); } catch (e) {}   /* menuen »Mere« sættes, som den står, når den er åben — så et punkt, den skjuler, ikke tæller med */
   for (let q = st.length - 1; q >= 1; q--) { const m = st[q].m; if (!m) continue; let findes = false;
     try { findes = m.some(function (sel) { return Array.prototype.some.call(document.querySelectorAll(sel), function (x) { for (let e = x; e && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).display === "none") return false; } return true; }); }); } catch (e) { findes = true; }
     if (!findes) st.splice(q, 1); }
-  /* TELEFONEN MED PROFIL I BUNDMENUEN (16/12): Profil-trinnet ovenfor dækker Profil og Meld en fejl — menuen »Mere«, som trinene pegede ind i, kan kunden ikke selv åbne */
-  if (st.some(function (x) { return x.tlfProfil; })) { for (let q = st.length - 1; q >= 1; q--) { if (!st[q].tlfProfil && (st[q].t === "Profil" || st[q].t === "Meld en fejl")) st.splice(q, 1); } }
-  else if (fejl) st.push({ t: "Meld en fejl", x: "Skulle du mod forventning opleve, at noget ikke virker, så tryk her, så fikser jeg det hurtigst muligt.", m: ["#sideNav .sn-fejl", "#burgerFejl"], burger: true });
-  st.push({ slut: true, t: "Din første lektion venter.", x: "" });   /* »Rigtig god fornøjelse« siges én gang: sidst i lektionssidens rundvisning (Le Chef 16/12, ingen gentagelse) */
+  /* TELEFONEN MED PROFIL I BUNDMENUEN (Le Chef 16/12): Profil-trinnet (profil_tlf) dækker Profil og Meld en fejl — menuen »Mere«, som trinene pegede ind i, kan kunden ikke selv åbne */
+  if (st.some(function (x) { return x.tlfProfil; })) { for (let q = st.length - 1; q >= 1; q--) { if (!st[q].tlfProfil && (st[q].id === "profil" || st[q].id === "fejl")) st.splice(q, 1); } }
+  else if (fejl) st.push(turFlFejl());
+  st.push(turFlSlutTrin());   /* »Rigtig god fornøjelse« siges én gang: sidst i lektionssidens rundvisning (Le Chef 16/12, ingen gentagelse) */
   return st;
 }
-function turFlHtml(i) {
-  const S = turFlStops(), s = S[i] || S[0];
+function turFlHtml(i, S0) {
+  const S = S0 || turFlStops(), s = S[i] || S[0], T = function (k, std) { return turTekst("forside", k, std); };   /* hver tekst kan rettes i Studio (turTekst: koden er standarden) */
   let h;
-  if (s.v) h = '<div class="tfl-t"><span class="tfl-cs tfl-vk">Velkommen</span></div><div class="tfl-x tfl-afs"><p>Det her er dit Content Studio. Her har du alt fra forløbet samlet ét sted, og der åbner nye funktioner, efterhånden som du når dertil.</p></div><div class="tfl-kn"><button type="button" class="tfl-hk mq-tap" onclick="turFl(1)">Start rundvisningen</button></div>';   /* Idas tekst 15/11 (testperson), sproget rettet: »forløbet« kun én gang, komma før »som« og »du lærer«, tre korte afsnit med luft */
+  if (s.v) h = '<div class="tfl-t"><span class="tfl-cs tfl-vk">' + T("velk_t", "Velkommen") + '</span></div><div class="tfl-x tfl-afs"><p>' + T("velk_x", "Det her er dit Content Studio. Her har du alt fra forløbet samlet ét sted, og der åbner nye funktioner, efterhånden som du når dertil.") + '</p></div><div class="tfl-kn"><button type="button" class="tfl-hk mq-tap" onclick="turFl(1)">' + T("kn_start", "Start rundvisningen") + '</button></div>';   /* Idas tekst 15/11 (testperson), sproget rettet: »forløbet« kun én gang, komma før »som« og »du lærer«, tre korte afsnit med luft */
   else {
     /* RUNDVISNINGEN (Ida 15/11, testperson): procesbar »Rundvisning X af N« øverst, hvid flise med rød knap, ingen prikker, ingen Tilbage på første side */
     const nAlle = S.length - 1, pct = Math.round(i / nAlle * 100);
     /* v3450 · »SPRING OVER« PÅ HVERT TRIN UNDTAGEN DET SIDSTE (Ida 23/11: »man kan på ingen måde afslutte rundvisningen!«): en lille pille øverst til venstre i samme række som »Rundvisning x af n«, så flisen ikke bliver højere. */
-    h = '<div class="tfl-bar"><div class="tfl-bar-rk"><span></span><div class="tfl-bar-l">Rundvisning ' + i + ' af ' + nAlle + '</div></div><div class="tfl-bar-s"><i style="width:' + pct + '%"></i></div></div>'
-      + '<div class="tfl-x"><b>' + s.t + '</b>' + s.x + '</div><div class="tfl-kn tfl-kn3">' + (i > 1 ? '<button type="button" class="tfl-tl mq-tap" onclick="turFl(' + (i - 1) + ')">Tilbage</button>' : '<span class="tfl-plads" aria-hidden="true"></span>')
-      + (s.slut ? '<span class="tfl-plads" aria-hidden="true"></span>' : '<a href="#" role="button" class="tfl-spring-l" onclick="event.preventDefault();turFlSpring()">Spring over</a>')   /* v3482 (fund 12, aftalt med Ida 26/11 — vælter pillen øverst fra 23/11): Tilbage · Spring over · Næste i én fast bundrække */
-      + (s.slut ? '<button type="button" class="tfl-hk mq-tap" onclick="turFlSlut()">Gå til lektion</button>' : '<button type="button" class="tfl-hk mq-tap" onclick="turFl(' + (i + 1) + ')">Næste</button>') + '</div>';
+    h = '<div class="tfl-bar"><div class="tfl-bar-rk"><span></span><div class="tfl-bar-l">' + T("top", "Rundvisning") + ' ' + i + ' af ' + nAlle + '</div></div><div class="tfl-bar-s"><i style="width:' + pct + '%"></i></div></div>'
+      + '<div class="tfl-x"><b>' + T("t_" + s.id, s.t) + '</b>' + T("x_" + s.id, s.x) + '</div><div class="tfl-kn tfl-kn3">' + (i > 1 ? '<button type="button" class="tfl-tl mq-tap" onclick="turFl(' + (i - 1) + ')">' + T("kn_tilbage", "Tilbage") + '</button>' : '<span class="tfl-plads" aria-hidden="true"></span>')
+      + (s.slut ? '<span class="tfl-plads" aria-hidden="true"></span>' : '<a href="#" role="button" class="tfl-spring-l" onclick="event.preventDefault();turFlSpring()">' + T("kn_spring", "Spring over") + '</a>')   /* v3482 (fund 12, aftalt med Ida 26/11 — vælter pillen øverst fra 23/11): Tilbage · Spring over · Næste i én fast bundrække */
+      + (s.slut ? '<button type="button" class="tfl-hk mq-tap" onclick="turFlSlut()">' + T("kn_slut", "Gå til lektion") + '</button>' : '<button type="button" class="tfl-hk mq-tap" onclick="turFl(' + (i + 1) + ')">' + T("kn_naeste", "Næste") + '</button>') + '</div>';
   }
   /* v3412 (Idas klik 20/11 »Bud 1«, artifact De4PBGsjkqGUFM7YceqLV3; hendes ord: »en stor rød flise … placeret helt forkert«): VELKOMSTEN er en hvid flise øverst på forsiden i samme bredde som de andre fliser, med rød knap »Start rundvisningen«.
      Rundvisningens trin er stadig røde (Ida 15/11). */
@@ -43054,11 +43233,9 @@ const FT_TEKST = {
   t2_noter_notesbog: "Du finder noterne igen i Min notesbog i menuen.", t2_noter_notesbog_profil: "Du finder noterne igen i Min notesbog under Profil.", t2_noter_notesbog_mere: "Du finder noterne igen i Min notesbog under Mere.",
   slut_hilsen: "Rigtig god fornøjelse.", t2_noter_mineredskaber: "Du finder noterne igen øverst under Mine redskaber.", t2_noter_vaerktoejskassen: "Du finder noterne igen i Værktøjskassen under »Mine noter«.",
   t3_titel: "Gem som favorit", t3_tekst: "Tryk på hjertet, hvis du vil se lektionen igen. Du finder den under »Favoritter« i forløbet.",
-  t4_titel: "Opgaverne", t4_tekst: "Her starter du lektionens opgave. Passer det ikke lige nu, så tryk »Jeg gør det senere«.",
-  t5_mineredskaber_titel: "Mine redskaber", t5_mineredskaber_tekst: "Det, du bygger i opgaverne, kommer løbende ind her. Rigtig god fornøjelse.",
-  t5_vaerktoejskassen_titel: "Værktøjskassen", t5_vaerktoejskassen_tekst: "Dine noter og det, du bygger i opgaverne, kommer løbende ind her. Rigtig god fornøjelse."
-};
-function ftT(k) { const std = FT_TEKST[k] || ""; try { if (typeof turTekst === "function") { const v = turTekst("forloeb", k, std); if (typeof v === "string" && v.trim()) return esc(v); } } catch (e) {} return std; }   /* Studios tekst escapes; standarden står her */
+  t4_titel: "Opgaverne", t4_tekst: "Her starter du lektionens opgave. Passer det ikke lige nu, så tryk »Jeg gør det senere«."
+};   /* t5 (menutrinnet Mine redskaber/Værktøjskassen) er taget ud (Le Chef 16/12, ingen gentagelse): menuen vises i Forsidens rundvisning, og kunden møder aldrig de fire tekster */
+function ftT(k) { const std = FT_TEKST[k] || ""; try { if (typeof turTekst === "function") { const v = turTekst("forloeb", k, std); if (typeof v === "string" && v.trim()) return v; } } catch (e) {} return std; }   /* Studios tekst escapes; standarden står her */
 function ftNoteSted(tlf) { const m = ftMenu(tlf); return m.notesbog ? " " + ftT(m.notesbogSted === "profil" ? "t2_noter_notesbog_profil" : (m.notesbogSted === "mere" ? "t2_noter_notesbog_mere" : "t2_noter_notesbog")) : (tlf && m.mred) ? " " + ftT("t2_noter_mineredskaber") : m.vk ? " " + ftT("t2_noter_vaerktoejskassen") : ""; }
 /* HVERT TRIN PEGER PÅ DET RIGTIGE I LEKTIONEN (Le Chef 15/12): et trin, hvis del ikke står synligt i lektionen, er ikke med — aldrig et tomt lag */
 function ftSynlig(sel) { try { return Array.prototype.find.call(document.querySelectorAll(sel), function (x) { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (x.offsetParent !== null || getComputedStyle(x).position === "fixed"); }) || null; } catch (e) { return null; } }
@@ -43069,14 +43246,11 @@ function ftTrin() {
     { t: ftT("t1_titel"), x: ftT("t1_tekst"), m: function () { return ftSynlig("#lekVis .lk-faerdig"); } },
     { t: ftT("t2_titel"), x: ftT("t2_tekst") + ftNoteSted(tlf), m: function () { return ftSynlig("#lekVis .lk-felt-ramme"); } },   /* notefeltet med mikrofonen i hjørnet */
     { t: ftT("t3_titel"), x: ftT("t3_tekst"), m: function () { return ftSynlig("#lekVis .lek-fav"); } },
-    { t: ftT("t4_titel"), x: ftT("t4_tekst"), m: function () { try { return lekTurKnap(); } catch (e) { return null; } } },
-    /* MENUPUNKTET, DER STÅR SYNLIGT (15/12 oven på 3718): står Mine redskaber kun i burgermenuen, peger trinet på Værktøjskassen i bundmenuen — trinet falder aldrig bort, fordi menuen nævner et punkt, der ikke ses */
-    (menu.mred && ftSynlig('#sideNav [data-k="dmr"], #bn-dmr')) ? { t: ftT("t5_mineredskaber_titel"), x: ftT("t5_mineredskaber_tekst"), m: function () { return ftSynlig('#sideNav [data-k="dmr"], #bn-dmr'); } }
-    : ftSynlig('#sideNav [data-k="d6"], #bn-d6') ? { t: ftT("t5_vaerktoejskassen_titel"), x: ftT("t5_vaerktoejskassen_tekst"), m: function () { return ftSynlig('#sideNav [data-k="d6"], #bn-d6'); } } : null
+    { t: ftT("t4_titel"), x: ftT("t4_tekst"), m: function () { try { return lekTurKnap(); } catch (e) { return null; } } }
   ];
   /* LEKTIONSSIDENS RUNDVISNING VISER LEKTIONSSIDEN (Le Chef 16/12, ingen gentagelse): menupunktet (Mine redskaber/Værktøjskassen) vises i Forsidens rundvisning og er ikke med her — på telefonen sagde det, at noterne lå i Værktøjskassen (Hans: »finder ikke sine noter«).
-     Kun det sidste trin siger »Rigtig god fornøjelse«. Spærre: RUNDVISMAX. */
-  alle.length = 4;
+     Kun det sidste trin siger »Rigtig god fornøjelse« (slut_hilsen). Spærre: RUNDVISMAX. */
+  void menu;
   const S = alle.filter(function (s) { return s && s.m(); });
   if (S.length) { const sl = Object.assign({}, S[S.length - 1]); sl.slut = true; sl.x = sl.x + " " + ftT("slut_hilsen"); S[S.length - 1] = sl; }
   return S;
@@ -43105,8 +43279,8 @@ function ftVises(udenForsidensLag) {   /* udenForsidensLag: Forsidens rundvisnin
   } catch (e) { return false; }
 }
 /* SAMME FLISE SOM FORSIDENS RUNDVISNING (Le Chef 15/12: »brug PRÆCIS samme mekanisme som Forsidens rundvisning … Tegn intet nyt«): turFlHtml's røde flise — »Rundvisning x af n«, overskrift og tekst, Tilbage · Spring over · Næste. Ingen eksempler i flisen: det rigtige står fremhævet. */
-function ftHtml(i) {
-  const S = ftTrin(), s = S[i] || S[0], n = S.length, pct = Math.round((i + 1) / n * 100);
+function ftHtml(i, S0) {
+  const S = S0 || ftTrin(), s = S[i] || S[0], n = S.length, pct = Math.round((i + 1) / n * 100);
   return '<div class="tfl' + (s.slut ? ' tfl-slut' : '') + '"><div class="tfl-bar"><div class="tfl-bar-rk"><span></span><div class="tfl-bar-l">' + ftT("top") + ' ' + (i + 1) + ' af ' + n + '</div></div><div class="tfl-bar-s"><i style="width:' + pct + '%"></i></div></div>'
     + '<div class="tfl-x"><b>' + s.t + '</b>' + s.x + '</div><div class="tfl-kn tfl-kn3">'
     + (i > 0 ? '<button type="button" class="tfl-tl mq-tap" onclick="ftGaa(' + (i - 1) + ')">' + ftT("knap_tilbage") + '</button>' : '<span class="tfl-plads" aria-hidden="true"></span>')
@@ -51305,6 +51479,7 @@ async function kursusHent() {
   let modAfslLokal = null; if (currentKode) try { modAfslLokal = JSON.parse(localStorage.getItem(modulAfslKey())); if (modAfslLokal && typeof modAfslLokal === "object") MODUL_AFSL = Object.assign({}, modAfslLokal); else modAfslLokal = null; } catch (e) { modAfslLokal = null; }
   await oevelserHent();  /* Idas rettede oevelser — fejler den, staar kodens liste */
   try { await skemaDefsHent(); } catch (e) {}   /* spørgeskemaerne fra Energida Studio (14/11) — fejler den, står kodens */
+  try { await turDefsHent(); } catch (e) {}   /* rundvisningernes tekster fra Energida Studio (15/12, slukket: gør intet) */
   if (sb && currentKode) {
     try {
       // ældste først, så nyeste række vinder for noter/præference
@@ -58661,6 +58836,7 @@ async function kbuOpgGemNu() {
 async function kbuOpgUdgivNu() {
   try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) {}
   await new Promise(function (r) { setTimeout(r, 300); });
+  if (typeof BF3_TUR_AABEN !== "undefined" && BF3_TUR_AABEN && document.getElementById("turSt")) { await turStUdgiv(BF3_TUR_AABEN); return; }   /* rundvisningen står åben til højre: bjælkens Udgiv udgiver dens tekster (ÉT UDGIV) */
   if (!(KBU && KBU.hentet && KBU.lekId && String(KBU.id) === String(BF3_LEK_AABEN))) { kbuOpgKvit("Lektionen hentes stadig. Prøv igen om et øjeblik.", true); return; }
   /* en SKJULT lektion bliver ikke synlig for kunderne af et tryk på »Udgiv« i bjælken (gennemgang 20/11) — status skiftes ved lektionens navn */
   try { if (kbuSkjult()) { kbuOpgKvit("Lektionen er skjult for kunderne. Skift status til Udgivet først.", true); return; } } catch (e) {}
@@ -105798,8 +105974,8 @@ function bf3ModNaesteHtml(alle) {
   return '<div class="bs3-fl msv-naeste"><div class="msv-naeste-t"><div class="msv-n">' + esc(linje) + '</div>' + (under ? '<div class="msv-s">' + esc(under) + '</div>' : '') + '</div><div class="msv-knapper">' + roed + hvid + '</div></div>';
 }
 function bf3StartOptag(id) { try { if (briefErAaben()) closeModal(); } catch (e) {} if (BF3_LEK_AABEN) return; KLIP_BRIEF_ID = null; prompterAaben(id); }
-function bf3Ms2Lek(id) { window.__MS2_MOD = false; if (String(BF3_LEK_AABEN) === String(id)) { if (!BF3_TOSP_TLF) { BF3_TOSP_TLF = true; renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} } return; } BF3_TOSP_TLF = true; bf3LekFold(id); try { window.scrollTo(0, 0); } catch (e) {} }
-function bf3Ms2Modul() { window.__MS2_MOD = true; BF3_TOSP_TLF = true; try { window.scrollTo(0, 0); } catch (e) {} if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; } renderKlipperum(); }
+function bf3Ms2Lek(id) { window.__MS2_MOD = false; const varTur = !!BF3_TUR_AABEN; BF3_TUR_AABEN = null; if (String(BF3_LEK_AABEN) === String(id)) { if (!BF3_TOSP_TLF || varTur) { BF3_TOSP_TLF = true; renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} } return; } BF3_TOSP_TLF = true; bf3LekFold(id); try { window.scrollTo(0, 0); } catch (e) {} }
+function bf3Ms2Modul() { window.__MS2_MOD = true; BF3_TUR_AABEN = null; BF3_TOSP_TLF = true; try { window.scrollTo(0, 0); } catch (e) {} if (BF3_LEK_AABEN) { try { if (briefErAaben()) closeModal(); } catch (e) {} BF3_LEK_AABEN = null; } renderKlipperum(); }
 /* ÉN REGEL FOR »UDGIVET« I DE TO SPALTER (Le Chef 16/12: »8 af 8 udgivet · 100 %« mens lektionen til højre stod »Ikke udgivet«): tælleren talte alt, der ikke var en kladde, også lektioner, der aldrig er lagt ud
    eller ikke er koblet til kundernes lektioner. Nu tæller tælleren, fluebenet og lektionens statusfelt det samme: koblet, ikke skjult, lagt ud hos kunden og uden ændringer i kladden. Spærre STUDIOTOSP (D). */
 function bf3Ms2Udgivet(o) { try { const lid = klipLekIdFor(o); return !!(lid && !LEK_SKJULT_KUNDE[lid] && LEK_PUB && LEK_PUB[lid] && !lekErKladde(o)); } catch (e) { return false; } }
@@ -105811,7 +105987,7 @@ function bf3Ms2VenstreHtml(liste, nrK) {
   const pct = liste.length ? Math.round(udg / liste.length * 100) : 0;
   const top = '<div class="ms2-fl ms2-top"><span>' + udg + ' af ' + liste.length + ' udgivet</span><b>' + pct + ' %</b><i><u style="width:' + pct + '%"></u></i></div>';
   const dato = bf3ModDatoRkHtml(nrK); 
-  const om = '<div class="ms2-fl ms2-klik ms2-om' + (!BF3_LEK_AABEN ? ' valgt' : '') + '" role="button" tabindex="0" onclick="bf3Ms2Modul()" onkeydown="if(event.key===\'Enter\')bf3Ms2Modul()"><span class="ms2-t"><span class="ms2-n">Om modulet</span></span></div>';
+  const om = '<div class="ms2-fl ms2-klik ms2-om' + (!BF3_LEK_AABEN && !BF3_TUR_AABEN ? ' valgt' : '') + '" role="button" tabindex="0" onclick="bf3Ms2Modul()" onkeydown="if(event.key===\'Enter\')bf3Ms2Modul()"><span class="ms2-t"><span class="ms2-n">Om modulet</span></span></div>';
   const lek = liste.map(function (o) {
     const oid = esc(String(o.id)).replace(/'/g, ""), valgt = String(BF3_LEK_AABEN) === String(o.id);
     let st = ""; try { const lid = klipLekIdFor(o); st = (lid && LEK_SKJULT_KUNDE[lid]) ? "Skjult for kunderne" : (lekErKladde(o) ? "Ikke udgivet" : ((lid && LEK_PUB && LEK_PUB[lid]) ? "Udgivet" : (function () { const f = LEK_STATUS.find(function (x) { return x.k === lekStatusK(o); }); return f ? f.n : ""; })())); } catch (e) {}   /* v3464: hvad der mangler står ved hver lektion: Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet */
@@ -106033,7 +106209,7 @@ function bf3LekKortHtml(o, hoved) {
     + '<div class="bs3-rude" data-rude="optag" id="bf3Optag"></div>'
     + '<div class="bs3-rude" data-rude="deltagere" id="bf3Delt"></div>'
     + '<div id="kbuSkema" hidden></div>'
-    + (ny2 ? '<div class="kbu-opg-bar ms2-bar"><div class="kbu-kvit" id="kbuOpgKvit">' + esc(String(window.__KBU_OPG_KVIT_ID || "") === String((typeof BF3_LEK_AABEN !== "undefined" && BF3_LEK_AABEN) || (KBU && KBU.id) || "") ? (window.__KBU_OPG_KVIT || "") : "") + '</div><button type="button" class="kbu-knap mq-tap" onclick="kbuOpgGemNu()">Gem</button><button type="button" class="bs3-udgiv mq-tap" onclick="kbuOpgUdgivNu()">Udgiv</button></div>' : '')
+    + (ny2 ? bf3LekBarHtml(true) : '')
     + '</div>';
 }
 /* Efter hver tegning af modulsiden: fyld den åbne lektions fliser. Er lektionen ikke hentet endnu, hentes den (kbuTegn) — ellers tegnes der af det, der er hentet. */
@@ -106201,7 +106377,7 @@ function bf3ModulFakta(lek) {
   } catch (e) { return ""; }
 }
 let BF3_MODUL_AABEN = false;
-function bf3ModulAabn(k) { KLIP_MODUL_CHIP = k; BF3_MODUL_AABEN = true; BF3_MODUL_RET = false; BF3_LEK_AABEN = null; window.__MS2_MOD = false; try { ygtDageHent(true).then(function () { if (BF3_MODUL_AABEN && KLIP_MODUL_CHIP === k) renderKlipperum(); }); } catch (e) {} try { modulPopHent(true).then(function (ok) { if (ok && BF3_MODUL_AABEN && KLIP_MODUL_CHIP === k && !document.querySelector(".kbu-ret-direkte")) renderKlipperum(); }); } catch (e) {} renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} }
+function bf3ModulAabn(k) { BF3_TUR_AABEN = null; KLIP_MODUL_CHIP = k; BF3_MODUL_AABEN = true; BF3_MODUL_RET = false; BF3_LEK_AABEN = null; window.__MS2_MOD = false; try { ygtDageHent(true).then(function () { if (BF3_MODUL_AABEN && KLIP_MODUL_CHIP === k) renderKlipperum(); }); } catch (e) {} try { modulPopHent(true).then(function (ok) { if (ok && BF3_MODUL_AABEN && KLIP_MODUL_CHIP === k && !document.querySelector(".kbu-ret-direkte")) renderKlipperum(); }); } catch (e) {} renderKlipperum(); try { window.scrollTo(0, 0); } catch (e) {} }
 function bf3ModulLuk() { BF3_MODUL_AABEN = false; BF3_MODUL_RET = false; BF3_LEK_AABEN = null; renderKlipperum(); }
 function bf3ProdHent() {
   if (window.__BF3_PROD_HENT) return; window.__BF3_PROD_HENT = 1;
@@ -106731,9 +106907,9 @@ function klipBud6Tegn(el) {
       return bf3LekKortHtml(o, hd);
     };
     const krop = ms2
-      ? '<div class="bs3-modside ms2' + (BF3_TOSP_TLF ? ' ms2-tlf-aaben' : '') + '"><div class="ms2-v">' + bf3Ms2VenstreHtml(liste, nrK) + bf3SkemaRkHtml(liste) + '</div><div class="ms2-m"><button type="button" class="kbs-tilbage ms2-tilbage mq-tap" onclick="bf3TospTilbage()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Tilbage</button>' + ms2Midt() + send + modIdeHtml + '</div></div>'
+      ? '<div class="bs3-modside ms2' + (BF3_TOSP_TLF ? ' ms2-tlf-aaben' : '') + '"><div class="ms2-v">' + bf3Ms2VenstreHtml(liste, nrK) + bf3SkemaRkHtml(liste) + (bf3TurFoersteModul(nrK, grupper) ? bf3TurRkHtml(true) : '') + '</div><div class="ms2-m"><button type="button" class="kbs-tilbage ms2-tilbage mq-tap" onclick="bf3TospTilbage()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Tilbage</button>' + (BF3_TUR_AABEN && bf3TurFoersteModul(nrK, grupper) ? turStHtml() : ms2Midt() + send + modIdeHtml) + '</div></div>'
       : modSide
-      ? '<div class="bs3-modside msv">' + bf3ModStatusChips(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []) : []) + (BF3_LEK_AABEN ? '' : bf3ModNaesteHtml(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp) : [])) + '<div class="bs3-modsek"><h2 class="msv-ovs">Lektionerne' + (liste.length ? '<span class="msv-antal">' + liste.length + '</span>' : '') + '</h2>' + lekFl + bf3SkemaRkHtml(liste) + '</div>' + send + modIdeHtml + modTop + '</div>'
+      ? '<div class="bs3-modside msv">' + bf3ModStatusChips(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []) : []) + (BF3_LEK_AABEN ? '' : bf3ModNaesteHtml(KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp) : [])) + '<div class="bs3-modsek"><h2 class="msv-ovs">Lektionerne' + (liste.length ? '<span class="msv-antal">' + liste.length + '</span>' : '') + '</h2>' + lekFl + bf3SkemaRkHtml(liste) + (bf3TurFoersteModul(nrK, grupper) ? bf3TurRkHtml() : '') + '</div>' + send + modIdeHtml + modTop + '</div>'
       : prodStatus + '<div class="bs3-modside">' + bf3Ver("Moduler") + (modulerVis.length ? modulerVis.map(modFold).join('') : bf3Tom("Ingen moduler i produktet endnu.")) + '</div>';
     try { bf3BaandKnapVis(BF3_MODUL_AABEN ? "moduler" : "modnyt"); } catch (e) {}
     /* MENS DER SKRIVES I ET FELT PÅ SIDEN, TEGNES DEN IKKE OM (17/11): en gentegning midt i en sætning ville smide teksten væk. Siden tegnes, når feltet forlades. */
@@ -115757,6 +115933,7 @@ html body .lk-overblik .lk-overblik-t { font-weight:600; color:#1A1A1A; }
 /* v3415 · STUDIO: RET OPGAVEN DIREKTE I KUNDENS DESIGN */
 html body .kw { max-width:720px; }
 html body .kw-top { display:flex; justify-content:space-between; align-items:center; gap:12px; font:400 13px/20px Poppins,sans-serif; color:#686868; margin:0 0 8px; }
+html body .tur-st-hd .tur-st-status { font:400 13px/1.4 Poppins,sans-serif; color:#686868; margin-left:auto; } html body .tur-st .kw-1til1 .tfl { margin:0 auto; } html body .tur-st .tur-ret { outline:none; } html body .kw .kw-kundeside.tur-st-kunde .kw-1kn .kw-1e:not(.kw-1ph) { padding:0 16px 0 0 !important; background-size:12px auto !important; white-space:nowrap !important; } html body .tur-st .tfl .kw-kn3, html body .tur-st .tfl .tfl-kn3 > .kw-1kn { padding:0 14px !important; }   /* RUNDVISNINGERNE I STUDIO (15/12): hovedet og flisen som kunden */
 html body .kw-blad { display:inline-flex; align-items:center; gap:6px; margin-left:auto; }   /* etiketten »Sådan ser kunden opgaven« er væk, til forhåndsvisningen er målt 1:1 (Ida 14/12) — bladringen står fortsat i højre side */
 html body .kw-pil { width:44px; height:44px; border-radius:50%; border:1px solid #DEDEDE; background:#FFFFFF; color:#1A1A1A; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
 html body .kw-pil[disabled] { opacity:.35; cursor:default; }
@@ -117498,6 +117675,7 @@ html body .kw .kw-kundeside .kw-1e:not(.kw-1ph):focus { outline:1px solid #FC240
 html body .kw .kw-kundeside .kw-hvem-skift { cursor:pointer; }
 html body .kw .kw-kundeside .lsi-e-rk { justify-content:flex-end; } html body .kw .kw-kundeside .lsi-e-rk > span:first-child:not(.lsi-hvem-spm) { margin-right:auto; }   /* »Kun dig« står i højre hjørne, også når rækken brydes i Studios smalle spalte (14/12) */
 html body .kw .kw-kundeside .kw-navn-ret { display:inline-block; min-width:4ch; }
+html body .kw .kw-kundeside .tur-ret.tur-ret-hvid:not(.kw-1ph):not(:focus) { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E") !important; outline-color:rgba(255,255,255,.75) !important; }   /* RUNDVISNINGERNE I STUDIO (16/12): hvid blyant på rød flade, som M2BLYANT */
 html body .kw .kw-kundeside .kok-eks-baand .kw-1e { outline-color:rgba(255,255,255,.7); background-image:none !important; padding:0 !important; }
 /* KUNDENS FLISE OG KNAPRÆKKE I STUDIO (Ida 14/12): samme værdier som kundens side (#lekVis: kant #DEDEDE, hjørner 20 px, husets skygge, luft efter bredden · knaprækken under flisen: Forrige til venstre, rød til højre, 28 px høje piller) */
 html body .kw .kw-kundeside { container-type:inline-size; }
