@@ -485,6 +485,14 @@ if [ -z "${GITHUB_ACTIONS:-}" ] && node -e "if(typeof WebSocket==='undefined')pr
   echo "${UDHF:-SELE HAKFORB16 FEJL 1440: ingen maaling}"
   echo "$UDHF" | grep -q "SELE HAKFORB16 OK 1440" || HERO_OK=0
 fi
+# HTML, BODY OG .CONTENT SOEGER KUN I DERES BOERN (fejltraaden 16/12 for Le Chef, vej B, :has() med > — HAK 1440: MAALT med Chromes selector-
+# statistik under hakjaegerens scener ved CPU 16x: html:has(body…), body:has(#dagensKort), body:has(#isRum .is3), .content:has(#screen3…)
+# m.fl. soegte i alle ~5.700 elementer, hver gang body fik en ny klasse = hvert skaermskift). tjek_hasbarn.py laeser CSS'en: hver :has()
+# paa html/body/.content skal vaere :has(> …); #briefRail og #hcHost er undtaget med vilje. Under et sekund, ingen Chrome, koerer ogsaa paa
+# GitHub. Faldt paa 3741 (27 regler), bestaar efter vej B; stilen er ens i 50 tilstande og skaermbillederne identiske med 3741.
+UDHB=$(python3 "$ROD/tools/sikkerhedschefen/tjek_hasbarn.py" "$ROD" 2>&1 | grep -a 'SELE HASBARN' | tail -1)
+echo "${UDHB:-SELE HASBARN FEJL: ingen maaling}"
+echo "$UDHB" | grep -q "SELE HASBARN OK" || HERO_OK=0
 # PORTENS RESULTAT SKRIVES VED GROEN OG ROED (Le Chef 14/12): to EXIT-traps — den sidste erstattede skriveren, saa port_resultat aldrig blev skrevet efter en rigtig maaling.
 # tjek_portslut.py koerer porten med proevekrogen PORT_PROEVE_SLUT=0 og =1 og en tom resultatmappe: exitkoden foeres igennem, og filen siger GROEN hhv. ROED. Modproevet: faldt paa 8ac1f468 (intet skrevet).
 UDPS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portslut.py" "$ROD" 2>&1 | grep -a "SELE PORTSLUT")
