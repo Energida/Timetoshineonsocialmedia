@@ -469,6 +469,14 @@ for BVB in "390 844" "1440 940"; do
   echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
   echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
 done; fi
+# EN LANGSOM TELEFON STARTER APPEN UDEN GENINDLAESNING (fejltraaden 16/12 for Le Chef — MAALT i rigtig tid med CPU'en sat 16 gange ned: menuen efter 10,6 sek., siden efter 13,3; startvagten
+# fyrede efter 9 sek. midt i opstarten, hentede siden forfra og endte i fejlfladen — paa alle versioner). tjek_bootstrup.py starter appen i mellemtilstandenes sele (husk-stubben, data, 200 ms svartid) med CPU'en sat 16 gange ned fra foerste oejeblik paa 1440:
+# appen kommer frem uden ?frisk=, uden vagtens aarsag og uden fejlflade. Faldt paa 3741, bestaar med hjerteslaget i startvagten. Koerer kun paa Macen (GitHubs maskine er langsom i forvejen).
+if [ -z "${GITHUB_ACTIONS:-}" ] && node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then
+  UDBS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_bootstrup.py" "$ROD" --bredde 1440 2>&1 | grep -a 'SELE BOOTSTRUP' | tail -1)
+  echo "${UDBS:-SELE BOOTSTRUP FEJL 1440: ingen maaling}"
+  echo "$UDBS" | grep -q "SELE BOOTSTRUP OK 1440" || HERO_OK=0
+fi
 # PORTENS RESULTAT SKRIVES VED GROEN OG ROED (Le Chef 14/12): to EXIT-traps — den sidste erstattede skriveren, saa port_resultat aldrig blev skrevet efter en rigtig maaling.
 # tjek_portslut.py koerer porten med proevekrogen PORT_PROEVE_SLUT=0 og =1 og en tom resultatmappe: exitkoden foeres igennem, og filen siger GROEN hhv. ROED. Modproevet: faldt paa 8ac1f468 (intet skrevet).
 UDPS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portslut.py" "$ROD" 2>&1 | grep -a "SELE PORTSLUT")

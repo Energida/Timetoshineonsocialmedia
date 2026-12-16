@@ -15207,12 +15207,18 @@ html body #appLoader:not([data-fejl="1"]) > div, html body #energidaLoader > spa
      opleve det«). Vagten gav appen 9 sek., genindlaeste EEN gang og viste saa fejlfladen efter 9 sek. mere — paa et svagt mobilnet naar appen (1,2 MB) og
      basen ikke frem paa den tid. Nu: saa laenge siden stadig henter (dokumentet loader, eller et kald til basen er undervejs), venter vagten — op til 60 sek.
      Foerst derefter proeves der forfra, og fejlfladen er kun til en app, der hverken henter eller er kommet frem. Aarsagen gemmes i energida_boot_spor. */
-  function vagtHenter() { try { return document.readyState !== "complete" || (window.__NET || 0) > 0; } catch (e) { return false; } }
+  /* EN TRAVL APP ER IKKE EN DOED APP (fejltråden 16/12 for Le Chef, MÅLT i rigtig tid med CPU'en sat 16 gange ned, som en langsom telefon: dokumentet færdigt efter 8,0 sek., menuen
+     efter 10,6 og siden efter 13,3 — men vagten fyrede efter 9 sek., midt i appens egen opstart: færdig hentet, intet net, ingen flade. Den hentede siden forfra (?frisk=), og næste
+     start endte i fejlfladen. Gælder alle versioner, også 3736). Et hjerteslag hvert 200 ms noterer, når et slag kommer for sent (hovedtråden arbejder); så længe det er sket inden for
+     de sidste 3 sek., venter vagten — under det samme loft på 60 sek. En app, der er gået i stå, har en ledig hovedtråd og dømmes som før. Spærre BOOTSTRUP. */
+  var VAGT_TRAVL = Date.now(), VAGT_SLAG = Date.now(), vagtSlag = setInterval(function () { var nu = Date.now(); if (nu - VAGT_SLAG > 450) VAGT_TRAVL = nu; VAGT_SLAG = nu; if (nu - VAGT_T0 > 60000) clearInterval(vagtSlag); }, 200);
+  function vagtTravl() { return Date.now() - VAGT_TRAVL < 3000; }
+  function vagtHenter() { try { return document.readyState !== "complete" || (window.__NET || 0) > 0 || vagtTravl(); } catch (e) { return false; } }
   function vagt(ms, anden) {
     clearTimeout(vagtT);
     vagtT = setTimeout(function () {
-      if (erAppenDer()) { clearInterval(tjek); sluk(); return; }
-      if (vagtHenter() && Date.now() - VAGT_T0 < 60000) { vagt(5000, anden); return; }   /* stadig i gang med at hente — vent */
+      if (erAppenDer()) { clearInterval(tjek); clearInterval(vagtSlag); sluk(); return; }
+      if (vagtHenter() && Date.now() - VAGT_T0 < 60000) { vagt(vagtTravl() ? 2000 : 5000, anden); return; }   /* stadig i gang med at hente eller starte — vent */
       if (document.visibilityState === "hidden") {
         var f = function () { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", f); vagt(9000, anden); } };
         document.addEventListener("visibilitychange", f); return;
@@ -15229,7 +15235,7 @@ html body #appLoader:not([data-fejl="1"]) > div, html body #energidaLoader > spa
           if (syn && (syn.innerText || "").replace(/\s+/g, " ").trim().length >= 40) { clearInterval(tjek); var el0 = document.getElementById("appLoader"); if (el0) el0.removeAttribute("data-fejl"); sluk(); return; }
         }
       } catch (e) {}
-      try { localStorage.setItem("energida_boot_spor", JSON.stringify({ tid: new Date().toISOString(), sek: Math.round((Date.now() - VAGT_T0) / 1000), klar: document.readyState, net: window.__NET || 0, flade: harFlade(), anden: !!anden, v: (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), side: location.hash || "" })); } catch (e) {}
+      try { localStorage.setItem("energida_boot_spor", JSON.stringify({ tid: new Date().toISOString(), sek: Math.round((Date.now() - VAGT_T0) / 1000), klar: document.readyState, travl: vagtTravl(), net: window.__NET || 0, flade: harFlade(), anden: !!anden, v: (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?"), side: location.hash || "" })); } catch (e) {}
       try { if (!harFlade() && !sessionStorage.getItem("energida_boot_igen")) { sessionStorage.setItem("energida_boot_igen", "1"); location.replace(location.pathname + "?frisk=" + Date.now() + (window.__energidaLinkRest ? window.__energidaLinkRest() : "") + (location.hash || "")); return; } } catch (e) {}
       fejlflade();
     }, ms);
