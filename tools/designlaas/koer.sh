@@ -1800,6 +1800,16 @@ for IBKB in "390 844" "1440 940"; do
   echo "${UDIBK:-SELE IBK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIBK" | grep -q "SELE IBK OK $1" || HERO_OK=0
 done
+# OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
+# probe-m2tildag.js: med fire dage og hver af dem valgt staar »Tilfoej dag« helt paa skaermen og i kalenderen, ligger ikke i en vandret raekke, der ruller, og et tryk rammer den. 360, 390, 1440 og 1920. Modproevet: faldt paa 3752 (360 og 390), bestaar med .kok-fanerk.
+KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
+for M2TDB in "360 780" "390 844" "1440 940" "1920 1000"; do
+  set -- $M2TDB
+  RAAM2TD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2TD" 2>&1)
+  UDM2TD=$(echo "$RAAM2TD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2TILDAG')
+  echo "${UDM2TD:-SELE M2TILDAG FEJL $1: ingen maaling}"
+  echo "$UDM2TD" | grep -q "SELE M2TILDAG OK $1" || HERO_OK=0
+done
 # KUNDENS INDBAKKE A · OVERKANT (Ida 15/12: intet uden for skaermen 390–1920): probe-ibkovk.js = OVERKANTs store, grimme datasaet (150 beskeder, links paa over 200 tegn, tomme felter)
 # paa fem tilstande af A (listen, aaben besked, aaben med svar, ny besked, Sendt). Modproevet: faldt med husets link i listens linje (122 px ude paa 390), bestaar.
 KIOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibkovk.js")
