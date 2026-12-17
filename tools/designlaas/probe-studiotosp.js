@@ -2,7 +2,7 @@
    0 · TÆNDT som standard (Idas kundeport-klik 16/12 via Le Chef: »Ja, læg det ud«)
    A · slukket: Studio i én spalte
    B · tændt, computer: modulets lektioner i venstre spalte, den valgte lektion med fanerne (Indhold · Opgave · Efter lektionen · Manus · Optag · Deltagere) til højre; ingen andre lektioner eller moduler over eller under
-   D · ÉN REGEL FOR »UDGIVET« (Le Chef 16/12: »8 af 8 udgivet · 100 %« mens lektionen til højre stod »Ikke udgivet«): tælleren = antal flueben = lektioner lagt ud hos kunden uden kladde; en lektion, der aldrig er lagt ud, tæller ikke, har intet flueben, og statusfeltet siger ikke »Udgivet«.
+   D · (omskrevet 17/12 til STUDIOSTATUS: tælleren tæller optagne lektioner, ingen flueben) ÉN REGEL FOR »UDGIVET« (Le Chef 16/12: »8 af 8 udgivet · 100 %« mens lektionen til højre stod »Ikke udgivet«): tælleren = antal flueben = lektioner lagt ud hos kunden uden kladde; en lektion, der aldrig er lagt ud, tæller ikke, har intet flueben, og statusfeltet siger ikke »Udgivet«.
    C · tændt, telefon: listen først; et tryk åbner lektionen med Tilbage (husets pille); Tilbage fører til listen; fanerne står hele. Prøvedata, intet gemmes. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, B = innerWidth, tlf = innerWidth < 1000;
@@ -61,13 +61,16 @@
     LEK_PUB = {}; koblet.slice(0, 2).forEach(function (o) { LEK_PUB[klipLekIdFor(o)] = { id: klipLekIdFor(o), titel: kbuNavn(o), beskrivelse: o.beskrivelse, video_link: o.video_link }; }); LEK_KLADDE_HENTET = true;
     var udgForv = 2;
     BF3_LEK_AABEN = null; window.__MS2_MOD = false; try { BF3_TOSP_TLF = false; } catch (e) {} bf3ModulAabn('Modul 3'); await V(1000); LEK_KLADDE_HENTET = true;
-    var top = (q('.ms2-top span') || {}).textContent || '', mt = top.match(/^(\d+) af (\d+) udgivet/), fb = [].filter.call(document.querySelectorAll('.ms2-lek'), function (e) { return /^zt/.test(e.getAttribute('data-vid')) && e.querySelector('.ms2-c') && !e.querySelector('.lks-tom'); }).length;
-    tjek(!!mt, 'D: tælleren »X af Y udgivet« står ikke øverst i listen (' + top + ')');
-    if (mt) { tjek(+mt[1] === 2 && udgForv === 2, 'D: tælleren siger ' + mt[1] + ' af ' + mt[2] + ', men kun 2 lektioner er lagt ud hos kunden [' + Object.keys(LEK_PUB || {}).join(',') + ' · ' + koblet.map(function (o) { return klipLekIdFor(o) + ':' + lekErKladde(o); }).join(',') + ']'); tjek(+mt[1] === fb, 'D: tælleren siger ' + mt[1] + ', men ' + fb + ' lektioner har flueben'); }
+    /* D er skrevet om til Idas regel 17/12 (STUDIOSTATUS): tælleren tæller OPTAGNE lektioner (video_link), og fliserne har intet flueben — også når lektionen er lagt ud hos kunden */
+    var optForv = zt.filter(function (o) { return !!String(o.video_link || '').trim(); }).length;
+    var top = (q('.ms2-top span') || {}).textContent || '', mt = top.match(/^(\d+) af (\d+) optaget/), fb = [].filter.call(document.querySelectorAll('.ms2-lek'), function (e) { return /^zt/.test(e.getAttribute('data-vid')) && e.querySelector('.ms2-c, .lks-tom, .lks-laas'); }).length;
+    tjek(!!mt, 'D: tælleren »X af Y optaget« står ikke øverst i listen (' + top + ')');
+    if (mt) { tjek(+mt[1] === optForv, 'D: tælleren siger ' + mt[1] + ' af ' + mt[2] + ', men ' + optForv + ' lektioner er optaget (2 er lagt ud hos kunden)'); }
+    tjek(fb === 0 && udgForv === 2, 'D: ' + fb + ' lektionsfliser har flueben/cirkel (Ida 17/12: fjernes)');
     var ikkeUd = zt.filter(function (o) { return !LEK_PUB[klipLekIdFor(o)]; })[0];
     if (ikkeUd) { bf3Ms2Lek(ikkeUd.id); await V(1400); var st = ((q('.ms2-m #kbuStatusT') || {}).textContent || '').trim(), rk = q('.ms2-lek[data-vid="' + ikkeUd.id + '"]');
       tjek(st !== 'Udgivet', 'D: en lektion, der ikke er lagt ud, står som »Udgivet« til højre');
-      tjek(!rk || !!rk.querySelector('.lks-tom'), 'D: en lektion, der ikke er lagt ud, har flueben i listen'); }
+      tjek(!rk || !/Udgivet/.test(rk.textContent), 'D: en lektion, der ikke er lagt ud, står som »Udgivet« i listen'); }
     LEK_PUB = glPub; LEK_KLADDE_HENTET = glH; lekKladdeHent = glKH;
     tjek(document.documentElement.scrollWidth <= innerWidth + 1, 'siden ruller vandret (' + document.documentElement.scrollWidth + ')');
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }

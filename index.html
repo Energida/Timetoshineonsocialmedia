@@ -43084,7 +43084,7 @@ function bf3TurRkHtml(tosp) {   /* rækkerne står under det første moduls lekt
     if (tosp) return TUR_ST_LISTE.filter(function (t) { return turStTil(t[0]); }).map(function (t) {   /* STUDIO I TO SPALTER (Ida 16/12): rundvisningen er en række i venstre spalte som lektionerne og åbner til højre; på telefonen med Tilbage. Status efter samme regel som lektionerne: »Ikke udgivet«, når kladden ikke er udgivet, ellers »Udgivet« */
       const valgt = BF3_TUR_AABEN === t[0], st = turStAendret(t[0]) ? "Ikke udgivet" : "Udgivet";
       return '<div class="ms2-fl ms2-klik ms2-lek tur-st-rk' + (valgt ? ' valgt' : '') + '" data-tur="' + t[0] + '" role="button" tabindex="0" aria-current="' + (valgt ? 'true' : 'false') + '" onclick="bf3TurAabn(\'' + t[0] + '\')" onkeydown="if(event.key===\'Enter\')bf3TurAabn(\'' + t[0] + '\')">'
-        + (turStAendret(t[0]) ? '<span class="lks-tom ms2-c"></span>' : '<span class="ms2-c">' + LKS_FB + '</span>') + '<span class="ms2-t"><span class="ms2-n">' + esc(t[1] + " · " + t[2]) + '</span><span class="ms2-st">' + st + '</span></span></div>';
+        + '<span class="ms2-t"><span class="ms2-n">' + esc(t[1] + " · " + t[2]) + '</span><span class="ms2-st">' + st + '</span></span></div>';
     }).join("");
     return TUR_ST_LISTE.filter(function (t) { return turStTil(t[0]); }).map(function (t) {
       if (BF3_TUR_AABEN === t[0]) return turStHtml();
@@ -106468,16 +106468,20 @@ function bf3Ms2Udgivet(o) { try { const lid = klipLekIdFor(o); return !!(lid && 
 function bf3Ms2Tegn(o) {
   try { const lid = klipLekIdFor(o); if (lid && LEK_SKJULT_KUNDE[lid]) return '<span class="lks-laas ms2-c">' + FTL_LAAS + '</span>'; if (!bf3Ms2Udgivet(o)) return '<span class="lks-tom ms2-c"></span>'; return '<span class="ms2-c">' + LKS_FB + '</span>'; } catch (e) { return '<span class="lks-tom ms2-c"></span>'; }
 }
+/* STUDIOSTATUS (Ida 17/12: »det er forvirrende for mig at jeg i energida studio i modul 7 fx ser 7 lektioner udgivet når der ikke er optaget noget... og de flueben der skal også fjernes
+   fra studio i menufliserne«): fremdriften tæller OPTAGNE lektioner — samme kilde som fanen Optag (lektionens video_link: »Videoen er lagt ind«) — og fliserne har intet flueben.
+   Statuslinjen siger »Optaget« eller »Ikke optaget« (skjult: »· Skjult for kunderne«). Kun Studio i Backstage; kundens side og basen er urørte. Spærre STUDIOSTATUS. */
+function bf3Ms2Optaget(o) { return !!String((o && o.video_link) || "").trim(); }
 function bf3Ms2VenstreHtml(liste, nrK) {
-  let udg = 0; try { udg = liste.filter(bf3Ms2Udgivet).length; } catch (e) {}
-  const pct = liste.length ? Math.round(udg / liste.length * 100) : 0;
-  const top = '<div class="ms2-fl ms2-top"><span>' + udg + ' af ' + liste.length + ' udgivet</span><b>' + pct + ' %</b><i><u style="width:' + pct + '%"></u></i></div>';
+  let opt = 0; try { opt = liste.filter(bf3Ms2Optaget).length; } catch (e) {}
+  const pct = liste.length ? Math.round(opt / liste.length * 100) : 0;
+  const top = '<div class="ms2-fl ms2-top"><span>' + opt + ' af ' + liste.length + ' optaget</span><b>' + pct + ' %</b><i><u style="width:' + pct + '%"></u></i></div>';
   const dato = bf3ModDatoRkHtml(nrK); 
   const om = '<div class="ms2-fl ms2-klik ms2-om' + (!BF3_LEK_AABEN && !BF3_TUR_AABEN ? ' valgt' : '') + '" role="button" tabindex="0" onclick="bf3Ms2Modul()" onkeydown="if(event.key===\'Enter\')bf3Ms2Modul()"><span class="ms2-t"><span class="ms2-n">Om modulet</span></span></div>';
   const lek = liste.map(function (o) {
     const oid = esc(String(o.id)).replace(/'/g, ""), valgt = String(BF3_LEK_AABEN) === String(o.id);
-    let st = ""; try { const lid = klipLekIdFor(o); st = (lid && LEK_SKJULT_KUNDE[lid]) ? "Skjult for kunderne" : (lekErKladde(o) ? "Ikke udgivet" : ((lid && LEK_PUB && LEK_PUB[lid]) ? "Udgivet" : (function () { const f = LEK_STATUS.find(function (x) { return x.k === lekStatusK(o); }); return f ? f.n : ""; })())); } catch (e) {}   /* v3464: hvad der mangler står ved hver lektion: Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet */
-    return '<div class="ms2-fl ms2-klik ms2-lek' + (valgt ? ' valgt' : '') + '" data-vid="' + oid + '" role="button" tabindex="0" aria-current="' + (valgt ? 'true' : 'false') + '" onclick="bf3Ms2Lek(\'' + oid + '\')" onkeydown="if(event.key===\'Enter\')bf3Ms2Lek(\'' + oid + '\')">' + bf3Ms2Tegn(o)
+    let st = bf3Ms2Optaget(o) ? "Optaget" : "Ikke optaget"; try { const lid = klipLekIdFor(o); if (lid && LEK_SKJULT_KUNDE[lid]) st += " · Skjult for kunderne"; } catch (e) {}   /* STUDIOSTATUS (Ida 17/12) */   /* v3464: hvad der mangler står ved hver lektion: Manus mangler · Klar til optagelse · Optaget · Færdig · Udgivet */
+    return '<div class="ms2-fl ms2-klik ms2-lek' + (valgt ? ' valgt' : '') + '" data-vid="' + oid + '" role="button" tabindex="0" aria-current="' + (valgt ? 'true' : 'false') + '" onclick="bf3Ms2Lek(\'' + oid + '\')" onkeydown="if(event.key===\'Enter\')bf3Ms2Lek(\'' + oid + '\')">'
       + '<span class="ms2-t"><span class="ms2-n">' + esc(studieTitelVis(o)) + (bf3LekVarighed(o) ? ' <span class="ms2-d">' + esc(bf3LekVarighed(o)) + '</span>' : '') + '</span>' + (st ? '<span class="ms2-st">' + st + '</span>' : '') + '</span></div>';
   }).join("");
   return top + (dato ? '<div class="ms2-fl ms2-dato">' + dato + '</div>' : '') + om + lek;

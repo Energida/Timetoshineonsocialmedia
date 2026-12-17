@@ -22,7 +22,9 @@
     var liste = (KLIP_OPGAVER || []).filter(function (x) { return String(x.modul) === M; }).sort(klipSortCmp);
     var html = ""; try { html = bf3Ms2VenstreHtml(liste, "1"); } catch (e) { html = "FEJL " + e.message; }
     var d = document.createElement("div"); d.innerHTML = html; var ord = [].map.call(d.querySelectorAll(".ms2-lek"), function (e) { return ((e.querySelector(".ms2-n") || {}).textContent || "").trim().slice(0, 6) + "=" + ((e.querySelector(".ms2-st") || {}).textContent || "–"); });
-    T(ord.length === 4 && /=Klar til optagelse/.test(ord[0]) && /=Manus mangler/.test(ord[1]) && /=Klar til optagelse/.test(ord[2]) && /=Optaget/.test(ord[3]), "statusordene ved lektionerne er forkerte: " + ord.join(" | "));
+    /* STUDIOSTATUS (Ida 17/12 via Le Chef): statuslinjen ved lektionen siger »Optaget« (video_link, som fanen Optag) eller »Ikke optaget« — produktionstrinnet står i modulrækken og chipsene */
+    var forv = liste.map(function (x) { return String(x.video_link || "").trim() ? "Optaget" : "Ikke optaget"; });
+    T(ord.length === 4 && ord.every(function (o, i) { return o.split("=")[1] === forv[i]; }), "statusordene ved lektionerne er forkerte: " + ord.join(" | ") + " (ventede " + forv.join(" | ") + ")");
     try { KLIP_ER_IDA = true; BF3_MODUL_AABEN = false; KLIP_MODUL_CHIP = null; BF3_MODUL_RET = false; klipVisningSaet("moduler"); } catch (e) {} await V(1200);
     var lekord = [].map.call(document.querySelectorAll(".bs3-lekord"), function (e) { return (e.textContent || "").trim(); });
     T(klipModStatus(liste) === "2 klar til optagelse", "modulrækkens status er ikke »2 klar til optagelse«: " + klipModStatus(liste));
