@@ -1,6 +1,6 @@
 /* KONTOPRINT (Ida 17/12 via Le Chef: »har du lavet printversionen til kontoudtoget som skal vedlægges som pdf til kontoudtoget og farvelæg kontoudtoget?«).
    Som kunde på 390 og 1440:
-   - SLUKKET (som i dag): ingen »Materialer« på 2.3's beskrivelse eller 2.4's første side; KONTOPRINT_TIL skal stå false i udgaven, til Ida har klikket ja.
+   - KONTOPRINT_TIL skal stå true i udgaven (Idas »Ja, læg det ud« 17/12). Slukket i prøven: ingen »Materialer« på 2.3's beskrivelse eller 2.4's første side.
    - TÆNDT (Ida 17/12: kun 2.3): 2.4 har ingen »Materialer«; under Idas beskrivelse i 2.3 står »Materialer« med præcis én flise som lektionernes filer (.lfil: hvid, hjørner, skygge) — opgavens navn fra Studio, »PDF«, »Hent«;
      flisen står efter Idas tekst og inden for skærmen; PDF'en findes (svarer 200 og begynder med %PDF), og »Hent« åbner netop den fil.
    Intet gemmes: skrivning til basen er slået fra under prøven. */
@@ -19,7 +19,8 @@
     try { K24_TAENDT = true; } catch (e) {}
     var l3 = rdLek('synlig'), l4 = rdLek('farve'); if (!l3 || !l4) throw new Error('fandt ikke 2.3 og 2.4');
     var GL = typeof KONTOPRINT_TIL === 'undefined' ? 'mangler' : KONTOPRINT_TIL;
-    tjek(GL === false, 'KONTOPRINT skal stå slukket i udgaven, til Ida har klikket ja (KONTOPRINT_TIL = ' + GL + ')');
+    tjek(GL === true, 'KONTOPRINT er ikke tændt i udgaven (KONTOPRINT_TIL = ' + GL + ') — Idas klik 17/12: »Ja, læg det ud«');
+    try { KONTOPRINT_TIL = false; } catch (e) {}   /* slukket-delen herunder: kontakten slået fra i prøven */
     var side23 = async function () { try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l3.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(600); return document.getElementById('lekOevPlads'); };
     var side24 = async function () { try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l4.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(700); return document.getElementById('lekOevPlads'); };
     /* slukket */
