@@ -2161,6 +2161,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
+# STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Faldt på 3780 (106/89 fund), består med rettelsen.
+KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioknap.js")
+for STKNB in "390 844" "1440 940"; do
+  set -- $STKNB
+  RAASTKN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSTKN" 2>&1)
+  UDSTKN=$(echo "$RAASTKN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOKNAP')
+  echo "${UDSTKN:-SELE STUDIOKNAP FEJL $1: ingen maaling}"
+  echo "$UDSTKN" | grep -q "SELE STUDIOKNAP OK $1" || HERO_OK=0
+done
 # RUNDVST (Ida 15/12 via Le Chef: »så jeg kan selv rette i teksterne i selve Content Studio, og når jeg klikker udgive, at de så bliver tilpasset«): Rundvisning 1 i Studio = kundens trin 1:1 med blyant på hver tekst; slukket ser kunden kodens ord; tom tekst = kodens ord, aldrig pladsholder
 KRVST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-rundvst.js")
 for M2XRB in "390 844" "1440 940"; do
