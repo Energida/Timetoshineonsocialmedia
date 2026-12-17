@@ -20,7 +20,7 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
     var w = function () { return document.getElementById('sbmWrap'); };
     /* slukket */
     T(typeof SBM_DESIGN2 !== 'undefined' && SBM_DESIGN2 === true, 'udgaven: SBM_DESIGN2 findes ikke eller er ikke tændt (Idas klik 17/12 »Ja, læg det ud«)');   /* byggetråden 17/12 efter Idas ja: før krævede prøven slukket */
-    sbmAabn(); await V(500); T(!!(w() && w().querySelector('.sbm2') && !w().querySelector('.sbm3')), 'slukket: Mit Shinebarometer er ikke uændret');
+    SBM_DESIGN2 = false; sbmAabn(); await V(500); T(!!(w() && w().querySelector('.sbm2') && !w().querySelector('.sbm3')), 'slukket: Mit Shinebarometer er ikke uændret');
     var tegn = function () { SBM_DESIGN2 = true; sbmAabn(); return V(600); };
     var tjek = async function (navn, forv) {
       await tegn(); var s = w() && w().querySelector('.sbm3');
