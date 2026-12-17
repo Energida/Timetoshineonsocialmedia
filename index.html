@@ -85663,7 +85663,13 @@ function bsCoverKnapperStil(b) {
   /* GENVEJENE TAET PAA COVERET (Ida 4/10: »gøre mine genveje mindre og lægge dem tættere op på coverbilledet«): paa Hjem paa computeren
      staar plusset ud for genvejene (som kundens Hjem ud for ringene) — ingen egen raekke under coveret */
   let ret = null; try { if (pc && rod && rod.id === "dside-overblik") ret = rod.querySelector("#bsForside .hj-gv") || rod.querySelector("#bsForside .bs3-grid4"); } catch (e) {}
+  /* PLUSSET PÅ HJEM GIVER PLADS I HELE HØJRE SPALTE (Le Chef 17/12: HJFANER faldt — husets plads gjorde kun »Aktive kunder« 60 px smallere, så fanerne under den stod bredere).
+     Plusset står samme sted som på de andre sider. I stedet for den første række giver hele højre spalte samme plads (24 px til plusset, som på de andre sider), så »Aktive kunder« og fanerne er lige brede og intet flytter sig i højden. Kun med plusset tændt på Hjem. */
+  const hjemPlusFri = !!(pc && rod && rod.id === "dside-overblik" && document.body.classList.contains("hjem-plus-paa") && rod.querySelector("#hjKolH"));
+  window.__HJEM_PLUS_FRI = hjemPlusFri;
   b.__knapper = coverKnapperUd(b, kand, hoejreInd, ret, rod);
+  try { if (!hjemPlusFri) [].forEach.call(document.querySelectorAll("[data-hjem-plus-ret]"), function (e) { e.style.removeProperty("margin-right"); e.removeAttribute("data-hjem-plus-ret"); }); } catch (e) {}
+  try { if (hjemPlusFri) { const k = document.getElementById("bf3RumKnap"); const kol = rod.querySelector("#hjKolH"); const kr = k && k.getBoundingClientRect(); if (kr && kr.width > 0 && kol) { const nu = parseFloat(kol.style.getPropertyValue("margin-right")) || 0; const q = kol.getBoundingClientRect(); const m = Math.max(0, Math.ceil(q.right + nu - (kr.left - 24))); if (m !== nu) { if (m) { kol.setAttribute("data-hjem-plus-ret", "1"); kol.style.setProperty("margin-right", m + "px", "important"); } else { kol.style.removeProperty("margin-right"); kol.removeAttribute("data-hjem-plus-ret"); } }   /* marginen fjernes aldrig undervejs: en bredere spalte et øjeblik klemmer chip-rækkens rulleposition (HJEMCHIPS faldt 17/12) */ } } } catch (e) {}
 }
 /* SWIPE FRA VENSTRE KANT = TILBAGE (Ida 25/9 kl. 17.15: »kunne man swipe på mobilen for tilbage«): kun i Backstage paa telefonen, kun naar fingeren
    starter i de yderste 24 px (saa det ikke stoeder med dagens swipe, to-do-slet og Idébankens kolonner), og kun naar siden har en Tilbage. Samme knap trykkes. */
@@ -85813,7 +85819,7 @@ function coverKnapperUd(b, kand, inset, alignEl, rod) {
         const venstreKant = br.right - inset - bredde;
         /* alt, der staar i knappernes hoejde (en lav etiket + flisen lige under den), giver plads i hoejre side — ingen knap oven i en flise */
         const b0 = topVp + gl - 8, b1 = topVp + gl + 44 + 8;
-        const ret = function (e) { const q = e.getBoundingClientRect(); if (q.right > venstreKant - 12 && !e.hasAttribute("data-knap-ret")) { e.setAttribute("data-knap-ret", "1"); e.style.setProperty("margin-right", Math.ceil(q.right - venstreKant + 12) + "px", "important"); } };
+        const ret = function (e) { if (window.__HJEM_PLUS_FRI) return; const q = e.getBoundingClientRect(); if (q.right > venstreKant - 12 && !e.hasAttribute("data-knap-ret")) { e.setAttribute("data-knap-ret", "1"); e.style.setProperty("margin-right", Math.ceil(q.right - venstreKant + 12) + "px", "important"); } };
         ret(raekke);
         [].forEach.call(rod.querySelectorAll("*"), function (e) { if (e.closest(".bs-baand") || e.closest("[data-knap-ret]") || liste.some(function (k) { return k.contains(e); }) || /^(svg|path|circle|line)$/i.test(e.tagName)) return; const q = e.getBoundingClientRect(); if (!(q.height > 6 && q.width > 20) || q.bottom <= b0 || q.top >= b1 || q.right <= venstreKant - 12 || !maler(e)) return; let r = e; while (r.parentElement && r.parentElement !== rod) { const pq = r.parentElement.getBoundingClientRect(); if (Math.abs(pq.top - q.top) > 2 || pq.bottom > q.bottom + 2) break; r = r.parentElement; } if (r.parentElement && r.parentElement !== rod && r.matches(".bs3-fl") && r.parentElement.querySelectorAll(":scope > .bs3-fl").length > 1) r = r.parentElement; ret(r); });   /* SØSKENDEFLISER FÅR PLADSEN SAMMEN (19/11, gennemgangen: Indbakkens første to-do var 60 px smallere end de andre) */
         reserver = false;
@@ -102788,6 +102794,7 @@ async function dashForsideTegn() {
   try { if (hjNyTil()) hjNyByg(el, tlf); } catch (e) {}   /* DET NYE HJEM (Ida 12/12) — kun med kontakten */
   try { hjFormaalHent(); } catch (e) {}   /* HJEM EFTER FORMÅLET (Ida 9/12) */
   try { const bi = document.getElementById("bsInde"); if (bi) bi.__indeHtml = bi.innerHTML ? indeHtml() : ""; indeStart(); } catch (e) {}
+  try { hjemPlusKlasse(); } catch (e) {}
   try { bf3BaandKnapVis("hjem"); } catch (e) {}
   try { bsBaandPlanlaeg(); } catch (e) {}
   try { liveOverblikTegn(); } catch (e) {}
@@ -102795,6 +102802,25 @@ async function dashForsideTegn() {
 }
 /* PLUSSET PAA HJEM (Ida 24/9: »det er jo også vildt at jeg ikke kan tilføje to-do på min egen admin«): typen foerst — To-do · Aftale ·
    Idé til manus · Jeg skal bare have skrevet det ned — saa det, typen skal bruge. To-do faar dagens dato, saa den staar paa Hjem (uden dato bor den i Indbakken). */
+/* PLUSSET PÅ BACKSTAGES HJEM (Ida 17/12 via Le Chef: »Jeg mangler virkelig min plusknap på mit eget administrator-dashboard, hvor jeg kan tilføje kommende aftaler …
+   og så skal jeg jo også via mit plus have mulighed for at skrive ting ind, hvis jeg skal bare lige have skrevet det ned, og idéer til manus … Den knap vil jeg også ligesom have ude på forsiden.«)
+   VÆLTER 15/11 »Fjern det på Hjem« (v3304), når kontakten tændes. Ét plus på siden: det samme plus som på de andre sider (#bf3RumKnap, på telefonen bundmenuens plus).
+   Første trin er husets valgfliser (valgFliseArk) med tre valg; hvert valg åbner det ark, Backstage allerede har:
+   Aftale → Ny aftale (bf3AftaleArk → kunde_aftaler, står under Kommende aftaler) · Jeg skal bare have skrevet det ned → Tøm hovedet med valget sat (RODEBUTIK, Indbakken) ·
+   Idé til manus → »Hvad skal tilføjes til manus?« med onlinekurset (manus-idéerne i Energida Studio). Ingen ny tabel, ingen ny gemmevej. SLUKKET, til Ida har set det byggede. */
+let HJEM_PLUS_TIL = true;
+function hjemPlusTil() { try { return HJEM_PLUS_TIL || /[?&]hjemplus=1/.test(location.search); } catch (e) { return HJEM_PLUS_TIL; } }
+function hjemPlusKlasse() { try { document.body.classList.toggle("hjem-plus-paa", hjemPlusTil()); } catch (e) {} }
+function bf3HjemPlusArk() {
+  try { VALG_IK.bf3aftale = BF3_TOEM_IK.aftale; VALG_IK.bf3note = BF3_TOEM_IK.note; VALG_IK.bf3manus = BF3_TOEM_IK.manus; } catch (e) {}   /* Backstages egne ikoner fra Tøm hovedet */
+  valgFliseArk("Tilføj", [["Aftale", "bf3HjemPlusValg('aftale')", "bf3aftale"], ["Jeg skal bare have skrevet det ned", "bf3HjemPlusValg('note')", "bf3note"], ["Idé til manus", "bf3HjemPlusValg('manus')", "bf3manus"]]);
+}
+function bf3HjemPlusValg(k) {
+  try { bsFlytLuk(); } catch (e) {}
+  if (k === "aftale") { bf3AftaleArk(""); return; }
+  bf3ToemArk("", k);   /* samme ark som Tøm hovedet; valget er truffet, så »Hvor hører det hjemme?« står ikke */
+  try { const w = document.getElementById("bf3ArkDrop"); if (w) w.style.display = "none"; } catch (e) {}
+}
 const BF3_HJEM_TYPER = [{ k: "todo", n: "To-do" }, { k: "aftale", n: "Aftale" }, { k: "manus", n: "Idé til manus" }, { k: "note", n: "Jeg skal bare have skrevet det ned" }];
 function bf3HjemTilfoejArk() {
   BF3_DROP_VALG.bf3AftSlags = "aftale"; BF3_DROP_VALG.bf3AftKunde = "";
@@ -102849,7 +102875,7 @@ function bf3AftSlagsSkift(k) {
 function bf3AftaleArk(pre) {
   const f = document.getElementById("bsAftNy"); const t = (typeof pre === "string" && pre.trim()) ? pre.trim() : ((f && f.value) || "").trim();   /* teksten fra plusset foelger med (4/10) */
   BF3_DROP_VALG.bf3AftSlags = "aftale"; BF3_DROP_VALG.bf3AftKunde = "";
-  arkAabn({ titel: "Ny aftale", ph: "Hvad handler aftalen om?", tekst: t, send: "Gem", chips: [], udenMik: true,
+  arkAabn({ titel: "Ny aftale", ph: "Hvad handler aftalen om?", tekst: t, send: "Gem", chips: [], udenMik: !hjemPlusTil(),   /* MIKROFON I ALLE SKRIVEFELTER (Le Chef 17/12, plusset på Hjem) — vælter »ingen mikrofon i Ny aftale« (v2314), når kontakten tændes */
     ekstraAf: function () { return bf3DropHtml("bf3AftSlags", "Hvad er det?", BF3_AFT_SLAGS, "aftale") + bf3DropHtml("bf3AftKunde", "Kunde (kan udelades)", bf3BeskedKunder(), "") + husDatoTidHtml("bf3AftDato", "bf3AftTid", bf3Idag(), "10:00")
       + '<div class="bf3-slut-rk"><span class="bf3-slut-l">Slutter</span>' + husDatoTidHtml("", "bf3AftSlut", "", "11:00", false, true) + '</div>'; },   /* sluttidspunktet (Ida 4/10) */   /* husets dag + klokkeslaet, som b2b (natten 25/9) */
     gem: async function (tekst) { return await bf3AftaleGem(tekst, f); } });
@@ -109675,7 +109701,7 @@ function bf3BaandKnapVis(side, iRummet) {
     /* INDE I ET RUM ER PLUSSET ROEDT og aabner rummets Tilfoej-ark (note · idé · rum · link · tjekliste · program) — Ida 21/9 kl. 16.50 */
     k.classList.toggle("roed", !!iRummet);
     if (side !== "auto") { k.dataset.egen = String(side); k.dataset.egenRum = iRummet ? "1" : ""; }
-    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (typeof ib2OlTil === "function" && ib2OlTil()) bf3BeskedArk(); else if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
+    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { if (hjemPlusTil()) bf3HjemPlusArk(); else bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (typeof ib2OlTil === "function" && ib2OlTil()) bf3BeskedArk(); else if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
     if (String(side).indexOf("prod_") === 0) { const pk = side.slice(5); b2.title = pk === "ideer" ? "Tilføj idé" : pk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll"; b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { if (pk === "ideer") manusIdeFang(); else bf3SlNyArk(pk, BF3_PROD_VALGT); } catch (e) {} }; }   /* produktets faner (11/10) */
     if (String(side).indexOf("sl_") === 0) { const sk = side.slice(3); b2.title = sk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll";   /* ordet »Tilføj« lader telefonens bundmenu-plus finde knappen (bsCoverKnapperStil) — plusset staar aldrig i coveret */ b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { bf3SlNyArk(sk); } catch (e) {} }; }   /* Kildehenvisninger + B-rolls (27/9) */
   } catch (e) {}
@@ -114219,7 +114245,9 @@ html body.dash-mode .bs3-ver + .bs3-fl:not(.bs3-roed) > .bs3-et:first-child, htm
 html body.dash-mode .bs3-ver + .bs3-fl:not(.bs3-roed) > .bs3-et:first-child::after { display:none !important; }   /* den røde flises etiket forbliver hvid (19/11, gennemgangen) */
 /* INTET PLUS PÅ HJEM PÅ COMPUTEREN (Ida 15/11: »hvad skal jeg overhovedet bruge det plus til på denne side? skal siden ikke bare rykkes op under coveret?« → klik »Fjern det på Hjem«):
    plusset er skjult på Hjem fra 1000 px, så rækken under coveret forsvinder, og siden står 32 px under buen. Telefonens plus i bundmenuen er urørt. */
-@media (min-width:1000px) { html body.dash-mode:has(> #dashboard > #dashMain > #dside-overblik:not([style*="none"])) #bf3RumKnap { display:none !important; } }
+@media (min-width:1000px) { html body.dash-mode:not(.hjem-plus-paa):has(> #dashboard > #dashMain > #dside-overblik:not([style*="none"])) #bf3RumKnap { display:none !important; } }   /* VÆLTES af Ida 17/12 (»jeg mangler bare det der plus på forsiden«), når kontakten HJEM_PLUS_TIL tændes */
+html body.hjem-plus-paa #bsFlytMenu .bs-valg-ark .valg-ord { flex:1 1 auto; min-width:0; white-space:normal; line-height:1.3; text-align:left; }   /* et langt valg (»Jeg skal bare have skrevet det ned«) brydes i flisen; pilen bliver inde (MÅLT 17/12 på 390: pilen stod uden for flisen) */
+html body.hjem-plus-paa #bsFlytMenu .bs-valg-ark .valg-pil { flex:0 0 auto; }
 html body.dash-mode #bsLive#bsLive .lv > :first-child > .bs3-fl { margin-top:24px !important; }   /* den første overskrift på Hjem står 32 px under buen (luften måles fra buen, 21/9) */
 /* ===== OVERSKRIFTEN OVER FLISEN SLUT ===== */
 /* ===== STIEN ER VÆK I HELE ADMIN · TILBAGE = B2B-CHIPPEN I COVERET (Idas klik 15/11 »Ja, som buddet«, artifact PHtfPj3wWfYS8oEXzsiYhF)

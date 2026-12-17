@@ -1732,6 +1732,16 @@ for HF in "390 844" "1440 940"; do
   echo "${UDHF:-SELE HJEMFORMAAL FEJL $1: ingen maaling}"
   echo "$UDHF" | grep -q "SELE HJEMFORMAAL OK $1" || HERO_OK=0
 done
+# PLUSSET PÅ BACKSTAGES HJEM (Ida 17/12 via Le Chef: »jeg mangler bare det der plus på forsiden, så jeg kan oprette aftaler … skrive ting ind … og idéer til manus«): kontakten HJEM_PLUS_TIL.
+# Slukket: Hjem som før. Tændt: ét plus, »Tilføj« med Aftale · Jeg skal bare have skrevet det ned · Idé til manus, hvert ark med mikrofon og gemt det rigtige sted (gemmevejene stubbet). Faldt på 3797.
+KHP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemplus.js")
+for HP in "390 844" "1440 940"; do
+  set -- $HP
+  RAAHP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHP" 2>&1)
+  UDHP=$(echo "$RAAHP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMPLUS')
+  echo "${UDHP:-SELE HJEMPLUS FEJL $1: ingen maaling}" | head -12
+  echo "$UDHP" | grep -q "SELE HJEMPLUS OK $1" || HERO_OK=0
+done
 # STJERNER OG FEEDBACK EFTER LEKTIONSNUMMER (Ida 9/12: »sorter stjerner og feedback efter lektionsnummer«).
 KSJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-stjsort.js")
 for SJ in "390 844" "1440 940"; do
