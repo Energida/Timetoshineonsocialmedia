@@ -38713,6 +38713,18 @@ function mredSnHtml(gruppe, uPkt, ikon, IK) {
 
 /* MODULERNE UNDER FORLØBET I MENUEN (Ida 15/12 via Le Chef: »hvornår kommer modulerne så de er foldet ud i menuen også?« · »jeg mente også under forløbet - så modulerne kommer derunder«): SLUKKET, til Ida har klikket ja på det byggede.
    Tændt står de åbne moduler, kunden har adgang til, foldet ud som underpunkter under »Forløbet« i sidemenuen og i Mere-menuen på telefonen — som Værktøjskassens »Mine noter« og »Guides« stod. Klik = samme som at trykke på modulets flise på Forløbet: modulsiden/lektionen, kunden er nået til. */
+/* FORLØBET I FIRE DELE (Ida 17/12: »jeg vil gerne have at menuen under forløbet hedder: Introduktion til forløbet · Del 1 - Energi · Del 2 - Strategi · Del 3 - Resultat — modulerne skal så fordeles under dem - så hvis man klikker på fx Energi - så kommer man ind og kun ser modul 1-4 … husk baggrundsfliser og store poppins overskrifter over fliserne«).
+   Delen kommer af modulets »Hvor i metoden« (moduler.fase, Backstage); modulerne før den første del er Introduktionen. Et tryk på en del viser kun dens moduler under delens store overskrift; et tryk på »Forløbet« viser alle fire dele med hver sin store overskrift.
+   Bygget SLUKKET, til Ida har klikket ja til det byggede. Slukket = appen er uændret. */
+let FORLOEB_DELE = false;
+let FL_DEL = "";
+const FL_DELE = [{ k: "intro", t: "Introduktion til forløbet" }, { k: "energi", t: "Del 1 – Energi" }, { k: "strategi", t: "Del 2 – Strategi" }, { k: "resultat", t: "Del 3 – Resultat" }];
+function flDeleTaendt() { return !!((FORLOEB_DELE || window.__FORLOEB_DELE === true) && FORLOEB_MODULMENU); }
+function flDelAf(nr) { try { const f = modulFaseAf(nr); if (f) return f; const alle = (kursusModulerAktive() || []).map(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id); }); const i = alle.indexOf(String(nr)), foerste = alle.findIndex(function (x) { return modulFaseAf(x); }); return (foerste < 0 || i < foerste) ? "intro" : ""; } catch (e) { return ""; } }
+function flDelNr(nr) { if (!flDeleTaendt()) return nr; if (nr) { const k = flDelAf(nr); return k ? "del:" + k : ""; } try { if (current === 12 && FL_DEL) return "del:" + FL_DEL; } catch (e) {} return ""; }
+function forloebDelAabn(k) { FL_DEL = k; try { showTab(12); } catch (e) {} try { const tl = document.getElementById("forloebTidslinje"); if (tl) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} try { snForloebSync(); } catch (e) {} }
+/* et tryk på »Forløbet« selv (sidemenu, Mere-menu, bundbjælke) viser alle fire dele igen */
+document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil"))) FL_DEL = ""; } catch (e) {} }, true);
 let FORLOEB_MODULMENU = true;   /* TÆNDT: Idas klik »Ja, læg det ud« 15/12 via Le Chef (kun tekst under Forløbet, ingen cirkler) */
 /* ÉT NAVN TIL HVERT MODUL (Le Chef 16/12, Hans/Mette-testen af 3758: menuen sagde »Modul 0 · Introduktion«, Forsiden, Lektionerne og lektionen »Modul 0 · Introduktion til forløbet«, og menuen skiftede efter en genindlæsning):
    menuen bruger samme regel som modulets flise på Forløbet — modulets titel fra basen (moduler.titel, Idas navn i Studio), ellers lektionernes. Spærre: MODULNAVN. */
@@ -38728,6 +38740,7 @@ function forloebModulMenuListe(def) {
   try {
     def = def || CURRENT_DEF;
     if (!FORLOEB_MODULMENU || !def || !harLektionsadgang(def) || kursusReserveSkjult()) return [];
+    if (flDeleTaendt()) return FL_DELE.map(function (d) { return { nr: "del:" + d.k, titel: d.t }; });
     const alle = kursusModulerAktive() || [], tael = {}; alle.forEach(function (m) { const l = (m.lektioner || [])[0]; const k = l ? modulNrFor(l.id) : ""; if (k) tael[k] = (tael[k] || 0) + 1; });
     return alle.map(function (m) {
       const l0 = (m.lektioner || [])[0]; const nr = l0 ? modulNrFor(l0.id) : "";
@@ -38754,7 +38767,7 @@ function SN_FL_PIL_HTML(klik) { return '<span class="sn-vk-pil sn-fl-pil' + (SN_
 function snForloebNr() { try { if (LEK_AABEN && document.body.classList.contains("lek-open")) return String(modulNrFor(LEK_AABEN)); if (MODUL_AABEN !== null && MODUL_AABEN !== undefined && MODUL_AABEN !== "") return String(MODUL_AABEN); } catch (e) {} return ""; }
 function snForloebSync() {
   const u = document.getElementById("snForloebUnder"); if (!u) return;
-  const nr = snForloebNr(); if (nr && nr !== SN_FL_SIDSTE) SN_FL_LUKKET = false; SN_FL_SIDSTE = nr;   /* et nyt modul folder Forløbet ud */
+  const nr = flDelNr(snForloebNr()); if (nr && nr !== SN_FL_SIDSTE) SN_FL_LUKKET = false; SN_FL_SIDSTE = nr;   /* et nyt modul folder Forløbet ud */
   u.style.display = SN_FL_LUKKET ? "none" : "";
   const sn = document.getElementById("sideNav"), f = sn ? sn.querySelector(':scope > .sn-item[data-k="d12"]') : null, p = f ? f.querySelector(".sn-fl-pil") : null;
   if (p) { p.setAttribute("aria-expanded", String(!SN_FL_LUKKET)); p.classList.toggle("aaben", !SN_FL_LUKKET); }
@@ -38776,6 +38789,7 @@ function snForloebSync() {
 }
 function snForloebPil() { SN_FL_LUKKET = !SN_FL_LUKKET; snForloebSync(); try { if (document.getElementById("burgerMenu").classList.contains("open")) burgerSpejl(); } catch (e) {} }
 function forloebModulAabn(nr) {
+  if (String(nr).indexOf("del:") === 0) { forloebDelAabn(String(nr).slice(4)); return; }
   try {
     const m = (kursusModulerAktive() || []).find(function (x) { return modulNrFor(((x.lektioner || [])[0] || {}).id) === String(nr); });
     if (!m || !m.lektioner.length) { showTab(12); return; }
@@ -55079,7 +55093,11 @@ function forloebTidslinjeHtml() {
        Hvert modul står under det afsnit, dets »fase« siger (moduler.fase, sat i Backstage under »Hvor i metoden«). Modul 0 (uden fase, før det første afsnit) står for sig selv øverst; et senere modul uden fase står sidst for sig selv, så det aldrig forsvinder.
        Låse, datoer og rækkefølgen inden for et afsnit er uændret. Med afsnittene falder etiketterne »Åbne moduler«, »Låste moduler« og »Senere« væk: låsen står på modulet selv. */
     const faseOpdelt = forloebFaseOpdel(ud);
-    if (faseOpdelt) faseOpdelt.forEach(function (g) { if (g.t) dele.push(sek(g.t)); g.l.forEach(function (x) { dele.push(x.h); }); });
+    if (faseOpdelt && flDeleTaendt()) faseOpdelt.forEach(function (g, gi) {
+      const k = g.t ? (MODUL_FASER.find(function (f) { return f.t === g.t; }) || {}).n : (gi === 0 ? "intro" : ""), d = FL_DELE.find(function (x) { return x.k === k; });
+      if (FL_DEL && k !== FL_DEL) return;
+      dele.push('<section class="ftl2-del"' + (k ? ' data-del="' + k + '"' : '') + '>' + (d ? '<h2 class="hf-dh ftl2-delh">' + esc(d.t) + '</h2>' : '') + g.l.map(function (x) { return x.h; }).join("") + '</section>'); });
+    else if (faseOpdelt) faseOpdelt.forEach(function (g) { if (g.t) dele.push(sek(g.t)); g.l.forEach(function (x) { dele.push(x.h); }); });
     else ud.forEach(function (x) { if (x.s && !senereEtiket) { dele.push(sek(String(x.h).indexOf("ftl2-rk laast") > -1 ? "Låste moduler" : "Senere")); senereEtiket = true; } dele.push(x.h); });
     const tlfTop = '<div class="ftl2-sidetitel">' + esc((function () { try { return ygtMenuNavn(CURRENT_DEF) || "Forløbet"; } catch (e) { return "Forløbet"; } })()) + '</div>';   /* telefonen: siden har intet cover — navnet står som rolig sort overskrift (Idas ja 12/11) */
     if (dele.length) { if (LEK_FAV_VIS) return '<div class="ftl2">' + tlfTop + lekFavChips() + lekFavListe() + '</div>'; return '<div class="ftl2">' + tlfTop + lekFavChips() + ((!faseOpdelt && ud[0] && !ud[0].s) ? '<div class="ftl2-sek ftl2-sek-tlf"><span>Åbne moduler</span><i></i></div>' : '') + dele.join("") + '</div>'; }
@@ -117430,6 +117448,8 @@ html body .hf-blok { background:#fff; border-radius:24px; padding:24px 28px 8px;
 html body .hf-idag, html body .hf-dsg { box-shadow:var(--hf-loeft); }
 html body .hf-kop { box-shadow:0 1px 2px rgba(26,26,26,.04), 0 3px 8px rgba(26,26,26,.05); }
 html body .hf-top { display:flex; align-items:baseline; justify-content:space-between; gap:16px; }
+html body .ftl2-del + .ftl2-del { margin-top:40px; }
+html body .ftl2-del > .ftl2-delh { margin:0 0 16px; }
 html body .hf-dh { margin:0; font:400 28px/36px Poppins,system-ui,sans-serif; letter-spacing:-.3px; color:#1A1A1A; }
 html body .hf-liste { margin-top:8px; }
 html body .hf-tom { padding:18px 0; font:400 14px/20px Poppins,sans-serif; color:#6F6B66; }
