@@ -1430,6 +1430,15 @@ for MHVIDRA in "390 844" "1440 940"; do
   echo "${UDHVIDRA:-SELE HVIDRAMME FEJL $1: ingen maaling}"
   echo "$UDHVIDRA" | grep -q "SELE HVIDRAMME OK $1" || HERO_OK=0
 done
+# FTSPALTE (ny kunde-gennemgangen 17/12, B3: forklaringskortet holder sig inde i lektionens spalte paa computeren (gik ud over kanten). Faldt paa basen, bestaar med rettelsen): probe-ftspalte.js paa 390 og 1440.
+KFTSPAL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ftspalte.js")
+for MFTSPAL in "390 844" "1440 940"; do
+  set -- $MFTSPAL
+  RAAFTSPAL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFTSPAL" 2>&1)
+  UDFTSPAL=$(echo "$RAAFTSPAL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FTSPALTE' | grep -v 'SELE FTSPALTE SET')
+  echo "${UDFTSPAL:-SELE FTSPALTE FEJL $1: ingen maaling}"
+  echo "$UDFTSPAL" | grep -q "SELE FTSPALTE OK $1" || HERO_OK=0
+done
 # SKEMAKVIT (Hans og Mette på live 3775, 16/12, fund 2: efter »Send til Ida« i 0.6 forsvandt skemaet, og listen stod på »5 af 6« uden flueben til genindlæsning): probe-skemakvit.js som kunde paa 390 og 1440, ad begge veje ind i skemaet (listen og låsearkets/Forsidens knap) — kvittering inden 3 s og 0.6 med flueben. Faldt paa 72ce4fcc (3779) og paa MODULAABEN alene, bestaar med rettelsen.
 KSKV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemakvit.js")
 for SKVB in "390 844" "1440 940"; do
