@@ -262,6 +262,17 @@ for MSK in "390 1200" "1440 940"; do
   echo "$UDMS" | sed "s/^/[$1] /"
   echo "$UDMS" | grep -q "SELE MODULSIDE OK" || BS_OK=0
 done
+# MANUSIDEER (Ida 17/12 via Le Chef: »ideer til manus ikke bliver gemt under de 3 prikker når jeg står på modulet«): probe-manusideer.js paa 390 og 1440 — modulets idéer til manus
+# staar direkte paa modulsiden, ogsaa paa telefonen (faldt paa 3785: kun i den skjulte hoejre spalte), og aldrig to gange. Taeller med i Backstage-udfaldet.
+KMI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-manusideer.js")
+for MIK in "390 1200" "1440 940"; do
+  set -- $MIK
+  RAAMI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMI" 2>&1)
+  UDMI=$(echo "$RAAMI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MANUSIDEER')
+  [ -z "$UDMI" ] && UDMI="SELE MANUSIDEER FEJL: ingen maaling fra browseren"
+  echo "$UDMI" | sed "s/^/[$1] /"
+  echo "$UDMI" | grep -q "SELE MANUSIDEER OK" || BS_OK=0
+done
 # HAKSTRUP (Ida 12/12: »det er virkelig vigtigt vi fanger alle fejl som hak efter så!!!«): hakjægeren i rigtig tid med CPU'en sat 4 gange ned, så GitHubs langsommere maskine
 # efterlignes på Macen FØR udgivelsen. Modprøvet: på 3644 frøs »Kalenderen → brief« 382–551 ms (2 fund på 390, 3 på 1440); efter rettelsen (ensretteren læser før den skriver og
 # venter på holdet, briefen åbner i to ture, felterne måles samlet) består alle 13 scener i begge bredder. Kører kun på Macen — på GitHub står rigtig tid i målingen efter udgivelsen.
