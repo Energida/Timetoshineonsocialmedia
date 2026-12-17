@@ -2196,6 +2196,16 @@ for MPB in "390 844" "1440 940"; do
   echo "${UDMP:-SELE MENUPIL FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMP" | grep -q "SELE MENUPIL OK $1" || HERO_OK=0
 done
+# HOVEDFOLD (Ida 17/12 via Le Chef: »når jeg klikker på mine redskaber - så lukker menuen ikke sammen igen«) — probe-hovedfold.js som YOU GOT THIS-kunde paa 390 og 1440: et tryk paa et udfoldet hovedpunkt (Forløbet, Mine redskaber) folder det sammen uden sideskift, ogsaa fra en anden side; naeste tryk folder ud og aabner siden;
+# det aktive punkt er altid markeret (hovedpunktet, naar det er foldet sammen). Faldt paa 9e46c438 (3811), bestaar med rettelsen.
+KHF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hovedfold.js")
+for HFB in "390 844" "1440 940"; do
+  set -- $HFB
+  RAAHF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHF" 2>&1)
+  UDHF=$(echo "$RAAHF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HOVEDFOLD')
+  echo "${UDHF:-SELE HOVEDFOLD FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDHF" | grep -q "SELE HOVEDFOLD OK $1" || HERO_OK=0
+done
 # FLALLE (Ida 17/12, billede: under Forløbet stod kun »Introduktion til forløbet« og »Del 1 – Energi«: »Hvorfor kan jeg ikke se del 2 strategi og del 3 resultater herunder forløbet?«) — hendes ordre 17/12: alle fire dele under Forløbet.
 # probe-flalle.js som YOU GOT THIS-kunde paa 390 og 1440 med basens faser som live og kun modul 1–5 hos kunden: alle fire dele i menuen; Del 2 og Del 3 viser delens overskrift og delens foerste modul som Forløbets laaste raekke »Låses op i modul N«;
 # Forløbet viser alle fire dele; med kundens moduler staar de selv under delen. Faldt paa 245a9c58 (3800: 4 fund paa 390 og 1440), bestaar med rettelsen.
