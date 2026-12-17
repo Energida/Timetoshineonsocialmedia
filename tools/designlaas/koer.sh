@@ -1382,6 +1382,15 @@ for MAB in "390 844" "1440 940"; do
   echo "${UDMAB:-SELE MODULAABEN FEJL $1: ingen maaling}"
   echo "$UDMAB" | grep -q "SELE MODULAABEN OK $1" || HERO_OK=0
 done
+# BDNUMMER (ny kunde-gennemgangen 17/12 på live 3795, via Le Chef: Bullshit detektoren i Mine redskaber skrev »Opgave 2.7« og »Opgave 2.8« — Idas regel 14/12 siger opgavens eget nummer): probe-bdnummer.js paa 390 og 1440 — hver overskrift er opgEtiket(lektionen), aldrig med punktum. Faldt paa 3795, bestaar med rettelsen.
+KBD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-bdnummer.js")
+for MBD in "390 844" "1440 940"; do
+  set -- $MBD
+  RAABD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBD" 2>&1)
+  UDBD=$(echo "$RAABD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BDNUMMER' | grep -v 'SELE BDNUMMER SET')
+  echo "${UDBD:-SELE BDNUMMER FEJL $1: ingen maaling}"
+  echo "$UDBD" | grep -q "SELE BDNUMMER OK $1" || HERO_OK=0
+done
 # NAESTEMODUL (Birgit-testen 16/12, fund 14, via Le Chef 17/12, prioritet 1: »Videre til næste modul« førte kunden til en låst side): probe-naestemodul.js som kunde lige efter Modul 2 paa 390 og 1440 — Modul 3 låst af datoen, uden video (Modul 4 låst / åben), låst af »én ad gangen« og åben. Siger knappen »Videre«, åbner trykket en lektion uden låseark; ellers står »Tilbage til …«. Faldt paa live 3788 (»én ad gangen« → låsearket), bestaar med rettelsen.
 KNM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-naestemodul.js")
 for MNM in "390 844" "1440 940"; do
