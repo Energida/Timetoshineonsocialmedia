@@ -102881,6 +102881,7 @@ function hjTodoTegn(fokus) {
   if (!l || !v) { el.innerHTML = hjTodoHtml(); } else { const d = hjTodoListe(); v.innerHTML = hjTodoVerHtml(d.n); l.innerHTML = d.rk; }
   try { bf3Swipe(el); } catch (e) {}
   if (fokus) { try { document.getElementById("hjTodoNy").focus({ preventScroll: true }); } catch (e) {} }
+  try { if (document.getElementById("hjFaner")) hjFanerSaml(); } catch (e) {}
 }
 /* ===== DET NYE HJEM I BACKSTAGE (Ida 12/12 via Le Chef: »et nyt supermoderne dashboard … mobilvenligt for mig« + »under Get Shit Done … en liste … fastgør til dashboard … deadlines … i kalenderen«) =====
    SLUKKET, til Ida har klikket ja til det byggede: ?hjemny=1 tænder det kun i testkopien.
@@ -103009,6 +103010,7 @@ function gsdHjemTegnEt(rid) {
   const felt = el.querySelector(".sendfelt-felt"), tekst = felt ? felt.value : "", fokus = felt && document.activeElement === felt;
   el.innerHTML = gsdFliseHtml(r); try { bf3Swipe(el); } catch (e) {}
   const nf = el.querySelector(".sendfelt-felt"); if (nf && tekst) nf.value = tekst; if (nf && fokus) { try { nf.focus({ preventScroll: true }); } catch (e) {} }
+  try { if (document.getElementById("hjFaner")) hjFanerSaml(); } catch (e) {}
 }
 async function gsdPunktNy(rid) {
   const f = document.getElementById("gsdNy_" + rid); const t = ((f && f.value) || "").trim(); if (!t) { if (f) f.focus(); return; }
@@ -103102,6 +103104,7 @@ function hjNyByg(el, tlf) {
   c.querySelectorAll(".hj-to, .bs3-to").forEach(function (x) { if (!x.querySelector(".bs3-blok:not(:empty), .hj-ramme")) x.remove(); });
   if (tlf) c.classList.add("hj-ny-tlf");
   try { bsOrdenAnvend(g, tlf ? "hjemtlf" : "hjem"); } catch (e) {} try { bsOrdenAnvend(g2, "hjemtal"); } catch (e) {}
+  try { hjFanerSaml(); } catch (e) {}
   gsdHjemHent();
 }
 async function gsdHjemHent() {
@@ -103115,7 +103118,54 @@ async function gsdHjemHent() {
     el.innerHTML = gsdFliseHtml(r); efter = el; try { bf3Swipe(el); } catch (e) {}
   });
   try { bsOrdenAnvend(g, g.closest(".hj-ny-tlf") ? "hjemtlf" : "hjem"); } catch (e) {}
+  try { hjFanerSaml(); } catch (e) {}
   /* et punkt med frist står kun ved punktet (UX-analysen 12/12: intet dobbelt) — kalenderfilen fra »Tilføj til kalender« lægger det i kalenderen */
+}
+/* TO-DO OG UDVIKLING I ÉN BOKS MED FANER · TO SPALTER (Ida 15/12 kl. 14.0x via Le Chef, billedet ordre-15dec-backstage-hjem.webp, ordret: »jeg har tidligere bedt om at få flyttet to do over i højre side under aktivitetsflisen. og faner i den ene to do boks så jeg har det samlet... så overblikket over køb idag mm og kapløbet bliver rykket op under Idag og det fylder samme bredde som to-do gør idag«).
+   HVORFOR v3514 (Ida 3/12: to-do i højre spalte under »Aktive kunder lige nu«) IKKE STOD SÅDAN LIVE: Hjem 2 (12/12, tændt 13/12) flytter #bsTodoHjem ud af højre spalte og ind som nr. 2 i #hjNy (»I dag · To-do · Aktive kunder …«), og #hjNy er to CSS-kolonner (column-count:2), der fylder venstre spalte først — så To-do landede under I dag til venstre, og tallene (Køb i dag, Kapløbet) røg ned i #hjNyTal under begge spalter.
+   Nu: computeren får to faste spalter (venstre: I dag · Køb i dag · You got this · Kapløbet · Forretningen; højre: Aktive kunder · fanerne · genvejene · Kommende aftaler · resten). To-do og hver fastgjort liste fra Get shit done (fx Udvikling) er faner i ÉN flise med husets chips (bf3Chips, valgt = rød); rullemenuen og feltet bliver i hver fane. Telefonen: kun fanerne, rækkefølgen er urørt.
+   SLUKKET, til Ida har klikket ja til det byggede: ?hjfaner=1 tænder det kun i testkopien. Ingen ny tabel, intet nyt i basen; valgt fane huskes kun i denne fane i browseren. */
+let HJ_FANER_TIL = true;   /* TÆNDT (Idas klik 15/12 kl. 14.4x via Le Chef: »Ja, læg det ud«) */
+let HJ_FANE = "todo";
+function hjFanerTil() { try { return HJ_FANER_TIL || /[?&]hjfaner=1/.test(location.search); } catch (e) { return HJ_FANER_TIL; } }
+function hjFaneVaelg(k) { HJ_FANE = String(k || "todo"); hjFanerSaml(); }
+function hjFanerSaml() {
+  if (!hjFanerTil()) return;
+  const c = document.querySelector(".bs-hjem-c.hj-ny-c"), g = document.getElementById("hjNy"); if (!c || !g) return;
+  const tlf = c.classList.contains("hj-ny-tlf");
+  c.classList.add("hj-faner");
+  const todo = c.querySelector("#bsTodoHjem");
+  let boks = document.getElementById("hjFaner");
+  if (!boks) {
+    boks = document.createElement("div"); boks.id = "hjFaner"; boks.className = "hj-ramme hj-faner-boks"; boks.dataset.doer = "hjafd-todo";
+    boks.innerHTML = '<div class="hj-faner-chips"></div>';
+    if (todo && todo.parentElement) todo.parentElement.insertBefore(boks, todo); else g.appendChild(boks);
+  }
+  const ruder = [];
+  if (todo) { if (todo.dataset.doer === "hjafd-todo") delete todo.dataset.doer; ruder.push([todo, "todo"]); }
+  c.querySelectorAll('.hj-gsd[data-doer^="gsd-"]').forEach(function (el) { ruder.push([el, el.dataset.doer]); });
+  ruder.forEach(function (x) { x[0].classList.add("hj-fane-rude"); if (x[0].parentElement !== boks) boks.appendChild(x[0]); });
+  if (!ruder.some(function (x) { return x[1] === HJ_FANE; })) HJ_FANE = "todo";
+  ruder.forEach(function (x) { x[0].classList.toggle("on", x[1] === HJ_FANE); });
+  const navn = function (el) { const v = el.querySelector(":scope > .bs3-ver > span"); return v ? v.textContent.trim() : ""; };
+  const chips = boks.querySelector(":scope > .hj-faner-chips");
+  if (chips) chips.innerHTML = ruder.length > 1 ? bf3Chips(ruder.map(function (x) { return [x[1], navn(x[0]) || (x[1] === "todo" ? "To-do" : "Liste")]; }), HJ_FANE, "hjFaneVaelg") : "";
+  boks.classList.toggle("hj-faner-en", ruder.length < 2);
+  if (tlf) return;
+  /* COMPUTEREN: to faste spalter */
+  let V = document.getElementById("hjKolV"), H = document.getElementById("hjKolH");
+  if (!V || !H) { V = document.createElement("div"); V.id = "hjKolV"; V.className = "hj-kol"; H = document.createElement("div"); H.id = "hjKolH"; H.className = "hj-kol"; }
+  g.classList.add("hj-kolonner");
+  const fri = Array.prototype.filter.call(g.children, function (el) { return el !== V && el !== H; });
+  const hent = function (sel) { return c.querySelector(sel); };
+  const venstre = [hent('[data-doer="hjafd-idag"]'), hent("#bsLive"), hent("#bsNuRes"), hent("#bsKap"), hent('[data-doer="hjafd-forr"]')].filter(Boolean);
+  const hoejre = [hent('[data-doer="hjafd-inde"]'), boks, hent('[data-doer="hjafd-genveje"]'), hent('[data-doer="hjafd-aftaler"]')].filter(Boolean);
+  if (V.parentElement !== g) g.prepend(V); if (H.parentElement !== g) V.after(H);
+  venstre.forEach(function (el) { V.appendChild(el); });
+  hoejre.forEach(function (el) { H.appendChild(el); });
+  fri.forEach(function (el) { if (venstre.indexOf(el) < 0 && hoejre.indexOf(el) < 0) H.appendChild(el); });
+  const tal = document.getElementById("hjNyTal"); if (tal) tal.classList.toggle("hj-tom-nu", !tal.children.length);
+  try { bsOrdenAnvend(V, "hjemv"); } catch (e) {} try { bsOrdenAnvend(H, "hjemh"); } catch (e) {}
 }
 /* ÉN TO-DO TIL I DAG: Enter (eller ↵ / pilen) sætter punktet øverst på listen med dagens dato; feltet tømmes og har fokus til den næste */
 /* HJEM EFTER FORMÅLET (Ida 9/12: »kig på siden - formålet! primært skal jeg kunne kommunikere med kunder og sortere alt det der kommer ind i min tøm hovedet der skal plaveres!«).
@@ -117962,6 +118012,36 @@ html body:not(#hp1):not(#hp2):not(#hp3):not(#hp4):not(#hp5):not(#hp6):not(#hp7):
 html body:not(#hp1):not(#hp2):not(#hp3):not(#hp4):not(#hp5):not(#hp6):not(#hp7):not(#hp8):not(#hp9):not(#hp10):not(#hp11):not(#hp12):not(#hp13):not(#hp14) .kn .kn-sd.valgt { box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; }
 html body:not(#hp1):not(#hp2):not(#hp3):not(#hp4):not(#hp5):not(#hp6):not(#hp7):not(#hp8):not(#hp9):not(#hp10):not(#hp11):not(#hp12):not(#hp13):not(#hp14) .kn .kn-ringfl { border:1px solid #DEDEDE; }
 @media (min-width:900px) { html body:not(#hp1):not(#hp2):not(#hp3):not(#hp4):not(#hp5):not(#hp6):not(#hp7):not(#hp8):not(#hp9):not(#hp10):not(#hp11):not(#hp12):not(#hp13):not(#hp14) .kfs-ringe { border:1px solid #DEDEDE !important; } html body:not(#hp1):not(#hp2):not(#hp3):not(#hp4):not(#hp5):not(#hp6):not(#hp7):not(#hp8):not(#hp9):not(#hp10):not(#hp11):not(#hp12):not(#hp13):not(#hp14) .uge-grid { border:0 !important; box-shadow:inset 0 0 0 1px #DEDEDE, 0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; } }   /* ugegitteret: rammen som indvendig skygge, så gitterets egne datostreger ikke tæller som »streg inde i en flise« (SIDER) */
+</style>
+<style id="hjemFaner">
+/* TO-DO OG UDVIKLING SOM FANER I ÉN FLISE · TO FASTE SPALTER (Ida 15/12, se hjFanerSaml). Gælder kun med klassen hj-faner, som kun sættes, når kontakten HJ_FANER_TIL er tændt (eller ?hjfaner=1). */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner > .hj-fane-rude { background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; padding:0 !important; margin:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner > .hj-fane-rude:not(.on) { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner { position:relative !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner > .hj-faner-chips > .bs3-chips { margin:0 0 16px !important; padding-right:88px !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner.hj-faner-en > .hj-faner-chips { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner:not(.hj-faner-en) > .hj-fane-rude > .bs3-ver { position:absolute !important; top:24px !important; right:20px !important; margin:0 !important; min-height:36px !important; display:flex !important; align-items:center !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjFaner:not(.hj-faner-en) > .hj-fane-rude > .bs3-ver > span:first-child { display:none !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNyTal.hj-tom-nu { display:none !important; }
+@media (min-width:900px) {
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; column-count:auto !important; column-gap:32px !important; align-items:start !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner > .hj-kol { display:flex !important; flex-direction:column !important; min-width:0 !important; break-inside:auto !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner > .hj-kol > :empty { display:none !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner > .hj-kol > .hj-gv { display:flex !important; margin:0 0 32px !important; }
+  /* den halve bredde (Le Chef 15/12: ingen ord delt midt i ordet, lige brede fliser): »Køb i dag« og »Købene i dag« under hinanden i fuld bredde som i hovedspalten (1100+), »Vejen fra besøg til gennemført« i tre lige brede fliser pr. række, hele ord */
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV .lv-top { grid-template-columns:minmax(0,1fr) !important; gap:24px !important; }
+  /* Kapløbet i den halve bredde: husets to rækker fra telefonen (navn · ugen / banen · modul og lektion), så dyret aldrig løber ind over teksten (målt 15/12: banen var 0 bred med fire kolonner) */
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV #bsKap .kap-bane { grid-template-columns:minmax(0,1fr) auto !important; column-gap:12px !important; row-gap:6px !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV #bsKap .kap-navn { grid-column:1 !important; grid-row:1 !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV #bsKap .kap-uge { grid-column:2 !important; grid-row:1 !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV #bsKap .kap-spor { grid-column:1 !important; grid-row:2 !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV #bsKap .kap-mangler { grid-column:2 !important; grid-row:2 !important; text-align:right !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjKolV .lv-tal5 { grid-template-columns:repeat(auto-fill,minmax(max(120px,calc((100% - 32px) / 3)),1fr)) !important; }   /* højst tre pr. række, men aldrig smallere end 120 px: hele ord (»adgangskode«) kan stå inde i flisen i den halve spalte på 1024 (3713 rød hos GitHub 15/12: 81 px brede fliser, teksten 27 px ud) */
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner :is(.dt-tal, .lv-tre > div, .lv-tre-fl > *) span,
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner :is(.dt-tal, .lv-tre > div, .lv-tre-fl > *) b,
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner :is(.dt-tal, .lv-tre > div, .lv-tre-fl > *) i { -webkit-hyphens:none !important; hyphens:none !important; overflow-wrap:normal !important; word-break:normal !important; }
+  html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3):not(#ha1):not(#ha2):not(#ha3) .bs-hjem-c.hj-ny-c.hj-faner #hjNy.hj-kolonner > .hj-kol > .bs-loeftet { position:relative; z-index:5; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; }
+}
 </style>
 <style id="hjemKoebBeloeb">
 /* BELØBET I »KØB I DAG« BLIVER I FLISEN (fundet 12/12 på billedet af tre køb: »14.985 kr.« løb ud over flisen på telefonen, også i live 3624). Tallene skaleres efter rækkens bredde, og beløbet får resten af rækken. */

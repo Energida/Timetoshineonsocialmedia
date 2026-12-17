@@ -775,6 +775,17 @@ for PSTB in "390 844" "1440 940"; do
   echo "$UDPST" | grep -q "SELE PINSTAB OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-pinstab" "$MAAL/sb-stub.js"
+# HJFANER (Ida 15/12 kl. 14.0x via Le Chef: »faner i den ene to do boks« · to-do i højre spalte under Aktive kunder, Køb i dag og Kapløbet under I dag): probe-hjfaner.js, Backstages Hjem paa 390 og 1440 med prøvedata:
+# slukket er Hjem urørt; tændt står I dag og Køb i dag i venstre spalte, Aktive kunder og ÉN flise med fanerne To-do og Udvikling i højre; fanen Udvikling har rullemenu, felt og mikrofon; på telefonen står fanerne lige under I dag.
+# Modproevet: faldt paa 3703 (ingen fliseboks paa 390 og 1440), bestaar med bygningen (18 + 14 tjek).
+KHFN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjfaner.js")
+for PHFN in "390 844" "1440 940"; do
+  set -- $PHFN
+  RAAHFN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHFN" 2>&1)
+  UDHFN=$(echo "$RAAHFN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJFANER')
+  echo "${UDHFN:-SELE HJFANER FEJL $1: ingen maaling}"
+  echo "$UDHFN" | grep -q "SELE HJFANER OK $1" || HERO_OK=0
+done
 # »ENERGIDAS IDEBANK« ER ET VALG I TOEM HOVEDET I BACKSTAGE (Ida 9/12, klik »ja, byg det«): probe-toemegbank.js gaar vejen som Ida med den huskende base paa 390 og 1440 —
 # valget staar een gang, arket gemmer, praecis een ny KLADDE (udgivet = false) i energida_idebank, kvitteringen vises, og intet skrives i cs_ideer.
 KTE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-toemegbank.js")
