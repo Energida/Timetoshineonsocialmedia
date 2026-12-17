@@ -25,6 +25,7 @@ setTimeout(async function () {
   };
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
+    /* FORLØBET I FIRE DELE (17/12): denne prøve måler modul-vejen i menuen, som stadig findes, når FORLOEB_DELE er slukket; den tændte vej (delene) måles af FLDELE */ var __flDele0 = (typeof FORLOEB_DELE !== 'undefined') ? FORLOEB_DELE : undefined; try { FORLOEB_DELE = false; } catch (e) {}
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {}
     T(typeof FORLOEB_MODULMENU !== "undefined", "kontakten FORLOEB_MODULMENU findes ikke");
     T(typeof FORLOEB_MODULMENU !== "undefined" && FORLOEB_MODULMENU === true, "kontakten FORLOEB_MODULMENU er slukket — modulerne står ikke under Forløbet i menuen");
@@ -148,5 +149,6 @@ setTimeout(async function () {
   } catch (e) { fejl.push("prøven stoppede: " + (e && e.message)); }
   try { if (typeof kma0 === "function") { window.kursusModulerAktive = kma0; window.lekLaastAfForrige = laF0; window.lekLaastAfSkema = laS0; } } catch (e) {}
   try { if (gem.til !== undefined) FORLOEB_MODULMENU = gem.til; window.ygtAltAabent = gem.aa; window.kursusLaasAktiv = gem.kl; CURRENT_DEF = gem.def; buildSideNav(CURRENT_DEF); } catch (e) {}
+  try { if (__flDele0 !== undefined) FORLOEB_DELE = __flDele0; } catch (e) {}
   console.log(fejl.length ? "SELE MODULMENU FEJL " + W + ": " + fejl.join(" ¦ ") : "SELE MODULMENU OK " + W + " (" + n + " tjek)");
 }, 1500);

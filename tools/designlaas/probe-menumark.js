@@ -19,6 +19,7 @@ setTimeout(async function () {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__FT_SET = true; window.__FT_KLAR = true;
     try { FORLOEB_MODULMENU = true; } catch (e) {}
+    /* FORLØBET I FIRE DELE (17/12): denne prøve måler modul-vejen i menuen, som stadig findes, når FORLOEB_DELE er slukket; den tændte vej (delene) måles af FLDELE */ var __flDele0 = (typeof FORLOEB_DELE !== 'undefined') ? FORLOEB_DELE : undefined; try { FORLOEB_DELE = false; } catch (e) {}
     CURRENT_DEF = Object.assign({}, gem.def, { type: 'kursus', forloeb: 'YOU GOT THIS', alt_aabent: false, funktioner: null, lektion_adgang: null });
     window.ygtAltAabent = function () { return true; }; window.kursusLaasAktiv = function () { return true; }; try { SOM_KUNDE = ''; } catch (e) {}
     if ((window.kursusModulerAktive() || []).length < 2) window.kursusModulerAktive = function () { return (KURSUS_MODULER || []).filter(function (m) { return m.lektioner && m.lektioner.length; }); };
@@ -59,5 +60,6 @@ setTimeout(async function () {
     }
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   try { lukLektion(); } catch (e) {} try { CURRENT_DEF = gem.def; } catch (e) {}
+  try { if (__flDele0 !== undefined) FORLOEB_DELE = __flDele0; } catch (e) {}
   console.log(fejl.length ? 'SELE MENUMARK FEJL ' + W + ' (' + fejl.length + ' af ' + n + ') | ' + fejl.join(' | ') : 'SELE MENUMARK OK ' + W + ' (' + n + ' tjek)');
 }, 2500);

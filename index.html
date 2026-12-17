@@ -38716,7 +38716,7 @@ function mredSnHtml(gruppe, uPkt, ikon, IK) {
 /* FORLØBET I FIRE DELE (Ida 17/12: »jeg vil gerne have at menuen under forløbet hedder: Introduktion til forløbet · Del 1 - Energi · Del 2 - Strategi · Del 3 - Resultat — modulerne skal så fordeles under dem - så hvis man klikker på fx Energi - så kommer man ind og kun ser modul 1-4 … husk baggrundsfliser og store poppins overskrifter over fliserne«).
    Delen kommer af modulets »Hvor i metoden« (moduler.fase, Backstage); modulerne før den første del er Introduktionen. Et tryk på en del viser kun dens moduler under delens store overskrift; et tryk på »Forløbet« viser alle fire dele med hver sin store overskrift.
    Bygget SLUKKET, til Ida har klikket ja til det byggede. Slukket = appen er uændret. */
-let FORLOEB_DELE = false;
+let FORLOEB_DELE = true;   /* TÆNDT efter Idas klik 17/12 »Ja, læg det ud« (via Le Chef) */
 let FL_DEL = "";
 const FL_DELE = [{ k: "intro", t: "Introduktion til forløbet" }, { k: "energi", t: "Del 1 – Energi" }, { k: "strategi", t: "Del 2 – Strategi" }, { k: "resultat", t: "Del 3 – Resultat" }];
 function flDeleTaendt() { return !!((FORLOEB_DELE || window.__FORLOEB_DELE === true) && FORLOEB_MODULMENU); }
@@ -38724,7 +38724,7 @@ function flDelAf(nr) { try { const f = modulFaseAf(nr); if (f) return f; const a
 function flDelNr(nr) { if (!flDeleTaendt()) return nr; if (nr) { const k = flDelAf(nr); return k ? "del:" + k : ""; } try { if (current === 12 && FL_DEL) return "del:" + FL_DEL; } catch (e) {} return ""; }
 function forloebDelAabn(k) { FL_DEL = k; try { showTab(12); } catch (e) {} try { const tl = document.getElementById("forloebTidslinje"); if (tl) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} try { snForloebSync(); } catch (e) {} }
 /* et tryk på »Forløbet« selv (sidemenu, Mere-menu, bundbjælke) viser alle fire dele igen */
-document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil"))) FL_DEL = ""; } catch (e) {} }, true);
+document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil")) && FL_DEL) { FL_DEL = ""; setTimeout(function () { try { const tl = document.getElementById("forloebTidslinje"); if (tl && current === 12) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { snForloebSync(); } catch (e) {} }, 0); } } catch (e) {} }, true);
 let FORLOEB_MODULMENU = true;   /* TÆNDT: Idas klik »Ja, læg det ud« 15/12 via Le Chef (kun tekst under Forløbet, ingen cirkler) */
 /* ÉT NAVN TIL HVERT MODUL (Le Chef 16/12, Hans/Mette-testen af 3758: menuen sagde »Modul 0 · Introduktion«, Forsiden, Lektionerne og lektionen »Modul 0 · Introduktion til forløbet«, og menuen skiftede efter en genindlæsning):
    menuen bruger samme regel som modulets flise på Forløbet — modulets titel fra basen (moduler.titel, Idas navn i Studio), ellers lektionernes. Spærre: MODULNAVN. */
@@ -38740,7 +38740,10 @@ function forloebModulMenuListe(def) {
   try {
     def = def || CURRENT_DEF;
     if (!FORLOEB_MODULMENU || !def || !harLektionsadgang(def) || kursusReserveSkjult()) return [];
-    if (flDeleTaendt()) return FL_DELE.map(function (d) { return { nr: "del:" + d.k, titel: d.t }; });
+    if (flDeleTaendt()) {   /* kun de dele, der har mindst ét af kundens moduler (også låste: Del 3 står, selv om den åbner senere); ingen moduler = ingen dele (MENUAFSTAND) */
+      const har = {}; (kursusModulerAktive() || []).forEach(function (m) { const l = (m.lektioner || [])[0]; const nr = l ? modulNrFor(l.id) : ""; if (nr) har[flDelAf(nr) || ""] = true; });
+      return FL_DELE.filter(function (d) { return har[d.k]; }).map(function (d) { return { nr: "del:" + d.k, titel: d.t }; });
+    }
     const alle = kursusModulerAktive() || [], tael = {}; alle.forEach(function (m) { const l = (m.lektioner || [])[0]; const k = l ? modulNrFor(l.id) : ""; if (k) tael[k] = (tael[k] || 0) + 1; });
     return alle.map(function (m) {
       const l0 = (m.lektioner || [])[0]; const nr = l0 ? modulNrFor(l0.id) : "";

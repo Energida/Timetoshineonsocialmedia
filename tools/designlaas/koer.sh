@@ -1362,6 +1362,15 @@ for MMKB in "390 844" "1440 940"; do
   echo "${UDMMK:-SELE MENUMARK FEJL $1: ingen maaling}"
   echo "$UDMMK" | grep -q "SELE MENUMARK OK $1" || HERO_OK=0
 done
+# FORLØBET I FIRE DELE (Idas klik 17/12 »Ja, læg det ud«): probe-fldele.js som kunde paa 390 og 1440 — menuen under Forløbet er præcis de fire dele, et tryk på en del viser kun dens moduler under en Poppins-overskrift OVER baggrundsflisen (husets afsnitsramme), hvert modul i egen flise, præcis ét markeret punkt (også i en lektion), »Forløbet« viser alle fire, slukket som før.
+KFLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-fldele.js")
+for FLDB in "390 844" "1440 940"; do
+  set -- $FLDB
+  RAAFLD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFLD" 2>&1)
+  UDFLD=$(echo "$RAAFLD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE FLDELE (OK|FEJL)')
+  echo "${UDFLD:-SELE FLDELE FEJL $1: ingen maaling}"
+  echo "$UDFLD" | grep -q "SELE FLDELE OK $1" || HERO_OK=0
+done
 # KUN BREVO (Idas klik 10/12 »Ja, kun Brevo«): probe-kunbrevo.js som kunde paa 390 og 1440 — en YOU GOT THIS-kunde med start meldes aldrig paa Mailchimp. Faldt paa 8d61d901, bestaar efter.
 KKB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kunbrevo.js")
 for KBB in "390 844" "1440 940"; do
