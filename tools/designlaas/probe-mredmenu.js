@@ -30,9 +30,9 @@ setTimeout(async function () {
         if (el && navn !== 'Energi') [].forEach.call(el.querySelectorAll('.vkd-navn'), function (k) { var t = k.textContent.trim(); T(!/^Modul \d+$/.test(t), navn + ': flisen hedder kun »' + t + '« uden modulets navn'); }); };
       if (B >= 900) {
         T(syn(u), '1440: underpunkterne er ikke synlige');
-        var pil = mM; T(!!mM && !mM.querySelector('.sn-mr-pil, .sn-fl-pil, .sn-vk-pil'), '1440: Mine redskaber har stadig en pil (MENUPIL, Ida 17/12: hele bjælken folder)');
-        if (pil) { pil.click(); await V(600); T(current === 6 && syn(u), '1440: et tryk på Mine redskaber fra Forsiden åbner ikke siden med afsnittene foldet ud'); }
-        if (pil) { var c0 = current; pil.click(); await V(300); T(!syn(u), '1440: bjælken foldede ikke sammen'); T(current === c0, '1440: bjælken skiftede side'); pil.click(); await V(300); T(syn(u), '1440: bjælken foldede ikke ud igen'); }
+        var pil = mM && mM.querySelector('.sn-mr-pil'); T(syn(pil), '1440: Mine redskaber har ingen pil');
+        var psv = pil && pil.querySelector('svg'); T(syn(psv), '1440: pilen ved Mine redskaber kan ikke ses'); T(!!psv && getComputedStyle(psv).transform === 'matrix(-1, 0, 0, -1, 0, 0)', '1440: pilen peger ikke op, mens afsnittene er foldet ud');
+        if (pil) { var c0 = current; pil.click(); await V(300); T(!syn(u), '1440: pilen foldede ikke sammen'); T(current === c0, '1440: pilen skiftede side'); pil.click(); await V(300); T(syn(u), '1440: pilen foldede ikke ud igen'); }
         for (var i = 0; i < 3; i++) { var nv = ['Energi', 'Strategi', 'Resultat'][i];
           await afdeling(nv, async function () { [].find.call(document.querySelectorAll('#snMredUnder .sn-item'), function (b) { return tx(b) === nv; }).click(); });
           var on = [].filter.call(document.querySelectorAll('#sideNav .sn-item.on'), syn).map(tx); T(on.length === 1 && on[0] === nv, '1440: markeret efter ' + nv + ': ' + (on.join(', ') || 'intet')); }
@@ -43,7 +43,7 @@ setTimeout(async function () {
           var bk = [].filter.call(bi.querySelectorAll('.burger-item'), syn), ix = bk.findIndex(function (b) { return /^Mine redskaber/.test(b.textContent.trim()); });
           T(ix >= 0, '390: Mere-menuen har ikke Mine redskaber');
           if (ix >= 0) { T(bk.slice(ix + 1, ix + 4).map(function (b) { return b.textContent.trim(); }).join('|') === 'Energi|Strategi|Resultat', '390: under Mine redskaber står ' + bk.slice(ix + 1, ix + 4).map(function (b) { return b.textContent.trim(); }).join('|'));
-            if (j === 0) { var bp = bk[ix]; T(!bp.querySelector('.sn-mr-pil, .sn-fl-pil, .sn-vk-pil'), '390: Mine redskaber har stadig en pil i Mere (MENUPIL)'); if (bp) { bp.click(); await V(300); var efter = [].filter.call(bi.querySelectorAll('.burger-item'), syn).map(function (b) { return b.textContent.trim(); }); T(efter.indexOf('Strategi') < 0, '390: bjælken foldede ikke sammen'); T(document.getElementById('burgerMenu').classList.contains('open'), '390: bjælken lukkede Mere'); bp = [].find.call(bi.querySelectorAll('.burger-item'), function (b) { return syn(b) && /^Mine redskaber/.test(b.textContent.trim()); }); if (bp) bp.click(); await V(300); } }
+            if (j === 0) { var bp = bk[ix].querySelector('.sn-mr-pil'); T(syn(bp), '390: Mine redskaber har ingen pil i Mere'); var bsv = bp && bp.querySelector('svg'); T(syn(bsv), '390: pilen i Mere kan ikke ses'); T(!!bsv && getComputedStyle(bsv).transform === 'matrix(-1, 0, 0, -1, 0, 0)', '390: pilen i Mere peger ikke op, mens afsnittene er foldet ud'); if (bp) { bp.click(); await V(300); var efter = [].filter.call(bi.querySelectorAll('.burger-item'), syn).map(function (b) { return b.textContent.trim(); }); T(efter.indexOf('Strategi') < 0, '390: pilen foldede ikke sammen'); bp = [].find.call(bi.querySelectorAll('.sn-mr-pil'), syn); if (bp) bp.click(); await V(300); } }
             await afdeling(nv2, async function () { var b2 = [].find.call(document.querySelectorAll('#burgerItems .burger-item'), function (b) { return syn(b) && b.textContent.trim() === nv2; }); if (b2) b2.click(); else fejl.push('390: ' + nv2 + ' findes ikke i Mere'); }); }
           try { if (document.getElementById('burgerMenu').classList.contains('open')) toggleBurger(); } catch (e) {} }
       }
