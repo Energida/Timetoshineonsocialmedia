@@ -2,6 +2,7 @@
    »Marker opgave som færdig«) stod som browserens standardknapper: grå flade, sort kant, Arial, klumpet sammen og »Forrige« skåret). Studio, som Ida (vis=dash), 390 og 1440:
    A · OPGAVE-FANEN, hver side af en almindelig opgave og af en opgave med et redskab: hver knap i kundens række står som kundens (#lekVis): Poppins, 28 px høj pille, hvid med 1 px #DEDEDE
        eller rød med hvid tekst — aldrig browserens grå knap; ingen knap ligger oven i en anden, rager ud over Studios flise eller har sin tekst skåret.
+   C · IKONERNE (Ida 17/12 på telefonen: to kæmpe sorte trekanter hen over knaprækken): intet ikon i forhåndsvisningen er større end sin knap; pilene i kundens række højst 20 px.
    B · ALLE FANER (Indhold · Opgave · Efter lektionen · Manus · Optag · Deltagere): ingen synlig knap, intet felt og intet skrivefelt i lektionsflisen står i browserens skrift eller
        med browserens grå knapflade — alt i Poppins (overskrifter i husets Didot). Prøvedata i hukommelsen, intet gemmes. */
 (async function () {
@@ -46,6 +47,15 @@
         var el = document.getElementById('kbuOpg'), kw = el && el.querySelector('.kw'); if (!kw) break;
         var blad = ren((el.querySelector('.kw-blad span') || {}).textContent); if (/gennemført/.test(blad)) break;
         var kn = [].filter.call(el.querySelectorAll('.lk-oev-kn .lk-pil, .lk-oev-kn button'), syn), sn = nv + ' › Opgave › ' + blad;
+        /* C · IKONERNE (Ida 17/12 på telefonen: to kæmpe sorte trekanter, ca. 300 px, hen over knaprækken — pilene i Forrige/Videre uden størrelse): intet ikon i forhåndsvisningen
+           må være højere end sin knap, og intet ikon i kundens knaprække over 20 px eller uden for sin knap */
+        [].forEach.call(el.querySelectorAll('svg, img'), function (ik) {
+          var r = ik.getBoundingClientRect(); if (!r.width || !r.height) return; var kn0 = ik.closest('button, .lk-pil, [role="button"]'), sn0 = nv + ' › Opgave › ' + blad;
+          if (kn0) { var kr0 = kn0.getBoundingClientRect(), t0 = ren(kn0.textContent).slice(0, 30) || (kn0.getAttribute('aria-label') || '');
+            tjek(r.height <= kr0.height + 0.5 && r.width <= kr0.width + 0.5, sn0 + ': ikonet i »' + t0 + '« er ' + Math.round(r.width) + '×' + Math.round(r.height) + ' px — større end knappen (' + Math.round(kr0.width) + '×' + Math.round(kr0.height) + ')');
+            if (ik.closest('.lk-oev-kn')) tjek(r.height <= 20 && r.width <= 20, sn0 + ': pilen i »' + t0 + '« er ' + Math.round(r.width) + '×' + Math.round(r.height) + ' px (kunden: 15 px)'); }
+          else tjek(r.height <= 120 && r.width <= 120 || ik.closest('.kw-1til1 .lk-flise'), sn0 + ': et ikon uden knap er ' + Math.round(r.width) + '×' + Math.round(r.height) + ' px');
+        });
         if (!kn.length) continue; sider++;
         var kr = kw.getBoundingClientRect();
         kn.forEach(function (b, i) {

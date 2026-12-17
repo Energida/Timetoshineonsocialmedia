@@ -2161,7 +2161,7 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
-# STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Faldt på 3780 (106/89 fund), består med rettelsen.
+# STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Ikonerne: ingen svg i forhåndsvisningen større end sin knap, pilene i rækken højst 20 px (Ida 17/12 på telefonen: to trekanter på ca. 260 px). Faldt på 3780 (133/105 fund, heriblandt pilene 259×259 og 263×263 px), består med rettelsen (675 tjek).
 KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioknap.js")
 for STKNB in "390 844" "1440 940"; do
   set -- $STKNB
