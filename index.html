@@ -31100,6 +31100,7 @@ const YGT_HJEM_ER_LEKTIONER = false;
 function ygtHjemErLektioner(def) { if (!YGT_HJEM_ER_LEKTIONER) return false; try { def = def || CURRENT_DEF; return !!(def && def.type === "kursus" && typeof harLektionsadgang === "function" && harLektionsadgang(def)); } catch (e) { return false; } }
 function showTab(n) {
   try { if ((n === 35 || (n === 6 && typeof MRED_SIDE !== "undefined" && MRED_SIDE === "guides")) && vkLaast()) { MRED_SIDE = "redskaber"; vkLaasArk(); return; } } catch (e) {}   /* VKLAAS10: ingen genvej ind i Værktøjskassen før Modul 10 (Ida 17/12) */
+  try { if (n !== 6 || MRED_SIDE !== "kontoudtog") ktredSlip(); } catch (e) {}   /* KTRED: redskabets opgave lukkes, når siden forlades */
   try { if (n !== 7) window.__B3_FORLADT = true; } catch (e) {}   /* v3419: næste gang en brief åbnes, følger visningen status igen (gennemgangen 21/11: Godkendt gav ikke Optag ved genåbning) */
   try { if (n === 3 && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && ygtHjemErLektioner()) n = 12; } catch (e) {}
   try { document.body.classList.toggle("ygt-start", n === 12 && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && ygtHjemErLektioner()); } catch (e) {}   /* forsiden har ingen Tilbage (Hans-testen 27/10: »Tilbage til hvad?«) */
@@ -38689,6 +38690,7 @@ function snMredSync() {
 function mredAfdRul() { try { const afd = MRED_AFD; if (!afd || MRED_SIDE !== "redskaber") return; const el = document.getElementById("mredAfd-" + afd); if (el) el.scrollIntoView({ block: "start" }); } catch (e) {} }
 /* KONTOUDTOGET (kun læsning, med kundens farver) + »Lav et nyt kontoudtog« — husets egne dele fra Min Energibank (rd-fordeling, kontoTalHtml, rd-post, vkFlise) */
 function mredKtHtml() {
+  if (ktredTil()) return ktredHtml();   /* KTRED (slukket): redskabet, man arbejder i */
   const d = kontoHent(), t = kontoTal(d.p);
   const linjer = function (ps) { return '<div class="rd"><div class="rd-poster">' + ps.map(function (p) { return '<div class="rd-post"' + rdPostStil(p.f) + '>' + esc(p.t) + '</div>'; }).join("") + '</div></div>'; };
   let html = '';
@@ -38700,6 +38702,61 @@ function mredKtHtml() {
   html += '<div class="vks-knapper mred-kn"><button type="button" class="btn-main mred-roed mq-tap" onclick="mredKtNyt()">Lav et nyt kontoudtog</button></div>';
   return '<div class="hf mred mred-kt">' + html + '</div>';
 }
+/* KTRED · KONTOUDTOGET SOM REDSKAB (Ida 17/12 via Le Chef, ordret: »du skal slet ikke bruge rød, gul og grøn til noget som helst andet, end når man skal farvelægge kontoudtoget. Og kontoudtoget,
+   det skal være et redskab, man kan vende tilbage til og vælge en ny dag. Og udfylde det og farvelægge det. Og så skal der bare stå tidligere kontoudtog over i siden, helt enkelt.«).
+   Helt enkelt: øverst »Ny dag« (den eneste røde knap) → husets dato-ark → dagen står som 2.3's kalender med ÉN dag; kunden udfylder den som i 2.3 og farvelægger hver aktivitet rød, gul eller grøn
+   som i 2.4 i aktivitetens kort (samme flise). »Gem ændringer« under dagen. I siden »Tidligere kontoudtog«: datoerne som en enkel liste, et tryk åbner dagen; på telefonen står listen under.
+   Ingen talfliser, ingen samlede timer, ingen energiplan; rød, gul og grøn står KUN på aktiviteterne.
+   ÉN KILDE: siden åbner opgaven til 2.3 i hukommelsen (OVELSE, som startOvelse) og skriver ad 2.3's egen vej (rdRet → kladde, berørt, lektion_svar_<2.3>), farven på posten (p.f) som 2.4.
+   Intet nyt i basen, ingen ny nøgle; gamle farver fra 2.4's række læses (kontoHent) og skrives aldrig om. Kundens svar går aldrig tabt: det usendte sendes, når siden forlades.
+   SLUKKET bag KTRED (?ktred=1), til Ida har klikket ja til det byggede. Slukket = siden er som i dag. Spærre: probe-ktred.js */
+let KTRED = true;   /* TÆNDT 17/12: Idas klik »Ja, læg det ud« (via Le Chef) til det enkle Kontoudtog */
+function ktredTil() { try { return !!KTRED || /[?&]ktred=1/.test(location.search); } catch (e) { return !!KTRED; } }
+function ktredPaa() { try { return ktredTil() && typeof current !== "undefined" && current === 6 && MRED_SIDE === "kontoudtog" && !!OVELSE && !!OVELSE.mred; } catch (e) { return false; } }
+/* opgaven til 2.3 åbnes i hukommelsen præcis som startOvelse (kladden vinder over det gemte, et tomt kladdefelt tømmer aldrig et gemt svar) — men uden popup og uden at røre lektionen */
+function ktredStart() {
+  const l = rdLek("synlig"); if (!l) { if (OVELSE && OVELSE.mred) OVELSE = null; return null; }
+  const ix = l.ovelse.findIndex(function (x) { return x && x.type === "synlig"; });
+  if (OVELSE && OVELSE.mred && OVELSE.id === l.id) { OVELSE.i = ix; return l; }
+  const kl0 = ovelseKladdeHent()[l.id] || {}, br0 = ovelseLsHent("beroert")[l.id] || {}, sv0 = Object.assign({}, KURSUS_SVAR[l.id] || {});
+  Object.keys(kl0).forEach(function (k) { if (!svarTom(kl0[k]) || br0[k]) sv0[k] = kl0[k]; });
+  OVELSE = { id: l.id, i: ix, svar: sv0, beroert: Object.assign({}, br0), mred: true };
+  KT_RET = ""; KT_NY = null; KT_VAELG = ""; KT_I_POP = false;
+  return l;
+}
+/* siden forlades: det usendte sendes straks, og opgaven i hukommelsen lukkes, så intet andet sted skriver med et gammelt svar */
+function ktredSlip() { try { if (OVELSE && OVELSE.mred) { try { ovelseServerAuto(true); } catch (e) {} OVELSE = null; try { aktLuk(); } catch (e) {} } } catch (e) {} }
+let KTRED_FV = null;   /* farven pr. aktivitet, som kontoHent læser den (posten først, ellers 2.4's gamle række) — sat, mens redskabets kalender tegnes */
+function ktredFv() { const m = {}; try { kontoHent().p.forEach(function (p) { if (p.s === "tid") m[p.id] = p.f || ""; }); } catch (e) {} return m; }
+/* ÉN DAG AD GANGEN: dagen, kunden står på (KT_DAG_TLF, som 2.3 bruger), ellers den nyeste */
+function ktredDag(d) { const dage = ktDage(d); return dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : (dage[dage.length - 1] || ""); }
+function ktredEn() { try { return !!(OVELSE && OVELSE.mred && ktredTil()); } catch (e) { return false; } }
+function ktredFilter(d) { const x = ktredDag(d); if (!x) return Object.assign({}, d, { dage: [], p: [] }); return Object.assign({}, d, { dage: [x], p: ktRk(d).filter(function (p) { return p.d === x; }) }); }
+function ktredSvar() { try { return rdJson(ovSvarFor(OVELSE, rdLek("synlig"), OVELSE.i)); } catch (e) { return {}; } }
+function ktredListeHtml(d) {
+  const nu = ktredDag(d), tidl = ktDage(d).filter(function (x) { return x !== nu; }).sort().reverse();
+  if (!tidl.length) return '';
+  return '<section class="ktred-side"><h2 class="hf-dh">Tidligere kontoudtog</h2><div class="ktred-liste">' + tidl.map(function (x) { return '<button type="button" class="ktred-dato mq-tap" onclick="ktredVis(\'' + x + '\')">' + esc(rdDagNavn(x)) + '</button>'; }).join("") + '</div></section>';
+}
+function ktredVis(x) { try { ktGemAaben(true); } catch (e) {} KT_DAG_TLF = x; KT_RET = ""; KT_NY = null; KT_VAELG = ""; try { aktLuk(); } catch (e) {} rdTegn(); try { const k = document.querySelector(".ktred-kal"); if (k && k.getBoundingClientRect().top < 0) k.scrollIntoView({ block: "start" }); } catch (e) {} }
+function ktredSideTegn() { try { const d = ktredSvar(), e = document.getElementById("ktredSide"); if (e) e.innerHTML = ktredListeHtml(d); const k = document.querySelector(".ktred"); if (k) k.classList.toggle("ktred-tom", !ktDage(d).length); } catch (e) {} }
+function ktredHtml() {
+  const l = ktredStart(); if (!l) return '<div class="hf mred mred-kt"></div>';
+  let kal = ''; KTRED_FV = ktredFv(); try { kal = rdUiTekst(redskabHtml(l.ovelse[OVELSE.i], ovSvarFor(OVELSE, l, OVELSE.i) || "", OVELSE.i), l, false); } catch (e) { kal = ''; } finally { KTRED_FV = null; }
+  const d = ktredSvar(), tom = !ktDage(d).length;
+  return '<div class="hf mred mred-kt ktred' + (tom ? ' ktred-tom' : '') + '">'
+    + '<div class="vks-knapper mred-kn ktred-top"><button type="button" class="btn-main mred-roed mq-tap" onclick="ktDatoArk(\'ny\',event)">Ny dag</button></div>'
+    + '<div class="ktred-ramme"><div class="ktred-hoved"><div class="kok-flise ktred-kal"><div id="ovelseKonto">' + kal + '</div></div>'
+    + '<div class="ktred-gem"><button type="button" class="lk-pil ktred-gemk mq-tap" onclick="ktGemKnap(this)">Gem ændringer</button></div></div>'
+    + '<div id="ktredSide">' + ktredListeHtml(d) + '</div></div></div>';
+}
+/* farvevalget fra 2.4 i aktivitetens kort (kun i redskabet): samme fliser, prikker og Idas ord (kontoBesk), samme linje over (K24_VALG) */
+function ktredFarveHtml(A) {
+  try { k24HakTil(); } catch (e) {}   /* husets flueben med cirklen, som 2.4's farvekort (Ida 15/12: ingen rød ramme om det valgte) */
+  return '<p class="akt-lb">' + esc(K24_VALG) + '</p><div class="akt-lst k24-lst ktred-lst">' + KONTO_RK.map(function (k) { const on = A.f === k;
+    return '<button type="button" class="akt-fl k24-v' + (on ? ' valgt' : '') + '" aria-pressed="' + on + '" data-f="' + k + '" onclick="ktredFarve(\'' + k + '\')"><span class="k24-prik" style="background:' + KONTO_F[k].farve + '"></span><span class="k24-vt">' + esc(KONTO_F[k].ord + ": " + kontoBesk(k)) + '</span>' + (on ? '<span class="akt-ck" aria-hidden="true"></span>' : '') + '</button>'; }).join("") + '</div>';
+}
+function ktredFarve(f) { if (!AKT) return; try { aktFelt(); } catch (e) {} AKT.f = AKT.f === f ? "" : f; aktTegn(); }
 /* BULLSHIT DETEKTOREN: kundens svar fra de to opgaver (Hvad ved jeg · Hvad antager jeg · kontrolcirklen), kun læsning, med ovSvarTekst som i Dine svar */
 function mredBdHtml() {
   /* BDNUMMER (ny kunde-gennemgangen 17/12, live 3795): overskriften er opgavens eget nummer (opgEtiket, Ida 14/12), aldrig lektionsnummeret »Opgave 2.7«. */
@@ -39486,10 +39543,13 @@ function rdFelt(key, v) {
 }
 function rdTegn() {
   const o = OVELSE, el = document.getElementById("ovelseKonto"); if (!o || !el) return;
+  if (o.mred && !ktredPaa()) return;   /* KTRED: redskabets opgave tegner kun på redskabets side */
+  KTRED_FV = o.mred ? ktredFv() : null;
   const l = KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(o.id); }); if (!l) return;
   const gem = {}; el.querySelectorAll(".rd-input").forEach(function (e) { if (e.id) gem[e.id] = e.value; });
   el.innerHTML = rdUiTekst(redskabHtml(l.ovelse[o.i], ovSvarFor(o, l, o.i), o.i), l, RD_STUDIO); tekstLinjeskift(el);
   Object.keys(gem).forEach(function (k) { const e = document.getElementById(k); if (e && gem[k]) e.value = gem[k]; });
+  KTRED_FV = null; if (o.mred) ktredSideTegn();   /* KTRED: listen »Tidligere kontoudtog« følger med */
   try { rdVoksAlle(); } catch (e) {} try { ktPasTekst(); } catch (e) {}
   try { hvemSvarSync(document.getElementById("lekOevPlads") ? document.getElementById("lekOevPlads").parentNode : null); } catch (e) {}   /* HVEMSVAR: redskabets side kan skifte uden ny tegning af lektionen */
   try { const f = document.getElementById("ovelseFejl"); if (f) f.remove(); } catch (e) {}
@@ -39603,7 +39663,8 @@ function ktFliseHtml(x, H, laes) {
   if (laes && K24_F) { const f = (K24_F[x.p.id] && KONTO_RK.indexOf(K24_F[x.p.id].f) > -1) ? K24_F[x.p.id].f : "", fv = f && KONTO_F[f].farve;   /* gamle »u« (Usikker) står som åben — intet slettes */   /* 2.4 (Le Chef for Ida 14/12): 2.3's flise, farvet med kundens valg; et tryk åbner farvevalget */
     return '<button type="button" class="kok-fl kok-laes k24-fl' + (kort ? ' kok-kort' : '') + (f ? ' k24-f' + f : '') + '" data-id="' + id + '" data-f="' + f + '" style="' + pos + (fv ? ';background:' + fv + ';border-color:' + fv + ';color:#FFFFFF' : '') + '" onclick="k24Aabn(\'' + id + '\')">'
       + '<span class="kok-t">' + esc(x.p.t) + '</span></button>'; }
-  return '<div class="kok-fl' + (kort ? ' kok-kort' : '') + (laes ? ' kok-laes' : '') + '" data-id="' + id + '" style="' + pos + '"' + (laes ? '' : ' onpointerdown="ktNed(event,this)"') + '>'
+  const kf = (!laes && KTRED_FV) ? KTRED_FV[String(x.p.id)] : "", kfv = KONTO_RK.indexOf(kf) > -1 ? KONTO_F[kf].farve : "";   /* KTRED: redskabets kalender står i kundens farver */
+  return '<div class="kok-fl' + (kort ? ' kok-kort' : '') + (laes ? ' kok-laes' : '') + (kfv ? ' ktred-f' : '') + '" data-id="' + id + '"' + (kfv ? ' data-f="' + kf + '"' : '') + ' style="' + pos + (kfv ? ';background:' + kfv + ';border-color:' + kfv + ';color:#FFFFFF' : '') + '"' + (laes ? '' : ' onpointerdown="ktNed(event,this)"') + '>'
     + '<span class="kok-t">' + esc(x.p.t) + '</span>' + (laes ? '' : '<i class="kok-gr kok-gr-o" data-gr="o"></i><i class="kok-gr kok-gr-u" data-gr="u"></i>') + '</div>';
 }
 /* selve kalenderen — laes = eksemplet (kun til at se på) */
@@ -39612,13 +39673,13 @@ function ktKalHtml(d, laes, mellem) {
   const tlf = ktTlf(), H = ktH(), dage = ktDage(d), rk = ktRk(d), timer = KT_TIL - KT_FRA;
   const aktiv = dage.indexOf(KT_DAG_TLF) > -1 ? KT_DAG_TLF : dage[dage.length - 1];
   const vis = tlf ? (dage.length ? [aktiv] : []) : dage;
-  const kol = tlf ? '48px minmax(0,1fr)' : '56px ' + (vis.length ? 'repeat(' + vis.length + ',minmax(120px,1fr))' : '') + (laes ? '' : ' 124px');
-  const plus = laes ? '' : '<button type="button" class="kok-tilfoej" onclick="ktDatoArk(\'ny\',event)">Tilføj dag</button>';   /* Ida 9/12: »Denne knap er forkert - det skal være en knap der hedder tilføj dag« · »plusset bliver lavet om til en rød knap … først når dagen er valgt via kalender, så kommer dagen op« */
+  const kol = tlf ? '48px minmax(0,1fr)' : '56px ' + (vis.length ? 'repeat(' + vis.length + ',minmax(120px,1fr))' : '') + (laes || (!laes && ktredEn()) ? '' : ' 124px');
+  const ktE = !laes && ktredEn(), plus = laes || ktE ? '' : '<button type="button" class="kok-tilfoej" onclick="ktDatoArk(\'ny\',event)">Tilføj dag</button>';   /* KTRED: »Ny dag« står øverst i redskabet */   /* Ida 9/12: »Denne knap er forkert - det skal være en knap der hedder tilføj dag« · »plusset bliver lavet om til en rød knap … først når dagen er valgt via kalender, så kommer dagen op« */
   let hov;
-  const faner = tlf && (dage.length > 1 || !laes);   /* telefonen: én dag ad gangen — datoerne står som faner i kalenderens top (aldrig to rækker med datoer) */
+  const faner = tlf && !ktE && (dage.length > 1 || !laes);   /* telefonen: én dag ad gangen — datoerne står som faner i kalenderens top (aldrig to rækker med datoer) */
   hov = '';
   const hoved = '<div class="kok-hov" style="grid-template-columns:' + kol + '"><div class="kok-gut"></div>'
-    + (faner ? (plus ? '<div class="kok-fanerk">' : '') + '<div class="kok-faner">' + dage.map(function (x) { return ktTop(x, x === aktiv ? ' on' : '', x === aktiv && !laes ? 'ktVaelgAabn(\'' + x + '\',event)' : 'ktDagTlf(\'' + x + '\'' + (laes ? ',1' : '') + ')', !laes && x === aktiv); }).join("") + '</div>' + (plus ? plus + '</div>' : '') : vis.map(function (x) { return ktTop(x, '', laes ? '' : 'ktVaelgAabn(\'' + x + '\',event)', !laes); }).join("")) + (laes || tlf ? '' : '<div class="kok-pk">' + plus + '</div>') + '</div>';
+    + (faner ? (plus ? '<div class="kok-fanerk">' : '') + '<div class="kok-faner">' + dage.map(function (x) { return ktTop(x, x === aktiv ? ' on' : '', x === aktiv && !laes ? 'ktVaelgAabn(\'' + x + '\',event)' : 'ktDagTlf(\'' + x + '\'' + (laes ? ',1' : '') + ')', !laes && x === aktiv); }).join("") + '</div>' + (plus ? plus + '</div>' : '') : vis.map(function (x) { return ktTop(x, '', laes ? '' : 'ktVaelgAabn(\'' + x + '\',event)', !laes); }).join("")) + (laes || tlf || ktE ? '' : '<div class="kok-pk">' + plus + '</div>') + '</div>';
   const gut = '<div class="kok-gut">' + Array.from({ length: timer }, function (_, i) { return '<span class="kok-kl" style="top:' + (i * H) + 'px">' + ktKl((KT_FRA + i) * 60) + '</span>'; }).join("") + '</div>';
   const kolonner = vis.map(function (x) {
     const egne = rk.filter(function (p) { return p.d === x; });
@@ -39629,7 +39690,7 @@ function ktKalHtml(d, laes, mellem) {
     if (!laes) ind = aktMarkHtml(x) + ind;
     return '<div class="kok-dag" data-d="' + x + '"' + (laes ? '' : ' onclick="ktKlikDag(event,this)"') + '>' + ind + '</div>';
   }).join("");
-  const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
+  const krop = '<div class="kok-krop" style="grid-template-columns:' + kol + ';height:' + (timer * H) + 'px;--kok-h:' + H + 'px">' + gut + kolonner + (laes || (tlf && vis.length) || ktE ? '' : '<div class="kok-dag kok-tomkol"></div>') + '</div>';
   let vaelg = '';
   /* Ida 9/12: »lav dette kalender design til det design vi bruger alle steder« — dagen vælges i husets dato-ark (datoArkVis). Trykker man på en dag, man har, står »Skift dato« og »Fjern dagen« i en lille boks. */
   if (!laes && KT_VAELG && KT_VAELG !== "ny") vaelg = '<div class="kok-vaelg kok-vaelg2" onclick="event.stopPropagation()"><button type="button" class="kok-fjern" onclick="ktDatoArk(\'' + KT_VAELG + '\',event)">Skift dato</button></div>';   /* »Fjern dagen« er flyttet til ×'et på dagshovedet (Ida 14/12) */
@@ -39698,7 +39759,7 @@ function ktEksempel() {
   return { dage: dg, p: r };
 }
 /* redskabet (bruges også af de ældre opgavevisninger og Studios forhåndsvisning af opgaven) */
-function synligHtml(it, v) { return ktKalHtml(rdJson(v), false); }
+function synligHtml(it, v) { const d = rdJson(v); return ktredEn() ? ktKalHtml(ktredFilter(d), false) : ktKalHtml(d, false); }   /* KTRED: redskabet viser én dag ad gangen */
 /* ---- handlinger ---- */
 function ktDagTlf(x, laes) { KT_DAG_TLF = x; KT_RET = ""; KT_NY = null; if (laes) { try { lekOevTegn(); } catch (e) {} } else rdTegn(); }
 function ktVaelgAabn(x, e) { try { if (e) e.stopPropagation(); } catch (er) {} ktGemAaben(true); KT_VAELG = KT_VAELG === x ? "" : x; rdTegn(); }
@@ -39738,7 +39799,7 @@ function ktDagSlet() { const x = KT_DSLET; ktKortLuk(); if (x) ktFjernDag(x, tru
 function aktRetAabn(id) {   /* Ida 14/12: »man kan ikke slette fliserne??« — et tryk på en flise åbner AKTIVITETSVALGETS kort med aktiviteten valgt; »Slet aktivitet« står nederst */
   let p = null; try { p = (rdSvar("synlig").p || []).find(function (x) { return String(x.id) === String(id); }); } catch (e) {} if (!p) return;
   const katV = aktKatVis(p.kat, p.t), kat = katV && aktFaelles().some(function (k) { return k.navn === katV; }) ? katV : "", valgt = kat && aktLinjer(kat).indexOf(p.t) > -1 ? p.t : "";
-  AKT = { d: p.d, fra: p.fra, kat: kat, valgt: valgt, tekst: p.t || "", ny: false, navn: "", pid: String(p.id), fid: "f" + rdNyId(), gemt: false, ret: true }; aktTegn();
+  AKT = { d: p.d, fra: p.fra, kat: kat, valgt: valgt, tekst: p.t || "", ny: false, navn: "", pid: String(p.id), fid: "f" + rdNyId(), gemt: false, ret: true, f: (ktredPaa() ? (ktredFv()[String(p.id)] || "") : "") }; aktTegn();
   if (!AKT_DB_HENTET) aktFaellesHent().then(function (ok) { if (ok && AKT) aktTegn(); });
 }
 function aktRetSlet() { const A = AKT; aktLuk(); if (A && A.ret) ktSlet(A.pid); }
@@ -39870,6 +39931,7 @@ function aktTegn() {
   if (A.kat && A.ny) h += '<p class="akt-lb">Navn på aktiviteten</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="80" aria-label="Navn på aktiviteten" oninput="aktFelt()">' + esc(A.navn) + '</textarea>';
   else if (A.valgt || A.ret) h += '<p class="akt-lb">Tilpas din aktivitet</p><textarea id="aktFelt" class="akt-felt" rows="1" maxlength="160" aria-label="Tilpas din aktivitet" oninput="aktFelt()">' + esc(A.tekst) + '</textarea>';   /* Ida 14/12: »din tekst skal være Tilpas din aktivitet« */
   if (A.ret) h += aktTidHtml(A);
+  if (ktredPaa() && (A.ret || A.kat)) h += ktredFarveHtml(A);   /* KTRED: farven vælges i samme kort */
   h += '<div class="akt-knp"><button type="button" class="akt-k r" onclick="aktTilfoej()">' + (A.ret ? 'Gem' : 'Tilføj') + '</button></div>' + (A.ret ? '<button type="button" class="akt-slet" onclick="aktRetSlet()">Slet aktivitet</button>' : '') + '</div>';
   m.innerHTML = h; aktVoks(); aktMarkTegn(); aktPlacer(m);
 }
@@ -39934,7 +39996,7 @@ function aktMarkFri(m) { try { document.body.classList.remove("akt-kn-skjul");  
   aktKnSkjul(k);
 } catch (e) {} }
 function aktPlacer(m) { try {   /* Le Chef 14/12: kortet dækker ALDRIG tekst — det står ud for skemaet: toppen flugter med skemaflisens top; er der ikke plads, rulles skemaet op først */
-  const k = m.querySelector(".akt-pop"), fl = document.querySelector("#lekOevPlads .k24-flise .kok-gitter") || document.querySelector("#lekOevPlads .kok-flise"), lm = document.getElementById("lekMain"); if (!k) return;
+  const rd = ktredPaa(), k = m.querySelector(".akt-pop"), fl = rd ? document.querySelector(".ktred .kok-gitter") : (document.querySelector("#lekOevPlads .k24-flise .kok-gitter") || document.querySelector("#lekOevPlads .kok-flise")), lm = rd ? document.querySelector(".ktred") : document.getElementById("lekMain"); if (!k) return;   /* KTRED: kortet står ud for redskabets kalender */
   if (fl) { let q = fl.getBoundingClientRect(); const hk = k.getBoundingClientRect().height, luft = innerWidth < 900 ? 8 : 20;
     if (innerWidth < 900 ? q.top < 0 || q.top > 24 : (q.top < luft || q.top + Math.min(hk, q.height) > innerHeight - luft)) { fl.scrollIntoView({ block: "start" }); q = fl.getBoundingClientRect(); if (innerWidth < 900 && q.top > 8) { try { window.scrollBy(0, q.top - 8); } catch (e) {} q = fl.getBoundingClientRect(); } } }
   if (innerWidth < 900 || !lm) { m.style.justifyContent = ""; m.style.alignItems = ""; k.style.marginLeft = ""; k.style.marginTop = ""; return; }
@@ -39949,15 +40011,16 @@ function aktTilfoej() {
   if (A.ret && !t) { aktRetSlet(); return; }   /* en tømt tekst sletter */
   let tf = NaN, tt = NaN; if (A.ret) { aktTidLaes(); tf = aktKlMin(A.fraV); tt = aktKlMin(A.tilV); if (!isNaN(tf) && !isNaN(tt) && !(tt > tf && tf >= KT_FRA * 60 && tt <= KT_TIL * 60)) { aktMangler("#aktTil_drop .bdrop-knap, #aktTil"); return; } }
   const nyTid = function (p) { if (!isNaN(tf) && !isNaN(tt) && (tf !== p.fra || tt !== p.til)) { p.fra = tf; p.til = tt; p.tid = ktTidTekst(tf, tt); } };
-  if (A.ret && !A.ny) { A.gemt = true; rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); if (A.kat) p.kat = A.kat; nyTid(p); } }); }, true); aktLuk(); return; }
+  const fSaet = function (p) { if (ktredPaa() && Object.prototype.hasOwnProperty.call(A, "f")) p.f = KONTO_RK.indexOf(A.f) > -1 ? A.f : ""; };   /* KTRED: farven på posten, som 2.4 */
+  if (A.ret && !A.ny) { A.gemt = true; rdRet(function (d) { (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); if (A.kat) p.kat = A.kat; nyTid(p); fSaet(p); } }); }, true); aktLuk(); return; }
   if (!A.kat) { aktMangler(".akt-dd"); return; }
   if (!t) { if (A.ny) { aktMangler("#aktFelt"); return; } if (!A.liste) { A.liste = true; aktTegn(); } aktMangler(".akd-felt"); return; }
   A.gemt = true;
   try {
     rdRet(function (d) {
       d.dage = ktDage(d); if (d.dage.indexOf(A.d) < 0) d.dage.push(A.d); d.dage.sort(); d.p = Array.isArray(d.p) ? d.p : [];
-      if (A.ret) (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); p.kat = A.kat; nyTid(p); } });
-      else if (!d.p.some(function (p) { return p && p.id === A.pid; })) d.p.push({ id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat });
+      if (A.ret) (d.p || []).forEach(function (p) { if (String(p.id) === A.pid) { p.t = t.slice(0, 160); p.kat = A.kat; nyTid(p); fSaet(p); } });
+      else if (!d.p.some(function (p) { return p && p.id === A.pid; })) { const np = { id: A.pid, d: A.d, t: t.slice(0, 160), fra: A.fra, til: A.fra + 60, tid: ktTidTekst(A.fra, A.fra + 60), kat: A.kat }; if (ktredPaa() && KONTO_RK.indexOf(A.f) > -1) np.f = A.f; d.p.push(np); }
       if (A.ny) { d.mine = Array.isArray(d.mine) ? d.mine : []; if (!d.mine.some(function (m) { return m && m.kat === A.kat && String(m.navn).toLowerCase() === t.toLowerCase(); })) d.mine.push({ id: A.fid, navn: t.slice(0, 80), kat: A.kat }); }
     }, true);
   } catch (e) { A.gemt = false; return; }   /* ved en fejl bliver indtastningen stående */
@@ -52426,6 +52489,7 @@ function lekSkemaLaasArk(id) {
     gem: function () { setTimeout(function () { try { openSkema("inden_start"); } catch (e) {} }, 0); return ""; } });
 }
 function visLektion(id) {
+  try { ktredSlip(); } catch (e) {}   /* KTRED */
   try { nuAabentSet(String(modulNrFor(id))); } catch (e) {}   /* v3480 (fund 20): »Nu åbent«-mærket forsvinder, når modulet åbnes første gang */
   try { if (LEK_OEV && String(LEK_OEV.id) !== String(id)) LEK_OEV = null; } catch (e) {}   /* øvelsen i flisen hører til sin lektion (19/11) */
   if (String(id).indexOf("w-") === 0) { ttsLektionAaben(id); return; }
@@ -118548,6 +118612,25 @@ html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):n
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred .hf-blok.mred-ktfl { background:#FFFFFF !important; border:1px solid #DEDEDE !important; border-radius:20px !important; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; padding:24px 28px !important; margin:0 !important; box-sizing:border-box !important; }
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred .hf-blok.mred-ktfl > .mred-sek:first-child { margin-top:0; }
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred-kn { justify-content:center !important; margin-top:24px !important; }
+/* KTRED (slukket): Kontoudtoget som redskab, helt enkelt (Ida 17/12) — »Ny dag« øverst (husets røde knap), dagen i 2.3's kalender i hvid flise med husets skygge (hvid ramme, aldrig grå, 17/12), »Gem ændringer« hvid under, »Tidligere kontoudtog« som liste i siden (telefon: under). Ingen farver uden for aktiviteterne. */
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred.ktred { gap:24px !important; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-top { margin-top:0 !important; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-ramme { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:24px; align-items:start; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-tom .ktred-ramme { display:none; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-hoved { min-width:0; display:flex; flex-direction:column; gap:12px; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-kal.kok-flise { border:1px solid #FFFFFF !important; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; min-width:0; overflow:hidden; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-gem { display:flex; justify-content:center; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-gem .ktred-gemk { min-width:280px; height:48px; padding:0 32px; border-radius:999px; background:#FFFFFF; color:#1A1A1A; border:1px solid #DEDEDE; font:400 14px Poppins,sans-serif; box-shadow:0 4px 14px rgba(26,26,26,.06); }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-side .hf-dh { margin:0 0 12px; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-liste { display:flex; flex-direction:column; gap:12px; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-dato { display:block; width:100%; text-align:left; background:#FFFFFF; color:#1A1A1A; border:1px solid #FFFFFF; border-radius:20px; padding:14px 18px; font:400 15px/1.35 Poppins,sans-serif; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07); cursor:pointer; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred .kok-fl.ktred-f .kok-t { color:#FFFFFF; }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-kal .kok-ingen .kok-start:empty { display:none; }
+#aktPop .ktred-lst { margin:0 0 14px; } #aktPop .ktred-lst .akt-fl.k24-v { display:flex; align-items:center; gap:12px; text-align:left; white-space:normal; height:auto; min-height:51px; padding-top:12px; padding-bottom:12px; line-height:1.35; } #aktPop .ktred-lst .k24-prik { width:14px; height:14px; border-radius:50%; flex:none; } #aktPop .ktred-lst .k24-v .akt-ck { flex:none; margin-left:auto; } #aktPop .ktred-lst .k24-vt { flex:1 1 auto; min-width:0; text-align:left; }
+@media (max-width:899px) {
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-ramme { grid-template-columns:minmax(0,1fr); }
+html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-gem .ktred-gemk, html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .ktred-top .mred-roed { width:100%; min-width:0 !important; }
+}
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred-kn .mred-roed { flex:0 1 auto !important; min-width:280px; height:48px; padding:0 32px !important; border-radius:999px !important; font:400 14px Poppins,sans-serif !important; }
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred-kn .mred-roed { text-transform:none !important; letter-spacing:0 !important; color:#FFFFFF !important; background:#FC2404 !important; }
 html body.mred-paa:not(#mr1):not(#mr2):not(#mr3):not(#mr4):not(#mr5):not(#mr6):not(#mr7):not(#mr8):not(#mr9):not(#mr10) .mred .mred-sek { font:400 13px/18px Poppins,sans-serif; color:#686868; margin:14px 0 8px; text-transform:none; letter-spacing:0; }

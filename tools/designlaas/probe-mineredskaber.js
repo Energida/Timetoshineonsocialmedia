@@ -2,7 +2,7 @@
    Del 1 måler med kontakten SLUKKET, at appen er som før: bundmenu B med Værktøjskassen, ingen Mine redskaber i menuerne, ingen afdelinger, linjen under noterne og rundvisningens trin som før.
    Del 2 tænder kontakten i prøven og måler det byggede: computeren har Min notesbog · Mine redskaber med Energi · Strategi · Resultat · ingen Værktøjskasse før modul 10; telefonen har fire lige brede punkter på én linje;
    siden har afdelingerne (hvid flise, hvid ramme — HVIDRAMME 17/12, dyb skygge), Energi med de fire redskaber i Idas rækkefølge, låste rækker med »Låses op i modul N«, Min notesbog øverst på telefonen, Værktøjskassen sidst;
-   Kontoudtoget viser kundens poster i deres farver (kun læsning) og »Lav et nyt kontoudtog«, som åbner opgaven. Kursuskunde i modul 2 med 1.3 og 2.3 lavet. Prøvedata, intet gemmes. */
+   Kontoudtoget (KTRED tændt 17/12): »Ny dag« som eneste røde knap, dagen med kundens farver og »Tidligere kontoudtog«; slukket: kundens poster i deres farver (kun læsning) og »Lav et nyt kontoudtog«. Kursuskunde i modul 2 med 1.3 og 2.3 lavet. Prøvedata, intet gemmes. */
 (async function () { var fejl = [], V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, W = innerWidth, bred = W >= 900;
   var vent = async function (fn, ms) { var t = Date.now(); while (Date.now() - t < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await V(150); } return false; };
   await V(3500);
@@ -152,15 +152,28 @@
       if (kald || MRED_SIDE !== "bullshit") fejl.push("Bullshit detektoren åbner ikke sit redskab, når opgaven ikke er lavet (" + (kald || ("side " + MRED_SIDE)) + ")"); }
     /* Kontoudtoget: kun læsning, kundens farver, overskriften over flisen, »Lav et nyt kontoudtog« åbner opgaven */
     mredKtAabn(); await V(700);
-    var poster = [].map.call(document.querySelectorAll("#vkList .mred-kt .rd-post"), function (p) { return p.textContent + "=" + getComputedStyle(p).backgroundColor; });
-    if (poster.indexOf("Gåtur med hunden=rgb(0, 200, 83)") < 0 || poster.indexOf("Møde med banken=rgb(252, 36, 4)") < 0 || poster.indexOf("Indkøb=rgb(245, 184, 0)") < 0) fejl.push("Kontoudtoget viser ikke kundens poster i deres farver (" + poster.join(", ") + ")");
-    [].forEach.call(document.querySelectorAll("#vkList .mred-kt .hf-dh"), function (h) { if (h.closest(".mred-ktfl")) fejl.push("Kontoudtoget: »" + h.textContent + "« står inde i flisen"); });
-    if (document.querySelector("#vkList .mred-kt textarea, #vkList .mred-kt input")) fejl.push("Kontoudtoget kan skrives i (det skal kun læses)");
-    var ny = [].find.call(document.querySelectorAll("#vkList .mred-kt button"), function (b) { return b.textContent.trim() === "Lav et nyt kontoudtog"; });
-    if (!ny) fejl.push("knappen »Lav et nyt kontoudtog« mangler");
-    else { if (!bred && Math.abs(ny.getBoundingClientRect().width - ny.parentElement.getBoundingClientRect().width) > 1) fejl.push("telefonen: »Lav et nyt kontoudtog« er ikke fuld bredde");
-      if (getComputedStyle(ny).backgroundColor !== "rgb(252, 36, 4)" || getComputedStyle(ny).color !== "rgb(255, 255, 255)") fejl.push("»Lav et nyt kontoudtog« er ikke den røde knap med hvid tekst");
-      ny.click(); await vent(function () { return document.getElementById("lekOevPlads"); }, 6000); if (!document.getElementById("lekOevPlads")) fejl.push("»Lav et nyt kontoudtog« åbner ikke opgaven"); try { LEK_OEV = null; lukLektion(); } catch (e) {} }
+    if (typeof ktredTil === "function" && ktredTil()) {   /* KTRED TÆNDT (Idas klik »Ja, læg det ud« 17/12, via Le Chef): Kontoudtoget er redskabet — »Ny dag« øverst som eneste røde knap, én dag i 2.3's kalender
+         med kundens farver, »Tidligere kontoudtog« med de andre dage; et tryk åbner dagen. Den fulde spærre er probe-ktred.js; her holdes kundens data og knappen fast. */
+      var fl = function () { return [].map.call(document.querySelectorAll("#vkList .ktred .kok-fl[data-id]"), function (p) { return p.textContent.trim() + "=" + getComputedStyle(p).backgroundColor; }); };
+      if (fl().indexOf("Indkøb=rgb(245, 184, 0)") < 0) fejl.push("Kontoudtoget viser ikke den nyeste dag med kundens farve (" + fl().join(", ") + ")");
+      var roed = [].filter.call(document.querySelectorAll("#vkList .ktred button"), function (b) { return !b.closest(".kok-fl") && b.getClientRects().length && getComputedStyle(b).backgroundColor === "rgb(252, 36, 4)"; });
+      if (roed.length !== 1 || roed[0].textContent.trim() !== "Ny dag") fejl.push("»Ny dag« er ikke den eneste røde knap (" + roed.map(function (b) { return b.textContent.trim(); }).join(" · ") + ")");
+      else { if (!bred && Math.abs(roed[0].getBoundingClientRect().width - roed[0].parentElement.getBoundingClientRect().width) > 1) fejl.push("telefonen: »Ny dag« er ikke fuld bredde"); if (getComputedStyle(roed[0]).color !== "rgb(255, 255, 255)") fejl.push("»Ny dag« har ikke hvid tekst"); }
+      var td = [].find.call(document.querySelectorAll("#vkList .ktred-dato"), function (b) { return b.textContent.trim() === rdDagNavn(dg[0]); });
+      if (!td) fejl.push("»Tidligere kontoudtog« viser ikke den første dag");
+      else { td.click(); await V(500); var f2 = fl(); if (f2.indexOf("Gåtur med hunden=rgb(0, 200, 83)") < 0 || f2.indexOf("Møde med banken=rgb(252, 36, 4)") < 0) fejl.push("et tryk i »Tidligere kontoudtog« viser ikke dagen med kundens farver (" + f2.join(", ") + ")"); }
+      try { showTab(3); } catch (e) {}
+    } else {
+      var poster = [].map.call(document.querySelectorAll("#vkList .mred-kt .rd-post"), function (p) { return p.textContent + "=" + getComputedStyle(p).backgroundColor; });
+      if (poster.indexOf("Gåtur med hunden=rgb(0, 200, 83)") < 0 || poster.indexOf("Møde med banken=rgb(252, 36, 4)") < 0 || poster.indexOf("Indkøb=rgb(245, 184, 0)") < 0) fejl.push("Kontoudtoget viser ikke kundens poster i deres farver (" + poster.join(", ") + ")");
+      [].forEach.call(document.querySelectorAll("#vkList .mred-kt .hf-dh"), function (h) { if (h.closest(".mred-ktfl")) fejl.push("Kontoudtoget: »" + h.textContent + "« står inde i flisen"); });
+      if (document.querySelector("#vkList .mred-kt textarea, #vkList .mred-kt input")) fejl.push("Kontoudtoget kan skrives i (det skal kun læses)");
+      var ny = [].find.call(document.querySelectorAll("#vkList .mred-kt button"), function (b) { return b.textContent.trim() === "Lav et nyt kontoudtog"; });
+      if (!ny) fejl.push("knappen »Lav et nyt kontoudtog« mangler");
+      else { if (!bred && Math.abs(ny.getBoundingClientRect().width - ny.parentElement.getBoundingClientRect().width) > 1) fejl.push("telefonen: »Lav et nyt kontoudtog« er ikke fuld bredde");
+        if (getComputedStyle(ny).backgroundColor !== "rgb(252, 36, 4)" || getComputedStyle(ny).color !== "rgb(255, 255, 255)") fejl.push("»Lav et nyt kontoudtog« er ikke den røde knap med hvid tekst");
+        ny.click(); await vent(function () { return document.getElementById("lekOevPlads"); }, 6000); if (!document.getElementById("lekOevPlads")) fejl.push("»Lav et nyt kontoudtog« åbner ikke opgaven"); try { LEK_OEV = null; lukLektion(); } catch (e) {} }
+    }
     var navn6 = (function () { try { MRED_SIDE = "kontoudtog"; return mredSideNavn(); } catch (e) { return ""; } })(); if (navn6 !== "Kontoudtoget") fejl.push("siden hedder ikke Kontoudtoget");
     try { MRED_SIDE = "redskaber"; } catch (e) {}
     /* rundvisningen peger på et menupunkt, der findes */

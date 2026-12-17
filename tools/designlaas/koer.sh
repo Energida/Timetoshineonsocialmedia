@@ -1087,6 +1087,18 @@ for MRMB in "390 844" "1440 940"; do
   echo "${UDMRM:-SELE MREDMENU FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMRM" | grep -q "SELE MREDMENU OK $1" || HERO_OK=0
 done
+# KTRED (Ida 17/12 via Le Chef: »du skal slet ikke bruge rød, gul og grøn til noget som helst andet, end når man skal farvelægge kontoudtoget … et redskab, man kan vende tilbage til og vælge en ny dag …
+# tidligere kontoudtog over i siden, helt enkelt«; bygget slukket bag KTRED): slukket som foer; taendt i proeven: »Ny dag« oeverst er den eneste roede knap, én dag i 2.3's kalender, farven vaelges i aktivitetens kort
+# og skrives paa posten i 2.3's svar (gamle 2.4-farver gaar aldrig tabt), ingen talfliser/timer, roed/gul/groen kun paa aktiviteterne, »Gem ændringer« under dagen, »Tidligere kontoudtog« i siden (390: under),
+# begge veje med lektion 2.4, 40 dage og lange ord uden vandret rul. probe-ktred.js paa 390 og 1440.
+KKTR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ktred.js")
+for KTRB in "390 844" "1440 940"; do
+  set -- $KTRB
+  RAAKTR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKTR" 2>&1)
+  UDKTR=$(echo "$RAAKTR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE KTRED (OK|FEJL)')
+  echo "${UDKTR:-SELE KTRED FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDKTR" | grep -q "SELE KTRED OK $1" || HERO_OK=0
+done
 # DAGENS KOLONNE HAR LIGE HJOERNER SOM DE ANDRE (Ida 11/12: »der er en fejl på den dag man står på? der er hjørnet rundt?«): probe-idaghjoerne.js paa 390 og 1440 —
 # i Contentkalenderens uge har dagens kolonne samme hjoerner som de andre dage. Faldt paa 3610 (16 px mod 0 px), bestaar efter.
 KIH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-idaghjoerne.js")
