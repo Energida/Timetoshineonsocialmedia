@@ -2219,6 +2219,15 @@ for EJOB in "390 844" "1440 940"; do
   echo "${UDEJO:-SELE EJEROEV FEJL $1: ingen maaling}"
   echo "$UDEJO" | grep -q "SELE EJEROEV OK $1" || HERO_OK=0
 done
+# TELEFONKANT (UX-politiet 17/12, lås 15/12 »Intet over skærmkanten«): Bibliotekets døre og Studio-lektionens hoved står inden for skærmen med et langt ord/navn, og Teknik › Byggelisten viser aldrig »undefined«, 390 og 1440. Faldt på 3780 (390: døre 285 px over, Studio-hovedet 622 px ude af lektionen, 214 punkter med »undefined«).
+KTKANT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-telefonkant.js")
+for TKB in "390 844" "1440 940"; do
+  set -- $TKB
+  RAATK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=200000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KTKANT" 2>&1)
+  UDTK=$(echo "$RAATK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TELEFONKANT')
+  echo "${UDTK:-SELE TELEFONKANT FEJL $1: ingen maaling}"
+  echo "$UDTK" | grep -q "SELE TELEFONKANT OK $1" || HERO_OK=0
+done
 # STUDIOTOSP (Ida 15/12 via Le Chef: Studio i to spalter igen, slukket bag STUDIO_TOSP): slukket = som i dag; tændt = lektionerne til venstre og den valgte med fanerne til højre, intet andet modul over/under; telefonen: listen først, et tryk åbner med Tilbage, fanerne hele
 KSTOSP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studiotosp.js")
 for M2XRB in "390 844" "1440 940"; do
