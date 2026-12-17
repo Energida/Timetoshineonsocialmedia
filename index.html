@@ -39145,6 +39145,10 @@ async function sbmRetGem() {
   let ok = false; try { ok = !!(await skemaSvarSkriv("lektion_svar_" + r.lek, svar, b)); } catch (e) { ok = false; }
   if (!ok) { if (kn) { kn.disabled = false; kn.textContent = "Gem"; } try { husBesked("Svaret blev ikke gemt. Prøv igen."); } catch (e) {} return; }
   KURSUS_SVAR[r.lek] = svar; try { kursusGemLocal(); } catch (e) {}
+  /* SBMSYNK (Ida 17/12: »hvis en kunde går ind i mine redskaber og retter til derinde, så er det vigtigt, at det bliver synkroniseret med opgaven på lektionen også«): opgavens kladde på enheden vandt over det gemte,
+     så opgaven viste det gamle svar. Rettelsen skrives også i kladden (og i en åben opgave) — én kilde: kundens svar i lektion_svar_<lektion>. */
+  try { const kl = ovelseKladdeHent(); if (kl[r.lek]) { Object.keys(b).forEach(function (n) { kl[r.lek][n] = svar[n]; }); localStorage.setItem(ovelseKladdeKey(), JSON.stringify(kl)); } } catch (e) {}
+  try { if (OVELSE && OVELSE.id === r.lek && OVELSE.svar) Object.keys(b).forEach(function (n) { OVELSE.svar[n] = svar[n]; }); } catch (e) {}
   SBM_RET = null; sbmTegn(); try { husKvit("Gemt."); } catch (e) {}
 }
 function sbmFeltHtml(lek, i, ph, vaerdi) { return '<div class="lk-felt-ramme sbm-felt-ramme"><textarea id="sbmFelt' + i + '" class="sbm-felt" rows="3" placeholder="' + esc(ph || "Skriv dit svar her …") + '">' + esc(vaerdi != null ? vaerdi : sbmSvar(lek, i)) + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("sbmFelt" + i) : '') + '</div>'; }
@@ -54467,7 +54471,7 @@ function ovelseServerAuto(straks) {
     const id = o.id, svar = o.svar, beroert = ovelseLsHent("beroert")[id] || {};
     ovelseStatus("Gemmer …");
     skemaSvarSkriv("lektion_svar_" + id, svar, beroert).then(function (ok) {
-      if (ok) { OVELSE_GEM_FORSOEG = 0; ovelseStatus("Gemt"); const u = ovelseLsHent("usendt"); if (u[id] && !(OVELSE && OVELSE.id === id && OVELSE_FAERDIG_SENDER)) { delete u[id]; ovelseLsGem("usendt", u); } }
+      if (ok) { OVELSE_GEM_FORSOEG = 0; ovelseStatus("Gemt"); try { KURSUS_SVAR[id] = Object.assign({}, KURSUS_SVAR[id] || {}, svar); kursusGemLocal(); } catch (e) {}   /* SBMSYNK: det gemte står straks i Mine redskaber (Mit Shinebarometer læser KURSUS_SVAR) — før først, når opgaven var færdig */ const u = ovelseLsHent("usendt"); if (u[id] && !(OVELSE && OVELSE.id === id && OVELSE_FAERDIG_SENDER)) { delete u[id]; ovelseLsGem("usendt", u); } }
       else ovelseGemIgen();
     }, function () { ovelseGemIgen(); });
   };
