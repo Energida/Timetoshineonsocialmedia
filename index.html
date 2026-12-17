@@ -39107,8 +39107,8 @@ function sbmKropValg(k) {
 function sbmHovedHtml(sym, navn, hoejre) { return '<div class="sbm2-h">' + sbmSymHtml(sym) + '<span class="sbm2-n">' + navn + '</span>' + (hoejre || '') + '</div>'; }
 /* OPGAVEN TIL 4-2 SOM SHINEBAROMETERETS FLISER: én side, Idas spørgsmål og uddybning ordret, ét felt med mikrofon pr. trin */
 function sbmRykSide(l) { return !!(sbmRykTil() && l && String(l.id) === SBM_RYK_LEK && Array.isArray(l.ovelse) && l.ovelse.length && l.ovelse.every(function (it) { return !ovErRedskab(it) && !(it && typeof it === "object" && it.type === "dage"); })); }
-function sbmRykOpgHtml(l, felt) {
-  const fl = l.ovelse.map(function (it, k) { const j = SBM_TRIN.findIndex(function (x) { return x[2].test(ovSpm(it) || ""); }), tr = SBM_TRIN[j > -1 ? j : Math.min(k, 2)], b = ovBesk(it);
+function sbmRykOpgHtml(l, felt, kun) {
+  const fl = l.ovelse.map(function (it, k) { if (Array.isArray(kun) && kun.indexOf(k) < 0) return ""; const j = SBM_TRIN.findIndex(function (x) { return x[2].test(ovSpm(it) || ""); }), tr = SBM_TRIN[j > -1 ? j : Math.min(k, 2)], b = ovBesk(it);
     return '<div class="sbm2-t sbm2-retter">' + sbmHovedHtml(tr[0], tr[1]) + '<div class="lsi-q2">' + esc(ovSpm(it)) + '</div>' + (b ? '<p class="lsi-b2">' + esc(b) + '</p>' : '') + felt(k) + '</div>'; }).join("");
   return '<div class="sbm2 sbm2-opg"><div class="sbm2-sek">Mit Shinebarometer · Din krop</div><section class="sbm2-afsnit"><div class="sbm2-tre">' + fl + '</div></section></div>';
 }
@@ -52928,7 +52928,7 @@ let LEK_OEV = null;
    Ida: »opgave tydeligt hed Byg dit Shinebarometer og Overskud havde begge tekstfelter … på samme side og det samme med underskud«).
    Spørgsmål med samme sidenavn (spm.side) lige efter hinanden vises sammen. Uden sidenavn: ét spørgsmål ad gangen som før. */
 function ovSideNavn(l, k) { try { const it = l.ovelse[k]; return (it && typeof it === "object") ? String(it.side || "").trim() : ""; } catch (e) { return ""; } }
-function ovSideIdx(l, i) { try { if (sbmRykSide(l)) return l.ovelse.map(function (x, k) { return k; }); const navn = ovSideNavn(l, i); if (!navn) return [i]; let f = i, t = i; while (f > 0 && ovSideNavn(l, f - 1) === navn) f--; while (t < l.ovelse.length - 1 && ovSideNavn(l, t + 1) === navn) t++; const ud = []; for (let k = f; k <= t; k++) ud.push(k); return ud; } catch (e) { return [i]; } }
+function ovSideIdx(l, i) { try { if (sbmRykSide(l)) return [i];   /* HVER SIN SIDE (Ida 17/12 via Le Chef, ordret: »du må ikke samle dem på 1 side - rykker 1, rykker 2 og inkasso skal komme på hver deres side i opgaven«) · spærre SBMRYK */ const navn = ovSideNavn(l, i); if (!navn) return [i]; let f = i, t = i; while (f > 0 && ovSideNavn(l, f - 1) === navn) f--; while (t < l.ovelse.length - 1 && ovSideNavn(l, t + 1) === navn) t++; const ud = []; for (let k = f; k <= t; k++) ud.push(k); return ud; } catch (e) { return [i]; } }
 function ovSider(l) { const ud = []; try { let i = 0; while (i < l.ovelse.length) { const sd = ovSideIdx(l, i); ud.push(sd); i = sd[sd.length - 1] + 1; } } catch (e) {} return ud; }
 function lekOevNavn(l) { try { const n = String((((l && l.popup) || {}).oev || {}).navn || "").trim(); if (n) return n; } catch (e) {} return storStart(oevOrd(l.id)); }
 function lekOevSlut(l, k, std) { try { return String((((l && l.popup) || {}).oev || {})[k] || "").trim() || std; } catch (e) { return std; } }   /* Idas egne ord på »gennemført«-siden (10/12) */
@@ -52966,6 +52966,7 @@ function lekOevTegn() {
     ind = '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + (sider.length === 1 ? '' : ' · ' + (sideNr + 1) + ' af ' + sider.length) + '</span>' + lekHvemSerMaerke(l.id) + '</div>'   /* ÉN SIDE = INGEN »1 AF 1« (Ida 20/11) */
       + (flere
         ? (sbmRykSide(l) ? '<div class="lsi-t lsi-spm">' + esc(navn) + '</div><div id="lekOvFlise">' + sbmRykOpgHtml(l, felt) + '</div>' : '<div class="lsi-t lsi-spm">' + esc(ovSideNavn(l, sd[0])) + '</div><div id="lekOvFlise">' + sd.map(function (k) { const b2 = ovBesk(l.ovelse[k]); return '<div class="lsi-q2">' + esc(ovSpm(l.ovelse[k])) + '</div>' + (b2 ? '<p class="lsi-b2">' + esc(b2) + '</p>' : '') + felt(k); }).join("") + '</div>')
+        : sbmRykSide(l) ? '<div class="lsi-t lsi-spm">' + esc(navn) + '</div><div id="lekOvFlise">' + sbmRykOpgHtml(l, felt, [o.i]) + '</div>'   /* Rykker 1, Rykker 2 og Inkasso: hver sin side, samme Shinebarometer-flise (Ida 17/12) */
         : (m2xHoved(l, item) ? '' : '<div class="lsi-t lsi-spm">' + esc(spm) + '</div>') + (besk ? '<p>' + esc(besk) + '</p>' : '')   /* M2X (Ida 14/12): »ikke … en stor overskrift her igen på næste side« — titlen står kun på forsiden */
           + (erEjerOevelse(l.id) ? '<p class="lsi-g" style="margin:0 0 16px">Ejerens øvelse: ét fælles svar for forretningen.</p>' : '')
           + '<div id="lekOvFlise">' + felt(o.i) + '</div>')
