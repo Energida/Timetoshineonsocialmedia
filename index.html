@@ -6038,10 +6038,11 @@ body.dash-nav .dsb-version span { font-size: 10.5px; color: var(--gray3); white-
   body.nav-smal #sideNav:not(.aaben) #snResultatUnder,
   body.nav-smal #sideNav:not(.aaben) #snVaerktoejUnder,
   body.nav-smal #sideNav:not(.aaben) #snForloebUnder,
+  body.nav-smal #sideNav:not(.aaben) #snMredUnder,
   body.nav-smal #sideNav:not(.aaben) #snDrejeUnder { display: none !important; }
-  #snForloebUnder { display:flex; flex-direction:column; gap:2px; }   /* modulerne under Forløbet: samme 2 px mellem punkterne som i resten af menuen (MENUAFSTAND, Ida 15/12) */
-  body.has-nav #sideNav #snForloebUnder .sn-item, body.has-nav #sideNav #snForloebUnder .sn-tekst { white-space:normal; }   /* et langt modulnavn går på to linjer i stedet for at blive skåret over ved menuens kant (15/12) */
-  body.has-nav #sideNav #snForloebUnder .sn-tekst { line-height:1.4; }
+  #snForloebUnder, #snMredUnder { display:flex; flex-direction:column; gap:2px; }   /* modulerne under Forløbet: samme 2 px mellem punkterne som i resten af menuen (MENUAFSTAND, Ida 15/12) */
+  body.has-nav #sideNav #snForloebUnder .sn-item, body.has-nav #sideNav #snForloebUnder .sn-tekst, body.has-nav #sideNav #snMredUnder .sn-item, body.has-nav #sideNav #snMredUnder .sn-tekst { white-space:normal; }   /* et langt modulnavn går på to linjer i stedet for at blive skåret over ved menuens kant (15/12) */
+  body.has-nav #sideNav #snForloebUnder .sn-tekst, body.has-nav #sideNav #snMredUnder .sn-tekst { line-height:1.4; }   /* Mine redskabers afsnit (MREDMENU 17/12) står præcis som Forløbets moduler */
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-under,
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-konto-navn,
   body.dash-nav.dashnav-smal .dash-sidebar:not(.aaben) .dsb-konto-pil,
@@ -38630,8 +38631,44 @@ function mredRk(ik, navn, under, klik, laast, aria) {
 function mredSideHtml() {
   const rk = mredRedskaber(); let li = 0;
   const h = rk.map(function (r) { if (r.aaben) return mredRk(r.ik, r.navn, "", r.klik, false, r.navn); const u = mredLaasOrd(r); return mredRk(EB_LAAS, r.navn, u, "mredLaastKlik(" + (li++) + ")", true, r.navn + ". " + u); }).join("");
-  return '<div class="hf mred">' + mredAfd("energi", "Energi", h) + '</div>';
+  return '<div class="hf mred">' + mredAfd("energi", "Energi", h) + (MRED_MENU ? mredSenereAfd() : '') + '</div>';
 }
+/* MREDMENU (HASTER, Ida 17/12: »Mine redskaber skal i menuen have underpunkterne Energi, strategi, resultat«; Le Chef 17/12: fold ud og sammen som Forløbet, aktivt punkt markeret, et tryk fører til afsnittet).
+   Tændt efter Idas klik 17/12 (»Ja, læg det ud«): sidemenuen (og Mere på telefonen) har Energi · Strategi · Resultat under Mine redskaber med Forløbets pil,
+   og siden har afsnittene Strategi og Resultat. De har endnu ingen redskaber (Ida 15/12: kun det, kunden kan se) — afsnittet viser sit første modul som låst flise (»Låses op i modul N«), eller som åben flise med »På vej«, når modulet er åbent.
+   Afsnittets moduler følger modulets »Hvor i metoden« fra Backstage (moduler.fase); uden fase gælder forløbets faste opdeling: basens 6–8 Strategi og 9–11 Resultat. Spærre: probe-mredmenu.js */
+let MRED_MENU = true;   /* Idas klik 17/12: »Ja, læg det ud« (menupunkterne og den låste modulflise i Strategi og Resultat) */
+const MRED_AFDS = [{ id: "energi", t: "Energi" }, { id: "strategi", t: "Strategi" }, { id: "resultat", t: "Resultat" }];
+function mredFaseModul(fase) {
+  try { const nrs = (KURSUS_MODULER || []).map(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id); }).filter(Boolean).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    const fast = function (nr) { const n = parseInt(nr, 10) || 0; return n >= 9 ? "resultat" : n >= 6 ? "strategi" : n >= 2 ? "energi" : ""; };
+    return nrs.find(function (nr) { return (modulFaseAf(nr) || fast(nr)) === fase; }) || ""; } catch (e) { return ""; }
+}
+function mredSenereAfd() {
+  return ["strategi", "resultat"].map(function (f) {
+    const nr = mredFaseModul(f), t = MRED_AFDS.find(function (a) { return a.id === f; }).t; if (!nr) return mredAfd(f, t, "");
+    let navn = "Modul " + modulVisNr(nr); try { const mm = (kursusModulerAktive() || []).find(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id) === String(nr); }); if (mm) navn = forloebModulMenuNavn(nr, mm, true) || navn; } catch (e) {}   /* samme navn som modulets flise på Forløbet (»Modul 5 · …«) */
+    const laast = mredModulLaast(nr), u = laast ? "Låses op i modul " + modulVisNr(nr) : "På vej";
+    const klik = "ygtLaasArk(" + esc(JSON.stringify(laast ? t + " låses op i modul " + modulVisNr(nr) + (function () { try { return " " + ygtAabnerOrd(nr); } catch (e) { return ""; } })() : t + "s redskaber er på vej")) + ")";
+    if (!laast) return mredAfd(f, t, mredRk(MRED_IK(FB_IK.kamera), navn, u, klik, false, navn + ". " + u));   /* modulet er åbent, redskaberne er på vej: ingen hængelås (MINEREDSKABER: ingen låst flise, når alt er åbent); Forløbets kamera-ikon i husets streg (FB_IK); et tryk siger, at redskaberne er på vej — en flise i Mine redskaber åbner aldrig en lektion (MREDFLISE) */
+    return mredAfd(f, t, mredRk(EB_LAAS, navn, u, klik, true, navn + ". " + u));
+  }).join("");
+}
+let SN_MR_LUKKET = false;
+/* samme pil som Forløbet (.sn-fl-pil: synlig i den ikonløse menu, drejer når den er foldet ud); .sn-mr-pil skiller den fra Forløbets */
+function SN_MR_PIL_HTML() { return SN_FL_PIL_HTML("snMredPil()").replace("sn-fl-pil" + (SN_FL_LUKKET ? "" : " aaben"), "sn-fl-pil sn-mr-pil" + (SN_MR_LUKKET ? "" : " aaben")).replace('aria-expanded="' + String(!SN_FL_LUKKET) + '"', 'aria-expanded="' + String(!SN_MR_LUKKET) + '"').replace("Vis eller skjul modulerne", "Vis eller skjul afsnittene"); }
+function snMredPil() { SN_MR_LUKKET = !SN_MR_LUKKET; snMredSync(); try { if (document.getElementById("burgerMenu").classList.contains("open")) burgerSpejl(); } catch (e) {} }
+function mredAfdNu() { try { return (typeof current !== "undefined" && current === 6 && MRED_SIDE === "redskaber") ? (MRED_AFD || "") : ""; } catch (e) { return ""; } }
+function snMredSync() {
+  const u = document.getElementById("snMredUnder"); if (!u) return;
+  u.style.display = SN_MR_LUKKET ? "none" : "";
+  const sn = document.getElementById("sideNav"), m = sn ? sn.querySelector(':scope > .sn-item[data-k="dmr"]') : null, p = m ? m.querySelector(".sn-mr-pil") : null;
+  if (p) { p.setAttribute("aria-expanded", String(!SN_MR_LUKKET)); p.classList.toggle("aaben", !SN_MR_LUKKET); }
+  const afd = mredAfdNu(); let fundet = false;
+  [].forEach.call(u.querySelectorAll(".sn-item[data-mred-afd]"), function (b) { const on = !!afd && b.getAttribute("data-mred-afd") === afd; b.classList.toggle("on", on); if (on) fundet = true; });
+  if (fundet && m) m.classList.remove("on");   /* ét aktivt punkt: afsnittet, ikke Mine redskaber */
+}
+function mredAfdRul() { try { const afd = MRED_AFD; if (!afd || MRED_SIDE !== "redskaber") return; const el = document.getElementById("mredAfd-" + afd); if (el) el.scrollIntoView({ block: "start" }); } catch (e) {} }
 /* KONTOUDTOGET (kun læsning, med kundens farver) + »Lav et nyt kontoudtog« — husets egne dele fra Min Energibank (rd-fordeling, kontoTalHtml, rd-post, vkFlise) */
 function mredKtHtml() {
   const d = kontoHent(), t = kontoTal(d.p);
@@ -38663,6 +38700,7 @@ function mredBdHtml() {
 function mredRender(list) {
   list.innerHTML = MRED_SIDE === "kontoudtog" ? mredKtHtml() : MRED_SIDE === "bullshit" ? mredBdHtml() : mredSideHtml();
   try { markbaandTegn(6); } catch (e) {}
+  if (MRED_MENU) { try { snMredSync(); setTimeout(function () { snMredSync(); mredAfdRul(); }, 60); } catch (e) {} }   /* MREDMENU (slukket) */
 }
 function mredSideNavn() { return MRED_SIDE === "guides" ? "Værktøjskassen" : MRED_SIDE === "kontoudtog" ? "Kontoudtoget" : MRED_SIDE === "bullshit" ? "Bullshit detektoren" : "Mine redskaber"; }
 /* SIDEMENUEN: Forløbet · Min notesbog · Mine redskaber · Værktøjskassen — fire egne punkter, ingen grupper (Ida 15/12: »værktøjskassen skal have sit eget menupunkt og ikke være en del af mine redskaber«) */
@@ -68665,6 +68703,8 @@ function burgerSpejl() {
   let html = "";
   [].forEach.call(sn.children, function (c) {
     if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "d12" && document.getElementById("snForloebUnder")) { html += knap(c, false).replace(/<\/button>$/, SN_FL_PIL_HTML("snForloebPil()") + '</button>').replace('class="burger-item', 'class="burger-item burger-fl'); }   /* Forløbet med pilen i Mere-menuen (Ida 16/12) */
+    else if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "dmr" && document.getElementById("snMredUnder")) { html += knap(c, false).replace(/<\/button>$/, SN_MR_PIL_HTML() + '</button>').replace('class="burger-item', 'class="burger-item burger-fl'); }   /* MREDMENU: Mine redskaber med pilen i Mere-menuen */
+    else if (c.id === "snMredUnder") { if (!SN_MR_LUKKET) [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul' + (u.classList.contains("on") ? ' burger-on' : '')); }); }
     else if (c.classList.contains("sn-item") && !skjult(c)) { html += knap(c, false); }   /* ARKIV BOR I MERE-MENUEN paa telefonen, lige efter Idébanken (Ida 8/10) */
     else if (c.id === "snPlanUnder") { /* Tema, Målsætninger, Årshjulet og Ugentlig planlægning er knapper på Planlægning-siden, ikke underpunkter (Ida 9/10) */ }
     else if (c.id === "snForloebUnder") { if (!SN_FL_LUKKET) [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul' + (u.classList.contains("on") ? ' burger-on' : '')); }); }   /* foldet sammen = ingen moduler; modulet, kunden står i, har den grå markering (Ida 16/12) */   /* MODULERNE UNDER FORLØBET OGSÅ I MERE-MENUEN (Ida 15/12) — rykket ind som underpunkter */
@@ -69129,6 +69169,11 @@ function buildSideNav(def) {
     if (modL.length && fM) fM.insertAdjacentHTML("afterend", '<div id="snForloebUnder" class="sn-modul-under">' + modL.map(function (x) { return uPkt("", esc(x.titel), "forloebModulAabn('" + esc(String(x.nr)).replace(/'/g, "") + "')").replace('<button class="sn-item sn-ikon"', '<button class="sn-item sn-ikon" data-modul="' + esc(String(x.nr)) + '"'); }).join("")   /* kun tekst — menuen er kun til navigation (Ida 15/12: »ikke med cirkler bare tekst« · »det er kun til navigation«) */ + '</div>');
   } catch (e) {}
   try { const fM2 = sn.querySelector(':scope > .sn-item[data-k="d12"]'); if (fM2 && document.getElementById("snForloebUnder") && !fM2.querySelector(".sn-fl-pil")) { fM2.setAttribute("data-underpunkter", "1"); fM2.insertAdjacentHTML("beforeend", SN_FL_PIL_HTML("snForloebPil()")); } snForloebSync(); } catch (e) {}   /* FORLØBET FOLDES SAMMEN OG UD (Ida 16/12) */
+  /* MREDMENU (slukket bag MRED_MENU): Energi · Strategi · Resultat under Mine redskaber, foldes som Forløbet */
+  try { if (MRED_MENU && mredTaendt(def)) { const mM = sn.querySelector(':scope > .sn-item[data-k="dmr"]');
+    if (mM && !document.getElementById("snMredUnder")) { mM.insertAdjacentHTML("afterend", '<div id="snMredUnder" class="sn-modul-under">' + MRED_AFDS.map(function (a) { return uPkt("", esc(a.t), "mredAabn('" + a.id + "')").replace('<button class="sn-item sn-ikon"', '<button class="sn-item sn-ikon" data-mred-afd="' + a.id + '"'); }).join("") + '</div>'); }
+    if (mM && document.getElementById("snMredUnder") && !mM.querySelector(".sn-mr-pil")) { mM.setAttribute("data-underpunkter", "1"); mM.insertAdjacentHTML("beforeend", SN_MR_PIL_HTML()); }
+    snMredSync(); } } catch (e) {}
   /* KALENDEREN OG GET SHIT DONE HAR BYTTET PLADS (Ida 7/10): Indbakken · Kalenderen · Get shit done · Idébanken */
   try { const gsdM = sn.querySelector('[data-k="d25"]'), kalM = sn.querySelector('[data-k="d8"]'); if (gsdM && kalM && (gsdM.compareDocumentPosition(kalM) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && gsdM.parentNode === kalM.parentNode) gsdM.parentNode.insertBefore(kalM, gsdM); } catch (e) {}
   /* TELEFONENS BURGER FOELGER MED (13/8: en layout-aendring skal ind ALLE steder).
@@ -71979,6 +72024,7 @@ function markNav(k) {
   document.querySelectorAll("#sideNav .sn-item[data-k]").forEach(b => b.classList.toggle("on", b.getAttribute("data-k") === k));
   try { snMarkerEkstra(k); } catch (e) {}
   try { snForloebSync(); } catch (e) {}
+  try { if (MRED_MENU) snMredSync(); } catch (e) {}   /* MREDMENU (slukket) */
 }
 /* MENUEN MARKERER DET PUNKT, MAN TRYKKEDE PÅ (b2b runde 1, 19/11 — målt på 1440: Tema, Målsætninger, Årshjulet, mødesiden og Profil lyste alle »De 4 byggesten«).
    ÅRSAG: markeringen går efter skærmens nummer, og de sider deler skærm 24 med De 4 byggesten (nøglen d24). Nu siger den, der åbner skærm 24, hvilken side det er (SN_SIDE24),

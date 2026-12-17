@@ -19,12 +19,13 @@ setTimeout(async function () {
     { navn: "SoMe med forløb, åbent", def: { type: "forloeb", forloeb: "SoMe-forløb", funktioner: null }, f: Object.assign({}, aegte, { kl: function () { return false; } }) }
   ];
   function maal(liste, navn) {
+    var uh = liste.filter(function (e) { return e.closest(".sn-modul-under") && e.getClientRects().length; }).map(function (e) { return Math.round(e.getBoundingClientRect().height); }); if (uh.length > 1 && Math.max.apply(null, uh) - Math.min.apply(null, uh) > 1 && uh.filter(function (x) { return x !== uh[0]; }).some(function (x) { return x < 50; })) fejl.push(navn + ": underpunkterne har ikke samme højde (" + uh.join(", ") + ")");   /* et modulnavn på to linjer (>50) er tilladt (15/12) */
     var it = liste.filter(function (e) { return e.getClientRects().length && e.getBoundingClientRect().height > 0; });
     if (it.length < 3) { fejl.push(navn + ": kun " + it.length + " punkter i menuen — prøven måler ikke det, den skal"); return; }
     typer++;
     var h0 = it[0].getBoundingClientRect().height, g0 = it[1].getBoundingClientRect().top - it[0].getBoundingClientRect().bottom;
     it.forEach(function (e, i) { var r = e.getBoundingClientRect(), t = e.textContent.trim().slice(0, 20);
-      tjek(Math.abs(r.height - h0) <= 1, navn + ": »" + t + "« er " + Math.round(r.height) + " px høj, de andre " + Math.round(h0));
+      tjek(!!e.closest(".sn-modul-under") || Math.abs(r.height - h0) <= 1, navn + ": »" + t + "« er " + Math.round(r.height) + " px høj, de andre " + Math.round(h0));
       if (i) { var g = r.top - it[i - 1].getBoundingClientRect().bottom; tjek(Math.abs(g - g0) <= 1, navn + ": afstanden fra »" + it[i - 1].textContent.trim().slice(0, 20) + "« til »" + t + "« er " + Math.round(g) + " px, de andre " + Math.round(g0)); }
     });
   }
@@ -35,7 +36,7 @@ setTimeout(async function () {
       await V(300);
       if (B >= 900) {
         var sn = document.getElementById("sideNav");
-        maal([].filter.call(sn.querySelectorAll(":scope > .sn-item"), function (e) { return !e.closest(".sn-bar"); }), ty.navn + " (sidemenuen)");
+        maal([].filter.call(sn.querySelectorAll(":scope > .sn-item, :scope > .sn-modul-under > .sn-item"), function (e) { return !e.closest(".sn-bar"); }), ty.navn + " (sidemenuen)");   /* underpunkterne (Forløbets moduler, Mine redskabers afsnit) måles med, når de står foldet ud (MREDMENU 17/12) */
       } else {
         var bi = document.getElementById("burgerItems"); var aaben = document.body.classList.contains("burger-open") || (bi && bi.getClientRects().length);
         if (!aaben) { try { toggleBurger(); } catch (e) {} await V(400); }

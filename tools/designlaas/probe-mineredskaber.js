@@ -54,17 +54,19 @@
     var sideTjek = async function (hvor) {
       if (!ref) ref = refHent();
       var side = document.querySelector("#vkList .mred"); if (!side) { fejl.push(hvor + ": siden Mine redskaber vises ikke"); return; }
-      var tx = side.innerText;
+      /* MREDMENU (Idas klik 17/12 »Ja, læg det ud«): med kontakten tændt har siden Energi · Strategi · Resultat; Energi-afsnittet holdes stadig til de fire redskaber og intet andet */
+      var MM = (typeof MRED_MENU !== "undefined" && MRED_MENU), eA = side.querySelector("#mredAfd-energi");
+      var tx = MM && eA ? eA.innerText : side.innerText;
       ["Værktøjskassen", "Min notesbog", "Alle mine noter", "Strategi", "Resultat", "Indholdssøjlerne", "Indholdsmappen", "Sådan skriver du gode noter", "Contentmodellen", "Gør sociale medier"].forEach(function (o) { if (tx.indexOf(o) > -1) fejl.push(hvor + ": Mine redskaber viser »" + o + "« — siden har kun Energi"); });
       [].forEach.call(side.querySelectorAll("[onclick]"), function (e) { if (/mredGuidesAabn|vkNoterAabn|showTab\(6\)/.test(e.getAttribute("onclick"))) fejl.push(hvor + ": Mine redskaber linker til Værktøjskassen eller Min notesbog (" + e.getAttribute("onclick") + ")"); });
       var sek = [].filter.call(side.querySelectorAll(".mred-afd"), synlig), navne = sek.map(function (e) { var h = e.querySelector(":scope > .hf-dh"); return h ? h.textContent : "(uden overskrift)"; });
-      if (navne.join("|") !== "Energi") fejl.push(hvor + ": siden har ikke kun afdelingen Energi (" + navne.join(" · ") + ")");
+      if (navne.join("|") !== (MM ? "Energi|Strategi|Resultat" : "Energi")) fejl.push(hvor + ": siden har ikke " + (MM ? "afdelingerne Energi · Strategi · Resultat" : "kun afdelingen Energi") + " (" + navne.join(" · ") + ")");
       sek.forEach(function (e) { var h = e.querySelector(":scope > .hf-dh"), c = getComputedStyle(e); if (!h) return; var hc = getComputedStyle(h), fs = bred ? "28px/36px" : "24px/32px";
         if (c.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(c.borderTopWidth) > 0 || c.boxShadow !== "none") fejl.push(hvor + ": »" + h.textContent + "« står i en baggrundsflise");
         if (h.closest(".vkd-flise")) fejl.push(hvor + ": overskriften står inde i en flise");
         var f1 = e.querySelector(".vkd-flise"); if (f1 && h.getBoundingClientRect().bottom > f1.getBoundingClientRect().top + 0.5) fejl.push(hvor + ": »" + h.textContent + "« står ikke over fliserne");
         if (hc.fontSize + "/" + hc.lineHeight !== fs || !/Poppins/.test(hc.fontFamily) || hc.color !== "rgb(26, 26, 26)" || hc.textTransform !== "none") fejl.push(hvor + ": »" + h.textContent + "« er ikke husets Poppins-overskrift " + fs); });
-      var fl = [].filter.call(side.querySelectorAll(".mred-afd .vkd-flise"), synlig), nv = fl.map(function (f) { return (f.querySelector(".vkd-navn") || {}).textContent; });
+      var fl = [].filter.call(side.querySelectorAll(MM ? "#mredAfd-energi .vkd-flise" : ".mred-afd .vkd-flise"), synlig), nv = fl.map(function (f) { return (f.querySelector(".vkd-navn") || {}).textContent; });
       if (nv.join("|") !== "Mit Shinebarometer|Kontoudtoget|Min Energibank|Bullshit detektoren") fejl.push(hvor + ": Energi er ikke de fire redskaber som live-fliser (" + nv.join(" · ") + ")");
       if (side.querySelector(".hf-rk, .hf-sym, .hf-liste")) fejl.push(hvor + ": siden bruger stadig rækker (hf-rk) i stedet for Værktøjskassens fliser");
       /* IKONERNE STÅR I SAMME HØJDE I HVER RÆKKE, OG NAVNET STARTER SAMME STED (Le Chef 15/12: Kontoudtoget rykkede ned, når naboens navn brød over to linjer) */
@@ -106,7 +108,7 @@
     var menuTjek = async function (hvor) {
       if (bred) { var ord = [].map.call(document.querySelectorAll("#sideNav > .sn-item"), function (b) { return b.getAttribute("data-k"); }), i27 = ord.indexOf("d27");
         if (i27 < 0 || ord[i27 + 1] !== "dmr" || ord[i27 + 2] !== "d6") fejl.push(hvor + ": sidemenuen står ikke Min notesbog · Mine redskaber · Værktøjskassen (" + ord.join(",") + ")");
-        if (document.querySelector('#sideNav [data-k="dmr"] .sn-vk-pil, #sideNav [data-k^="dmr-"], #sideNav #snVaerktoejUnder')) fejl.push(hvor + ": Mine redskaber er stadig en gruppe med underpunkter");
+        if (document.querySelector(((typeof MRED_MENU !== "undefined" && MRED_MENU) ? '' : '#sideNav [data-k="dmr"] .sn-vk-pil, ') + '#sideNav [data-k^="dmr-"], #sideNav #snVaerktoejUnder')) fejl.push(hvor + ": Mine redskaber er stadig en gruppe med underpunkter");
         var d6 = snK("d6"); if (d6 && !/mredGuidesAabn/.test(d6.getAttribute("onclick") || "")) fejl.push(hvor + ": Værktøjskassen i menuen åbner ikke Værktøjskassen");
         return; }
       /* BUNDMENUEN ER PRÆCIS SOM LIVE (Le Chefs beslutning 15/12): punkter, ikoner og navne — sammenlignet med kontakten slukket */
@@ -116,7 +118,8 @@
       var bnT = bnTekst(), mere = bnT.indexOf("Mere") > -1, buT = [];
       if (!mere && bnT.indexOf("Værktøjskassen") < 0) fejl.push(hvor + ": Værktøjskassen står ikke i bundmenuen som live (" + bnT.join(" · ") + ")");
       if (mere) { toggleBurger(); await V(300); buT = [].filter.call(document.querySelectorAll("#burgerItems .burger-item"), synlig).map(function (b) { return b.textContent.trim(); }); toggleBurger(); await V(200);
-        var iN = buT.indexOf("Min notesbog"); if (iN < 0 || buT[iN + 1] !== "Mine redskaber" || buT[iN + 2] !== "Værktøjskassen") fejl.push(hvor + ": Mere står ikke Min notesbog · Mine redskaber · Værktøjskassen (" + buT.join(" · ") + ")"); }
+        var MM2 = (typeof MRED_MENU !== "undefined" && MRED_MENU), buU = MM2 ? buT.filter(function (x) { return ["Energi", "Strategi", "Resultat"].indexOf(x) < 0; }) : buT, iN = buU.indexOf("Min notesbog"); if (MM2) { var iR = buT.indexOf("Mine redskaber"); if (iR < 0 || buT.slice(iR + 1, iR + 4).join("|") !== "Energi|Strategi|Resultat") fejl.push(hvor + ": Mere har ikke Energi · Strategi · Resultat lige under Mine redskaber (" + buT.join(" · ") + ")"); }   /* MREDMENU, Idas klik 17/12 */
+        if (iN < 0 || buU[iN + 1] !== "Mine redskaber" || buU[iN + 2] !== "Værktøjskassen") fejl.push(hvor + ": Mere står ikke Min notesbog · Mine redskaber · Værktøjskassen (" + buT.join(" · ") + ")"); }
       else {
         try { minProfilAaben(); } catch (e) {} await V(900);
         var pr = [].filter.call(document.querySelectorAll(".prof-k-mere .prof-rk"), synlig).map(function (r) { return r.textContent.trim(); });

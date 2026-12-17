@@ -1030,6 +1030,16 @@ for MRFB in "390 844" "1440 940"; do
   echo "${UDMRF:-SELE MREDFLISE FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMRF" | grep -q "SELE MREDFLISE OK $1" || HERO_OK=0
 done
+# MREDMENU (Ida 17/12: »Mine redskaber skal i menuen have underpunkterne Energi, strategi, resultat«; bygget slukket bag MRED_MENU): slukket som foer; taendt i proeven foldes
+# Energi · Strategi · Resultat som Forloebet (pil synlig og drejet), det aktive afsnit er det eneste markerede, et tryk ruller til afsnittet, fliserne har modulets navn; probe-mredmenu.js paa 390 (Mere) og 1440 (sidemenu).
+KMRM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mredmenu.js")
+for MRMB in "390 844" "1440 940"; do
+  set -- $MRMB
+  RAAMRM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMRM" 2>&1)
+  UDMRM=$(echo "$RAAMRM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE MREDMENU (OK|FEJL)')
+  echo "${UDMRM:-SELE MREDMENU FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDMRM" | grep -q "SELE MREDMENU OK $1" || HERO_OK=0
+done
 # DAGENS KOLONNE HAR LIGE HJOERNER SOM DE ANDRE (Ida 11/12: »der er en fejl på den dag man står på? der er hjørnet rundt?«): probe-idaghjoerne.js paa 390 og 1440 —
 # i Contentkalenderens uge har dagens kolonne samme hjoerner som de andre dage. Faldt paa 3610 (16 px mod 0 px), bestaar efter.
 KIH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-idaghjoerne.js")
