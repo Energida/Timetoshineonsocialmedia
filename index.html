@@ -38724,6 +38724,13 @@ const FL_DELE = [{ k: "intro", t: "Introduktion til forløbet" }, { k: "energi",
 function flDeleTaendt() { return !!((FORLOEB_DELE || window.__FORLOEB_DELE === true) && FORLOEB_MODULMENU); }
 function flDelAf(nr) { try { const f = modulFaseAf(nr); if (f) return f; const alle = (kursusModulerAktive() || []).map(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id); }); const i = alle.indexOf(String(nr)), foerste = alle.findIndex(function (x) { return modulFaseAf(x); }); return (foerste < 0 || i < foerste) ? "intro" : ""; } catch (e) { return ""; } }
 function flDelNr(nr) { if (!flDeleTaendt()) return nr; if (nr) { const k = flDelAf(nr); return k ? "del:" + k : ""; } try { if (current === 12 && FL_DEL) return "del:" + FL_DEL; } catch (e) {} return ""; }
+/* FLALLE (Ida 17/12): delens første modul ud fra »Hvor i metoden« (moduler.fase) — uden fase forløbets faste opdeling: basens 6–8 Strategi og 9–11 Resultat (som MREDMENU) */
+function flDelFoersteModul(k) { try { const nrs = Object.keys(MODUL_INFO || {}).filter(function (n) { return modulFaseAf(n) === k; }).map(function (n) { return parseInt(n, 10); }).filter(function (n) { return !isNaN(n); }).sort(function (a, b) { return a - b; }); if (nrs.length) return String(nrs[0]); } catch (e) {} return k === "resultat" ? "9" : k === "strategi" ? "6" : ""; }
+function flDelLaastFlise(k) {
+  const nr = flDelFoersteModul(k); if (!nr) return "";
+  const info = modulInfoFor(nr), titel = "Modul " + modulVisNr(nr) + (info && info.titel ? " · " + modulVisNavn(nr, info.titel) : ""), u = "Låses op i modul " + modulVisNr(nr);
+  return '<div class="ftl2-rk laast" data-fl-laast="' + esc(k) + '"><span class="lks-laas ftl2-ck">' + FTL_LAAS + '</span><div class="ftl2-t ftl2-t-rk"><div class="ftl2-n">' + esc(titel) + '</div><div class="ftl2-aab">' + esc(u) + '</div></div><div class="ftl2-h"><span>' + esc(u) + '</span></div></div>';   /* Forløbets egen låste modulrække */
+}
 function forloebDelAabn(k) { FL_DEL = k; try { showTab(12); } catch (e) {} try { const tl = document.getElementById("forloebTidslinje"); if (tl) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} try { snForloebSync(); } catch (e) {} }
 /* et tryk på »Forløbet« selv (sidemenu, Mere-menu, bundbjælke) viser alle fire dele igen */
 document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil")) && !(t.closest("#sideNav") && t.hasAttribute("data-underpunkter") && snFoldInde("d12")) && FL_DEL) { FL_DEL = ""; ev.__flDelNulstillet = true; setTimeout(function () { try { const tl = document.getElementById("forloebTidslinje"); if (tl && current === 12) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { snForloebSync(); } catch (e) {} }, 0); } } catch (e) {} }, true);
@@ -38742,9 +38749,9 @@ function forloebModulMenuListe(def) {
   try {
     def = def || CURRENT_DEF;
     if (!FORLOEB_MODULMENU || !def || !harLektionsadgang(def) || kursusReserveSkjult()) return [];
-    if (flDeleTaendt()) {   /* kun de dele, der har mindst ét af kundens moduler (også låste: Del 3 står, selv om den åbner senere); ingen moduler = ingen dele (MENUAFSTAND) */
-      const har = {}; (kursusModulerAktive() || []).forEach(function (m) { const l = (m.lektioner || [])[0]; const nr = l ? modulNrFor(l.id) : ""; if (nr) har[flDelAf(nr) || ""] = true; });
-      return FL_DELE.filter(function (d) { return har[d.k]; }).map(function (d) { return { nr: "del:" + d.k, titel: d.t }; });
+    if (flDeleTaendt()) {   /* ALLE FIRE DELE STÅR ALTID (Ida 17/12: »Hvorfor kan jeg ikke se del 2 strategi og del 3 resultater herunder forløbet?«, FLALLE); ingen moduler = ingen dele (MENUAFSTAND) */
+      const har = (kursusModulerAktive() || []).some(function (m) { const l = (m.lektioner || [])[0]; return !!(l && modulNrFor(l.id)); });
+      return har ? FL_DELE.map(function (d) { return { nr: "del:" + d.k, titel: d.t }; }) : [];
     }
     const alle = kursusModulerAktive() || [], tael = {}; alle.forEach(function (m) { const l = (m.lektioner || [])[0]; const k = l ? modulNrFor(l.id) : ""; if (k) tael[k] = (tael[k] || 0) + 1; });
     return alle.map(function (m) {
@@ -55162,10 +55169,12 @@ function forloebTidslinjeHtml() {
        Hvert modul står under det afsnit, dets »fase« siger (moduler.fase, sat i Backstage under »Hvor i metoden«). Modul 0 (uden fase, før det første afsnit) står for sig selv øverst; et senere modul uden fase står sidst for sig selv, så det aldrig forsvinder.
        Låse, datoer og rækkefølgen inden for et afsnit er uændret. Med afsnittene falder etiketterne »Åbne moduler«, »Låste moduler« og »Senere« væk: låsen står på modulet selv. */
     const faseOpdelt = forloebFaseOpdel(ud);
-    if (faseOpdelt && flDeleTaendt()) faseOpdelt.forEach(function (g, gi) {
-      const k = g.t ? (MODUL_FASER.find(function (f) { return f.t === g.t; }) || {}).n : (gi === 0 ? "intro" : ""), d = FL_DELE.find(function (x) { return x.k === k; });
-      if (FL_DEL && k !== FL_DEL) return;
-      dele.push('<section class="ftl2-del"' + (k ? ' data-del="' + k + '"' : '') + '>' + (d ? '<h2 class="hf-dh ftl2-delh">' + esc(d.t) + '</h2>' : '') + '<div class="ftl2-delflise">' + g.l.map(function (x) { return x.h; }).join("") + '</div></section>'); });
+    if (faseOpdelt && flDeleTaendt()) {
+      const delSek = function (k, h) { const d = FL_DELE.find(function (x) { return x.k === k; }); if (FL_DEL && k !== FL_DEL) return; dele.push('<section class="ftl2-del"' + (k ? ' data-del="' + k + '"' : '') + '>' + (d ? '<h2 class="hf-dh ftl2-delh">' + esc(d.t) + '</h2>' : '') + '<div class="ftl2-delflise">' + h + '</div></section>'); };
+      const grp = {}; faseOpdelt.forEach(function (g, gi) { const k = g.t ? (MODUL_FASER.find(function (f) { return f.t === g.t; }) || {}).n : (gi === 0 ? "intro" : ""); grp[k] = (grp[k] || "") + g.l.map(function (x) { return x.h; }).join(""); });
+      FL_DELE.forEach(function (d) { if (grp[d.k]) delSek(d.k, grp[d.k]); else if (d.k === "strategi" || d.k === "resultat") delSek(d.k, flDelLaastFlise(d.k)); });   /* FLALLE: en del uden kundens moduler viser sit første modul som låst flise (som Mine redskabers Strategi og Resultat) */
+      if (grp[""]) delSek("", grp[""]);   /* et senere modul uden fase står sidst, så det aldrig forsvinder */
+    }
     else if (faseOpdelt) faseOpdelt.forEach(function (g) { if (g.t) dele.push(sek(g.t)); g.l.forEach(function (x) { dele.push(x.h); }); });
     else ud.forEach(function (x) { if (x.s && !senereEtiket) { dele.push(sek(String(x.h).indexOf("ftl2-rk laast") > -1 ? "Låste moduler" : "Senere")); senereEtiket = true; } dele.push(x.h); });
     const tlfTop = '<div class="ftl2-sidetitel">' + esc((function () { try { return ygtMenuNavn(CURRENT_DEF) || "Forløbet"; } catch (e) { return "Forløbet"; } })()) + '</div>';   /* telefonen: siden har intet cover — navnet står som rolig sort overskrift (Idas ja 12/11) */

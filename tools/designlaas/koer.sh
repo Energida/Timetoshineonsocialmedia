@@ -2110,6 +2110,17 @@ for MPB in "390 844" "1440 940"; do
   echo "${UDMP:-SELE MENUPIL FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMP" | grep -q "SELE MENUPIL OK $1" || HERO_OK=0
 done
+# FLALLE (Ida 17/12, billede: under Forløbet stod kun »Introduktion til forløbet« og »Del 1 – Energi«: »Hvorfor kan jeg ikke se del 2 strategi og del 3 resultater herunder forløbet?«) — hendes ordre 17/12: alle fire dele under Forløbet.
+# probe-flalle.js som YOU GOT THIS-kunde paa 390 og 1440 med basens faser som live og kun modul 1–5 hos kunden: alle fire dele i menuen; Del 2 og Del 3 viser delens overskrift og delens foerste modul som Forløbets laaste raekke »Låses op i modul N«;
+# Forløbet viser alle fire dele; med kundens moduler staar de selv under delen. Faldt paa 245a9c58 (3800: 4 fund paa 390 og 1440), bestaar med rettelsen.
+KFA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-flalle.js")
+for FAB in "390 844" "1440 940"; do
+  set -- $FAB
+  RAAFA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFA" 2>&1)
+  UDFA=$(echo "$RAAFA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FLALLE')
+  echo "${UDFA:-SELE FLALLE FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDFA" | grep -q "SELE FLALLE OK $1" || HERO_OK=0
+done
 # ALTVEJ (Ida 17/12 på sin testkonto »Ida Studio«: »skulle jeg som testkonto ikke have adgang til det hele?« — Modul 3–6 stod med »Åbner om 14 dage«, selv med »alt åbent« (Idas klik 17/11)): probe-altvej.js paa 390 og 1440.
 # Med alt aabent har et modul uden video »På vej« (laasen 14/11), aldrig en nedtaelling; uden alt aabent staar kundens nedtaelling som foer. Faldt paa 3781, bestaar efter.
 KAV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-altvej.js")
