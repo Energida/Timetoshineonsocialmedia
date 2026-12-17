@@ -1,5 +1,5 @@
-/* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
-setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
+/* 14/12: går forbi den røde forside (probe-opgforside.js) */
+setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);
 /* M2KT · MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md).
    Idas ni kontrolpunkter K1–K9 som kunde på 390 og 1440 (hvert punkt står ved sit tjek nedenfor). Idas tekster står HER, ordret. Prøvedata fjernes igen.
    Kortet ned 17/12: adressen må højst fylde 64 KB. Ingen tjek fjernet. */
@@ -147,12 +147,8 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       dk = doneKn(); tjek(!!dk && dk.textContent.trim() === 'Marker opgave som færdig', 'K1 2.5\'s sidste knap er ikke »Marker opgave som færdig« (Ida 14/12 22.12)');
       /* K6/K8 erstattet: 2.6 er refleksionen — tom kan den ikke afsluttes, med en refleksion kan den, og intet andet gemmes */
       saet(B); ryd(); konto(); p = await aabn('usynlig'); dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') === 'true', 'K8 2.6 kan afsluttes uden en refleksion');
-      if (typeof m2Refl === 'function' && m2Refl('usynlig')) {   /* U26REF (Idas klik 17/12 »Ja, læg det ud«): 2.6 er en ren refleksion uden felt — probe-u26ref.js måler siden (29 tjek) */
-        tjek(!document.getElementById('rd_refl'), 'K6 2.6 som ren refleksion har stadig et skrivefelt');
-      } else {
-        var rf6 = document.getElementById('rd_refl'); tjek(!!rf6, 'K6 2.6 har intet felt til refleksionen'); if (rf6) { rf6.value = 'Finalen fylder mest'; rf6.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
-        tjek(JSON.stringify(rdSvar('usynlig')) === JSON.stringify({ refl: 'Finalen fylder mest' }), 'K6 refleksionen gemmes ikke præcist én gang: ' + JSON.stringify(rdSvar('usynlig')));
-      }
+      if(m2Refl('usynlig'))tjek(!document.getElementById('rd_refl'),'K6 2.6 har felt');else{var rf6 = document.getElementById('rd_refl'); tjek(!!rf6, 'K6 2.6 har intet felt til refleksionen'); if (rf6) { rf6.value = 'Finalen fylder mest'; rf6.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
+      tjek(JSON.stringify(rdSvar('usynlig')) === JSON.stringify({ refl: 'Finalen fylder mest' }), 'K6 refleksionen gemmes ikke præcist én gang: ' + JSON.stringify(rdSvar('usynlig')));}
       dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') !== 'true', 'K8 2.6 kan ikke afsluttes med en refleksion'); rul('2.6');
       /* K7 · tanken skrives i 2.7 og står undervejs i 2.7 og 2.8 */
       p = await aabn('vedantager');
