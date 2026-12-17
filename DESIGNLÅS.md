@@ -95,13 +95,6 @@ Vælter de dele af låsen nedenfor (samme dag), der siger »Opgave 2.1«, »hvid
 - **Ingen afskåret tekst:** en aktivitet, der ikke kan være i sin flise, får mindre skrift (ned til 9 px), aldrig »…«.
 - Knaprækken på telefonen: Forrige · Jeg gør det senere · Videre på én linje uden pile; en lang rød knap (»Marker opgave som færdig«) står alene i fuld bredde.
 Holdes af `probe-opgforside.js`, `probe-ktslet.js`, `probe-kt23streg.js`, `probe-studiokunde.js` og `probe-eksempel23.js` i `koer.sh`.
-## LÅST · 14. december · HJØRNEKNAPPERNE FÅR ALDRIG DERES EGEN RÆKKE · ÉT PLUS, INGEN FELTER NEDERST · TITLER RETTES PÅ STEDET (Ida 14/12 via Le Chef: »vil du skrive ind i desinglåsen at overskriften aldrig må stå på linjer nede bare fordi der er knapper i højre hjørme? og når der er et plus skal feltet nederst tilføj nyt underemne jo ikke være der!! jeg skal kunne redigere i titlerne! Fx skal jeg kunne omdøbe dit fag...«)
-Gælder alt, der bygges fra nu af, i Backstage og Energida Studio, på 390 og 1440.
-- **Knapperne i højre hjørne (plus og ⋯) får aldrig deres egen række.** De står på samme linje som sidens første indhold (overskrift, søgefelt eller faner), og den første overskrift skubbes aldrig ned af dem. Kun det indhold, der deler linje med knapperne, holder plads fri til højre.
-- **Ét plus, ingen felter nederst:** når siden har et plus, står der ingen række »Nyt underemne«, »Ny note« eller »Ny dropdown« fremme nederst. Plusset er eneste vej ind; det åbner rækken, så man skriver navnet og trykker Enter. En tom række, man forlader, forsvinder igen. Strammer »ét plus pr. side« fra 12/12.
-- **Titlerne rettes på stedet:** et tryk på en afsnitstitel i Biblioteket (fx »Dit fag«, »Din forretning«) gør den til et felt; en flise omdøbes med »Omdøb« i husets menu (højreklik / langt tryk). Enter eller et tryk udenfor gemmer navnet, Escape fortryder. Kun navnet ændres; intet slettes.
-- **Fliserne i Biblioteket har ingen tom luft øverst (DEN STØRSTE REGEL):** navnet står midt i flisen med lige luft over og under.
-Holdes af `probe-hjoerneknap.js` (alle Bibliotekets og Studios sider + alle Backstages menupunkter) og `probe-bibnavn.js` i `koer.sh`.
 
 ## LÅST · 14. december · CRM: ét tag pr. tryk, navne gemmes altid, ingen pinnede kunder i CRM (Ida 14/12: »når jeg vælger et tag skal pop uppen forsvinde når jeg har valgt en . hvis jeg vil tilføje flere skal jeg klikke igen. Når jeg vil redigere navn på en egenskab - fx status, så kan jeg ikke gemme!« · »fjern de pinnede kunder fra crm - det skal kun komme op på forsiden og jeg skal pinne kunden inde på selve kundens side«)
 - Tags i CRM-tabellen: et tryk på et tag (eller Enter på et nyt) sætter det og lukker popuppen. Flere tags = tryk på cellen igen.
