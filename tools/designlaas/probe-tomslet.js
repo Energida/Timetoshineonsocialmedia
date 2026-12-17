@@ -19,9 +19,12 @@
     ['Det synlige forbrug', 'Det usynlige forbrug og Tanketurneringen', 'Er jeg fair over for mig selv?', 'Kan jeg gøre noget ved det?'].forEach(function (t, i) { if (mm && mm.lektioner[i]) mm.lektioner[i].titel = t; }); oevelserFlet();
     var l = rdLek('vedantager'), it = rdItem('vedantager'); if (!l || !it) throw new Error('fandt ikke 2.7');
     /* 2.7 som i basen 17/12 kl. 16.09 */
-    Object.keys(it).forEach(function (k) { if (/^(ret_|slet_)/.test(k)) delete it[k]; });
-    Object.assign(it, { ret_ind: 'Læg mærke til hvilke tanker der fylder i dig lige nu. Vælg én af dem der koster dig mest på energikontoen.', ret_spm: 'Undersøg én konkret tanke', ret_ovs1: 'Reflektionsøvelse',
-      ret_spm1: 'Spørg dig selv: Er det virkeligheden? Er det noget du ved forholder sig sådan? Eller er der en mulighed for at det er noget du antager?', ret_hj_tanke: '', ret_ph_tanke: 'Skriv tanken', ret_kn_videre: 'Videre', ret_spm_tanke: '' });
+    /* TOMSLET2 (Le Chef 17/12: Nu-billedet fra live 3813 viste stadig sætningen): 2.7 lægges ind ad BASENS vej — rækken i OEVELSER_DB som lektion_oevelser 3-7 og så oevelserFlet(), som når kunden henter forløbet —
+       ikke skrevet direkte på det færdige redskab (det sprang rdOvMedRet over, så prøven bestod, mens kunden stadig så teksten) */
+    var RAEKKE = { id: 'ved_antager', type: 'vedantager',  ret_ind: 'Læg mærke til hvilke tanker der fylder i dig lige nu. Vælg én af dem der koster dig mest på energikontoen.', ret_spm: 'Undersøg én konkret tanke', ret_ovs1: 'Reflektionsøvelse',
+      ret_spm1: 'Spørg dig selv: Er det virkeligheden? Er det noget du ved forholder sig sådan? Eller er der en mulighed for at det er noget du antager?', ret_hj_tanke: '', ret_ph_tanke: 'Skriv tanken', ret_kn_videre: 'Videre', ret_spm_tanke: '' };
+    OEVELSER_DB[l.id] = [RAEKKE]; oevelserFlet(); l = rdLek('vedantager'); it = rdItem('vedantager'); if (!it) throw new Error('2.7 kom ikke igennem oevelserFlet');
+    tjek(!rdT('vedantager', 'spm_tanke') && !rdT('vedantager', 'hj_tanke'), 'basens vej: det tømte felt ret_spm_tanke falder fra i kundens redskab, så standardteksten kommer igen');
     /* 1) kunden */
     try { LEK_OEV = null; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(700);
     var p = document.getElementById('lekOevPlads'); tjek(!!p, 'kunden: 2.7 blev ikke tegnet');
