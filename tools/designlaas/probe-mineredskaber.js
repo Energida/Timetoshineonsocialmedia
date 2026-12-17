@@ -1,7 +1,7 @@
 /* MINE REDSKABER (Le Chefs beslutning 14/12 på Idas ordre: »3 underpunkter: Energi, strategi, resultat« · Mit Shinebarometer · Kontoudtoget · Min Energibank · Bullshit detektoren · »Mine noter får sit eget menufelt«).
    Del 1 måler med kontakten SLUKKET, at appen er som før: bundmenu B med Værktøjskassen, ingen Mine redskaber i menuerne, ingen afdelinger, linjen under noterne og rundvisningens trin som før.
    Del 2 tænder kontakten i prøven og måler det byggede: computeren har Min notesbog · Mine redskaber med Energi · Strategi · Resultat · ingen Værktøjskasse før modul 10; telefonen har fire lige brede punkter på én linje;
-   siden har afdelingerne (hvid flise, grå ramme #DEDEDE, dyb skygge), Energi med de fire redskaber i Idas rækkefølge, låste rækker med »Låses op i modul N«, Min notesbog øverst på telefonen, Værktøjskassen sidst;
+   siden har afdelingerne (hvid flise, hvid ramme — HVIDRAMME 17/12, dyb skygge), Energi med de fire redskaber i Idas rækkefølge, låste rækker med »Låses op i modul N«, Min notesbog øverst på telefonen, Værktøjskassen sidst;
    Kontoudtoget viser kundens poster i deres farver (kun læsning) og »Lav et nyt kontoudtog«, som åbner opgaven. Kursuskunde i modul 2 med 1.3 og 2.3 lavet. Prøvedata, intet gemmes. */
 (async function () { var fejl = [], V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, W = innerWidth, bred = W >= 900;
   var vent = async function (fn, ms) { var t = Date.now(); while (Date.now() - t < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await V(150); } return false; };
@@ -82,7 +82,9 @@
       fl.forEach(function (f, i) { var q = f.getBoundingClientRect(), c = getComputedStyle(f), t = nv[i], ik = f.querySelector(".vkd-ik"), ic = ik && getComputedStyle(ik), n = f.querySelector(".vkd-navn"), nc = n && getComputedStyle(n), laast = f.classList.contains("vkd-laast");
         if (Math.abs(q.width - ref.w) > 1 || Math.abs(q.height - ref.h) > 1) fejl.push(hvor + ": »" + t + "« er " + Math.round(q.width) + "x" + Math.round(q.height) + " — Værktøjskassens flise er " + ref.w + "x" + ref.h);
         if (c.borderTopLeftRadius !== ref.r) fejl.push(hvor + ": »" + t + "« har hjørne " + c.borderTopLeftRadius + " — Værktøjskassen har " + ref.r);
-        ["Top", "Right", "Bottom", "Left"].forEach(function (k) { if (c["border" + k + "Color"] !== "rgb(222, 222, 222)" || Math.abs(parseFloat(c["border" + k + "Width"]) - 1) > 0.01) fejl.push(hvor + ": »" + t + "« har ikke grå ramme 1px #DEDEDE (" + k + ")"); });
+        /* HVIDRAMME (Idas ordre 17/12) vælter den grå ramme 1px #DEDEDE: hvid ramme (eller ingen) og tydelig skygge */
+        ["Top", "Right", "Bottom", "Left"].forEach(function (k) { if (parseFloat(c["border" + k + "Width"]) > 0 && c["border" + k + "Color"] !== "rgb(255, 255, 255)") fejl.push(hvor + ": »" + t + "« har ikke hvid ramme (" + k + ": " + c["border" + k + "Color"] + ") — HVIDRAMME 17/12"); });
+        if (c.boxShadow === "none") fejl.push(hvor + ": »" + t + "« har ingen skygge — HVIDRAMME 17/12");
         if (!/28px 56px/.test(c.boxShadow) || !/10px 24px/.test(c.boxShadow)) fejl.push(hvor + ": »" + t + "« har ikke den låste dybe skygge");
         if (c.backgroundColor !== "rgb(255, 255, 255)") fejl.push(hvor + ": »" + t + "« er ikke hvid");
         var ikS = ik ? Math.round(ik.getBoundingClientRect().width) + "/" + ic.borderTopLeftRadius + "/" + ic.backgroundColor + "/" + ic.borderTopWidth + " " + ic.borderTopColor + "/" + ic.color : "væk";

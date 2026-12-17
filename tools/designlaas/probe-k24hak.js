@@ -11,7 +11,8 @@ setTimeout(async function () {
     tjek(fl.filter(function (b) { return b.classList.contains("valgt"); }).length === 1, hvor + ": ikke præcis én valgt flise");
     fl.forEach(function (b) {
       var on = b.classList.contains("valgt"), c = getComputedStyle(b), a = getComputedStyle(b, "::after"), nv = hvor + " »" + (b.textContent || "").trim().slice(0, 8) + "«";
-      tjek(c.borderTopColor === GRAA, nv + ": rammen er " + c.borderTopColor + ", ikke grå #DEDEDE" + (on ? " (den valgte må ikke få rød ramme)" : ""));
+      /* HVIDRAMME (Idas ordre 17/12): aktivitetsfliserne har hvid ramme; den valgte beholder sin grå kant (aldrig rød) */
+      tjek(on ? (c.borderTopColor === GRAA || c.borderTopColor === "rgb(255, 255, 255)") : c.borderTopColor === "rgb(255, 255, 255)", nv + ": rammen er " + c.borderTopColor + (on ? ", skal grå eller hvid (den valgte må ikke få rød ramme)" : ", ikke hvid (HVIDRAMME 17/12)"));
       tjek(a.content !== "none" && Math.round(parseFloat(a.width)) === 24 && Math.round(parseFloat(a.height)) === 24 && /50%|12px/.test(a.borderTopLeftRadius), nv + ": husets 24 px cirkel mangler (" + a.content + " " + a.width + "×" + a.height + ")");
       if (on) tjek(a.backgroundColor === ROED && a.borderTopColor === ROED && /svg/.test(a.backgroundImage) && /white/.test(decodeURIComponent(a.backgroundImage)), nv + ": den valgte har ikke husets røde cirkel med hvidt flueben");
       else tjek(a.backgroundColor === "rgb(255, 255, 255)" && a.backgroundImage === "none" && a.borderTopColor !== ROED, nv + ": den ikke-valgte er ikke husets tomme grå cirkel");

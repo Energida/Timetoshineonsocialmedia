@@ -30,7 +30,7 @@
       var alle = fl.concat(ny ? [ny] : []);
       alle.forEach(function (e) { var c = getComputedStyle(e), q = e.getBoundingClientRect(), t = e.textContent.trim();
         tjek(['Top', 'Right', 'Bottom', 'Left'].every(function (k) { return Math.abs(parseFloat(c['border' + k + 'Width']) - 1) < 0.01; }), '»' + t + '« har ikke en ramme på 1 px hele vejen rundt');
-        if (e !== ny) { tjek(c.borderTopColor === 'rgb(222, 222, 222)', '»' + t + '« har ikke grå ramme #DEDEDE (' + c.borderTopColor + ')'); tjek(c.boxShadow !== 'none', '»' + t + '« har ingen skygge'); }
+        if (e !== ny) { tjek(c.borderTopColor === (e.classList.contains('valgt') ? 'rgb(222, 222, 222)' : 'rgb(255, 255, 255)'), '»' + t + '« har ikke ' + (e.classList.contains('valgt') ? 'grå kant om lyseblå' : 'hvid ramme (HVIDRAMME 17/12)') + ' (' + c.borderTopColor + ')'); tjek(c.boxShadow !== 'none', '»' + t + '« har ingen skygge'); }
         tjek(q.height >= 44, '»' + t + '« er lavere end 44 px');
         tjek(q.left >= kq.left - 0.5 && q.right <= kq.right + 0.5, '»' + t + '« går ud over kortet');
         tjek(e.scrollWidth <= e.clientWidth + 1, '»' + t + '« er for bred til sin flise');

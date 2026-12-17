@@ -4,7 +4,7 @@
    Som YOU GOT THIS-kunde på 390 og 1440, med modulernes »Hvor i metoden« sat af prøven selv (første modul = Introduktion, så 2 energi, 2 strategi, resten resultat):
    A · menuen under »Forløbet« er præcis de fire dele i den rækkefølge (1440 sidemenu, 390 Mere-menu) — kun tekst, ingen cirkler.
    B · et tryk på »Del 1 – Energi« viser KUN energimodulerne: én sektion, overskriften »Del 1 – Energi« i Poppins (28 px på 390 og 1440, som på de godkendte billeder) står OVER baggrundsflisen (ikke inde i den),
-       baggrundsflisen er husets afsnitsramme (#F8F8F8 · kant 1 px #DEDEDE · hjørne 20), og hvert modul står i sin EGEN flise (hjørne ≥ 12 og kant eller skygge) inde i baggrundsflisen.
+       baggrundsflisen er husets hvide ramme (HVIDRAMME 17/12: hvid · hvid kant · tydelig skygge · hjørne 20), og hvert modul står i sin EGEN flise (hjørne ≥ 12 og kant eller skygge) inde i baggrundsflisen.
    C · præcis ét markeret punkt i menuen, og det er »Del 1 – Energi«.
    D · et tryk på »Forløbet« viser alle fire dele i rækkefølge, hver med sin overskrift over sin baggrundsflise.
    E · i en lektion i et energimodul er »Del 1 – Energi« det eneste markerede punkt; i introduktionens lektion er det »Introduktion til forløbet«.
@@ -41,8 +41,10 @@ setTimeout(async function () {
     T(/poppins/i.test(hq.fontFamily), hvor + ': overskriften er ikke Poppins (' + hq.fontFamily + ')');
     T(Math.abs(px(hq.fontSize) - 28) <= 0.5, hvor + ': overskriften er ' + hq.fontSize + ', skal være 28 px (som på billederne, Ida klikkede ja til 17/12)');
     var q = getComputedStyle(fl);
-    T(q.backgroundColor === 'rgb(248, 248, 248)', hvor + ': baggrundsflisen er ' + q.backgroundColor + ', skal være husets afsnitsramme #F8F8F8');
-    T(px(q.borderTopWidth) === 1 && q.borderTopColor === 'rgb(222, 222, 222)', hvor + ': baggrundsflisens kant er ' + q.borderTopWidth + ' ' + q.borderTopColor + ', skal være 1 px #DEDEDE');
+    /* HVIDRAMME (Idas ordre 17/12: »alle disse grå baggrundsrammer skal laves hvide … og at der kommer tydelige skygger«) vælter #F8F8F8/#DEDEDE: baggrundsflisen er hvid, hvid kant, tydelig skygge */
+    T(q.backgroundColor === 'rgb(255, 255, 255)', hvor + ': baggrundsflisen er ' + q.backgroundColor + ', skal være hvid (HVIDRAMME 17/12)');
+    T(q.boxShadow !== 'none', hvor + ': baggrundsflisen har ingen skygge (HVIDRAMME 17/12: tydelige skygger)');
+    T(px(q.borderTopWidth) === 0 || q.borderTopColor === 'rgb(255, 255, 255)', hvor + ': baggrundsflisens kant er ' + q.borderTopWidth + ' ' + q.borderTopColor + ', skal være hvid eller ingen (HVIDRAMME 17/12)');
     T(Math.abs(px(q.borderTopLeftRadius) - 20) <= 0.5, hvor + ': baggrundsflisens hjørne er ' + q.borderTopLeftRadius + ', skal være 20 px');
     var kort = [].filter.call(fl.children, synlig);
     T(kort.length === mods.length, hvor + ': baggrundsflisen har ' + kort.length + ' fliser, skal have ' + mods.length + ' (' + mods.join(' | ') + ')');
