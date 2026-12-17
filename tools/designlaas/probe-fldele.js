@@ -21,7 +21,10 @@ setTimeout(async function () {
   var burgerLuk = async function () { try { if (document.getElementById('burgerMenu').classList.contains('open')) toggleBurger(); } catch (e) {} await V(250); };
   var menuPkt = async function () {
     if (!tlf) { var u = document.getElementById('snForloebUnder'); return u ? [].filter.call(u.querySelectorAll('.sn-item'), synlig) : []; }
-    var bi = await burgerAab(); return [].filter.call(bi ? bi.querySelectorAll('.burger-item.burger-under') : [], synlig);
+    var bi = await burgerAab(); var alle = [].filter.call(bi ? bi.querySelectorAll('.burger-item') : [], synlig), ud = [], i0 = alle.findIndex(function (e) { return e.getAttribute('data-k') === 'd12' || /^Forløbet$/.test(tekst(e)) || (e.id || '') === 'burger-d12'; });
+    if (i0 < 0) { fejl.push('390: »Forløbet« findes ikke i Mere-menuen'); return ud; }
+    for (var j = i0 + 1; j < alle.length && alle[j].classList.contains('burger-under'); j++) ud.push(alle[j]);   /* kun punkterne lige under »Forløbet« (Mine redskabers underpunkter står under Mine redskaber) */
+    return ud;
   };
   var burgerMark = async function () { var bi = await burgerAab(); var on = [].filter.call(bi ? bi.querySelectorAll('.burger-item') : [], function (e) { try { e.getAnimations().forEach(function (x) { x.finish(); }); } catch (x) {} return synlig(e) && getComputedStyle(e).backgroundColor === 'rgb(248, 248, 248)'; }).map(tekst);   /* Mere-menuens grå markering, som MENUMARK måler den */ await burgerLuk(); return on; };
   var tegn = async function () { try { buildSideNav(CURRENT_DEF); } catch (e) { fejl.push('menuen kunne ikke tegnes (' + e.message + ')'); } try { buildBottomNav(CURRENT_DEF); } catch (e) {} await V(300); };
