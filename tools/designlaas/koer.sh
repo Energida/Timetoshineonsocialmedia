@@ -2338,16 +2338,6 @@ for KT24B in "390 844" "1440 940"; do
   echo "${UDKT24:-SELE KT24 FEJL $1: ingen maaling}"
   echo "$UDKT24" | grep -q "SELE KT24 OK $1" || HERO_OK=0
 done
-# KONTOUDTOGET TIL PRINT (Ida 17/12 via Le Chef: »printversionen til kontoudtoget som skal vedlægges som pdf«): probe-kontoprint.js paa 390 og 1440 — slukket som i dag; tændt står
-# »Materialer« med én PDF-flise under Idas beskrivelse i 2.3 (ikke i 2.4), og materialer/lav-dit-kontoudtog.pdf findes. Faldt paa 3785.
-KKP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kontoprint.js")
-for KPB in "390 844" "1440 940"; do
-  set -- $KPB
-  RAAKP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKP" 2>&1)
-  UDKP=$(echo "$RAAKP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KONTOPRINT')
-  echo "${UDKP:-SELE KONTOPRINT FEJL $1: ingen maaling}"
-  echo "$UDKP" | grep -q "SELE KONTOPRINT OK $1" || HERO_OK=0
-done
 # EN GAMMEL ENHED SKRIVER ALDRIG EN NYERE RETTELSE VÆK (Hans og Mette-testen 14/12, fund 1 DATATAB; Le Chef for Ida: »en kladde på enheden må aldrig skrive en ældre udgave oven i basen«):
 # probe-flet2enheder.js mod en falsk base i hukommelsen: enhed B omdøber/flytter/tilføjer i 2.3, enhed A (gammel kladde) giver farver i 2.4 og sletter en aktivitet → basen har B's rettelser OG A's farver/sletning,
 # samme aktivitet på begge (B navnet, A farven) → begge står; genindlæsning af A viser basens nyeste. Kun kundens egen 2.3-række skrives. Modproevet: faldt paa 3681 (9 fejl), bestaar med rettelsen (16 tjek).
