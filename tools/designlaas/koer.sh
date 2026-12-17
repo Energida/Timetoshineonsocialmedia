@@ -2397,6 +2397,16 @@ for M2RFB in "390 844" "1440 940"; do
   echo "${UDM2RF:-SELE M2REFL FEJL $1: ingen maaling}"
   echo "$UDM2RF" | grep -q "SELE M2REFL OK $1" || HERO_OK=0
 done
+# 2.6 SOM REN REFLEKSION (Ida 17/12 via Le Chef: »i opgaven til 2.6 mangler jeg virkelig visuel hiraki. tekstfeltet skal fjernes da det bare er en reflektionsøvelse!«): probe-u26ref.js paa 390 og 1440 —
+# tændt (Ida »Ja, læg det ud« 17/12): intet felt, ingen »Hvem kan se dit svar«, ingen »Gem ændringer«, én overskrift (opgavens navn), Idas tekst frit, tre knapper (12 px, fuld bredde på telefonen), gamle svar urørt; Studio ens med blyanter.
+KU26=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-u26ref.js")
+for U26B in "390 844" "1440 940"; do
+  set -- $U26B
+  RAAU26=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KU26" 2>&1)
+  UDU26=$(echo "$RAAU26" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE U26REF')
+  echo "${UDU26:-SELE U26REF FEJL $1: ingen maaling}"
+  echo "$UDU26" | grep -q "SELE U26REF OK $1" || HERO_OK=0
+done
 # EN GAMMEL ENHED SKRIVER ALDRIG EN NYERE RETTELSE VÆK (Hans og Mette-testen 14/12, fund 1 DATATAB; Le Chef for Ida: »en kladde på enheden må aldrig skrive en ældre udgave oven i basen«):
 # probe-flet2enheder.js mod en falsk base i hukommelsen: enhed B omdøber/flytter/tilføjer i 2.3, enhed A (gammel kladde) giver farver i 2.4 og sletter en aktivitet → basen har B's rettelser OG A's farver/sletning,
 # samme aktivitet på begge (B navnet, A farven) → begge står; genindlæsning af A viser basens nyeste. Kun kundens egen 2.3-række skrives. Modproevet: faldt paa 3681 (9 fejl), bestaar med rettelsen (16 tjek).
