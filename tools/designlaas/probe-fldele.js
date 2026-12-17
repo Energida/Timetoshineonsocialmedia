@@ -55,7 +55,7 @@ setTimeout(async function () {
     });
   };
   try {
-    for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
+    for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150); try { SN_FL_LUKKET = false; SN_MR_LUKKET = false; } catch (e) {}   /* MENULUK (Ida 17/12): menuerne lander foldet sammen — den måles af MENULUK; denne prøve måler sit eget fra foldet ud */
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__FT_SET = true; window.__FT_KLAR = true;
     T(typeof FORLOEB_DELE !== 'undefined', 'kontakten FORLOEB_DELE findes ikke');
     T(typeof FORLOEB_DELE !== 'undefined' && FORLOEB_DELE === true, 'kontakten FORLOEB_DELE er slukket — Forløbet står ikke i fire dele (Idas klik 17/12)');

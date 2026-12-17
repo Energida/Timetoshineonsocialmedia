@@ -24,7 +24,7 @@ setTimeout(async function () {
     var bi = await burgerAab(); return [].filter.call(bi ? bi.querySelectorAll(".burger-item.burger-under") : [], function (e) { return synlig(e) && /^Modul \d+ · /.test(tekst(e)); });
   };
   try {
-    for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
+    for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150); try { SN_FL_LUKKET = false; SN_MR_LUKKET = false; } catch (e) {}   /* MENULUK (Ida 17/12): menuerne lander foldet sammen — den måles af MENULUK; denne prøve måler sit eget fra foldet ud */
     /* FORLØBET I FIRE DELE (17/12): denne prøve måler modul-vejen i menuen, som stadig findes, når FORLOEB_DELE er slukket; den tændte vej (delene) måles af FLDELE */ var __flDele0 = (typeof FORLOEB_DELE !== 'undefined') ? FORLOEB_DELE : undefined; try { FORLOEB_DELE = false; } catch (e) {}
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {}
     T(typeof FORLOEB_MODULMENU !== "undefined", "kontakten FORLOEB_MODULMENU findes ikke");

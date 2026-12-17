@@ -24,7 +24,7 @@ setTimeout(async function () {
   var sektioner = function () { return [].filter.call(document.querySelectorAll('#forloebTidslinje .ftl2-del'), syn); };
   var paa = function () { var sn = document.getElementById('sideNav'); return [].filter.call(sn ? sn.querySelectorAll('.sn-item.on') : [], syn).map(tekst); };
   try {
-    for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
+    for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150); try { SN_FL_LUKKET = false; SN_MR_LUKKET = false; } catch (e) {}   /* MENULUK (Ida 17/12): menuerne lander foldet sammen — den måles af MENULUK; denne prøve måler sit eget fra foldet ud */
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__TUR_SET = true; window.__FT_SET = true; window.__FT_KLAR = true;
     try { FORLOEB_DELE = true; FORLOEB_MODULMENU = true; SOM_KUNDE = ''; } catch (e) {}
     CURRENT_DEF = Object.assign({}, gem.def, { type: 'kursus', forloeb: 'YOU GOT THIS', alt_aabent: true, funktioner: null, lektion_adgang: null });
