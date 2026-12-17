@@ -12,6 +12,7 @@ Sidste linje: »OPRYDNING: fjernet N · beholdt M · X GB fri«."""
 import os, sys, glob, time, shutil, subprocess
 
 ALDRIG = {"Energida-byg-logs"}
+BESKYTTET = {"Energida-sikkerhedstjek"}   # RYDBESKYT (Le Chef 17/12): morgentjekkets mappe — engangsoprydningen 16/12 fjernede den, og tjekket kørte ikke 17/12 kl. 06.31. Fjernes aldrig, uanset lås, alder og status
 
 def sh(args, **kw):
     env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")   # git status må ikke skrive i indekset (ellers ændrer tjekket selv tiden i pkt. 2)
@@ -59,7 +60,8 @@ def cwd_mapper():
 
 def vurder(d, graense, cwds):
     """Returnerer None, hvis mappen må fjernes, ellers grunden til at den bliver."""
-    navn = os.path.basename(d)
+    navn = os.path.basename(os.path.normpath(d))
+    if navn in BESKYTTET: return "beskyttet (morgentjekkets mappe)"
     if navn in ALDRIG: return "aldrig (logmappen)"
     if os.path.islink(d) or not os.path.isdir(d): return "ikke en mappe"
     if not os.path.exists(os.path.join(d, ".git")): return "ikke en git-kopi"

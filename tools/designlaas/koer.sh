@@ -2657,6 +2657,9 @@ UDSR=$(CHROME="$C" python3 "$ROD/tools/hurtigspor/tjek_seleryd.py" "$ROD" 2>&1 |
 echo "$UDSR" | grep -q "SELE SELERYD OK" || HERO_OK=0
 UDOR=$(python3 "$ROD/tools/sikkerhedschefen/tjek_oprydning.py" 2>&1 | grep -a "SELE OPRYDNING"); echo "${UDOR:-SELE OPRYDNING FEJL: ingen maaling}" | cut -c1-400
 echo "$UDOR" | grep -q "SELE OPRYDNING OK" || HERO_OK=0
+# RYDBESKYT (Le Chef 17/12: morgentjekket kørte ikke kl. 06.31 — engangsoprydningen 16/12 fjernede ~/Energida-sikkerhedstjek med git worktree remove): oprydningens vurder() beholder altid morgentjekkets mappe, også som ren, gammel worktree uden lås; en almindelig gammel kopi kan stadig fjernes. Faldt på 3780, består med værnet.
+UDRB=$(python3 "$ROD/tools/sikkerhedschefen/test_ryd_beskyttet.py" 2>&1 | grep -a "SELE RYDBESKYT"); echo "${UDRB:-SELE RYDBESKYT FEJL: ingen maaling}" | cut -c1-400
+echo "$UDRB" | grep -q "SELE RYDBESKYT OK" || HERO_OK=0
 # BRIEFENS FLISER LIGGER IKKE OVEN PAA HINANDEN PAA TELEFONEN (fejltraaden 16/12, loefte 36 i morgentjekket 15/12 og 16/12: »brief: Planlagt ← DIV.b3-trin-tlf mb-flise«).
 # Baandet over briefen blev frosset til 247 px med !important af reglen »en lang hero vokser aldrig op i Tilbage«, foer statuslinjen var tegnet; kortet blev 306 hoejt, og Fakta-flisen
 # laa oven paa »Planlagt«. Loefte 36 kørte kun om morgenen, så porten saa det ikke. Her koeres det samme tjek (tjek_usynlig.py) paa briefen ved 390.
