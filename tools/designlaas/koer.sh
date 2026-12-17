@@ -1448,6 +1448,25 @@ for MDKSWIP in "390 844" "1440 940"; do
   echo "${UDDKSWIP:-SELE DKSWIPEYGT FEJL $1: ingen maaling}"
   echo "$UDDKSWIP" | grep -q "SELE DKSWIPEYGT OK $1" || HERO_OK=0
 done
+done
+# TITELPAS (ny kunde-gennemgangen 17/12, B5: opgavetitlen gaar aldrig ud over flisen eller ind under maerket (skriften trappes ned til hoejst 16 px). Faldt paa basen, bestaar med rettelsen): probe-titelpas.js paa 390 og 1440.
+KTITELP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-titelpas.js")
+for MTITELP in "390 844" "1440 940"; do
+  set -- $MTITELP
+  RAATITELP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KTITELP" 2>&1)
+  UDTITELP=$(echo "$RAATITELP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TITELPAS' | grep -v 'SELE TITELPAS SET')
+  echo "${UDTITELP:-SELE TITELPAS FEJL $1: ingen maaling}"
+  echo "$UDTITELP" | grep -q "SELE TITELPAS OK $1" || HERO_OK=0
+done
+# SKEMAENS (ny kunde-gennemgangen 17/12, B7: skemaet aabnet fra Forsidens flise er det samme som i 0.6 (ingen popup). Faldt paa basen, bestaar med rettelsen): probe-skemaens.js paa 390 og 1440.
+KSKEMAE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemaens.js")
+for MSKEMAE in "390 844" "1440 940"; do
+  set -- $MSKEMAE
+  RAASKEMAE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSKEMAE" 2>&1)
+  UDSKEMAE=$(echo "$RAASKEMAE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SKEMAENS' | grep -v 'SELE SKEMAENS SET')
+  echo "${UDSKEMAE:-SELE SKEMAENS FEJL $1: ingen maaling}"
+  echo "$UDSKEMAE" | grep -q "SELE SKEMAENS OK $1" || HERO_OK=0
+done
 # SKEMAKVIT (Hans og Mette på live 3775, 16/12, fund 2: efter »Send til Ida« i 0.6 forsvandt skemaet, og listen stod på »5 af 6« uden flueben til genindlæsning): probe-skemakvit.js som kunde paa 390 og 1440, ad begge veje ind i skemaet (listen og låsearkets/Forsidens knap) — kvittering inden 3 s og 0.6 med flueben. Faldt paa 72ce4fcc (3779) og paa MODULAABEN alene, bestaar med rettelsen.
 KSKV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemakvit.js")
 for SKVB in "390 844" "1440 940"; do

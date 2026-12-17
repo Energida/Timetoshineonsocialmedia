@@ -68199,8 +68199,22 @@ const SKEMA_FORSIDE_STD = { eye: "", titel: "Find dit udgangspunkt",   /* Ida 15
 function skemaForside(key) { const f = ((SKEMAER[key] || {}).forside) || {}; const ud = Object.assign({}, SKEMA_FORSIDE_STD); Object.keys(f).forEach(function (k) { if (typeof f[k] === "string") ud[k] = f[k]; }); return ud; }
 function skemaSpSkjult(def, i) { return !!(def && def.sp && def.sp[i] && def.sp[i].skjult); }
 function skemaSynlige(def) { return ((def && def.sp) || []).map(function (x, i) { return i; }).filter(function (i) { return !skemaSpSkjult(def, i); }); }
+/* SKEMAET ER ENS, UANSET HVOR KUNDEN ÅBNER DET (ny kunde-gennemgangen 17/12, Le Chefs afgørelse B7): fra Forsidens flise åbnede »Find dit udgangspunkt« som popup med ×,
+   fra lektion 0.6 i lektionens egen flise. Nu åbner flisen skemaet i lektionen, præcis som 0.6 (lekSkemaVis i modulets sidste lektion). Kan lektionssiden ikke vise det (gammel visning), er popuppen der stadig. Spærre: SKEMAENS. */
+function skemaTilLektion() {
+  try {
+    if (window.__SKEMA_TIL_LEK || !document.body.classList.contains("mb") || typeof lekSkemaVis !== "function") return false;
+    const akt = kursusLektionerAktive(); if (!akt || !akt.length) return false;
+    const nr0 = modulNrFor(akt[0].id), L0 = akt.filter(function (x) { return modulNrFor(x.id) === nr0; }), l = L0[L0.length - 1]; if (!l) return false;
+    try { if ((typeof lekLaastAfForrige === "function" && lekLaastAfForrige(l.id)) || (typeof lekModulLaastFor === "function" && lekModulLaastFor(l.id))) return false; } catch (e) {}   /* lektionen er endnu låst: aldrig låsearket i stedet for skemaet */
+    visLektion(l.id);
+    setTimeout(function () { window.__SKEMA_TIL_LEK = true; try { lekSkemaVis(); } catch (e) {} window.__SKEMA_TIL_LEK = false; }, 300);
+    return true;
+  } catch (e) { window.__SKEMA_TIL_LEK = false; return false; }
+}
 function openSkema(key, iFlise) {
   if (key === "inden_start" && !iFlise && skemaLaastForKunde()) { lekLaastSkemaArk(); return; }   /* SKEMADOER */
+  if (key === "inden_start" && !iFlise && skemaTilLektion()) return;
   if (!iFlise) lekSkemaUd();
   const def = SKEMAER[key];
   if (!def) return;
