@@ -141,7 +141,8 @@
     if (bdR && bdR.classList.contains("vkd-laast")) fejl.push("Bullshit detektoren står som låst for en kunde i modul 2");
     if (bdR) { var kald = "", gV = window.visLektion, gO = window.lksOevAabn; window.visLektion = function (id) { kald = "lektion " + id; }; window.lksOevAabn = function (id) { kald = "opgave " + id; };
       try { bdR.click(); } finally { window.visLektion = gV; window.lksOevAabn = gO; }
-      if (kald.indexOf(rdLekId("vedantager")) < 0) fejl.push("Bullshit detektoren åbner ikke opgaven, når den ikke er lavet (" + (kald || "intet") + ")"); }
+      /* MREDFLISE (Ida 17/12, HASTER: flisen åbner ALTID sit redskab, også før opgaven er lavet) — vender kravet fra 15/12 (»åbner opgaven, når den ikke er lavet«) */
+      if (kald || MRED_SIDE !== "bullshit") fejl.push("Bullshit detektoren åbner ikke sit redskab, når opgaven ikke er lavet (" + (kald || ("side " + MRED_SIDE)) + ")"); }
     /* Kontoudtoget: kun læsning, kundens farver, overskriften over flisen, »Lav et nyt kontoudtog« åbner opgaven */
     mredKtAabn(); await V(700);
     var poster = [].map.call(document.querySelectorAll("#vkList .mred-kt .rd-post"), function (p) { return p.textContent + "=" + getComputedStyle(p).backgroundColor; });

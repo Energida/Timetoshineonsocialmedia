@@ -1020,6 +1020,16 @@ for MRB in "390 844" "1440 940"; do
   echo "${UDMR:-SELE MINEREDSKABER FEJL $1: ingen maaling}"
   echo "$UDMR" | grep -q "SELE MINEREDSKABER OK $1" || HERO_OK=0
 done
+# MREDFLISE (HASTER, Ida 17/12 paa live 3780: »når jeg klikker på mit shinebarometer - så kommer jeg ind til lektionen!? her skal mit shinebarometer komme op i stedet!??«): hver flise i Mine redskaber aabner ALTID sit redskab, aldrig en lektion,
+# ogsaa med tomme data og store grimme data; probe-mredflise.js paa 390 og 1440 (alle fire fliser). Faldt paa 3783 (8 fund), bestaar efter.
+KMRF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mredflise.js")
+for MRFB in "390 844" "1440 940"; do
+  set -- $MRFB
+  RAAMRF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMRF" 2>&1)
+  UDMRF=$(echo "$RAAMRF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE MREDFLISE (OK|FEJL)')
+  echo "${UDMRF:-SELE MREDFLISE FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDMRF" | grep -q "SELE MREDFLISE OK $1" || HERO_OK=0
+done
 # DAGENS KOLONNE HAR LIGE HJOERNER SOM DE ANDRE (Ida 11/12: »der er en fejl på den dag man står på? der er hjørnet rundt?«): probe-idaghjoerne.js paa 390 og 1440 —
 # i Contentkalenderens uge har dagens kolonne samme hjoerner som de andre dage. Faldt paa 3610 (16 px mod 0 px), bestaar efter.
 KIH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-idaghjoerne.js")
