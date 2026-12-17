@@ -66,7 +66,8 @@
       tjek(kn1.indexOf('Prøve videre ' + ty) > -1, ty + ': kundens forside viser ikke Idas udgivne »Videre«');
       var vb = [].find.call(document.querySelectorAll('.lk-oev-kn .lk-pil.roed, .lk-oev-kn button.roed'), function (x) { return !x.closest('#kbuOpg') && x.getBoundingClientRect().height > 0; }); if (vb) { vb.click(); await V(900); }
       var kn2 = ren(((document.getElementById('lekOevPlads') || {}).parentNode || {}).textContent);
-      tjek(kn2.indexOf('Prøve hvem ' + ty) > -1, ty + ': side 2 hos kunden viser ikke Idas udgivne »Hvem kan se dit svar« (' + kn2.slice(0, 80) + ')');
+      var refl = typeof m2Refl === 'function' && m2Refl(ty);   /* M2REFL (Ida 17/12): en ren refleksion har intet svar og derfor ingen »Hvem kan se dit svar« — M2REFL tjekker, at den er væk */
+      tjek(refl ? kn2.indexOf('Prøve hvem ' + ty) < 0 : kn2.indexOf('Prøve hvem ' + ty) > -1, ty + ': side 2 hos kunden viser ikke Idas udgivne »Hvem kan se dit svar« (' + kn2.slice(0, 80) + ')');
       tjek(kn2.indexOf('Prøve senere ' + ty) > -1, ty + ': side 2 hos kunden viser ikke Idas udgivne »Jeg gør det senere«');
       if (ty === 'synlig') { var vb3 = [].find.call(document.querySelectorAll('.lk-oev-kn .lk-pil.roed, .lk-oev-kn button.roed'), function (x) { return !x.closest('#kbuOpg') && x.getBoundingClientRect().height > 0; }); if (vb3) { vb3.click(); await V(900); }
         var kn3 = ren(((document.querySelector('#lekOevPlads .kok-flise-eks') || {}).textContent));
