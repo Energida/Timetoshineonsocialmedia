@@ -1,7 +1,9 @@
 <script>/* SIKKERHEDSCHEFEN · LØFTE 56 · MIKROFONEN VIRKER I HVERT FELT MED MIKROFON (Ida 17/11: »Mikrofonen virker ikke i pop ups! Tjek nu ALLE funktioner« → »Det skal med i sikkerhedschefen«).
    For hvert ark/popup (samme liste som porten åbner, probe-regler2.js) og hvert af briefens skrivetrin: hver mikrofon trykkes to gange med en opdigtet talegenkendelse —
    (1) TALE: der »siges« »prøve tale punktum«, og »Prøve tale.« skal lande i netop det felt, mikrofonen hører til;
-   (2) IPHONE UDEN SVAR: genkendelsen siger intet (som på hjemmeskærmen), og efter 6 sekunder skal beskeden om tastaturets mikrofon KUNNE SES (ikke ligge skjult inde i feltet).
+   (2) IPHONE I SAFARI UDEN SVAR: genkendelsen siger intet, og efter 6 sekunder står feltet med fokus (tastaturets mikrofon), UDEN grå linje
+       (Ida 12/12 kl. 11.23: »den der tekst skal ikke komme op« — afløser 17/11-reglen om, at beskeden skulle kunne ses);
+   (3) IPHONE PÅ HJEMMESKÆRMEN: iOS giver ingen talegenkendelse dér, så den må aldrig startes (ingen tilladelse at spørge om); feltet får fokus med det samme.
    Kun opdigtede data i selen. ARK_KUNDE / ARK_DASH / SKABELON lægges foran af tjek_mik.py fra probe-regler2.js — én liste over ark. */
 (function(){
  var P=new URLSearchParams(location.search), FLADE=P.get("mikf"); if(!FLADE) return;
@@ -9,7 +11,8 @@
  var res={flade:FLADE,w:innerWidth,maalt:0,ark:0,fejl:[],sprunget:[]};
  window.__MIK_MODE="tal";
  function FakeSR(){ this.lang=""; this.continuous=false; this.interimResults=false; }
- FakeSR.prototype.start=function(){ var s=this; if(window.__MIK_MODE==="tal"){ setTimeout(function(){ var r=[[{transcript:"prøve tale punktum"}]]; try{ s.onresult&&s.onresult({results:r}); }catch(e){} },120); } };
+ var STARTS=0;
+ FakeSR.prototype.start=function(){ STARTS++; var s=this; if(window.__MIK_MODE==="tal"){ setTimeout(function(){ var r=[[{transcript:"prøve tale punktum"}]]; try{ s.onresult&&s.onresult({results:r}); }catch(e){} },120); } };
  FakeSR.prototype.stop=function(){ var s=this; setTimeout(function(){ try{ s.onend&&s.onend(); }catch(e){} },20); };
  FakeSR.prototype.abort=FakeSR.prototype.stop;
  window.SpeechRecognition=FakeSR; window.webkitSpeechRecognition=FakeSR;
@@ -26,15 +29,22 @@
   var ok=/Prøve tale\./.test(f.value||""); try{ if(TALE_REC) TALE_REC.stop(); }catch(e){} await V(80);
   if(!ok) res.fejl.push(hvor+": talen landede ikke i feltet ("+id+" = »"+String(f.value||"").slice(0,30)+"«)");
   f.value=foer; try{ f.dispatchEvent(new Event("input",{bubbles:true})); }catch(e){}
-  /* 2 · iPhone uden svar: beskeden om tastaturets mikrofon skal kunne ses */
+  /* 2 · iPhone i Safari uden svar: feltet får fokus (tastaturets mikrofon), og der kommer ingen grå linje */
   window.__MIK_MODE="stille"; window.taleErIos=function(){return true};
-  var o=window.setTimeout; window.setTimeout=function(fn,ms){ if(ms===9000) return 0; return o.apply(window,arguments); };   /* beskeden skal blive stående, mens den måles */
+  try{ f.blur(); }catch(e){}
   k.click(); await V(6400);
-  window.setTimeout=o;
   var h=document.getElementById("taleTast_"+id);
-  if(!h) res.fejl.push(hvor+": ingen besked om tastaturets mikrofon efter 6 sek. ("+id+")");
-  else if(!seesAf(h)) res.fejl.push(hvor+": beskeden om tastaturets mikrofon kan ikke ses ("+id+")");
+  if(h&&synlig(h)) res.fejl.push(hvor+": den grå linje »"+String(h.textContent||"").slice(0,40)+"« står ved feltet efter 6 sek. ("+id+")");
+  if(document.activeElement!==f) res.fejl.push(hvor+": feltet har ikke fokus efter 6 sek. uden svar — tastaturets mikrofon kommer ikke frem ("+id+")");
   try{ if(h) h.remove(); }catch(e){} try{ f.blur(); }catch(e){}
+  /* 3 · iPhone på hjemmeskærmen: talegenkendelsen startes aldrig, feltet får fokus med det samme */
+  var orgHjem=window.taleErHjemmeskaerm; window.taleErHjemmeskaerm=function(){return true}; STARTS=0;
+  k.click(); await V(200);
+  if(STARTS) res.fejl.push(hvor+": på hjemmeskærmen blev talegenkendelsen startet — iOS spørger om lov og skriver intet ("+id+")");
+  if(document.activeElement!==f) res.fejl.push(hvor+": på hjemmeskærmen fik feltet ikke fokus ved trykket ("+id+")");
+  var h3=document.getElementById("taleTast_"+id); if(h3&&synlig(h3)) res.fejl.push(hvor+": den grå linje står ved feltet på hjemmeskærmen ("+id+")");
+  try{ if(TALE_REC) TALE_REC.stop(); }catch(e){} await V(60); try{ if(h3) h3.remove(); }catch(e){} try{ f.blur(); }catch(e){}
+  window.taleErHjemmeskaerm=orgHjem||function(){return false};
   window.taleErIos=orgIos||function(){return false}; window.__MIK_MODE="tal";
  }
  async function testLag(hvor){ var l=lag(); var mik=[]; l.forEach(function(x){ [].forEach.call(x.querySelectorAll(".ark-mik, .brief-mik, .tale-knap, .food-mik"),function(m){ if(synlig(m)&&mik.indexOf(m)<0) mik.push(m); }); }); for(var i=0;i<mik.length;i++) await testMik(mik[i],hvor); return mik.length; }

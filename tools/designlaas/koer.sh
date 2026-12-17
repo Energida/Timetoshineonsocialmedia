@@ -340,6 +340,20 @@ for TLV in dash kunde; do for TLB in "390 1200" "1440 940"; do
   echo "$UDTL" | sed "s/^/[$TLV $1] /"
   echo "$UDTL" | grep -q "SELE TALELED OK" || BS_OK=0
 done; done
+# HJEMMIK (Ida 12/12 kl. 11.23 fra appen på hjemmeskærmen, Tøm hovedet: »så skriver den ingenting … den der tekst skal ikke komme op … hver gang … give den tilladelse«; via Le Chef 17/12, prioritet 1):
+# probe-hjemmik.js efterligner en iPhone og trykker på mikrofonen i Backstage (Tøm hovedet · To-do) og kundesiden (Ny idé · Idébanken) paa 390 og 1440 — paa hjemmeskærmen startes
+# talegenkendelsen aldrig (iOS giver den ikke dér, WebKit 225298, og spurgte om lov hver gang) og feltet faar fokus; ingen grå linje »Tryk i feltet …«, heller ikke i Safari efter 6 sek. eller ved nej.
+# Faldt paa live 3794 (10 fund pr. flade), bestaar med rettelsen.
+KHM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemmik.js")
+for HMV in dash kunde; do for HMB in "390 844" "1440 940"; do
+  set -- $HMB
+  if [ "$HMV" = dash ]; then HMU="sele.html?vis=dash&side=overblik&fil=index-sele.html"; else HMU="sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAAHM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/$HMU&bred=$1&hoej=$2&kode=$KHM" 2>&1)
+  UDHM=$(echo "$RAAHM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMMIK')
+  [ -z "$UDHM" ] && UDHM="SELE HJEMMIK FEJL: ingen maaling fra browseren"
+  echo "$UDHM" | sed "s/^/[$HMV $1] /"
+  echo "$UDHM" | grep -q "SELE HJEMMIK OK" || BS_OK=0
+done; done
 # INDBAKKEN SOM IDEBANKEN (Ida 9/12: »overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«): probe-indbakke-ovs.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KIO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke-ovs.js")
 for IOK in "390 1200" "1440 940"; do

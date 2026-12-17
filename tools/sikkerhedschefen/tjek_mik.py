@@ -1,6 +1,6 @@
 """SIKKERHEDSCHEFEN · LØFTE 56 · MIKROFONEN VIRKER I HVERT FELT MED MIKROFON (Ida 17/11: »Mikrofonen virker ikke i pop ups! Tjek nu ALLE funktioner« → »Det skal med i sikkerhedschefen«).
 Åbner hvert ark/popup (samme liste som designlåsens probe-regler2.js) og briefens skrivetrin i kundeappen og Backstage, og trykker på hver mikrofon:
-talen skal lande i det rigtige felt, og på en iPhone uden svar skal beskeden om tastaturets mikrofon kunne ses efter 6 sek.
+talen skal lande i det rigtige felt; på en iPhone uden svar får feltet fokus uden grå linje (Ida 12/12), og på hjemmeskærmen startes talegenkendelsen aldrig.
 Kør: python3 tools/sikkerhedschefen/tjek_mik.py [--bred 390|1440]"""
 import os, sys, re, time, socket, shutil, subprocess, tempfile, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -51,7 +51,7 @@ def koer(bred=1440):
             elif maalt < MINDST: t = IKKE_TESTET
             else: t = BESTAAET
             det = " · ".join(fejl)[:900] if fejl else (f"kun {maalt} mikrofoner målt (skal mindst {MINDST})" if maalt < MINDST else "")
-            ud.append(Resultat(56, f"Mikrofonen i {navn}: tale lander i feltet, iPhone-beskeden kan ses ({maalt} mikrofoner i {d.get('ark', 0)} ark, {bred})", t, det))
+            ud.append(Resultat(56, f"Mikrofonen i {navn}: tale lander i feltet, iPhone uden grå linje og uden tilladelse på hjemmeskærmen ({maalt} mikrofoner i {d.get('ark', 0)} ark, {bred})", t, det))
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
     return ud

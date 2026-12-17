@@ -92248,18 +92248,11 @@ function taleNiveauStop() {
    I Safari proeves husets mikrofon foerst — kommer der intet paa 6 sekunder, eller siger iOS nej, skiftes der til tastaturet. */
 function taleErIos() { try { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } }
 function taleErHjemmeskaerm() { try { return !!(navigator.standalone || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)); } catch (e) { return false; } }
-function taleTastatur(feltId, senere) {   /* senere = uden for trykket: iOS aabner ikke tastaturet selv, saa linjen beder om et tryk i feltet */
+function taleTastatur(feltId) {   /* tastaturets egen diktering: feltet får fokus, markøren sættes til sidst */
   const felt = document.getElementById(feltId); if (!felt) return;
   try { felt.focus(); const n = String(felt.value || "").length; felt.setSelectionRange(n, n); } catch (e) {}
-  const k = document.getElementById("taleKnap_" + feltId);
-  /* I EN POPUP STÅR BESKEDEN UNDER FELTET (Ida 17/11: »Mikrofonen virker ikke i pop ups!«): mikrofonen sidder INDE i popuppens felt, og beskeden blev lagt
-     efter dens række — inde i feltet, hvor den var skjult. Så skete der bare ingenting efter 6 sekunder. Nu lægges den efter selve feltet. */
-  const vaert = felt.closest(".ark-felt, .ark-mik-vaert, .fb-mik-vaert") || (k && k.parentElement) || felt.parentElement; if (!vaert) return;
-  let h = document.getElementById("taleTast_" + feltId);
-  if (!h) { h = document.createElement("div"); h.id = "taleTast_" + feltId; h.className = "tale-tast-hint"; vaert.insertAdjacentElement("afterend", h); }
-  h.textContent = senere ? "Tryk i feltet, og tryk så på mikrofonen på tastaturet." : "Tryk på mikrofonen på tastaturet, og tal.";
-  const vk = function () { try { h.remove(); } catch (e) {} felt.removeEventListener("blur", vk); };
-  felt.addEventListener("blur", vk); setTimeout(vk, 9000);
+  /* INGEN GRÅ LINJE (Ida 12/12 kl. 11.23: »den der tekst skal ikke komme op«): før kom »Tryk i feltet, og tryk så på mikrofonen på tastaturet.« over feltet.
+     Nu får feltet kun fokus, så tastaturet og dets egen mikrofon står klar. Spærre: HJEMMIK. */
 }
 function taleToggle(feltId) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -92267,7 +92260,10 @@ function taleToggle(feltId) {
      hele tiden??«). 29/9 sendte jeg ALLE iPhones paa hjemmeskaermen direkte til tastaturet uden at have maalt det paa en rigtig telefon — og slog dermed
      den mikrofon fra, der virkede hos Ida. Nu: kun uden talegenkendelse gaar vi straks til tastaturet; ellers proeves husets mikrofon, og tastaturet
      er reserven (iOS siger nej, eller der kommer intet paa 6 sekunder). */
-  if (taleErIos() && !SR) { taleTastatur(feltId); return; }
+  /* HJEMMESKÆRMEN FÅR INGEN TALEGENKENDELSE AF IOS (Ida 12/12 kl. 11.23 fra appen på hjemmeskærmen: »så skriver den ingenting … give den tilladelse … hver gang«;
+     WebKit 225298: talegenkendelsen er »not available in … web apps added to Home Screen«). Appen startede den alligevel: iOS spurgte om lov, mikrofonen blev rød,
+     og der kom intet. Nu går et tryk på hjemmeskærmen straks til tastaturets egen mikrofon — ingen tilladelse at spørge om. I Safari prøves husets mikrofon stadig først. Spærre: HJEMMIK. */
+  if (taleErIos() && (!SR || taleErHjemmeskaerm())) { taleTastatur(feltId); return; }
   if (!SR) return;
   if (TALE_REC) { try { TALE_REC.stop(); } catch(e) {} return; }
   const felt = document.getElementById(feltId); if (!felt) return;
