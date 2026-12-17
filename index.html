@@ -39342,9 +39342,11 @@ function rdRetV(it, type, key) { const v = it ? String(it["ret_" + key] || "").t
    så den slettede tekst kom igen hos kunden og stod som grå pladsholder i Studio. Nu gemmes sletningen som slet_<nøgle> på opgavens redskab: kunden ser intet (heller ikke en tom linje),
    og Studio viser feltet tomt med »Teksten er slettet«, så den kan skrives igen. Overskriften (spm) kan ikke slettes. Spærre: STUDIOSLET. */
 function rdKanSlettes(key) { return !!key && key !== "spm" && !/^(kn|ui|f)_/.test(key); }   /* overskriften, knapper, mærker og farvenavne står altid med tekst (en tømt knap falder tilbage til sit ord) */
-function rdSlettet(it, key) { return !!(it && rdKanSlettes(key) && it["slet_" + key] && !String(it["ret_" + key] || "").trim()); }
+/* ET TØMT FELT ER SLETTET (Ida 17/12 fra Studio, 2.7: »hver gang jeg prøver at slette de 2 nederste kommer de igen!«; Le Chef: gælder overalt, alle opgaver): et felt, Ida har tømt i Studio (ret_<nøgle> = ""),
+   er slettet — også uden slet_<nøgle> — og falder aldrig tilbage til kodens standardtekst: hverken hos kunden, i Studio eller i Mine redskaber. Overskriften, knapper, mærker og farvenavne (rdKanSlettes) falder stadig tilbage. Spærre: TOMSLET. */
+function rdSlettet(it, key) { if (!it || !rdKanSlettes(key)) return false; const k = "ret_" + key; if (String(it[k] || "").trim()) return false; return !!(it["slet_" + key] || (Object.prototype.hasOwnProperty.call(it, k) && typeof it[k] === "string")); }
 const RD_SLETTET_PH = "Teksten er slettet";
-function rdHarSlet(it) { try { return !!(it && Object.keys(it).some(function (k) { return /^slet_/.test(k) && it[k]; })); } catch (e) { return false; } }
+function rdHarSlet(it) { try { return !!(it && Object.keys(it).some(function (k) { return (/^slet_/.test(k) && it[k]) || (/^ret_/.test(k) && rdSlettet(it, k.slice(4))); })); } catch (e) { return false; } }   /* TOMSLET: også et tømt felt */
 function rdTomFjern(html, it) {   /* kun hos kunden og kun når en tekst er slettet: tekstelementer, der står tomme tilbage, fjernes, så der ikke står en tom linje */
   if (RD_STUDIO || !html || !rdHarSlet(it)) return html;
   try { const t = document.createElement("template"); t.innerHTML = html; let igen = true;
@@ -59027,7 +59029,7 @@ function kbuSpmDirekte(el, i, felt) {
   if (fortryd || (felt === "spm" && !v)) { el.textContent = felt === "spm" ? gSpm : gBesk; return; }
   /* STUDIOSLET (Ida 17/12): en tømt tekst på et redskab gemmes som slettet (slet_<nøgle>) i stedet for at falde tilbage til standarden; skrives den igen, er sletningen væk */
   if (typeof x === "object" && x && x.type && /^ret_/.test(felt) && rdKanSlettes(felt.slice(4))) {
-    const key = felt.slice(4), varSlet = !!x["slet_" + key];
+    const key = felt.slice(4), varSlet = rdSlettet(x, key);   /* TOMSLET: også et felt, der blev tømt før slet_<nøgle> fandtes */
     if (!v) { el.textContent = ""; if (varSlet || (!String(rdTStd(x.type, key) || "").trim() && !gBesk.trim())) return;
       const ny = Object.assign({}, x); ny[felt] = ""; ny["slet_" + key] = true; KBU.oev.spm[i] = ny; el.dataset.ph = RD_SLETTET_PH; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
     if (varSlet) { const ny = Object.assign({}, x); delete ny["slet_" + key]; ny[felt] = v; KBU.oev.spm[i] = ny; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
