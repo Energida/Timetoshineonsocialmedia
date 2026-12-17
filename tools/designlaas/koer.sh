@@ -2132,6 +2132,15 @@ for MHB in "390 844" "1440 940"; do
   echo "${UDMH2:-SELE MREDHAK FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMH2" | grep -q "SELE MREDHAK OK $1" || HERO_OK=0
 done
+# VKLAAS10 (Ida 17/12 via Le Chef: »værktøjskassen skal deaktiveres indtil modul 10! det er ok fordi kunden ser guiden til noter i rundvisningen«) — probe-vklaas10.js som YOU GOT THIS-kunde paa 390 og 1440: laas i sidemenu, bundmenu og Mere, laasearket »Værktøjskassen åbner med modul 10 …«, ingen genvej ind; aaben med Modul 10 og med alt aabent.
+KVKL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-vklaas10.js")
+for VKLB in "390 844" "1440 940"; do
+  set -- $VKLB
+  RAAVKL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KVKL" 2>&1)
+  UDVKL=$(echo "$RAAVKL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VKLAAS10')
+  echo "${UDVKL:-SELE VKLAAS10 FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDVKL" | grep -q "SELE VKLAAS10 OK $1" || HERO_OK=0
+done
 # ALTVEJ (Ida 17/12 på sin testkonto »Ida Studio«: »skulle jeg som testkonto ikke have adgang til det hele?« — Modul 3–6 stod med »Åbner om 14 dage«, selv med »alt åbent« (Idas klik 17/11)): probe-altvej.js paa 390 og 1440.
 # Med alt aabent har et modul uden video »På vej« (laasen 14/11), aldrig en nedtaelling; uden alt aabent staar kundens nedtaelling som foer. Faldt paa 3781, bestaar efter.
 KAV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-altvej.js")

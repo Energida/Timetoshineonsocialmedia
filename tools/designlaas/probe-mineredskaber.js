@@ -13,6 +13,7 @@
     try { turLuk(); window.turStart = function () {}; } catch (e) {} try { dagensKortLuk(); } catch (e) {}
     CURRENT_DEF = Object.assign({}, CURRENT_DEF || {}, { type: "kursus", forloeb: "YOU GOT THIS", alt_aabent: false });
     window.ygtAltAabent = function () { return false; }; window.pubErPubliceret = function () { return true; };
+    window.vkLaast = function () { return false; };   /* VKLAAS10 (Ida 17/12): Værktøjskassen er låst til Modul 10 — det måles af VKLAAS10; her måles Værktøjskassen åben, som når Modul 10 er nået */
     var d0 = new Date(datoDK()); d0.setDate(d0.getDate() - 9); YGT_START = d0.toISOString().slice(0, 10); try { Object.assign(YGT_DAG, YGT_DAG_STD); } catch (e) {}
     var TT = { "3-3": "Det synlige forbrug", "3-4": "Farver på dit kontoudtog", "3-5": "Hvad gør du med dit overblik?", "3-6": "Det usynlige forbrug og Tanketurneringen", "3-7": "Er jeg fair over for mig selv?", "3-8": "Kan jeg gøre noget ved det?" };
     var mEB = KURSUS_MODULER.find(function (m) { return (m.lektioner || []).some(function (l) { return String(l.id).split("-")[0] === "3"; }); });
