@@ -18,7 +18,7 @@ const SIDER = [
   ["content", function () { showTab(8); }],
   ["performance", function () { openMaal(); }],
   ["indbakken", function () { indbakkenAaben(); }],
-  ["vaerktoej", function () { vaerktoejAaben(); }],
+  ["vaerktoej", function () { var l = typeof vkLaast === "function" ? vkLaast : null; if (l) vkLaast = function () { return false; }; try { vaerktoejAaben(); } finally { if (l) vkLaast = l; } }],   /* VKLAAS10 (Ida 17/12): siden maales som efter modul 10; laasen maales af probe-vklaas10.js */
   ["drejebog", function () { drejebogAaben(); }],
   ["tema", function () { temaAaben(); }],
   ["maalsaetninger", function () { tilpasAaben("maal"); }],
