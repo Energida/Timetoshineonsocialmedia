@@ -1956,6 +1956,34 @@ for MFB in "390 844" "1440 940"; do
   echo "${UDMF:-SELE MENUFOLD FEJL $1: ingen maaling}"
   echo "$UDMF" | grep -q "SELE MENUFOLD OK $1" || HERO_OK=0
 done
+# ALTVEJ (Ida 17/12 på sin testkonto »Ida Studio«: »skulle jeg som testkonto ikke have adgang til det hele?« — Modul 3–6 stod med »Åbner om 14 dage«, selv med »alt åbent« (Idas klik 17/11)): probe-altvej.js paa 390 og 1440.
+# Med alt aabent har et modul uden video »På vej« (laasen 14/11), aldrig en nedtaelling; uden alt aabent staar kundens nedtaelling som foer. Faldt paa 3781, bestaar efter.
+KAV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-altvej.js")
+for AVB in "390 844" "1440 940"; do
+  set -- $AVB
+  RAAAV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAV" 2>&1)
+  UDAV=$(echo "$RAAAV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE ALTVEJ (OK|FEJL)')
+  echo "${UDAV:-SELE ALTVEJ FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDAV" | grep -q "SELE ALTVEJ OK $1" || HERO_OK=0
+done
+# SKEMATAL (Birgit på live 3775, 16/12, fund 10: Forsiden sagde »12 spørgsmål«, skemaet talte »x af 10«, fordi to spørgsmål er skjult i Studio): probe-skematal.js som kunde paa 390 og 1440 — hvert »n spørgsmål« om startskemaet er det antal, kunden faar. Faldt paa 3780, bestaar efter.
+KSKT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skematal.js")
+for SKTB in "390 844" "1440 940"; do
+  set -- $SKTB
+  RAASKT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSKT" 2>&1)
+  UDSKT=$(echo "$RAASKT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE SKEMATAL (OK|FEJL)')
+  echo "${UDSKT:-SELE SKEMATAL FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDSKT" | grep -q "SELE SKEMATAL OK $1" || HERO_OK=0
+done
+# SKEMADOER (låst 15/11: 0.6 er låst, til 0.1–0.5 er set · Birgit på live 3775, 16/12, fund 11: Forsidens »Start her« og »Udfyld« åbnede skemaet, mens 0.6 var låst): probe-skemadoer.js som kunde paa 390 og 1440 — hver dør giver låsebeskeden, til Modul 0 er set. Faldt paa 3780, bestaar efter.
+KSKD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemadoer.js")
+for SKDB in "390 844" "1440 940"; do
+  set -- $SKDB
+  RAASKD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSKD" 2>&1)
+  UDSKD=$(echo "$RAASKD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE SKEMADOER (OK|FEJL)')
+  echo "${UDSKD:-SELE SKEMADOER FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDSKD" | grep -q "SELE SKEMADOER OK $1" || HERO_OK=0
+done
 # STJERNEPLIGT (Ida 15/12 via Le Chef: »øv - kan man ikke gøre sådan at de SKAL give stjerner? det troede jeg de skulle«) — kontakten STJERNEPLIGT står slukket; prøven tænder den i browseren.
 # probe-stjernepligt.js paa 390 og 1440: kortet efter lektionen lukkes ikke uden stjerner (intet kryds, Escape og klik udenfor lukker ikke; »Se lektionen igen« gemmer og markerer intet),
 # KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden åbnes; mikrofonen står i kommentarfeltet. Skrivninger fanges i prøven.

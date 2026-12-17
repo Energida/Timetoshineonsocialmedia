@@ -41620,7 +41620,7 @@ function onboardingRender(def) {
   /* TALLET TAELLES, DET HARDKODES IKKE (samme regel som paa skemakortet, rettet 27/8).
      Der stod 19 to steder. Laegger nogen et spoergsmaal til, ville begge linjer lyve —
      og en saetning, der kan lyve, er vaerre end ingen saetning (2/8). */
-  const skemaAntal = (((SKEMAER || {}).inden_start || {}).sp || []).length || 0;
+  const skemaAntal = skemaSynlige((SKEMAER || {}).inden_start).length || 0;   /* SKEMATAL (Birgit 16/12, fund 10): de skjulte spørgsmål tælles ikke med */
   const tSkema = { done: t.s0, aktiv: skemaAktiv, label: "Inden du går i gang",
     tekst: (skemaAntal ? skemaAntal + " spørgsmål" : "Et par spørgsmål") + " om, hvordan det ser ud i dag. Det tager cirka 10 minutter — og det er dét, vi måler fremgangen op imod.",
     cta: skemaAktiv ? { txt: skemaAntal ? "Start her — svar på de " + skemaAntal + " spørgsmål" : "Start her — udfyld skemaet", klik: "openSkema('inden_start')" } : null,
@@ -53519,6 +53519,7 @@ function lksSkemaHer(nr) {
    Samme wizard som før (skemaWizTegn, kladden, Send) — kun stedet skifter: skemaets kasse flyttes ind i en flise i lekMain og tilbage i popuppen, når man går videre. */
 let LEK_SKEMA = false;
 function lekSkemaVis() {
+  if (skemaLaastForKunde()) { lekLaastSkemaArk(); return; }   /* SKEMADOER */
   /* ALDRIG SOM POPUP FRA FORLØBET (Ida 14/11: »kan vi seriøst ikke lave layoutet her bedre??« — skemaet åbnede som en 1100 px popup oven på Forløbet).
      Den låste form (26/10) er flisen i lektionssiden: er ingen lektion åben, åbnes modul 0's sidste lektion som ramme — uden at tælle en visning. */
   if (!LEK_AABEN && document.body.classList.contains("mb")) {
@@ -53598,6 +53599,9 @@ function lekSkemaVidere() {
   if (naeste && naeste.id !== fra) visLektion(naeste.id); else renderLektionVis();
 }
 /* SPØRGESKEMAET ER 0.6 (Ida 1/11: »spørgeskemaet skal være 0.6«): sidst i modulet med nummeret efter den sidste lektion — vælter 26/10's »lige under Velkommen« */
+/* SKEMADOER (Birgit på live 3775, 16/12, fund 11: på 1440 åbnede Forsidens »Start her« og »Udfyld« skemaet, mens 0.6 i lektionslisten var låst). Låst 15/11 (Ida: »det er en fejl, at jeg kunne tilgå
+   spørgeskemaet, inden jeg havde gennemført 0.1–0.5«): alle døre til startskemaet følger lektionslistens lås, så kunden får samme besked overalt. Ida kigger = intet låst (17/11). Spærre: SKEMADOER. */
+function skemaLaastForKunde() { try { if (OB_SKEMA === true || somKundeKigger() || !lksSkemaHer("1")) return false; const ids = kursusLektionerAktive().filter(function (l) { return modulNrFor(l.id) === "1"; }); return ids.length > 0 && !ids.every(function (y) { return KURSUS_SET[y.id]; }); } catch (e) { return false; } }
 function lekLaastSkemaArk() { try { if (typeof ygtLaasArk === "function") { ygtLaasArk(NAVN_SKEMA + " åbner, når du har gennemført lektionerne i modulet"); return; } } catch (e) {} }
 function lksSkemaNr(ids) { try { const m = lekVisNr(ids[ids.length - 1].id).match(/^(\d+)\.(\d+)$/); return m ? m[1] + "." + (parseInt(m[2], 10) + 1) : ""; } catch (e) { return ""; } }
 function lksSkemaHtml(nrTekst, forrigeSet) {
@@ -54982,7 +54986,7 @@ function forloebTidslinjeHtml() {
       }
       const info = modulInfoFor(nr), titel = "Modul " + modulVisNr(nr) + " · " + modulVisNavn(nr, (info && info.titel) || m.titel);
       /* HÆNGELÅS OG NEDTÆLLING I STEDET FOR »PÅ VEJ« (Ida 3/11): et modul, der ikke er åbent, viser hængelåsen og hvornår det åbner — regnet fra dagen, kunden aktiverede linket OG oprettede profilen (ygt_start) */
-      let aab = ""; try { if (ygtModulHold() && ygtModulAabner(nr) != null && ygtModulAabner(nr) > datoDK()) aab = storStart("Åbner " + ygtAabnerOrd(nr)); } catch (e) {}   /* datoen er nået, men lektionerne er ikke ude endnu = »På vej« uden lås — aldrig »Åbner i dag« på et låst modul (MÅLT 14/11 på TESTKUNDEA2026) */
+      let aab = ""; try { if (ygtModulHold() && !ygtAltAabent() && ygtModulAabner(nr) != null && ygtModulAabner(nr) > datoDK()) aab = storStart("Åbner " + ygtAabnerOrd(nr)); } catch (e) {}   /* datoen er nået, men lektionerne er ikke ude endnu = »På vej« uden lås — aldrig »Åbner i dag« på et låst modul (MÅLT 14/11 på TESTKUNDEA2026) */
       /* LAASTE MODULER KAN FOLDES UD OGSAA NAAR LEKTIONERNE ENDNU IKKE ER KLIPPET (Ida 11/11: »så man kan se hvilke lektioner der er«): titlerne kommer fra modulets lektionsliste */
       const alleL = (m.lektioner || []).filter(function (x) { return x && x.id; });
       senere.push('<div class="ftl2-rk laast">' + '<span class="lks-laas ftl2-ck">' + FTL_LAAS + '</span>' + '<div class="ftl2-t ftl2-t-rk"><div class="ftl2-n">' + esc(titel) + '</div>' + (alleL.length ? '<div class="ftl2-a">' + ftlAntal(alleL.length) + '</div>' : '') + '<div class="ftl2-aab">' + esc(aab || "På vej") + '</div></div><div class="ftl2-h"><span>' + esc(aab || "På vej") + '</span></div></div>');
@@ -67903,6 +67907,7 @@ function skemaForside(key) { const f = ((SKEMAER[key] || {}).forside) || {}; con
 function skemaSpSkjult(def, i) { return !!(def && def.sp && def.sp[i] && def.sp[i].skjult); }
 function skemaSynlige(def) { return ((def && def.sp) || []).map(function (x, i) { return i; }).filter(function (i) { return !skemaSpSkjult(def, i); }); }
 function openSkema(key, iFlise) {
+  if (key === "inden_start" && !iFlise && skemaLaastForKunde()) { lekLaastSkemaArk(); return; }   /* SKEMADOER */
   if (!iFlise) lekSkemaUd();
   const def = SKEMAER[key];
   if (!def) return;
@@ -68208,22 +68213,22 @@ function skemaKortTlf() {
   try { const def = CURRENT_DEF; if (!def || def.type === "medarbejder" || skemaFra(def)) return null;
     if (profilProeve() && def.type === "kursus" && OB_SKEMA !== true && !kursusModul0Set() && (kursusLektionerAktive() || []).some(function (l) { return (parseInt(modulNrFor(l.id), 10) || 0) <= 1; })) return null;
     if (OB_SKEMA === true) return null;   /* sendt: computeren siger »Udfyldt — tak!«, telefonen har ikke en flise til det */
-    const n = ((SKEMAER.inden_start || {}).sp || []).length; return { u: (n || 12) + " spørgsmål · ca. 5 minutter" };
+    const n = skemaSynlige(SKEMAER.inden_start).length; return { u: (n || 12) + " spørgsmål · ca. 5 minutter" };   /* SKEMATAL */
   } catch (e) { return null; } }
 async function refreshSkemaStatus() {
   const card = document.getElementById("skemaCard");
   if (!card || !CURRENT_DEF || CURRENT_DEF.type === "medarbejder" || skemaFra(CURRENT_DEF)) return;
   card.style.display = "flex";
+  try {
+    const n = skemaSynlige(SKEMAER.inden_start).length;   /* SKEMATAL (Birgit på live 3775, 16/12, fund 10: Forsiden sagde »12 spørgsmål«, skemaet talte »x af 10«): kun de spørgsmål, kunden får — sat før kortet evt. skjules, så den faste »12« i kortet aldrig bliver stående */
+    if (n) setTxt("skemaStatus", n + " spørgsmål · ca. 5 minutter");
+  } catch (e) {}
   try { if (profilProeve() && CURRENT_DEF.type === "kursus" && OB_SKEMA !== true && !kursusModul0Set() && (kursusLektionerAktive() || []).some(function (l) { return (parseInt(modulNrFor(l.id), 10) || 0) <= 1; })) { card.style.display = "none"; return; } } catch (e) {}   /* proeven 17/10: skemaet kommer efter modul 0 */
   try { if (profilProeve()) { const et = Array.from(card.querySelectorAll("div")).find(function (x) { return !x.children.length && x.textContent.trim() === "Inden du går i gang"; }); if (et) et.textContent = NAVN_SKEMA; } } catch (e) {}
   /* TALLET TÆLLES (samme regel som arket i strategibyggeren, rettet 27/8): der stod 19
      hardkodet i markuppen. Det ER 19 i dag — men lægger nogen et spørgsmål til, står
      der stadig 19, og så lyver linjen. Minuttallet er et skøn og bliver stående som
      Idas eget; kun antallet aflæses. */
-  try {
-    const n = ((SKEMAER.inden_start || {}).sp || []).length;
-    if (n) setTxt("skemaStatus", n + " spørgsmål · ca. 5 minutter");
-  } catch (e) {}
   let done = null;
   if (sb && currentKode) {
     try {
@@ -68252,7 +68257,7 @@ async function refreshEfterSkemaStatus() {
   if (!faerdig) { card.style.display = "none"; return; }
   card.style.display = "flex";
   try {
-    const n = ((SKEMAER.efter_forloebet || {}).sp || []).length;
+    const n = skemaSynlige(SKEMAER.efter_forloebet).length;   /* SKEMATAL */
     if (n) setTxt("efterSkemaStatus", n + " spørgsmål · ca. 6 minutter");
   } catch (e) {}
   let done = null;
