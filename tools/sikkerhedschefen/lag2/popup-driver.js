@@ -27,7 +27,12 @@
   var res0=[];
   if(SCR==="hjem"){ try{ turStart(true); await V(800); visNyAdgangskode(true); await V(800); var n2=lag().length; if(n2>1) res0.push("Vælg din adgangskode + rundvisningen ("+n2+" lag)"); var nb=document.getElementById("nyKodeBoks"); if(nb) nb.remove(); turLuk(); }catch(x){} await V(300); }
   var res={s:SCR,w:innerWidth,popups:0,overlag:[],toLag:res0,lukkerIkke:[],aabnerIkkeIgen:[],blivende:[],udenKryds:[],sprunget:0};
-  async function opsaet(){ clean(); try{await SK[SCR]()}catch(e){} await V(600); }
+  /* SIDESKIFTET SKAL VÆRE SLUPPET, FØR EN KNAP PRØVES (17/12, morgentjekket: »Pin siden på Hjem ← DIV#skDaek.vis« i Indbakken ved 390). Holdes et skift over 900 ms
+    (presset maskine), dækkes siden med vilje af loaderen (#skDaek) og fryses (sk-holder), indtil den nye side er klar — driveren ventede kun 600 ms og trykkede ind i dækket.
+    Nu ventes, til holdet er sluppet og loaderen væk, højst 12 s; et dække, der bliver hængende, fanges stadig som lag over knappen. */
+ function holder(){ var d=document.getElementById("skDaek"); return (typeof SK_HOLD!=="undefined"&&SK_HOLD)||(typeof BS_HOLD!=="undefined"&&BS_HOLD)||!!(d&&d.style.display==="flex"); }
+ async function ventKlar(){ for(var i=0;i<240&&holder();i++) await V(50); }
+ async function opsaet(){ clean(); try{await SK[SCR]()}catch(e){} await V(600); await ventKlar(); }
   await opsaet();
   var set={}, n=liste().length;
   try{
@@ -35,7 +40,7 @@
     var els=liste(); var e=els[k]; if(!e) break; var key=nogle(e); if(set[key]) continue; set[key]=1;
     if(FARLIG.test(navn(e)+" "+(e.getAttribute("onclick")||""))){ res.sprunget++; continue; }
     if(lag().length){ clean(); await V(250); }
-    var over=rammer(e); if(over){ res.overlag.push(navn(e)+" ["+e.tagName.toLowerCase()+"."+String(e.className).split(" ")[0]+" y"+Math.round(e.getBoundingClientRect().top)+"/"+innerHeight+" i #"+((e.closest("[id]")||{}).id||"")+" oc="+String(e.getAttribute("onclick")||"").slice(0,40)+" rul="+(function(){var x=e.parentElement;while(x&&x!==document.body){var c=getComputedStyle(x);if(/(auto|scroll)/.test(c.overflowY)&&x.scrollHeight>x.clientHeight)return (x.id||String(x.className).slice(0,25))+" "+x.scrollTop+"/"+(x.scrollHeight-x.clientHeight)+" pb"+c.paddingBottom+" rect"+Math.round(x.getBoundingClientRect().top)+"-"+Math.round(x.getBoundingClientRect().bottom)+" ch"+x.clientHeight;x=x.parentElement;}return "vindue "+scrollY+"/"+(document.documentElement.scrollHeight-innerHeight);})()+" nav="+(function(){var n=document.getElementById("briefSideNav");if(!n)return "-";var c=getComputedStyle(n),q=n.getBoundingClientRect();return c.position+" bund"+c.bottom+" "+Math.round(q.top)+"-"+Math.round(q.bottom)+" bto="+document.body.getAttribute("data-bto")+" bfakta="+document.body.getAttribute("data-bfakta")+" bforside="+document.body.getAttribute("data-bforside");})()+" body="+document.body.className.slice(0,140)+"] ← "+over); await opsaet(); continue; }
+    await ventKlar(); var over=rammer(e); if(over){ res.overlag.push(navn(e)+" ["+e.tagName.toLowerCase()+"."+String(e.className).split(" ")[0]+" y"+Math.round(e.getBoundingClientRect().top)+"/"+innerHeight+" i #"+((e.closest("[id]")||{}).id||"")+" oc="+String(e.getAttribute("onclick")||"").slice(0,40)+" rul="+(function(){var x=e.parentElement;while(x&&x!==document.body){var c=getComputedStyle(x);if(/(auto|scroll)/.test(c.overflowY)&&x.scrollHeight>x.clientHeight)return (x.id||String(x.className).slice(0,25))+" "+x.scrollTop+"/"+(x.scrollHeight-x.clientHeight)+" pb"+c.paddingBottom+" rect"+Math.round(x.getBoundingClientRect().top)+"-"+Math.round(x.getBoundingClientRect().bottom)+" ch"+x.clientHeight;x=x.parentElement;}return "vindue "+scrollY+"/"+(document.documentElement.scrollHeight-innerHeight);})()+" nav="+(function(){var n=document.getElementById("briefSideNav");if(!n)return "-";var c=getComputedStyle(n),q=n.getBoundingClientRect();return c.position+" bund"+c.bottom+" "+Math.round(q.top)+"-"+Math.round(q.bottom)+" bto="+document.body.getAttribute("data-bto")+" bfakta="+document.body.getAttribute("data-bfakta")+" bforside="+document.body.getAttribute("data-bforside");})()+" body="+document.body.className.slice(0,140)+"] ← "+over); await opsaet(); continue; }
     realKlik(e); await V(600);
     var L=lag(); if(!L.length){ await opsaet(); continue; }
     res.popups++;
@@ -47,7 +52,7 @@
     /* ÅBN IGEN: samme knap (eller den, der står samme sted med samme navn) */
     var igen=liste().filter(function(z){return nogle(z)===key})[0];
     if(!igen){ await opsaet(); continue; }
-    var over2=rammer(igen); if(over2){ res.blivende.push(navn(e)+" ← "+over2); await opsaet(); continue; }
+    await ventKlar(); var over2=rammer(igen); if(over2){ res.blivende.push(navn(e)+" ← "+over2); await opsaet(); continue; }
     var r2=igen.getBoundingClientRect(), ramt=document.elementFromPoint(r2.left+r2.width/2,r2.top+r2.height/2);
     realKlik(igen); await V(900);
     if(!lag().length){ await V(900); if(!lag().length){ var igen2=liste().filter(function(z){return nogle(z)===key})[0]; if(igen2){ igen2.click(); await V(1200); } } if(!lag().length) res.aabnerIkkeIgen.push(navn(e)+" [ramte "+(ramt?ramt.tagName+"."+String(ramt.className).slice(0,30):"?")+"]"); }

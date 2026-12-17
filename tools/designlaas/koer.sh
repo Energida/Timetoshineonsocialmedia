@@ -2667,6 +2667,11 @@ echo "$UDRB" | grep -q "SELE RYDBESKYT OK" || HERO_OK=0
 UDBL=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_usynlig.py" --bred 390 brief 2>&1 | grep -a "Intet lag")
 if echo "$UDBL" | grep -q "^BESTÅET"; then echo "SELE BRIEFLAAG OK: intet ligger oven på teksten i briefen ved 390"
 else echo "SELE BRIEFLAAG FEJL: ${UDBL:-ingen maaling}" | cut -c1-400; HERO_OK=0; fi
+# POPDAEK (fejltraaden 17/12, morgentjekket 17/12: loefte 30 »bs_indbakke: Pin siden paa Hjem ← DIV#skDaek.vis« ved 390). Et sideskift, der holdes over 900 ms, daekkes
+# med vilje af loaderen (#skDaek), til den nye side er klar; popup-driveren ventede kun 600 ms og trykkede ind i daekket paa en presset maskine. Driveren venter nu, til holdet
+# er sluppet (hoejst 12 s). Modproeve: langsomt skift (2,5 s) melder intet lag, en haengende loader meldes stadig. Faldt paa 3780 (1 knap under loaderen), bestaar med ventetiden.
+UDPD=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/test_popup_daek.py" 2>&1 | grep -a "SELE POPDAEK"); echo "${UDPD:-SELE POPDAEK FEJL: ingen maaling}" | cut -c1-400
+echo "$UDPD" | grep -q "SELE POPDAEK OK" || HERO_OK=0
 # 1:1-KONTROLLEN (Ida 7/12: »hvordan kan det ske vi ikke har en sådan fast kontrol??? Det skal vi have OMGÅENDE det har jeg da bedt om FLERE gange«):
 # intet nummer kommer gennem porten uden en kontrolrapport for NETOP det nummer: tools/designlaas/kontrol/<nummer>.md. Rapporten laves af UX-politiet
 # (det byggede paa 390 og 1440 holdt op mod den godkendte tegning) og skal have linjen »UDGAVE <nummer>« og en linje, der begynder med »1:1-KONTROL:«.
