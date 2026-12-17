@@ -11,6 +11,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); window.turStart = function () {}; } catch (e) {} try { sb = null; } catch (e) {}
+    try { if (typeof SBMET_TAENDT !== 'undefined') SBMET_TAENDT = false; } catch (e) {}   /* SBMRYK måler barometeret med »Tidligere svar« som før; med SBMET tændt (Idas klik 17/12) måler SBMET tjek G, at kun det nyeste står */
     window.kursusGem = async function () { return true; }; try { window.ovelseServerAuto = function () {}; } catch (e) {} window.oevUdfoertGem = async function () { return true; };
     window.skemaSvarSkrivEn = async function () { return true; };   /* attrap: intet går til basen */   /* attrap: intet går til basen */
     if (W < 900) document.body.classList.add('bn-ygt4');

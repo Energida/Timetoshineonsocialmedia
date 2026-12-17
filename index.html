@@ -39226,6 +39226,23 @@ function sbmKropValg(k) {
   c.sort(function (x, y) { if (x.t !== y.t) return x.t < y.t ? 1 : -1; return y.ord - x.ord; });
   const ny = c[0] || null; return { ny: ny, gl: ny ? c.slice(1).filter(function (x) { return String(x.a).trim() !== String(ny.a).trim(); }) : [] };
 }
+/* ÉT SVAR ALLE STEDER (Idas klik 17/12 »Ja, ét svar alle steder«, via Le Chef): Rykker 1, Rykker 2 og Inkasso er det samme svar i opgaven til 3.2 (4-2), opgaven til 3.3 (4-3) og Mit Shinebarometer.
+   Retter kunden ét sted, står rettelsen de to andre steder: hvert felt viser kundens NYESTE svar for trinnet (sbmKropValg — samme stempel, som barometeret bruger).
+   Intet nyt i basen, og intet slettes: et felt, kunden ikke har rettet, skrives aldrig i sin egen lektion, så et gammelt svar i 3.3 (eller 3.2) bliver liggende urørt.
+   Har kunden en usendt rettelse i feltet (kladden afviger fra det gemte), står kundens egen tekst. Retter kunden, gemmes det i lektionen, hun står i, og bliver det nyeste alle steder.
+   SLUKKET bag SBMET (?sbmet=1), til Ida har klikket ja til det byggede. Spærre: probe-sbmet.js */
+let SBMET_TAENDT = true;   /* TÆNDT 17/12: Idas klik »Ja, læg det ud« (via Le Chef), uden »Tidligere svar« */
+function sbmEtTil() { try { return sbmRykTil() && (!!SBMET_TAENDT || /[?&]sbmet=1/.test(location.search)); } catch (e) { return false; } }
+function sbmEtTrin(lek, i) { try { if (!sbmEtTil() || sbmKropLeks().indexOf(String(lek)) < 0) return -1; const l = sbmLek(String(lek)); for (let k = 0; k < SBM_TRIN.length; k++) if (sbmTrinIdx(l, k) === i) return k; } catch (e) {} return -1; }
+function sbmEtVis(o, l, i) {
+  const egen = ovSvarFor(o, l, i);
+  try { if (!o || !l) return egen; const k = sbmEtTrin(o.id, i); if (k < 0) return egen;
+    const gemt = ((KURSUS_SVAR || {})[o.id] || {})[ovNoegle(l, i)];
+    if (String(egen == null ? "" : egen).trim() !== String(gemt == null ? "" : gemt).trim()) return egen;   /* kundens usendte rettelse her */
+    const v = sbmKropValg(k); return v.ny ? v.ny.a : egen; } catch (e) { return egen; }
+}
+/* feltet viser det delte svar og er ikke rettet: der skrives intet i denne lektion */
+function sbmEtUroert(o, l, i, vaerdi) { try { if (sbmEtTrin(o && o.id, i) < 0) return false; const egen = ovSvarFor(o, l, i), vis = sbmEtVis(o, l, i); return String(vaerdi || "").trim() === String(vis || "").trim() && String(vis || "").trim() !== String(egen || "").trim(); } catch (e) { return false; } }
 function sbmHovedHtml(sym, navn, hoejre) { return '<div class="sbm2-h">' + sbmSymHtml(sym) + '<span class="sbm2-n">' + navn + '</span>' + (hoejre || '') + '</div>'; }
 /* OPGAVEN TIL 3.2 (4-2) ER EN ALMINDELIG OPGAVE SOM 1.3 (Ida 17/12 via Le Chef, ordret: »du må ikke samle dem på 1 side - rykker 1, rykker 2 og inkasso skal komme på hver deres side i opgaven« · »jeg ved ikke hvor sætningen mit shinebaromer - din krop kommer fra men det skal slettes?? husk nu at gør tingene ENS!!«):
    husets egen opgaveside, ét spørgsmål pr. side; svarene samles stadig i Mit Shinebarometer › Din krop. Spærre SBMRYK. */
@@ -39307,7 +39324,7 @@ function sbmTegn() {
     const ret = ri > -1 && sbmErRet(rl, [ri]);
     if (ret) return '<div class="sbm2-t sbm2-retter">' + hoved(t[0], t[1]) + sbmFeltHtml(rl, ri, "", v.ny ? v.ny.a : "") + sbmKnHtml() + '</div>';
     if (!v.ny) return '<div class="sbm2-t sbm2-laast">' + hoved(t[0], t[1], '<span class="lks-laas sbm-ls">' + FTL_LAAS + '</span>') + '</div>';
-    const tidl = v.gl.map(function (x) { return '<div class="sbm2-del"><div class="sbm2-lbl">Tidligere svar</div>' + sbmLinjer(x.a) + '</div>'; }).join("");
+    const tidl = (sbmEtTil() ? [] : v.gl).map(function (x) {   /* SBMET: ét svar alle steder — »Tidligere svar« vises ikke; det gamle svar ligger urørt i basen */ return '<div class="sbm2-del"><div class="sbm2-lbl">Tidligere svar</div>' + sbmLinjer(x.a) + '</div>'; }).join("");
     return '<div class="sbm2-t">' + hoved(t[0], t[1], ri > -1 ? blyant(rl, '[' + ri + ']') : '') + (tidl ? '<div class="sbm2-del">' + sbmLinjer(v.ny.a) + '</div>' + tidl : sbmLinjer(v.ny.a)) + '</div>';
   }).join("") : (function () {
   const lk = sbmLek(SBM_KROP_LEK), trin = [["r1", "Rykker 1", /rykker\s*1/i], ["r2", "Rykker 2", /rykker\s*2/i], ["ink", "Inkasso", /inkasso/i]];
@@ -39326,7 +39343,7 @@ function sbmTegn() {
       const bj = function (hoejre) { return '<div class="sbm2-bjaelke">' + sbmSymHtml(t[0]) + '<span class="sbm2-bn">' + t[1] + '</span>' + (hoejre || '') + '</div>'; };
       if (ret) return '<section class="sbm2-afsnit sbm2-niv">' + bj() + '<div class="sbm2-t sbm2-retter">' + sbmFeltHtml(rl, ri, "", v.ny ? v.ny.a : "") + sbmKnHtml() + '</div></section>';
       if (!v.ny) return '<section class="sbm2-afsnit sbm2-niv sbm3-laast">' + bj('<span class="lks-laas sbm-ls">' + FTL_LAAS + '</span>') + '</section>';
-      const tidl = v.gl.map(function (x) { return '<div class="sbm2-del"><div class="sbm2-lbl">Tidligere svar</div>' + sbmLinjer(x.a) + '</div>'; }).join("");
+      const tidl = (sbmEtTil() ? [] : v.gl).map(function (x) {   /* SBMET: ét svar alle steder — »Tidligere svar« vises ikke; det gamle svar ligger urørt i basen */ return '<div class="sbm2-del"><div class="sbm2-lbl">Tidligere svar</div>' + sbmLinjer(x.a) + '</div>'; }).join("");
       return '<section class="sbm2-afsnit sbm2-niv">' + bj(ri > -1 ? blyant(rl, '[' + ri + ']') : '') + '<div class="sbm2-t">' + (tidl ? '<div class="sbm2-del">' + sbmLinjer(v.ny.a) + '</div>' + tidl : sbmLinjer(v.ny.a)) + '</div></section>';
     }).join("") : '<section class="sbm2-afsnit"><div class="sbm2-tre">' + krp + '</div></section>';
     w.innerHTML = '<div class="vks-side sbm-side sbm2 sbm3"><h2 class="hf-dh sbm3-dh">Din adfærd</h2><div class="sbm2-adf">' + adf + '</div><h2 class="hf-dh sbm3-dh">Kroppens signaler</h2><div class="sbm2-adf">' + ryk + '</div></div>';
@@ -53151,7 +53168,7 @@ function lekOevTegn() {
       const it = l.ovelse[k], erD = typeof it === "object" && it.type === "dage", erK = ovErRedskab(it), fid = k === sd[0] ? "ovelseSvar" : "ovelseSvar_" + k;
       const ph = (it && typeof it === "object" && String(it.eks || "").trim()) || "Skriv dit svar her …";   /* EKSEMPLET står som lys tekst i feltet og forsvinder, når kunden skriver (Ida 20/11) */
       return erK ? '<div id="ovelseKonto">' + redskabHtml(it, ovSvarFor(o, l, k) || "", k) + '</div>' : erD ? '<div id="ovelseDage">' + ovelseDageHtml(ovSvarFor(o, l, k) || "") + '</div>'
-        : '<div class="lk-felt-ramme ova-felt-ramme"><textarea id="' + fid + '" data-ovi="' + k + '" class="lk-ov-felt ova-felt' + (flere ? ' ova-flere' : '') + '" placeholder="' + esc(ph) + '" oninput="this.dataset.roert=1;ovelseKladdeInput(this)">' + esc(ovSvarFor(o, l, k) || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>';
+        : '<div class="lk-felt-ramme ova-felt-ramme"><textarea id="' + fid + '" data-ovi="' + k + '" class="lk-ov-felt ova-felt' + (flere ? ' ova-flere' : '') + '" placeholder="' + esc(ph) + '" oninput="this.dataset.roert=1;ovelseKladdeInput(this)">' + esc(sbmEtVis(o, l, k) || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml(fid) : '') + '</div>';
     };
     ind = '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + (sider.length === 1 ? '' : ' · ' + (sideNr + 1) + ' af ' + sider.length) + '</span>' + lekHvemSerMaerke(l.id) + '</div>'   /* ÉN SIDE = INGEN »1 AF 1« (Ida 20/11) */
       + (flere
@@ -53653,7 +53670,7 @@ function lekMbOvelseRender() {
     + '<div class="ova-hvem">' + esc(oevHvemSerTekst(l.id)) + '</div>'   /* under spørgsmålet, over feltet (Ida 16/11) */
     + (erKonto ? '<div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div>' : erDage
         ? '<div id="ovelseDage">' + ovelseDageHtml(ovSvarFor(o, l, o.i) || "") + '</div>'
-        : '<div class="lk-felt-ramme ova-felt-ramme"><textarea id="ovelseSvar" class="lk-ov-felt ova-felt" placeholder="Skriv dit svar …" oninput="ovelseKladdeInput(this)">' + esc(ovSvarFor(o, l, o.i) || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ovelseSvar") : '') + '</div>')
+        : '<div class="lk-felt-ramme ova-felt-ramme"><textarea id="ovelseSvar" class="lk-ov-felt ova-felt" placeholder="Skriv dit svar …" oninput="ovelseKladdeInput(this)">' + esc(sbmEtVis(o, l, o.i) || "") + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("ovelseSvar") : '') + '</div>')
     + '</div>'
     + '<div class="ova-bund">'
     + (o.i > 0 ? '<button type="button" class="ova-knap ova-graa" onclick="ovelseGem();OVELSE.i--;renderOvelse()">Forrige</button>' : '')
@@ -54715,7 +54732,7 @@ function renderOvelse() { try { setTimeout(lksOpgNuSync, 0); } catch (e) {}
     + '<div style="display:flex;gap:4px;margin-bottom:14px;">' + l.ovelse.map((_, n) => '<div style="flex:1;height:4px;border-radius:12px;background:' + (n < o.i ? 'var(--red)' : 'var(--border)') + ';"></div>').join("") + '</div>'
     + (erKonto ? '<div id="ovelseKonto">' + redskabHtml(item, ovSvarFor(o, l, o.i) || "", o.i) + '</div>' : erDage
         ? '<div id="ovelseDage">' + ovelseDageHtml(ovSvarFor(o, l, o.i) || "") + '</div>'
-        : '<textarea id="ovelseSvar" class="sk-input" style="min-height:110px;background:#fff;font-size:16px;line-height:1.5;" placeholder="Dit svar …" oninput="ovelseKladdeInput(this)">' + esc(ovSvarFor(o, l, o.i) || "") + '</textarea>')
+        : '<textarea id="ovelseSvar" class="sk-input" style="min-height:110px;background:#fff;font-size:16px;line-height:1.5;" placeholder="Dit svar …" oninput="ovelseKladdeInput(this)">' + esc(sbmEtVis(o, l, o.i) || "") + '</textarea>')
     + '<div style="display:flex;gap:8px;margin-top:14px;">'
     + (o.i > 0 ? '<button class="dbtn" style="flex:1;" onclick="ovelseGem();OVELSE.i--;renderOvelse()">Tilbage</button>' : '')
     + '<button class="dbtn primary" style="flex:2;" onclick="ovelseNaeste()">' + (o.i === l.ovelse.length - 1 ? 'Færdig' : 'Næste') + '</button>'
@@ -54772,12 +54789,12 @@ function ovelseDagToggle(dag) {
 function ovelseGem() {
   try { usynligGemAaben(); } catch (e) {}   /* 2.5: en skrevet tanke uden farve gemmes, før kunden går (fund 1, 11/12) */
   /* FLERE FELTER PÅ SAMME SIDE (v3408): hvert felt gemmes på sit eget spørgsmål */
-  try { const fl = document.querySelectorAll("#lekOvFlise textarea[data-ovi]"); if (OVELSE && fl.length > 1) { const l0 = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(OVELSE.id)); if (l0) { [].forEach.call(fl, function (t) { OVELSE.svar[ovNoegle(l0, parseInt(t.dataset.ovi, 10))] = t.value.trim(); }); ovelseServerAuto(true); return; } } } catch (e) {}
+  try { const fl = document.querySelectorAll("#lekOvFlise textarea[data-ovi]"); if (OVELSE && fl.length > 1) { const l0 = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(OVELSE.id)); if (l0) { [].forEach.call(fl, function (t) { const ix = parseInt(t.dataset.ovi, 10); if (sbmEtUroert(OVELSE, l0, ix, t.value)) return;   /* SBMET: det delte svar skrives ikke i denne lektion */ OVELSE.svar[ovNoegle(l0, ix)] = t.value.trim(); }); ovelseServerAuto(true); return; } } } catch (e) {}
   const ta = document.getElementById("ovelseSvar");
   if (!ta || !OVELSE) { if (OVELSE) ovelseServerAuto(true); return; }   /* REDSKABERNE (2.3–2.8) HAR INTET #ovelseSvar: svaret sendes alligevel med det samme ved Videre/Forrige/»Jeg gør det senere« (gennemgangen 11/12, fund 3) */
   const l = KURSUS_LEKTIONER.find(x => x.id === mgBasisId(OVELSE.id)); if (!l) return;
   const noegle = ovNoegle(l, OVELSE.i);
-  OVELSE.svar[noegle] = ta.value.trim();
+  if (!sbmEtUroert(OVELSE, l, OVELSE.i, ta.value)) OVELSE.svar[noegle] = ta.value.trim();   /* SBMET: det delte svar skrives ikke i denne lektion */
   ovelseServerAuto(true);   /* Næste/Forrige: svaret sendes til serveren nu, ikke først ved Afslut (8/10) */
   /* NAVNET GEMMES RENT (Ida 14/8). Kundens eget svar bliver staaende ordret —
      det rensede navn skrives ved SIDEN af, i maalgruppens strukturerede navn-felt,
