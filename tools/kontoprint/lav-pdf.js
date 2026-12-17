@@ -2,7 +2,7 @@
    Idas rettelser 17/12: »fjern energida øverst og sæt logo ind nederst centreret« · »vende arket på højkant, og så kun tage en dag ad gangen … der mangler … den der vejledning …
    der behøves jo ikke at være noget med, at de skal printe, når de skal farvelægge det … det er vigtigt i den printede version, at der kommer et eksempel på en dag, altså i samme layout,
    så bare et højformat med en dag med eksemplerne på«.
-   Laver ÉN PDF, materialer/lav-dit-kontoudtog.pdf (opgave 2.3), A4 på højkant, husets logo (logo-hjerte-roed.png) nederst i midten på hver side:
+   Laver ÉN PDF, materialer/lav-dit-kontoudtog.pdf (opgave 2.3), A4 på højkant, Idas logo (SD/logo-original.png: hjertet i sort, navnet »energida« i rødt — Ida 17/12: »Mit navn, Energida, skal være det, der står med rød, og min hjerte skal være den, der står med sort«) nederst i midten på hver side:
      side 1   vejledningen: Idas spørgsmål og tekst fra Studio til 2.3, ordret (ida-tekst.json = lektion_oevelser 3-3, spm og ret_ind, læst 17/12; afsnit som idaAfsnit i appen)
      side 2   eksemplet: én dag i samme layout, udfyldt med eksemplets første dag fra appen (ktEksempel2, Man 30 nov.) — overskrift = bjælken over eksemplet (»Eksempel på et kontoudtog«)
      side 3–5 tre tomme dage (Idas tekst: »vælg 3 dage«): »Dato« og timerne 06.00–22.00
@@ -11,7 +11,7 @@ const { chromium } = require('/Users/idajessen/.npm/_npx/a78846c3c5730f70/node_m
 const path = require('path'), fs = require('fs');
 const ROD = path.resolve(__dirname, '..', '..');
 const IDA = JSON.parse(fs.readFileSync(path.join(__dirname, 'ida-tekst.json'), 'utf8'))['3-3'];
-const LOGO = 'data:image/png;base64,' + fs.readFileSync(path.join(ROD, 'logo-hjerte-roed.png')).toString('base64');
+const LOGO = 'data:image/png;base64,' + fs.readFileSync(path.join(ROD, 'SD', 'logo-original.png')).toString('base64');
 const NAVN = 'Lav dit kontoudtog', EKS_BAAND = 'Eksempel på et kontoudtog', EKS_DATO = 'Man 30 nov.';
 const EKS = [[6, 7, 'Gjorde børnene klar'], [7, 8, 'Madpakker og aflevering'], [8, 9, 'Kørte på arbejde'], [9, 10, 'Åbnede butikken'], [10, 12, 'Kunder i butikken'], [12, 13, 'Frokost ved computeren'], [13, 14, 'Kundemøde med Hanne'], [14, 15, 'Varebestilling'], [15, 16, 'Mails'], [16, 17, 'Hentede børn'], [17, 18, 'Forældresamtale'], [18, 19, 'Indkøb og aftensmad'], [19, 20, 'Vasketøj'], [20, 21, 'Opslag til Instagram'], [21, 22, 'Serie på sofaen']];   /* ktEksempel2, første dag */
 const FRA = 6, TIL = 22, RK = 12.2;   /* timerne som kontoudtoget i appen (KT_FRA/KT_TIL); RK = en times højde i mm */
@@ -36,7 +36,7 @@ function html() {
     + '<style>@page{size:A4 portrait;margin:16mm 16mm 12mm;} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
     + 'body{margin:0;font-family:Poppins,Helvetica,Arial,sans-serif;color:#1A1A1A;font-weight:300;}'
     + '.side{position:relative;height:268mm;overflow:hidden;page-break-after:always;break-after:page;} .side:last-child{page-break-after:auto;break-after:auto;}'
-    + '.logo{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:11mm;width:auto;}'
+    + '.logo{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:17mm;width:auto;}'
     + 'h1{font:400 26pt/1.1 Didot,"Bodoni MT","Playfair Display",serif;margin:0;}'
     + '.streg{display:block;width:14mm;height:2px;background:#FC2404;margin:3.5mm 0 3.5mm;}'
     + '.spm{font-size:11.5pt;margin:0;}'
