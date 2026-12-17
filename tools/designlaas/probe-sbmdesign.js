@@ -19,7 +19,7 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
     try { localStorage.removeItem(ovelseKladdeKey()); OVELSE_KLADDE = null; } catch (e) {}
     var w = function () { return document.getElementById('sbmWrap'); };
     /* slukket */
-    T(typeof SBM_DESIGN2 !== 'undefined' && SBM_DESIGN2 === false, 'kontakten SBM_DESIGN2 findes ikke eller står ikke slukket');
+    T(typeof SBM_DESIGN2 !== 'undefined' && SBM_DESIGN2 === true, 'udgaven: SBM_DESIGN2 findes ikke eller er ikke tændt (Idas klik 17/12 »Ja, læg det ud«)');   /* byggetråden 17/12 efter Idas ja: før krævede prøven slukket */
     sbmAabn(); await V(500); T(!!(w() && w().querySelector('.sbm2') && !w().querySelector('.sbm3')), 'slukket: Mit Shinebarometer er ikke uændret');
     var tegn = function () { SBM_DESIGN2 = true; sbmAabn(); return V(600); };
     var tjek = async function (navn, forv) {
@@ -50,6 +50,6 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
     var kun = {}; kun[ovNoegle(l2, sbmTrinIdx(l2, 0))] = KURSUS_SVAR['4-2'][ovNoegle(l2, sbmTrinIdx(l2, 0))]; KURSUS_SVAR['4-2'] = kun; delete KURSUS_SVAR['4-3'];
     await tjek('kun Rykker 1', ['', '', '', 'laast', 'laast']);
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
-  try { SBM_DESIGN2 = false; } catch (e) {}
+  try { SBM_DESIGN2 = true; } catch (e) {}   /* tilbage som udgaven (tændt) */
   console.log(fejl.length ? 'SELE SBMDESIGN FEJL ' + W + ' (' + fejl.length + ' fund af ' + n + ' tjek) | ' + fejl.slice(0, 10).join(' | ') : 'SELE SBMDESIGN OK ' + W + ' (' + n + ' tjek)');
 })();
