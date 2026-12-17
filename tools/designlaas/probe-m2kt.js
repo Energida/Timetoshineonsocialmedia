@@ -1,11 +1,8 @@
 /* 14/12: opgaverne har en rød forside først (probe-opgforside.js måler den) — denne prøve måler siderne efter den, så den går forbi forsiden */
 setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && document.querySelector('#lekOevPlads .lk-opg-forside, .lk-opg-forside')) lekOevForbi(); } catch (e) {} }, 15);   /* som kunden, der trykker »Videre« på forsiden */
 /* M2KT · MODUL 2 EFTER KUNDETESTEN (Ida 13/12 via Le Chef; ordren ordret i notemappen, modul2-kundetest-idas-ordre-13dec.md).
-   Idas ni kontrolpunkter, kørt som kunde på 390 og 1440 med kontakten tændt i prøven (M2T_TAENDT): K1 uden røde aktiviteter afsluttes 2.5 uden de to spørgsmål ·
-   K2 en valgt rød aktivitet står over begge spørgsmål · K3 opret en aktivitet, ret tidsrummet og genåbn (alt gemmer af sig selv, og »Gem ændringer« står i knaprækken — Ida 14/12: »jeg mangler gem ændringer som knap!«) · K4 kommende dage kan vælges (som teksten siger) ·
-   K5 farver og bemærkninger gemmes og følger med til 2.5 · K6 en tanke tilføjes én gang og først ved »Tilføj tanke« · K7 tanken følger med fra 2.6 til 2.7 og 2.8 og står undervejs ·
-   K8 kunden kan afslutte med »Usikker« og uden en handling · K9 eksisterende svar skrives ikke om. Idas tekster står HER i prøven, ordret, så koden ikke kan rette sig selv fri.
-   Prøvedata fjernes igen. */
+   Idas ni kontrolpunkter K1–K9 som kunde på 390 og 1440 (hvert punkt står ved sit tjek nedenfor). Idas tekster står HER, ordret. Prøvedata fjernes igen.
+   Kortet ned 17/12: adressen må højst fylde 64 KB. Ingen tjek fjernet. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tlf = innerWidth < 900;
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -155,18 +152,23 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') !== 'true', 'K8 2.6 kan ikke afsluttes med en refleksion'); rul('2.6');
       /* K7 · tanken skrives i 2.7 og står undervejs i 2.7 og 2.8 */
       p = await aabn('vedantager');
-      har(p, 'Vælg én tanke om én bestemt situation. Hvis tanken er meget bred, fx ‘jeg er bagud med det hele’, så begynd med én ting: Hvad er det konkret, du er bagud med?', '2.7');
+      var REFL7 = (function () { try { return m2Refl('vedantager'); } catch (e) { return false; } })();   /* M2REFL 17/12 */
+      if (!REFL7) har(p, 'Vælg én tanke om én bestemt situation. Hvis tanken er meget bred, fx ‘jeg er bagud med det hele’, så begynd med én ting: Hvad er det konkret, du er bagud med?', '2.7');
       har(p, 'Du skal ikke tvinge tanken til at blive positiv. Undersøg, om den bygger på viden eller antagelser.', '2.7');
       tjek(!/Finalen fylder mest/.test(tekst(p)), 'K7 refleksionen fra 2.6 står som en tanke i 2.7');
-      var ft = document.getElementById('rd_tanke'); tjek(!!ft, 'K7 2.7 har intet felt til tanken'); if (ft) { ft.value = 'Jeg er bagud med momsen'; ft.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
+      if (REFL7) { tjek(!p.querySelector('textarea'), 'K7 2.7 har felt'); rul('2.7');
+        p = await aabn('kontrol'); var f8 = document.getElementById('rd_tanke'); tjek(!!f8, 'K7 2.8 intet felt'); if (f8) { f8.value = 'Jeg er bagud med momsen'; f8.dispatchEvent(new Event('input', { bubbles: true })); await V(400); } try { ovelseGem(); } catch (e) {} }
+      var ft = REFL7 ? null : document.getElementById('rd_tanke');
+      if (!REFL7) { tjek(!!ft, 'K7 2.7 har intet felt til tanken'); if (ft) { ft.value = 'Jeg er bagud med momsen'; ft.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
       for (var s7 = 1; s7 <= 3; s7++) { p = await side('vedantager', 1); var r7 = refE();
         tjek(!!r7 && tekst(r7).trim() === 'Jeg er bagud med momsen', 'K7 2.7 trin ' + (s7 + 1) + ' viser ikke tanken som reference');
         if (s7 === 3) har(p, 'Du må gerne opdage, at noget faktisk er svært, eller at der er et reelt problem. Opgaven er at skelne mellem det, du ved, og det, du forestiller dig.', '2.7 forventningen'); rul('2.7 trin ' + (s7 + 1)); }
       try { ovelseGem(); } catch (e) {}
+      }   /* slut på 2.7 med felter */
       p = await aabn('kontrol');
       har(p, 'Nu ser du på situationen bag din tanke. Også hvis noget af tanken viste sig at være en antagelse, kan du undersøge, hvad du faktisk kan gøre herfra.', '2.8');
       har(p, 'En situation kan indeholde dele, du selv kan kontrollere, dele du kan påvirke og dele, der ligger uden for din kontrol.', '2.8');
-      tjek(!!refE() && tekst(refE()).trim() === 'Jeg er bagud med momsen', 'K7 tanken fra 2.7 står ikke i 2.8');
+      if (!REFL7) tjek(!!refE() && tekst(refE()).trim() === 'Jeg er bagud med momsen', 'K7 tanken fra 2.7 står ikke i 2.8');
       var HJ = ['Det, du selv kan beslutte eller gøre.', 'Det, du kan bidrage til, men hvor udfaldet også afhænger af andre.', 'Det, du ikke kan bestemme eller ændre. Du må gerne skrive, at der ikke er noget relevant her.',
         'Hvad har du ansvar for i situationen? At du kan hjælpe, betyder ikke automatisk, at du skal løse det hele.', 'Vælg ét lille næste skridt, hvis der er noget, du kan handle på. Skriv gerne, hvad du vil gøre og hvornår. Det behøver ikke løse hele situationen.'];
       for (var s8 = 1; s8 <= 5; s8++) { p = await side('kontrol', 1);

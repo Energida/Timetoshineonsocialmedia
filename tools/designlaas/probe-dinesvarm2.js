@@ -19,7 +19,9 @@
     var aabn = async function () { try { showTab(28); } catch (e) {} await V(400); try { await vkSvarTegn(); } catch (e) {} await V(900); var w = document.getElementById("vkSvarWrap"); return w ? w.innerText : ""; };
     var t1 = await aabn();
     ["Før eller efter", "Plan for afprøvning", "Det, jeg lagde mærke til", "Videre:", "Det minder mig om", "Det, jeg kan undersøge", "Det, der hjælper mig tilbage"].forEach(function (o) { if (t1.indexOf(o) > -1) fejl.push("»Dine svar« viser det udgåede felt »" + o + "«"); });
-    ["PRØVE aktivitet", "PRØVE ændring", "PRØVE ved", "PRØVE kontrol"].forEach(function (o) { if (t1.indexOf(o) < 0) fejl.push("»Dine svar« viser ikke det aktuelle svar »" + o + "«"); });
+    var refl27 = (function () { try { return m2Refl("vedantager"); } catch (e) { return false; } })();   /* M2REFL (Ida 17/12): 2.7 er en ren refleksion uden felt — Dine svar viser intet fra 2.7, svaret ligger urørt i basen (tjekket nedenfor) */
+    ["PRØVE aktivitet", "PRØVE ændring", "PRØVE kontrol"].concat(refl27 ? [] : ["PRØVE ved"]).forEach(function (o) { if (t1.indexOf(o) < 0) fejl.push("»Dine svar« viser ikke det aktuelle svar »" + o + "«"); });
+    if (refl27 && (t1.indexOf("PRØVE ved") > -1 || t1.indexOf("PRØVE tanke") > -1 && t1.indexOf("PRØVE tanke2") < 0)) fejl.push("»Dine svar« viser 2.7's gamle felter, selv om 2.7 er en refleksion uden felt");
     typer.forEach(function (t, i) { var r = JSON.parse(KURSUS_SVAR[ll[i].id][ovNoegle(ll[i], 0)]); Object.keys(GL[t]).forEach(function (k) { if (r[k] !== GL[t][k]) fejl.push("det gamle svar »" + k + "« er ikke bevaret i kundens data"); }); });
     var sv0 = {}; sv0[ovNoegle(ll[0], 0)] = JSON.stringify(Object.assign({ ingen: true, akt: "PRØVE gammel aktivitet" }, GL.aendre)); KURSUS_SVAR[ll[0].id] = sv0;
     var t2 = await aabn();
