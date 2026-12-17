@@ -2508,6 +2508,15 @@ for KUVB in "390 844" "1440 940"; do
   echo "${UDKUV:-SELE KURSUSVALG FEJL $1: ingen maaling}"
   echo "$UDKUV" | grep -q "SELE KURSUSVALG OK $1" || HERO_OK=0
 done
+# MODUL10VALG (Ida 17/12: »hvorfor kan jeg ikke vælge modul 10? Værktøjskassen?« · »hvor er værktøjskassen blevet af som modul 10??«): probe-modul10valg.js paa 390 og 1440 med live-dataens navne og id'er — »Vælg modul« og »Ret idéen« har alle elleve moduler med Modul 10 · Værktøjskassen (lektionstabellen bærer kundens tal, Studio basens), et tryk gemmer i den, og navnet er Studios (aldrig »Guides«, aldrig »Modul 9«) i Produkter, lektionsvalget og Studios reservenavn.
+KM10=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modul10valg.js")
+for M10B in "390 844" "1440 940"; do
+  set -- $M10B
+  RAAM10=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KM10" 2>&1)
+  UDM10=$(echo "$RAAM10" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODUL10VALG')
+  echo "${UDM10:-SELE MODUL10VALG FEJL $1: ingen maaling}"
+  echo "$UDM10" | grep -q "SELE MODUL10VALG OK $1" || HERO_OK=0
+done
 # STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Ikonerne: ingen svg i forhåndsvisningen større end sin knap, pilene i rækken højst 20 px (Ida 17/12 på telefonen: to trekanter på ca. 260 px). Faldt på 3780 (133/105 fund, heriblandt pilene 259×259 og 263×263 px), består med rettelsen (675 tjek).
 KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioknap.js")
 for STKNB in "390 844" "1440 940"; do
