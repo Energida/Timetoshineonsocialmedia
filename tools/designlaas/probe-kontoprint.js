@@ -21,8 +21,8 @@
     var GL = typeof KONTOPRINT_TIL === 'undefined' ? 'mangler' : KONTOPRINT_TIL;
     tjek(GL === true, 'KONTOPRINT er ikke tændt i udgaven (KONTOPRINT_TIL = ' + GL + ') — Idas klik 17/12: »Ja, læg det ud«');
     try { KONTOPRINT_TIL = false; } catch (e) {}   /* slukket-delen herunder: kontakten slået fra i prøven */
-    var side23 = async function () { try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l3.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(600); return document.getElementById('lekOevPlads'); };
-    var side24 = async function () { try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l4.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(700); return document.getElementById('lekOevPlads'); };
+    var side23 = async function () { try { LEK_OEV = null; KT_TRIN = {}; } catch (e) {} lekOevFortsaet(l3.id); await V(900); try { lekOevForbi(); } catch (e) {} await V(600); return document.getElementById('lekMain') || document.getElementById('lekOevPlads'); };   /* MATERIALERNED (Ida 17/12: »materialer skal flyttes ned under knapperne!«): »Materialer« står under knaprækken, uden for opgavens flise — derfor hele opgavesiden */
+    var side24 = async function () { try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l4.id); await V(1000); try { lekOevForbi(); } catch (e) {} await V(700); return document.getElementById('lekMain') || document.getElementById('lekOevPlads'); };   /* MATERIALERNED (Ida 17/12: »materialer skal flyttes ned under knapperne!«): »Materialer« står under knaprækken, uden for opgavens flise — derfor hele opgavesiden */
     /* slukket */
     var p = await side23(); tjek(!!(p && p.querySelector('.kt-ind')), 'slukket: 2.3 viste ikke beskrivelsen (prøvens udgangspunkt)'); tjek(!(p && p.querySelector('.kt-print')), 'slukket: 2.3 viser allerede »Materialer«');
     p = await side24(); tjek(!!(p && p.querySelector('.kt-ind-ida')), 'slukket: 2.4 side 1 viste ikke Idas tekst (prøvens udgangspunkt)'); tjek(!(p && p.querySelector('.kt-print')), 'slukket: 2.4 viser allerede »Materialer«');

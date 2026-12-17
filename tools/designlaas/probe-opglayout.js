@@ -19,11 +19,12 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var P = pl.getBoundingClientRect();
     if (kn && syn(kn)) { n++; var K = kn.getBoundingClientRect(); if (K.top < P.bottom - 1) fejl.push(B + ' ' + navn + ': knaprækken ligger ikke under flisen (knaprækken ' + Math.round(K.top) + ', flisens bund ' + Math.round(P.bottom) + ')'); }
     var w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT), t, fri = [], uden = [];
-    while ((t = w.nextNode())) { if (!ren(t.nodeValue)) continue; var el = t.parentElement; if (!el || !syn(el) || el.closest('.lk-oev-kn, #lksTlf, .lks, script, style, #aktPop')) continue; n++;
+    while ((t = w.nextNode())) { if (!ren(t.nodeValue)) continue; var el = t.parentElement; if (!el || !syn(el) || el.closest('.lk-oev-kn, #lksTlf, .lks, script, style, #aktPop, .opg-mat-ned')) continue; n++;
       if (!pl.contains(el)) { fri.push(ren(t.nodeValue).slice(0, 30)); continue; }
       var ok = false; for (var a = el; a && a !== main; a = a.parentElement) { if (erFlise(a, P.width)) { ok = true; break; } if (a === pl) break; }
       if (!ok) uden.push(ren(t.nodeValue).slice(0, 30)); }
     [].forEach.call(pl.querySelectorAll('textarea, input:not([type=hidden]), button'), function (f) { if (!syn(f)) return; n++; var ok = false; for (var a = f.parentElement; a && a !== main; a = a.parentElement) { if (erFlise(a, P.width)) { ok = true; break; } if (a === pl) break; } if (!ok) uden.push('[' + (ren(f.textContent) || f.tagName.toLowerCase()).slice(0, 24) + ']'); });
+    [].forEach.call(main.querySelectorAll('.opg-mat-ned'), function (mn) { if (!syn(mn)) return; n++; var M = mn.getBoundingClientRect(), K2 = kn && syn(kn) ? kn.getBoundingClientRect() : null; if (!K2 || M.top < K2.bottom - 0.5) fejl.push(B + ' ' + navn + ': »Materialer« står ikke under knaprækken (MATERIALERNED)'); [].forEach.call(mn.querySelectorAll('.lfil'), function (f) { n++; if (!erFlise(f, 0) && getComputedStyle(f).boxShadow === 'none') fejl.push(B + ' ' + navn + ': en fil under »Materialer« står ikke i en flise'); }); });   /* MATERIALERNED (Ida 17/12): »Materialer« står under knaprækken, hver fil i sin egen flise */
     if (fri.length) fejl.push(B + ' ' + navn + ': tekst står uden for opgavefliserne: »' + fri.slice(0, 3).join('« · »') + '«');
     if (uden.length) fejl.push(B + ' ' + navn + ': tekst eller felt står frit uden ramme: »' + uden.slice(0, 3).join('« · »') + '«');
     var rode = [].filter.call(main.querySelectorAll('.lk-pil, .kok-tilfoej, .lk-oev-kn button'), function (b) { return syn(b) && !b.closest('#lksTlf, .lks') && /252,\s*36,\s*4/.test(getComputedStyle(b).backgroundColor); }); n++;   /* handlingsknapper; farvede aktiviteter og farvevalg er ikke knapper */

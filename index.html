@@ -10735,6 +10735,7 @@ html body .lks-lek .lks-ln .lks-d { color:#686868 !important; font-size:13px; } 
 .lek-moment-svar-gemt { font-size:12px; color:var(--gray2); margin-top:10px; }
 /* MATERIALER (23/10): hver fil sin hvide flise — navn · filtype under · grå »Hent« til højre */
 .lfil-sek { margin:18px 0 6px; }
+.opg-mat-ned { margin:24px 0 0; } .opg-mat-ned > .lfil-sek:first-child { margin-top:0; }   /* MATERIALERNED: under knaprækken */
 .lfil { display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; box-shadow:var(--mb-skygge); padding:12px 16px; margin:0 0 10px; cursor:pointer; }
 .vks-fl .lfil { box-shadow:0 0 3px rgba(26,26,26,.10), 0 0 14px rgba(26,26,26,.08); }
 .lfil-t { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -40311,6 +40312,14 @@ function kontoPrintHtml() {
   const fil = "lav-dit-kontoudtog.pdf";
   return '<div class="lfil-sek kt-print"><div class="lk-versal" style="margin:0 0 10px;">' + esc(rdT("synlig", "f_mat")) + '</div><div class="lfil" role="button" tabindex="0" data-kontoprint="' + fil + '" onclick="kontoPrintAabn(\'' + fil + '\')"><span class="lfil-t"><span class="lfil-n">' + esc(rdT("synlig", "f_matnavn")) + '</span><span class="lfil-s">' + esc(rdT("synlig", "f_matart")) + '</span></span><span class="lfil-knap">' + esc(rdT("synlig", "kn_hent")) + '</span></div></div>';
 }
+/* MATERIALERNED (Ida 17/12 via Le Chef, ordret: »materialer skal flyttes ned under knapperne!«): på alle opgavesider står »Materialer« (husets .lfil-sek med lektionernes filfliser) under knaprækken
+   Forrige · Jeg gør det senere · Videre — ikke inde i opgavens flise. Ens hos kunden og i Studio (samme kunde-visning), 390 og 1440. Intet andet flyttes. Spærre: MATERIALERNED. */
+function opgMatUd(ind) {
+  const h = String(ind || ""); if (h.indexOf("lfil-sek") < 0) return { ind: h, mat: "" };
+  const t = document.createElement("template"); t.innerHTML = h; const sek = [].slice.call(t.content.querySelectorAll(".lfil-sek")); if (!sek.length) return { ind: h, mat: "" };
+  const mat = sek.map(function (x) { x.remove(); return x.outerHTML; }).join("");
+  return { ind: t.innerHTML, mat: '<div class="opg-mat-ned">' + mat + '</div>' };
+}
 function kontoPrintAabn(fil) { try { const a = document.createElement("a"); a.href = "materialer/" + String(fil).replace(/[^a-z0-9.-]/g, ""); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { husBesked("Filen kunne ikke hentes. Prøv igen."); } }
 function k24IndHtml() {   /* side 2: KUN Idas egen beskrivelse fra Studio, ordret — ingen tekst skrevet af os (Le Chef 14/12); har hun ingen, står der intet */
   const v = String(rdT("farve", "ind") || "").replace(/\s+$/, "");   /* Studio-teksten vinder (ret_ind); ellers Idas ord, som de står i koden (RD_IND.farve, 14/12) — og Studio kan rette den */
@@ -53205,7 +53214,8 @@ function lekOevTegn() {
     else kn = kn.replace(/onclick="[^"]*LEK_OEV=null;renderLektionVis\(\)"/, 'onclick="lekOevTilForside()"'); } } catch (e) {}
   try { if (LEK_OEV && LEK_OEV.trin === "spm" && ktKlasse.indexOf("lk-opg-forside") < 0 && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const tyO = rdUiType(l); if (tyO) ind = rdOvsIndsaet(ind, tyO, tyO === "synlig" ? (+(KT_TRIN || {})[String(l.id)] || 1) : (+((RD_SIDE || {})[tyO]) || 0) + 1, false); if (m2Refl(tyO)) ind = m2ReflInd(ind, lekHvemSerMaerke(l.id), tyO); } } catch (e) {}
   try { ind = rdUiTekst(ind, l); kn = rdUiTekst(kn, l); } catch (e) {}   /* M2BLYANT (Ida 15/12): Idas ord på knapper og mærker i Modul 2 */
-  main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(kn) + '</div>' : '');
+  let matNed = ""; try { const mu = opgMatUd(ind); ind = mu.ind; matNed = mu.mat; } catch (e) {}   /* MATERIALERNED (Ida 17/12) */
+  main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(kn) + '</div>' : '') + matNed;
   tekstLinjeskift(main);
   try { ktPasTekst(); } catch (e) {}   /* ingen afskåret tekst (14/12) */
   try { hvemSvarSync(main); } catch (e) {}   /* HVEMSVAR (Ida 15/12) */
@@ -58995,7 +59005,7 @@ function kbuOpgTegn() {
         const navnRet = '<span class="kbu-ret kw-1e kw-navn-ret" contenteditable="true" spellcheck="true" role="textbox" aria-label="Opgavens navn" data-ph="' + esc((function () { try { return lekOevForsideNavn(KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; })); } catch (e) { return storStart(oevOrd(KBU.lekId)); } })()) + '" onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}" onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onblur="kbuOevMeta(this,\'navn\')">' + esc(meta.navn || "") + '</span>';
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
         try { KURSUS_SVAR = kbuRdEksempel(); RD_AABEN = "e1"; const kop = Object.assign({}, rdIt, { spm: rdMaerke(ty, "spm") }), lk = KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; }) || { id: KBU.lekId, ovelse: [kop] };
-          const lk2 = Object.assign({}, lk, { ovelse: [kop] }), hvemK = (function () { try { return lekHvemSerMaerke(lk.id, kbuOpgIda()).replace('<span class="lsi-hvem" role="note"', '<span class="lsi-hvem kw-hvem-skift" role="button" tabindex="0" title="Skift, hvem der kan se svaret" onclick="kbuOpgIdaSaet(' + (kbuOpgIda() ? 'false' : 'true') + ')"'); } catch (e) { return ""; } })(), kunde = function (r) { return r && r.ind ? '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + (r.kl || "") + '">' + r.ind + '</div>' + (r.kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(ovGemIndsaet(r.kn, r.ind)) + '</div>' : '') : ''; };
+          const lk2 = Object.assign({}, lk, { ovelse: [kop] }), hvemK = (function () { try { return lekHvemSerMaerke(lk.id, kbuOpgIda()).replace('<span class="lsi-hvem" role="note"', '<span class="lsi-hvem kw-hvem-skift" role="button" tabindex="0" title="Skift, hvem der kan se svaret" onclick="kbuOpgIdaSaet(' + (kbuOpgIda() ? 'false' : 'true') + ')"'); } catch (e) { return ""; } })(), kunde = function (r) { if (!r || !r.ind) return ''; const mu = opgMatUd(r.ind); return '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + (r.kl || "") + '">' + mu.ind + '</div>' + (r.kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(ovGemIndsaet(r.kn, r.ind)) + '</div>' : '') + mu.mat; };   /* MATERIALERNED: Studio som kunden */
           const fs = sNr === 0, kS = sNr - 1;   /* Studio side 1 = den røde forside; kundens side n = Studio side n + 1 */
           if (fs) vis = kunde({ ind: lekOevForsideHtml(opgNr(lk.id), "", hvemK, navnRet.replace("kw-navn-ret", "kw-navn-ret lof-navn-ret").replace("data-ph=\"", "data-ph=\"")), kn: lekOevForside(lk).kn, kl: " lk-opg-forside" });   /* ÉT STED: navnet rettes på forsiden — det samme felt, kunden ser (Ida 14/12) */
           else if (ty === "synlig") { KT_TRIN = {}; KT_TRIN[String(lk.id)] = kS + 1; const oK = { i: 0, svar: {} };
