@@ -2078,6 +2078,17 @@ for MFB in "390 844" "1440 940"; do
   echo "${UDMF:-SELE MENUFOLD FEJL $1: ingen maaling}"
   echo "$UDMF" | grep -q "SELE MENUFOLD OK $1" || HERO_OK=0
 done
+# MENUPIL (Ida 17/12, billede af kundens sidemenu: »Pilene skal fjernes i menuen, og man skal kunne klikke på hele bjælken, hvor de folder sig ud, og ikke kun derhen, hvor pilen er.«) — låsen 16/12 gælder: altid foldbar, det aktive punkt markeret.
+# probe-menupil.js som YOU GOT THIS-kunde paa 390 og 1440 — ingen pil ved Forløbet og Mine redskaber (sidemenu og Mere); 1440: et tryk paa teksten og helt ude til hoejre aabner siden fra en anden side og folder ud, inde i afsnittet (siden eller et underpunkt) folder sammen og ud uden sideskift, underpunktet forbliver markeret;
+# 390: et tryk paa bjaelken i Mere folder underpunkterne vaek og frem, Mere bliver staaende. Faldt paa 9f0934e9 (3797) og 799e0196 (3799: 10 fund paa 390, 16 paa 1440), bestaar med rettelsen (23 og 57 tjek).
+KMP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-menupil.js")
+for MPB in "390 844" "1440 940"; do
+  set -- $MPB
+  RAAMP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMP" 2>&1)
+  UDMP=$(echo "$RAAMP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MENUPIL')
+  echo "${UDMP:-SELE MENUPIL FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDMP" | grep -q "SELE MENUPIL OK $1" || HERO_OK=0
+done
 # ALTVEJ (Ida 17/12 på sin testkonto »Ida Studio«: »skulle jeg som testkonto ikke have adgang til det hele?« — Modul 3–6 stod med »Åbner om 14 dage«, selv med »alt åbent« (Idas klik 17/11)): probe-altvej.js paa 390 og 1440.
 # Med alt aabent har et modul uden video »På vej« (laasen 14/11), aldrig en nedtaelling; uden alt aabent staar kundens nedtaelling som foer. Faldt paa 3781, bestaar efter.
 KAV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-altvej.js")
