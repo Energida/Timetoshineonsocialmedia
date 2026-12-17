@@ -28,16 +28,17 @@
     var naeste = async function () { var b = [].find.call(document.querySelectorAll('.lk-oev-kn button'), function (x) { return /^Videre/.test(ren(x.textContent)) && x.getBoundingClientRect().height > 0; }); if (!b) return false; b.click(); await V(700); return true; };
     /* A · kunden uden svar: kun tekst og skrivefelt med mikrofon */
     sv('vedantager', {}); var pl = await aabn(l7); forslag(pl, 'kunden side 1');
-    var f = document.getElementById('rd_tanke'); tjek(!!f && !!f.parentElement.querySelector('button, [class*="tale"]'), 'kunden side 1: intet skrivefelt med mikrofon til tanken');
+    var r27 = typeof m2Refl === 'function' && m2Refl('vedantager');   /* M2REFL (Ida 17/12): 2.7 er en ren refleksion uden felt — M2REFL tjekker den side */
+    var f = document.getElementById('rd_tanke'); tjek(r27 ? !f : !!f && !!f.parentElement.querySelector('button, [class*="tale"]'), 'kunden side 1: intet skrivefelt med mikrofon til tanken');
     /* B · et gammelt 2.7-svar valgt fra 2.6 på id: teksten står i feltet og øverst som tekst — aldrig som rød flise */
     sv('vedantager', { tanke: 'Bekymring om regnskabet', tid: 't1', tvalgt: 'Bekymring om regnskabet', ved: 'v' }); pl = await aabn(l7);
-    f = document.getElementById('rd_tanke'); tjek(!!f && f.value === 'Bekymring om regnskabet', 'gammelt svar: teksten står ikke i skrivefeltet (' + (f ? f.value : 'intet felt') + ')'); forslag(pl, 'gammelt svar side 1');
+    f = document.getElementById('rd_tanke'); tjek(r27 ? !f && !/Bekymring om regnskabet/.test(pl.textContent) : !!f && f.value === 'Bekymring om regnskabet', 'gammelt svar: teksten står ikke i skrivefeltet (' + (f ? f.value : 'intet felt') + ')'); forslag(pl, 'gammelt svar side 1');
     for (var s = 2; s <= 4 && await naeste(); s++) { pl = document.getElementById('lekOevPlads'); forslag(pl, 'gammelt svar side ' + s); var r = pl.querySelector('.m2x-ref .m2x-fl'); tjek(!!r && /Bekymring om regnskabet/.test(r.textContent) && getComputedStyle(r).backgroundColor !== ROED, 'gammelt svar side ' + s + ': tanken står ikke øverst som tekst (eller står rød)'); }
     /* C · Studio: alle 2.7's sider uden forslag og uden rød flise; 2.5–2.8 i den nye udgave */
     KURSUS_SVAR = JSON.parse(glSvar); sv('usynlig', { p: [{ id: 't1', d: d1, t: 'Bekymring om regnskabet', f: 'r', sam: '' }] });
     var box = document.createElement('div'); box.className = 'bs3-lekkort'; box.innerHTML = '<div id="kbuOpg"></div>'; box.style.cssText = 'position:fixed;left:0;top:0;width:800px;opacity:0'; document.body.appendChild(box);
     var studioSider = function (l) { var ud = []; KBU.lekId = l.id; KBU.oev = null; for (var w = 1; w < 12; w++) { KBU.wySide = w; kbuOpgTegn(); if (KBU.wySide !== w) break; var e = document.getElementById('kbuOpg'), c = e.cloneNode(true); ud.push(c); } return ud.slice(0, -1); };   /* uden »gennemført« */
-    var s7 = studioSider(l7); tjek(s7.length >= 4, 'Studio viser ' + s7.length + ' af 2.7\'s sider');
+    var s7 = studioSider(l7); tjek(s7.length >= (r27 ? 1 : 4), 'Studio viser ' + s7.length + ' af 2.7\'s sider');
     s7.forEach(function (c, i) { box.appendChild(c); forslag(c.querySelector('.kw-1til1') || c, 'Studio 2.7 side ' + (i + 2)); tjek(!/Bekymring om regnskabet|Får jeg kunder/.test((c.querySelector('.kw-1til1') || c).textContent), 'Studio 2.7 side ' + (i + 2) + ': Studio viser en konkret tanke (Ida 15/12: »så det også kun er tekst«)'); tjek(!!c.querySelector('.rd.m2x'), 'Studio 2.7 side ' + (i + 2) + ': den gamle udgave af 2.7 står i Studio'); c.remove(); });
     var ny = { aendre: '.rd.m2x', usynlig: '.rd.m2x.u26r', vedantager: '.rd.m2x', kontrol: '.rd.m2x' };
     brug(['synlig', 'farve', 'aendre', 'usynlig']); ['aendre', 'usynlig'].forEach(function (t) { var l = rdLek(t); studioSider(l).forEach(function (c, i) { tjek(!!c.querySelector(ny[t]), 'Studio ' + t + ' side ' + (i + 2) + ': den gamle udgave står i Studio'); }); });

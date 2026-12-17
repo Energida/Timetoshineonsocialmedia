@@ -41,14 +41,16 @@
     /* 2.6 er en refleksion nu (Ida 14/12 23.5x): 2.7 skriver sin egen tanke, og 2.8 følger 2.7 levende */
     /* 4 · 2.7 skriver tanken → 2.8 viser den; 2.7 retter den bagefter → 2.8 viser den nye */
     tank26('Jeg er bagud med regnskabet', true); sv(l7, 'vedantager', {}); sv(l8, 'kontrol', {});
+    var r27 = typeof m2Refl === 'function' && m2Refl('vedantager');   /* M2REFL (Ida 17/12): 2.7 har intet felt; et svar, der allerede ligger, følger stadig med til 2.8 */
     pl = await aabn(l7); tjek(!pl.querySelector('.m2x-v'), '2.7: gamle tanker fra 2.6 står stadig som valg');
+    if (r27) sv(l7, 'vedantager', { tanke: 'Jeg er bagud med momsen' });
     var f7 = document.getElementById('rd_tanke'); if (f7) { f7.value = 'Jeg er bagud med momsen'; f7.dispatchEvent(new Event('input', { bubbles: true })); await V(400); } try { ovelseGem(); } catch (e) {}
     pl = await aabn(l8); tjek(/momsen/.test(refTekst()), '2.8: kundens tanke fra 2.7 står ikke øverst (' + refTekst().slice(0, 40) + ')');
     sv(l7, 'vedantager', { tanke: 'Jeg er bagud med lønnen' });
     pl = await aabn(l8); tjek(/lønnen/.test(refTekst()) && !/momsen/.test(refTekst()), '2.8: rettet i 2.7 bagefter — 2.8 viser »' + refTekst().slice(0, 40) + '«');
     /* 5 · et gammelt 2.7-svar valgt på id fra M2X-kalenderen (tid + tvalgt) forsvinder ikke */
     sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet', tid: 't1', tvalgt: 'Jeg er bagud med regnskabet' });
-    pl = await aabn(l7); await naeste(); tjek(/regnskabet/.test(refTekst()), '2.7: et gammelt svar valgt på id vises ikke (' + refTekst().slice(0, 40) + ')');
+    pl = await aabn(l7); await naeste(); tjek(r27 ? !/regnskabet/.test(pl.textContent) : /regnskabet/.test(refTekst()), '2.7: et gammelt svar valgt på id vises ikke (' + refTekst().slice(0, 40) + ')');
     pl = await aabn(l8); tjek(/regnskabet/.test(refTekst()), '2.8: et gammelt 2.7-svar valgt på id står ikke øverst');
     /* 6 · 2.7 tom → 2.8 lader kunden skrive tanken selv */
     sv(l7, 'vedantager', {}); pl = await aabn(l8); tjek(!!document.getElementById('rd_tanke') && !/regnskabet|momsen|lønnen/.test(refTekst()), '2.8: uden tanke i 2.7 kan kunden ikke skrive sin tanke');

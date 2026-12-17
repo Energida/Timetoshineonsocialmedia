@@ -47,7 +47,8 @@
       await aabn(L[1]); var k = 1; side(L[0] + ' side ' + k); sider++;
       while (k < 9 && await naeste()) { k++; side(L[0] + ' side ' + k); sider++; }
     }
-    tjek(sider >= 15, 'kun ' + sider + ' sider gennemgået (skal være mindst 15)');
+    var min = 15 - (typeof m2Refl === 'function' && m2Refl('vedantager') ? 3 : 0);   /* M2REFL (Ida 17/12): 2.7 er én side, ikke fire */
+    tjek(sider >= min, 'kun ' + sider + ' sider gennemgået (skal være mindst ' + min + ')');
   } catch (e) { fejl.push(hvor + 'prøven fejlede: ' + e.message); }
   try { if (glSb !== undefined) sb = glSb; } catch (e) {}
   console.log(fejl.length ? 'SELE OPGDOBBELT FEJL ' + B + ' (' + fejl.length + ' fund) | ' + fejl.map(function (f) { return 'SELE OPGDOBBELT FEJL ' + f; }).join(' | ') : 'SELE OPGDOBBELT OK ' + B + ' (' + n + ' tjek, ' + sider + ' sider)');

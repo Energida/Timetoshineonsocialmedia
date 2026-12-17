@@ -48,6 +48,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         if (M2XT) {
           var UNDT = { aendre: { h: "titlen står kun på forsiden (Le Chef for Ida 14/12)", ind0: "Idas vejledning på side 2 erstatter den (Ida 14/12 ca. 19.30–19.40)" },
             usynlig: { alt: "2.6 er én refleksionsflise (Ida 14/12 23.5x, bekræftet 15/12 00.0x)" },
+            vedantager: (typeof m2Refl === "function" && m2Refl("vedantager")) ? { alt: "2.7 er en ren refleksion med kun den røde side og 1 hvid (Ida 17/12) — M2REFL måler Idas tekst" } : {},
             kontrol: { h: "titlen står kun på forsiden (Le Chef for Ida 14/12)", ind0: "Idas indledning fra kundetesten 13/12 (RD_IND.kontrol) erstatter den", spm5: "siger det samme som Idas hjælpetekst — OPGDOBBELT (15/12)" } }[T] || {};
           var tekst = "", fmax = 0;
           for (var sx = 0; sx < 9; sx++) { pl = document.getElementById("lekOevPlads"); tekst += " " + ren(pl.innerText);

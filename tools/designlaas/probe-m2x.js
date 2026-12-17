@@ -140,7 +140,9 @@
     sv(l7, 'vedantager', {});
     var IKKE_ROED = function (navn) { tjek(fuldRoede().filter(function (t) { return !/^Videre/.test(t); }).length === 0, navn + ': fuldt røde knapper: ' + fuldRoede().join(', ')); };
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l7.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); menuTjek('2.7 side 1'); ingenTitel('2.7 side 2');
+    pl = document.getElementById('lekOevPlads'); menuTjek('2.7 side 1');
+    if (typeof m2Refl === 'function' && m2Refl('vedantager')) { tjek(!document.getElementById('rd_tanke'), '2.7: skrivefeltet står der stadig (Ida 17/12: ren refleksion)'); }   /* M2REFL (Ida 17/12): én side med opgavens navn som eneste overskrift og intet felt — M2REFL måler siden */
+    else { ingenTitel('2.7 side 2');
     var s7 = pl.querySelector('.m2x-spm1'); tjek(!!s7 && !iKasse(s7), '2.7: spørgsmålet står ikke frit på side 1');
     var h71 = pl.querySelector('.m2x-hj-spm'); if (s7 && h71) { var g71 = h71.getBoundingClientRect().top - s7.getBoundingClientRect().bottom; var ip7 = Array.from(pl.querySelectorAll('.rd-ind > p:not(.m2x-spm):not(.m2x-hj)')), ref7 = ip7.length > 1 ? ip7[1].getBoundingClientRect().top - ip7[0].getBoundingClientRect().bottom : (h71.closest('.rd-ind') ? g71 : 20);   /* ét afsnit: den fælles LIGE LUFT-prøve dækker */
       tjek(Math.abs(g71 - ref7) <= 2, '2.7 side 1: hul på ' + Math.round(g71) + ' px under »' + ren(s7.textContent) + '« (afsnittene har ' + Math.round(ref7) + ' px; LIGE LUFT 14/12)'); }
@@ -159,6 +161,7 @@
       var q7 = pl.querySelector('.m2x-spm'); tjek(!!q7 && ren(q7.textContent) === ren(Q7[s7i]) && !iKasse(q7), '2.7 side ' + (s7i + 2) + ': spørgsmålet står ikke frit');
       tjek(!pl.querySelector('.rd-fl .rd-spm'), '2.7 side ' + (s7i + 2) + ': den gamle kasse står der stadig');
       [].forEach.call(pl.querySelectorAll('.m2x-hj-spm'), function (h) { var nx = h.nextElementSibling; if (!nx) return; var g = nx.getBoundingClientRect().top - h.getBoundingClientRect().bottom; tjek(g >= 10 && g <= 24, '2.7 side ' + (s7i + 2) + ': luften mellem hjælpeteksten og feltet er ' + Math.round(g) + ' px (skal være 10–24)'); }); IKKE_ROED('2.7 side ' + (s7i + 2));
+    }
     }
     /* ---------- 2.8 ---------- */
     sv(l7, 'vedantager', { tanke: 'Jeg er bagud med regnskabet' }); sv(l8, 'kontrol', {});
