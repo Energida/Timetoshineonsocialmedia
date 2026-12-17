@@ -1108,6 +1108,36 @@ for MTNB in "390 844" "1440 940"; do
   echo "${UDMTN:-SELE MATERIALERNED FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDMTN" | grep -q "SELE MATERIALERNED OK $1" || HERO_OK=0
 done
+# POPSLOER (Ida 17/12: »havde vi ikke aftalt at når der var pop up skulle baggrunden blive mørkere?« · hvid på hvid = tydelig skygge · »Vælg aktivitet« som samme liste som »Vælg kategori«): »Hvad lavede du her?« står paa husets sloer,
+# kortet har hvid ramme og husets tydelige skygge, aktivitetslisten har kategorilistens raekker, og husets spoergeark staar paa sloer. probe-popsloer.js paa 390 og 1440. Faldt paa live 3811.
+KPSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-popsloer.js")
+for PSLB in "390 844" "1440 940"; do
+  set -- $PSLB
+  RAAPSL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPSL" 2>&1)
+  UDPSL=$(echo "$RAAPSL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE POPSLOER (OK|FEJL)')
+  echo "${UDPSL:-SELE POPSLOER FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDPSL" | grep -q "SELE POPSLOER OK $1" || HERO_OK=0
+done
+# AKTKATSKIFT (Ida via Le Chef 17/12: »Hvis man først har valgt arbejde men det ikke var den rigtige kategori - så kan man ikke gå tilbage«): i »Hvad lavede du her?« kan kunden altid skifte kategori — også med aktivitetslisten foldet ud, efter valgt aktivitet og i Studio som kunde; skiftet nulstiller aktiviteten, listen er den nye kategoris, og Tilføj gemmer under den. 2.3 og Mine redskaber. probe-aktkatskift.js
+KAKS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktkatskift.js")
+for AKSB in "390 844" "1440 940"; do
+  set -- $AKSB
+  RAAAKS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAKS" 2>&1)
+  UDAKS=$(echo "$RAAAKS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE AKTKATSKIFT (OK|FEJL)')
+  echo "${UDAKS:-SELE AKTKATSKIFT FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDAKS" | grep -q "SELE AKTKATSKIFT OK $1" || HERO_OK=0
+done
+# HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«) — APP-DAEKKENDE: probe-hvidpaahvid.js gaar kundens sider igennem paa 390 og 1440
+# (Forsiden, Forløbet, Mine redskaber, Shinebarometret, kontoudtogets fire sider med gemte aktiviteter, opgaverne i Modul 2) og finder hvert hvidt element paa hvid baggrund uden tydelig skygge eller med graa ramme. Feltboks og knapper er undtaget (DESIGNLÅS 17/12).
+# Samme proeve kører natligt i Sikkerhedstjekket (loefte 59). Faldt paa 9e46c438 (3811: 47 og 37 fund), bestaar med POPSLOER.
+KHPH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hvidpaahvid.js")
+for HPHB in "390 844" "1440 940"; do
+  set -- $HPHB
+  RAAHPH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHPH" 2>&1)
+  UDHPH=$(echo "$RAAHPH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE HVIDPAAHVID (OK|FEJL)')
+  echo "${UDHPH:-SELE HVIDPAAHVID FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDHPH" | grep -q "SELE HVIDPAAHVID OK $1" || HERO_OK=0
+done
 # SBMET (Idas klik 17/12 »Ja, ét svar alle steder«, via Le Chef; bygget slukket bag SBMET): Rykker 1, Rykker 2 og Inkasso er det samme svar i opgaven til 3.2, opgaven til 3.3 og Mit Shinebarometer —
 # retter kunden ét sted, viser de to andre steder rettelsen; det nyeste gælder, et urørt felt skrives aldrig i sin egen lektion (et gammelt svar i 3.3 slettes aldrig); en usendt rettelse vinder. probe-sbmet.js paa 390 og 1440.
 KSBE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbmet.js")

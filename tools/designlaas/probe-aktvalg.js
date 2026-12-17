@@ -40,7 +40,7 @@
     var p = pop(); tjek(syn(p), hvor + 'pop-uppen åbner ikke, når kunden trykker på et tidspunkt');
     if (!syn(p)) throw new Error('ingen pop-up');
     var hb = getComputedStyle(document.getElementById('aktPop')).backgroundColor.match(/[\d.]+/g) || [], alfa = hb.length === 4 ? +hb[3] : (hb.length === 3 ? 1 : 0);
-    tjek(alfa === 0 && getComputedStyle(document.getElementById('aktPop')).backgroundImage === 'none', hvor + 'der ligger en hinde bag pop-uppen (' + getComputedStyle(document.getElementById('aktPop')).backgroundColor + ') — skemaet skal stå i sine egne farver (Le Chef 14/12, valg b)');
+    tjek(alfa >= 0.2 && alfa <= 0.45, hvor + 'der ligger ikke husets slør bag pop-uppen (' + getComputedStyle(document.getElementById('aktPop')).backgroundColor + ') — Ida 17/12: »havde vi ikke aftalt at når der var pop up skulle baggrunden blive mørkere?« (vælter Le Chef 14/12, valg b)');
     tjek(getComputedStyle(p).borderTopColor === 'rgb(255, 255, 255)' && (getComputedStyle(p).boxShadow.match(/rgba?\(/g) || []).length >= 3, hvor + 'kortet har ikke hvid ramme (HVIDRAMME 17/12) og husets dybe skygge (tre lag)');
     var ti = p.querySelector('.akt-ti'); tjek(!!ti && ti.textContent.trim() === 'Hvad lavede du her?' && /Didot|Bodoni/.test(getComputedStyle(ti).fontFamily), hvor + 'titlen er ikke »Hvad lavede du her?« i Didot');
     var x = p.querySelector('.akt-x'); tjek(syn(x) && x.getBoundingClientRect().right > p.getBoundingClientRect().right - 40, hvor + '× står ikke i højre hjørne');
