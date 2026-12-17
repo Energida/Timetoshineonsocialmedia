@@ -11,6 +11,7 @@ setTimeout(async function () {
   var gem = null;
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
+    /* FORLØBET I FIRE DELE (17/12, rød 3792): denne prøve måler modul-vejen i menuen (modulets navn fra basen), som stadig findes, når FORLOEB_DELE er slukket; delene har Idas faste navne og måles af FLDELE — samme greb som MENUMARK, MODULMENU og MENUFOLD */ var __flDele0 = (typeof FORLOEB_DELE !== 'undefined') ? FORLOEB_DELE : undefined; try { FORLOEB_DELE = false; buildSideNav(CURRENT_DEF); } catch (e) {}
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     CURRENT_DEF = Object.assign({}, CURRENT_DEF || {}, { type: "kursus", forloeb: "YOU GOT THIS", alt_aabent: false });
     if (typeof FORLOEB_MODULMENU !== "undefined") FORLOEB_MODULMENU = true;
@@ -43,5 +44,6 @@ setTimeout(async function () {
     }
   } catch (e) { fejl.push("proben stoppede: " + e.message); }
   try { if (gem) { MODUL_INFO = gem; buildSideNav(CURRENT_DEF); } } catch (e) {}
+  try { if (__flDele0 !== undefined) { FORLOEB_DELE = __flDele0; buildSideNav(CURRENT_DEF); } } catch (e) {}
   console.log(fejl.length ? "SELE MODULNAVN FEJL " + W + ": " + fejl.join(" ¦ ") : "SELE MODULNAVN OK " + W + " (" + n + " tjek)");
 }, 2500);
