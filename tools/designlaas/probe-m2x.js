@@ -111,7 +111,9 @@
     var GL6 = { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }], ny: { t: 'Halvskrevet', f: 'y' } };
     sv(l6, 'usynlig', GL6);
     try { LEK_OEV = null; KT_TRIN = {}; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800);
-    pl = document.getElementById('lekOevPlads'); menuTjek('2.6'); ingenTitel('2.6');
+    pl = document.getElementById('lekOevPlads'); menuTjek('2.6');
+    if (typeof m2Refl === 'function' && m2Refl('usynlig')) { tjek(!document.getElementById('rd_refl'), '2.6: skrivefeltet står der stadig (Ida 17/12: ren refleksion)'); tjek(!/regnskabet|Halvskrevet/.test(ren(pl.textContent)), '2.6: gamle tanker eller tekster vises stadig'); }   /* U26REF (Ida 17/12, »Ja, læg det ud«): én overskrift, Idas tekst frit, intet felt — U26REF måler siden */
+    else { ingenTitel('2.6');
     tjek(getComputedStyle(pl).backgroundColor === 'rgb(255, 255, 255)' && !pl.classList.contains('lk-opg-forside'), '2.6: opgaven står ikke i en almindelig hvid flise');
     /* U26PH (Le Chef 15/12: »Pladsholderen på Opgave 12 hos kunden er en fejl«): uden Idas tekst ser kunden kun skrivefeltet — ingen pladsholder, intet »skrives her« */
     tjek(!pl.querySelector('.u26-ph, .afr-ph') && !/Pladsholder|skrives her/i.test(ren(pl.textContent)), 'U26PH: 2.6 viser kunden en pladsholder uden Idas tekst (»' + ren(pl.textContent).slice(0, 80) + '«)');
@@ -134,6 +136,7 @@
     try { LEK_OEV = null; RD_SIDE = {}; } catch (e) {} lekOevFortsaet(l6.id); await V(1100); try { lekOevForbi(); } catch (e) {} await V(800); pl = document.getElementById('lekOevPlads');
     tjek(!pl.querySelector('.u26-ph') && /Hvilke finaleopgaver forventer du/.test(pl.textContent) && pl.querySelectorAll('.rd-ind p').length === 2, '2.6: Idas tekst fra Studio står ikke i stedet for pladsholderen');
     if (it6) delete it6.ret_refl;
+    }
     /* ---------- 2.7 ---------- */
     var l7 = rdLek('vedantager'), l8 = rdLek('kontrol'); if (!l7 || !l8) throw new Error('fandt ikke 2.7 og 2.8');
     sv(l6, 'usynlig', { p: [{ id: 't1', d: d1, t: 'Jeg er bagud med regnskabet', f: 'r', sam: 'Om aftenen' }, { id: 't2', d: d2, t: 'Får jeg kunder nok i januar?', f: 'y', sam: '' }] });   /* gamle tanker i 2.6's svar vises ikke længere som valg */

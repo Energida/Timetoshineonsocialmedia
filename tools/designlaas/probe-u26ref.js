@@ -82,7 +82,7 @@
     if (ks) {
       tjek(!ks.querySelector('.lsi-hvem, .lsi-hvem-spm') && ren(ks.textContent).indexOf('Hvem kan se dit svar') < 0, 'Studio: »Hvem kan se dit svar« står der stadig');
       tjek(!ks.querySelector('textarea'), 'Studio: skrivefeltet står der stadig');
-      var fo = ks.querySelector('[data-felt="ret_ovs1"]'); tjek(!!fo && ren(fo.textContent) === titel, 'Studio: overskriftsfeltet viser ikke opgavens navn »' + titel + '« (' + ren(fo && fo.textContent) + ')');
+      var fo = ks.querySelector('[data-felt="ret_ovs1"]'); tjek(!!fo && ren(fo.textContent) !== titel, 'Studio: titlen kan rettes to steder — overskriftsfeltet viser opgavens navn (titlen rettes ét sted, Ida 15/12)');
       tjek(!!ks.querySelector('[data-felt="ret_refl"]'), 'Studio: Idas tekst har ingen blyant');
       var ko = [].map.call(ks.querySelectorAll('.lk-oev-kn button, .lk-oev-kn .kw-1kn, .lk-oev-kn .lk-pil'), function (b) { return ren(b.textContent); });
       tjek(ko.join(' ').indexOf('Gem ændringer') < 0, 'Studio: »Gem ændringer« står der stadig');

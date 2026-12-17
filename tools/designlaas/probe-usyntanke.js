@@ -18,6 +18,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     var M2XU = (function () { try { return m2xTil(); } catch (e) { return false; } })(), FID = M2XU ? 'rd_refl' : 'rdNyHvad';   /* M2X (Ida 15/12 »Ja, læg det ud«): 2.6 er én refleksionsflise — løftet er det samme: det skrevne går aldrig tabt */
     var aabn = async function () { lekOevFortsaet(lu.id); await V(1000); var pl = document.getElementById('lekOevPlads'), g = pl && pl.querySelector('.rd-handle'); if (g && !document.getElementById(FID)) { g.click(); await V(1000); } };
     await aabn();
+    if (M2XU && typeof m2Refl === 'function' && m2Refl('usynlig')) { if (document.getElementById(FID)) fejl.push('2.6 har stadig et skrivefelt (Ida 17/12: ren refleksion)'); throw 'REFL'; }   /* U26REF (Ida 17/12): 2.6 har intet felt, så intet skrevet kan gå tabt — gamle svar ligger urørt (U26REF) */
     var h = document.getElementById(FID); if (!h) throw new Error('fandt ikke feltet [' + (M2XU ? 'refleksionen' : 'Skriv tanken') + ']');
     h.value = 'Skulle have ringet til mor'; h.dispatchEvent(new Event('input', { bubbles: true }));
     var sen = document.querySelector('#lekOevPlads [data-ov="senere"], [data-ov="senere"]'); if (!sen) throw new Error('fandt ikke »Jeg gør det senere«');
@@ -34,7 +35,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       if (felt !== 'Skulle have ringet til mor') fejl.push('den skrevne tekst står ikke som kladde i feltet, da opgaven åbnes igen (felt=' + (felt || 'tomt') + ' · tanker=' + (vist || 'ingen') + ')');
       if (vist.indexOf('Skulle have ringet til mor') > -1) fejl.push('kladden står som tanke i listen uden klik på »Tilføj tanke« (kontrolpunkt 6)');
     } else if (vist.indexOf('Skulle have ringet til mor') < 0) fejl.push('tanken er væk, da opgaven åbnes igen (tanker=' + (vist || 'ingen') + ' · felt=' + (felt || 'tomt') + ')');
-  } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
+  } catch (e) { if (e !== 'REFL') fejl.push('prøven fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE USYNTANKE FEJL ' + innerWidth + ': ' + f); });
   console.log('SELE USYNTANKE ' + (fejl.length ? 'FEJLET ' + fejl.length : 'OK') + ' ' + innerWidth);
 })();
