@@ -8,7 +8,7 @@ setTimeout(async function () {
     try { dagensKortLuk(); } catch (e) {}
     var K = "PRVSVAR";
     try { VIRKSOMHEDSKODER[K] = { virksomhed: "Prøvekunde Svar", aktiv: true, pakke: "detaildrift" }; } catch (e) {}
-    window.rodebutikHent = async function () {}; RODEBUTIK = []; window.__VENTER = [];
+    window.rodebutikHent = async function () {}; RODEBUTIK = []; window.__VENTER = []; window.__RODE_HENTET = true; window.__VENTER_HENTET = true; window.__BF3_BESKEDER_HENTER = false; window.__IB_UP_HENTET = true; if (!Array.isArray(window.__AKT_FS)) window.__AKT_FS = [];   /* listerne regnes som hentet (IBTAL: tallet tegnes først, når alle tre er hentet) */
     BF3_BESKEDER = [{ kode: K, id: "b1", t: "SVARBS fra Ida", af: "Ida", dato: "2026-12-15" }, { kode: K, id: "k2", t: "SVARBS fra kunden", af: "Prøve", fra: "kunde", svarPaa: "b1", dato: "2026-12-15" }];
     tjek(typeof YGT_SVAR_ALLE !== "undefined", "kontakten YGT_SVAR_ALLE findes ikke");
     glAlle = (typeof YGT_SVAR_ALLE !== "undefined") ? YGT_SVAR_ALLE : undefined;

@@ -1960,6 +1960,16 @@ for YBB in "390 1200" "1440 940"; do
   echo "${UDYB:-SELE YGTSVARBS FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
   echo "$UDYB" | grep -q "SELE YGTSVARBS OK $1" || HERO_OK=0
 done
+# IBTAL (Ida 17/12 via Le Chef: »hvorfor er det at jeg nogle gange ser 81 i min indbakke og nogle gange 63?«): Indbakkens tal i Backstage = det, Indbakken viser og venter med (opgaver fra kunder uden to-do/Godkend/sat til side
+# + noter + kunder, der venter paa svar), og det skifter ikke, mens en liste hentes. probe-ibtal.js. Faldt paa live 3811, bestaar med rettelsen.
+KIBT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibtal.js")
+for IBTB in "390 1200" "1440 940"; do
+  set -- $IBTB
+  RAAIBT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIBT" 2>&1)
+  UDIBT=$(echo "$RAAIBT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBTAL')
+  echo "${UDIBT:-SELE IBTAL FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
+  echo "$UDIBT" | grep -q "SELE IBTAL OK $1" || HERO_OK=0
+done
 # BESKEDERNE SOM OUTLOOK (Ida 15/12: »men hvad kan man i vælg under beskeden? Det virker ikke logisk? ville jo gerne have det blev lidt outlook besked agtig?« + »så kommer det frem inde i noget, der hedder sendt … der står set, hvis de har set den«; slukket med IB2_OUTLOOK):
 # probe-ibol.js i Backstage: listen (navn, nyeste linje, dato, rød prik ved ulæst, nyeste øverst) og samtalen med svarfelt og mikrofon, ingen »Vælg«, ét plus; faner »Indbakke« · »Sendt«; »Set {dag} kl.« / »Ikke set endnu« under Idas besked;
 # 390: listen først, tryk åbner samtalen, husets Tilbage fører til listen. Modproevet: faldt paa ygt-svar-grenen d44ecba5 (8 og 3 fund), bestaar (25 og 13 tjek).

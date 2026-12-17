@@ -74731,7 +74731,7 @@ async function venterHent() {
       });
     });
   } catch (e) {}
-  window.__VENTER = ud; return ud;
+  window.__VENTER = ud; window.__VENTER_HENTET = true; return ud;   /* IBTAL */
 }
 /* Set-maerket for Idas orienteringsraekker (godkendt af kunden): paa enheden. */
 function bsVenterSetLaes() { try { return JSON.parse(localStorage.getItem("bs_venter_set") || "{}") || {}; } catch (e) { return {}; } }
@@ -75577,9 +75577,33 @@ async function bsPlacerNu(id, k) {
   try { indbakkeTegn(); } catch (e) {}
 }
 function bsRodeSlet(id) { RODEBUTIK = RODEBUTIK.filter(function (x) { return String(x.id) !== String(id); }); rodebutikGem(); try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} }
+/* ÉT TAL PÅ INDBAKKEN (Ida 17/12 via Le Chef: »hvorfor er det at jeg nogle gange ser 81 i min indbakke og nogle gange 63?« — hun så også 68).
+   Årsag: tallet lagde tre lister sammen, som hentes på hver sit tidspunkt (noterne straks, »Venter på dig« først når Forsiden eller Indbakken var åbnet, kundernes beskeder først når de var hentet — og de blev nulstillet ved hvert send og slet),
+   og det talte også to-dos, »Godkend« og det, Ida havde sat til side på denne enhed, som Indbakken ikke viser. NU: tallet = det, Indbakken viser og venter på Ida: »Opgaver fra kunder« (samme filter som Indbakken)
+   + »Jeg skal bare have skrevet det ned« + kunder, der venter på svar. Det tegnes først, når alle tre er hentet, og står fast, mens en liste hentes igen. Spærre: IBTAL. */
+function ibVentListe(venter) { const sat = bsVenterSetLaes(); return (venter || []).filter(function (v) { return v && v.slags !== "todo" && v.slags !== "godkend" && !sat[ib2Noegle(v)]; }); }
+let IB_TAL_SAMT = null;
+/* IBTAL2 (Ida 17/12 via Le Chef: »nu har jeg lige slettet en masse! hvorfor synkroniseres nummeret 82 ikke?«): tallet tæller ALLE rækker, Indbakken viser og venter på Ida — også »Mangler et produkt«
+   (Idé til manus, B-roll, kilder) og »Nyt aktivitetsforslag« — og det falder med det samme, når en række slettes, flyttes eller lægges til side (indbakkeTegn opdaterer tallet, før listen tegnes igen). */
+function ibTalUdenProd() { try { if (!window.__IB_UP_HENTET) return null; return bf3UdenProdListe().length; } catch (e) { return null; } }
+function ibTalAkt() { try { if (!Array.isArray(window.__AKT_FS)) return null; const beh = (typeof AKT_DB !== "undefined" && AKT_DB && Array.isArray(AKT_DB.beh)) ? AKT_DB.beh : []; return window.__AKT_FS.filter(function (f) { return f && beh.indexOf(f.id) < 0; }).length; } catch (e) { return null; } }
+async function ibTalHentResten() { const V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  await Promise.race([(async function () { try { await bf3ProdSikr(); } catch (e) {} try { await miSikrHentet(); } catch (e) {} for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } } try { if (typeof ONLINEKURSER_EGNE !== "undefined" && ONLINEKURSER_EGNE === null) await manusKurserHent(); } catch (e) {} })(), V(8000)]);
+  window.__IB_UP_HENTET = true;
+  try { if (!Array.isArray(window.__AKT_FS)) { const l = await Promise.race([aktForslagAlle(), V(8000).then(function () { return []; })]); if (!Array.isArray(window.__AKT_FS)) window.__AKT_FS = Array.isArray(l) ? l : []; } } catch (e) { if (!Array.isArray(window.__AKT_FS)) window.__AKT_FS = []; }
+  try { bsIndbakkeBadge(); } catch (e) {} }   /* en hentning, der hænger eller ikke kan hente, holder aldrig tallet væk i mere end 8 sek. */
+function ibTal() {
+  if (!window.__RODE_HENTET || !window.__VENTER_HENTET) return null;
+  const ygt = typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE;
+  if (ygt && Array.isArray(BF3_BESKEDER) && !window.__BF3_BESKEDER_HENTER) IB_TAL_SAMT = ib3Samtaler(BF3_BESKEDER).filter(ib3Venter).length;
+  if (ygt && IB_TAL_SAMT === null) return null;
+  const up = ibTalUdenProd(), af = ibTalAkt(); if (up === null || af === null) return null;
+  return (RODEBUTIK || []).length + ibVentListe(window.__VENTER).length + (ygt ? IB_TAL_SAMT : 0) + up + af;
+}
 function bsIndbakkeBadge() {
   try {
-    const n = (typeof ib3Til === "function" && ib3Til()) ? ib3Antal() : (RODEBUTIK || []).length + ((window.__VENTER || []).length || 0) + ((typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE && Array.isArray(BF3_BESKEDER)) ? ib3Samtaler(BF3_BESKEDER).filter(ib3Venter).length : 0);   /* SVAR PÅ IDAS BESKED (15/12, slukket): en samtale, hvor kunden skrev sidst, tæller på Indbakkens tal */   /* i den nye Indbakke tæller det, der står der (13/12) */
+    const n = (typeof ib3Til === "function" && ib3Til()) ? ib3Antal() : ibTal();
+    if (n === null) return;   /* ikke alt er hentet endnu: tallet står, som det stod */
     document.querySelectorAll("[data-doer-m=indbakke] .dsb-badge, #dsbIndKnap .dsb-badge").forEach(function (b) { b.textContent = n; b.style.display = n ? "inline-flex" : "none"; });
   } catch (e) {}
 }
@@ -75804,7 +75828,7 @@ function dsbDoereTegn(aktivSide) {
   }).join("");
   /* Menuen tegnes EEN gang til, naar placeringer, rum og naale er i hus — ellers staar den med boot-tidens tomme data. */
   if (!window.__MENU_DATA_KLAR) { window.__MENU_DATA_KLAR = true; Promise.all([bsFlytHent(), mrRumHent(), kundePinsHent()]).then(function () { dsbDoereTegn(); }).catch(function () {}); }
-  try { bsIndbakkeBadge(); if (!window.__RODE_TIL_BADGE) { window.__RODE_TIL_BADGE = true; rodebutikHent().then(bsIndbakkeBadge).catch(function () {});  if (typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE) { try { bf3BeskederHent().then(bsIndbakkeBadge).catch(function () {}); } catch (e) {} } } } catch (e) {}
+  try { bsIndbakkeBadge(); if (!window.__RODE_TIL_BADGE) { window.__RODE_TIL_BADGE = true; rodebutikHent().then(bsIndbakkeBadge).catch(function () {}); try { if (!window.__VENTER_HENTET) venterHent().then(bsIndbakkeBadge).catch(function () {}); } catch (e) {}  if (typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE) { try { bf3BeskederHent().then(bsIndbakkeBadge).catch(function () {}); } catch (e) {} }   try { ibTalHentResten(); } catch (e) {}   /* IBTAL: alle lister hentes ved start */ } } catch (e) {}
 }
 /* HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«)
    Chips på Hjem, menuens punkter og kunderne i CRM er rigtige links med en dyb adresse (#admin&menu=… / &under=… / &side=… / &crm=…, kundernes genvej #somkunde=…).
@@ -92080,6 +92104,7 @@ let RODEBUTIK = [];
 async function rodebutikHent() {
   const svar = (await vaneRow("rodebutikken")) || vaneLocal("rodebutikken", []);
   RODEBUTIK = Array.isArray(svar) ? svar : [];
+  window.__RODE_HENTET = true;   /* IBTAL */
 }
 function rodebutikGem() { vaneGemRow("rodebutikken", RODEBUTIK); }
 function rodebutikSlet(id) { RODEBUTIK = RODEBUTIK.filter(x => x.id !== id); rodebutikGem(); tomOversigt(); }
@@ -103480,6 +103505,7 @@ function bf3TodoListe(todos, tomT, medFelt) {
 let BF3_IB = "alle";
 function bf3IbChip(k) { BF3_IB = k; indbakkeTegn(); }
 async function indbakkeTegn() {
+  try { bsIndbakkeBadge(); } catch (e) {}   /* IBTAL2: rækken er allerede slettet/flyttet/lagt til side — tallet falder med det samme */
   if (IB2_TAENDT) return ib2Tegn();
   const el = document.getElementById("bsIndbakke"); if (!el) return;
   try { await rodebutikHent(); } catch (e) {}
@@ -103749,9 +103775,10 @@ async function ib2Tegn() {
   try { await bf3ProdSikr(); } catch (e) {}
   try { await miSikrHentet(); } catch (e) {}
   for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } }
+  window.__IB_UP_HENTET = true;   /* IBTAL2 */
   let udenProd = []; try { udenProd = bf3UdenProdListe(); } catch (e) { udenProd = []; }
   const skrevet = (function () { const f = document.getElementById("ib2Tekst"); return f ? f.value : ""; })();
-  { const sat = bsVenterSetLaes(); venter = venter.filter(function (v) { return v && v.slags !== "todo" && v.slags !== "godkend" && !sat[ib2Noegle(v)]; }); }   /* to-dos står kun under Get shit done (Ida 8/12) · »Godkend« sendes ikke til Indbakken (Ida 9/12: »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken«; godkendelsen er fjernet 16/11 »Ja, fjern det«). Spærre: probe-roedtekst.js */
+  venter = ibVentListe(venter);   /* IBTAL: samme liste som tallet på ikonet */   /* to-dos står kun under Get shit done (Ida 8/12) · »Godkend« sendes ikke til Indbakken (Ida 9/12: »vi har også aftalt at det her godkend halløj ikke skulle sendes i indbakken«; godkendelsen er fjernet 16/11 »Ja, fjern det«). Spærre: probe-roedtekst.js */
   window.__BF3_IB_VENTER = venter;
   const kunderHtml = venter.length ? venter.map(function (v, i) {
       const h = ib2Fl((v.kunde || "Kunde") + (v.dato ? " · " + dkDatoKort(String(v.dato)) : "") + (v.tid ? " · kl. " + String(v.tid).slice(0, 5) : ""), esc(v.titel || ""), esc(v.sub || ""), ib2VentValg(v, i));
@@ -103936,6 +103963,7 @@ async function ib3Tegn() {
   try { await bf3ProdSikr(); } catch (e) {}
   try { await miSikrHentet(); } catch (e) {}
   for (const kk of ["brolls", "kilder"]) { if (!BF3_SL_HENTET[kk]) { try { await bf3SlHent(kk); } catch (e) {} } }
+  window.__IB_UP_HENTET = true;   /* IBTAL2 */
   let udenProd = []; try { udenProd = bf3UdenProdListe(); } catch (e) { udenProd = []; }
   try { if (typeof DT !== "undefined" && !DT.feedback.length && !DT.hentet) await dtHent(); } catch (e) {}
   try { if (typeof DT !== "undefined" && !DT.log) await dtLogHent(); } catch (e) {}
@@ -103967,11 +103995,13 @@ async function bf3BeskederHent() {
   if (Array.isArray(BF3_BESKEDER)) return BF3_BESKEDER;
   BF3_BESKEDER = [];
   if (!sb) return BF3_BESKEDER;
+  window.__BF3_BESKEDER_HENTER = true;   /* IBTAL: en halvt hentet liste tælles ikke */
   try {
     const { data } = await sb.from("skema_svar").select("kode,svar").eq("navn", "config").eq("skema", "beskeder");
     (data || []).forEach(function (r) { ((r.svar && r.svar.liste) || []).forEach(function (b) { if (b && b.fra === "team") return; BF3_BESKEDER.push(Object.assign({ kode: r.kode }, b)); }); });   /* teamets interne beskeder (21/9) ses ikke i Backstage */
     BF3_BESKEDER.sort(function (a, b) { return String(b.dato || "").localeCompare(String(a.dato || "")) || String(b.id).localeCompare(String(a.id)); });
   } catch (e) {}
+  window.__BF3_BESKEDER_HENTER = false;
   return BF3_BESKEDER;
 }
 function bf3BeskedKunder() {
@@ -107005,7 +107035,7 @@ function bf3SlNyArk(k, pid) {
 }
 async function bf3SlSletNu(k, id) {
   const liste = BF3_SL[k] || []; const i = liste.findIndex(function (r) { return String(r.id) === String(id); }); if (i < 0) return;
-  const gl = liste.splice(i, 1)[0]; bf3SlTegnIgen(k);
+  const gl = liste.splice(i, 1)[0]; bf3SlTegnIgen(k); try { bsIndbakkeBadge(); } catch (e) {}
   const ok = await bf3SlGem(k); if (!ok) { liste.splice(i, 0, gl); bf3SlTegnIgen(k); husBesked("Kunne ikke slette. Prøv igen."); }
 }
 function bf3SlSlet(k, id) {
