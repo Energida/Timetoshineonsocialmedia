@@ -16,6 +16,12 @@
 - **VÆLTER** »altid foldet ud, ikke bag et klik« (MODULMENU 15/12): modulerne står foldet ud fra start, men kan altid lukkes.
 - Holdes af `probe-menufold.js` (MENUFOLD) i `koer.sh` på 390 og 1440. Faldt på 394c9dd9 og består med rettelsen.
 
+## LÅST · 15. december · »OPRET NY AKTIVITET« I 2.3 ER FORSLAG C · HVID KNAP MED RØD KANT OG PLUS (Ida 15/12: »opret ny aktivitet skal markes tydeligere send mig 3 designforslag af den dropdown - gerne i pinteresstil«; hun valgte forslag C: »denne«. Skrevet ind 17/12 efter Le Chef, så testen ikke melder det som fejl.)
+- **Aktivitetslisten:** Når kategorien er valgt, folder listen sig ud i kortet under »Vælg aktivitet«. Hver aktivitet står i sin egen hvide flise med grå ramme og blød skygge og luft imellem, uden skillestreger.
+- **»Opret ny aktivitet«** står fast under listen som en bred hvid knap med rød kant og plus, altid synlig. Listen ruller for sig selv. Den er ens på telefon og computer.
+- Et tryk vælger aktiviteten og lukker listen, og feltet åbner den igen. Den valgte er markeret, aldrig rødt. Denne lås er en undtagelse fra »»Opret ny« aldrig rød« (14/12): kanten og plusset er røde, men fladen er hvid.
+- Holdes af `probe-aktdd.js` (AKTDD) på 390 og 1440.
+
 ## LÅST · 14. december · 2.3 OG 2.4 RAMMET IND SOM DE ANDRE OPGAVER · »VÆLG DAG« RØD · 2.4 I TO SIDER · OPGAVENS NAVN I MENUEN (Ida 14/12 22.20: »Knapperne UNDER Flisen!! Knappen Tilføj dag skal være: Vælg dag og gør nu de slides layout ens med de andre. opgavenavnet … det skal jo være Lav dit kontoudtog« · 22.22: »lav vælg dag knappen rød« · 22.23: »husk altid at ramme tingene ind« · 21.50 om 2.4: »denne skulle også deles op i 2« · »Vælg hvordan aktiviteten påvirkede din energi« · 22.35: »færdigknappen hedde gem«)
 - **Hver side i opgaven er husets hvide opgaveflise** (1 px #DEDEDE, skygge) med »Hvem kan se dit svar« øverst. Kalenderen og eksemplet står i deres egen flise inde i den. **Knaprækken står altid UNDER flisen.** Intet ligger frit på den grå baggrund. Gælder 2.3 (bag `KT_VEJL2`) og 2.4 (bag `K24_DEL`) som 2.5–2.8.
 - **2.3 side 3:** vejledningen og den røde **»Vælg dag«** inde i flisen. Med 0 dage har knaprækken ingen rød. Med dage står **»Videre« som husets hvide knap**. Der er altid kun én rød på siden. På kalendersiden hedder knappen i datorækken stadig »Tilføj dag«.
