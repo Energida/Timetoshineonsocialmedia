@@ -20,7 +20,9 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     KURSUS_SVAR['2-3'] = {}; l1.ovelse.forEach(function (q, i) { KURSUS_SVAR['2-3'][ovNoegle(l1, i)] = 'Adfærd ' + i; });
     ['4-2', '4-3'].forEach(function (id) { delete KURSUS_SVAR[id]; try { delete KURSUS_GJORT[id]; } catch (e) {} });
     try { localStorage.removeItem(ovelseKladdeKey()); } catch (e) {}
-    var krop = function () { sbmAabn(); var w = document.getElementById('sbmWrap'); return [].map.call(w.querySelectorAll('.sbm2-tre > .sbm2-t'), function (f) { return f.textContent.replace(/\s+/g, ' ').trim(); }); };
+    /* SBMDESIGN (Idas ja 17/12): i det nye design er Rykker 1, Rykker 2 og Inkasso hver sin hvide flise under »Kroppens signaler« (.sbm3 › anden .sbm2-adf › .sbm2-afsnit); i det gamle står de i .sbm2-tre. Kravene er de samme. */
+    var trin = function () { var w = document.getElementById('sbmWrap'), ny = w && w.querySelector('.sbm3'); if (ny) { var adf = ny.querySelectorAll(':scope > .sbm2-adf'); return adf.length > 1 ? [].slice.call(adf[adf.length - 1].querySelectorAll(':scope > .sbm2-afsnit')) : []; } return w ? [].slice.call(w.querySelectorAll('.sbm2-tre > .sbm2-t')) : []; };
+    var krop = function () { sbmAabn(); return trin().map(function (f) { return f.textContent.replace(/\s+/g, ' ').trim(); }); };
     if (SBMRYK_TAENDT !== true) fejl.push('kontakten SBMRYK_TAENDT er ikke tændt');
     var m1foer = JSON.stringify(KURSUS_SVAR['2-3']);   /* kunden har allerede udfyldt 1.3: de svar må aldrig røres */
     /* SLUKKET: alt som før */
@@ -64,7 +66,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     l2.ovelse.forEach(function (q, k) { var n = ovNoegle(l2, k); if (String(s2[n] || '').indexOf('NY-42-' + k) < 0) fejl.push('svaret ' + (k + 1) + ' fra 4-2 er ikke gemt'); if (!tid[n]) fejl.push('svaret ' + (k + 1) + ' fra 4-2 har intet stempel'); });
     var gl3 = JSON.stringify(KURSUS_SVAR['4-3']);
     /* 4-2 (stemplet) er nyere end 4-3 (fra før stemplet) */
-    var k1 = krop();
+    var k1 = krop(); if (k1.length !== 3) fejl.push('Kroppens signaler: ' + k1.length + ' trin (skal være Rykker 1, Rykker 2 og Inkasso)');
     k1.forEach(function (f, k) { if (f.indexOf('NY-42-' + k) < 0) fejl.push('Din krop ' + (k + 1) + ': svaret fra 4-2 står ikke'); if (f.indexOf('Tidligere svar') < 0 || f.indexOf('GAMMELT-43-' + k) < 0) fejl.push('Din krop ' + (k + 1) + ': 4-3 står ikke under »Tidligere svar«'); if (f.indexOf('Tidligere svar') > -1 && f.indexOf('NY-42-' + k) > f.indexOf('Tidligere svar')) fejl.push('Din krop ' + (k + 1) + ': det seneste står ikke øverst'); });
     over(document.getElementById('sbmWrap'), 'Shinebarometeret');
     window.__sbmrykBillede = 'barometer';
@@ -81,7 +83,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
     /* begge uden stempel (svar fra før): den senere lektion 4-3 gælder */
     delete KURSUS_SVAR['4-2']._tid; delete KURSUS_SVAR['4-3']._tid; var k4 = krop(); if (k4[1].indexOf('GAMMELT-43-1') < 0 || k4[1].indexOf('GAMMELT-43-1') > k4[1].indexOf('Tidligere svar')) fejl.push('uden stempel: 4-3 gælder ikke (' + k4[1].slice(0, 160) + ')');
     /* intet svar: trinnet er låst som i dag */
-    delete KURSUS_SVAR['4-2']; delete KURSUS_SVAR['4-3']; sbmAabn(); if (document.querySelectorAll('#sbmWrap .sbm2-tre > .sbm2-laast').length !== 3) fejl.push('uden svar: trinnene er ikke låst');
+    delete KURSUS_SVAR['4-2']; delete KURSUS_SVAR['4-3']; sbmAabn(); var tl = trin(); if (tl.length !== 3 || tl.some(function (f) { return !(f.classList.contains('sbm2-laast') || f.classList.contains('sbm3-laast')); })) fejl.push('uden svar: trinnene er ikke låst');
     if (!/Adfærd 0/.test(document.getElementById('sbmWrap').innerText)) fejl.push('Din adfærd fra 1.3 mangler');
     if (JSON.stringify(KURSUS_SVAR['2-3']) !== m1foer) fejl.push('svarene fra 1.3 er ændret');
     log((fejl.length ? 'FEJL ' : 'OK ') + W + (fejl.length ? ': ' + fejl.slice(0, 14).join(' · ') : ''));

@@ -18,9 +18,9 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
     KURSUS_SVAR['2-3'] = fyld(l1, 'Svar 1.3 nr. '); KURSUS_SVAR['4-2'] = fyld(l2, 'Svar 3.2 nr. '); KURSUS_SVAR['4-3'] = fyld(l3, 'Svar 3.3 nr. ');
     try { localStorage.removeItem(ovelseKladdeKey()); OVELSE_KLADDE = null; } catch (e) {}
     var w = function () { return document.getElementById('sbmWrap'); };
-    /* slukket */
-    T(typeof SBM_DESIGN2 !== 'undefined' && SBM_DESIGN2 === true, 'udgaven: SBM_DESIGN2 findes ikke eller er ikke tændt (Idas klik 17/12 »Ja, læg det ud«)');   /* byggetråden 17/12 efter Idas ja: før krævede prøven slukket */
-    SBM_DESIGN2 = false; sbmAabn(); await V(500); T(!!(w() && w().querySelector('.sbm2') && !w().querySelector('.sbm3')), 'slukket: Mit Shinebarometer er ikke uændret');
+    /* TÆNDT efter Idas »Ja, læg det ud« 17/12: kunden ser det nye design uden at prøven tænder noget */
+    T(typeof SBM_DESIGN2 !== 'undefined' && SBM_DESIGN2 === true, 'kontakten SBM_DESIGN2 findes ikke eller står ikke tændt (Ida sagde ja 17/12)');
+    sbmAabn(); await V(500); T(!!(w() && w().querySelector('.sbm3')), 'tændt: kunden ser ikke det nye Mit Shinebarometer');
     var tegn = function () { SBM_DESIGN2 = true; sbmAabn(); return V(600); };
     var tjek = async function (navn, forv) {
       await tegn(); var s = w() && w().querySelector('.sbm3');
@@ -50,6 +50,5 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
     var kun = {}; kun[ovNoegle(l2, sbmTrinIdx(l2, 0))] = KURSUS_SVAR['4-2'][ovNoegle(l2, sbmTrinIdx(l2, 0))]; KURSUS_SVAR['4-2'] = kun; delete KURSUS_SVAR['4-3'];
     await tjek('kun Rykker 1', ['', '', '', 'laast', 'laast']);
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
-  try { SBM_DESIGN2 = true; } catch (e) {}   /* tilbage som udgaven (tændt) */
   console.log(fejl.length ? 'SELE SBMDESIGN FEJL ' + W + ' (' + fejl.length + ' fund af ' + n + ' tjek) | ' + fejl.slice(0, 10).join(' | ') : 'SELE SBMDESIGN OK ' + W + ' (' + n + ' tjek)');
 })();
