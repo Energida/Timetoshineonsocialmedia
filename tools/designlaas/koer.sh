@@ -1335,6 +1335,15 @@ for MAB in "390 844" "1440 940"; do
   echo "${UDMAB:-SELE MODULAABEN FEJL $1: ingen maaling}"
   echo "$UDMAB" | grep -q "SELE MODULAABEN OK $1" || HERO_OK=0
 done
+# NAESTEMODUL (Birgit-testen 16/12, fund 14, via Le Chef 17/12, prioritet 1: »Videre til næste modul« førte kunden til en låst side): probe-naestemodul.js som kunde lige efter Modul 2 paa 390 og 1440 — Modul 3 låst af datoen, uden video (Modul 4 låst / åben), låst af »én ad gangen« og åben. Siger knappen »Videre«, åbner trykket en lektion uden låseark; ellers står »Tilbage til …«. Faldt paa live 3788 (»én ad gangen« → låsearket), bestaar med rettelsen.
+KNM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-naestemodul.js")
+for MNM in "390 844" "1440 940"; do
+  set -- $MNM
+  RAANM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KNM" 2>&1)
+  UDNM=$(echo "$RAANM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NAESTEMODUL' | grep -v 'SELE NAESTEMODUL SET')
+  echo "${UDNM:-SELE NAESTEMODUL FEJL $1: ingen maaling}"
+  echo "$UDNM" | grep -q "SELE NAESTEMODUL OK $1" || HERO_OK=0
+done
 # SKEMAKVIT (Hans og Mette på live 3775, 16/12, fund 2: efter »Send til Ida« i 0.6 forsvandt skemaet, og listen stod på »5 af 6« uden flueben til genindlæsning): probe-skemakvit.js som kunde paa 390 og 1440, ad begge veje ind i skemaet (listen og låsearkets/Forsidens knap) — kvittering inden 3 s og 0.6 med flueben. Faldt paa 72ce4fcc (3779) og paa MODULAABEN alene, bestaar med rettelsen.
 KSKV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemakvit.js")
 for SKVB in "390 844" "1440 940"; do
