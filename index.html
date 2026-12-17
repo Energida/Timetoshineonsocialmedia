@@ -39038,7 +39038,42 @@ let SBM_RET = null;
    · »på samme måde skal de 3 sidste dele rammes ind med Din krop« · »sæt overskud og underskud i rammer hver for sig« · »fjern de røde cirkler med numre«).
    Flisen »Din adfærd« har to rammer (tynd grå kant, ingen skygge): Overskud og Underskud, hver med »Adfærd« og »Tanker« og kundens egne linjer. »Ret« åbner rammens felter samme sted.
    Flisen »Din krop« har Rykker 1, Rykker 2 og Inkasso (svarene fra lektion 3.3, studio 4-3). Uden svar står trinnet med hængelås og uden tekst om, hvornår det åbner. */
-const SBM_KROP_LEK = "4-3";
+const SBM_KROP_LEK = "4-3"; /* RYKKER 1, 2 OG INKASSO SAMLES I KUNDENS EGET SHINEBAROMETER (Ida 17/12 via Le Chef, ordret: »for opgaven til 3.2 skal være magentil - her skal kunden nemlig udfylde deres rykker 1, 2 og inkasso på shinebarometeret og derfor er det vigtigt at den opgave bliver samlet i kundens eksisterende shinebarometer« · Le Chef: 4-2 »Rykker 1, 2 & Inkasso«, og 4-3 lander som i dag).
+   SLUKKET, til Ida har klikket ja til det byggede. Tændt: 4-2's tre spørgsmål (Idas ordret fra Studio) står på én side som Shinebarometerets egne fliser under »Din krop«, og svarene gemmes som alle andre svar (kladde, autogem, privat tabel).
+   Shinebarometeret læser både 4-2 og 4-3: det seneste svar gælder, og et tidligere, anderledes svar står under »Tidligere svar« i samme flise — intet slettes. »Seneste« kommer af et stempel (_tid) i kundens eget private svar, sat når teksten ændres; svar fra før stemplet tæller som ældre, og mellem to ustemplede gælder 4-3 (den senere lektion). */
+const SBM_RYK_LEK = "4-2";
+let SBMRYK_TAENDT = false;
+function sbmRykTil() { return !!SBMRYK_TAENDT; }
+function sbmKropLeks() { return sbmRykTil() ? [SBM_RYK_LEK, SBM_KROP_LEK] : [SBM_KROP_LEK]; }
+const SBM_TRIN = [["r1", "Rykker 1", /rykker\s*1/i], ["r2", "Rykker 2", /rykker\s*2/i], ["ink", "Inkasso", /inkasso/i]];
+function sbmTrinIdx(l, k) { try { if (!l || !Array.isArray(l.ovelse)) return -1; let i = l.ovelse.findIndex(function (it) { return SBM_TRIN[k][2].test(ovSpm(it) || ""); }); if (i < 0 && l.ovelse[k]) i = k; return i; } catch (e) { return -1; } }
+function sbmHash(s) { let h = 0; s = String(s || "").trim(); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h); }
+function sbmTidHent(lek) { try { return rdJson(((KURSUS_SVAR || {})[lek] || {})._tid); } catch (e) { return {}; } }
+/* stemplet sættes i skemaSvarSkriv — ét sted for alle veje, et svar gemmes ad (opgaven, Shinebarometerets blyant, gensend) */
+function sbmTidStemp(id, svar) {
+  try {
+    if (!sbmRykTil() || sbmKropLeks().indexOf(String(id)) < 0 || !svar || typeof svar !== "object") return;
+    const l = sbmLek(String(id)); if (!l || !Array.isArray(l.ovelse)) return;
+    const tid = rdJson(svar._tid), g = (svarGrundlag() || {})[id] || {}; let nyt = false;
+    l.ovelse.forEach(function (it, i) { const k = ovNoegle(l, i), v = String(svar[k] || "").trim(); if (!v) return; const h = sbmHash(v), r = tid[k]; if (r && r.h === h) return; if (!r && String(g[k] || "").trim() === v) return; tid[k] = { t: new Date().toISOString(), h: h }; nyt = true; });
+    if (nyt) svar._tid = JSON.stringify(tid);
+    return nyt;
+  } catch (e) {} return false;
+}
+/* det seneste svar for et trin (Rykker 1 · Rykker 2 · Inkasso) og de tidligere, der siger noget andet */
+function sbmKropValg(k) {
+  const c = sbmKropLeks().map(function (lek, ord) { const l = sbmLek(lek), i = sbmTrinIdx(l, k); if (i < 0) return null; const a = sbmSvar(lek, i); if (!a) return null; const r = sbmTidHent(lek)[ovNoegle(l, i)]; return { lek: lek, i: i, a: a, t: (r && r.h === sbmHash(a)) ? String(r.t || "") : "", ord: ord }; }).filter(Boolean);
+  c.sort(function (x, y) { if (x.t !== y.t) return x.t < y.t ? 1 : -1; return y.ord - x.ord; });
+  const ny = c[0] || null; return { ny: ny, gl: ny ? c.slice(1).filter(function (x) { return String(x.a).trim() !== String(ny.a).trim(); }) : [] };
+}
+function sbmHovedHtml(sym, navn, hoejre) { return '<div class="sbm2-h">' + sbmSymHtml(sym) + '<span class="sbm2-n">' + navn + '</span>' + (hoejre || '') + '</div>'; }
+/* OPGAVEN TIL 4-2 SOM SHINEBAROMETERETS FLISER: én side, Idas spørgsmål og uddybning ordret, ét felt med mikrofon pr. trin */
+function sbmRykSide(l) { return !!(sbmRykTil() && l && String(l.id) === SBM_RYK_LEK && Array.isArray(l.ovelse) && l.ovelse.length && l.ovelse.every(function (it) { return !ovErRedskab(it) && !(it && typeof it === "object" && it.type === "dage"); })); }
+function sbmRykOpgHtml(l, felt) {
+  const fl = l.ovelse.map(function (it, k) { const j = SBM_TRIN.findIndex(function (x) { return x[2].test(ovSpm(it) || ""); }), tr = SBM_TRIN[j > -1 ? j : Math.min(k, 2)], b = ovBesk(it);
+    return '<div class="sbm2-t sbm2-retter">' + sbmHovedHtml(tr[0], tr[1]) + '<div class="lsi-q2">' + esc(ovSpm(it)) + '</div>' + (b ? '<p class="lsi-b2">' + esc(b) + '</p>' : '') + felt(k) + '</div>'; }).join("");
+  return '<div class="sbm2 sbm2-opg"><div class="sbm2-sek">Mit Shinebarometer · Din krop</div><section class="sbm2-afsnit"><div class="sbm2-tre">' + fl + '</div></section></div>';
+}
 function sbmLek(id) { return (KURSUS_LEKTIONER || []).find(function (x) { return x.id === id; }) || null; }
 function sbmSvar(id, i) { const l = sbmLek(id), sv = (KURSUS_SVAR || {})[id] || null; if (!l || !sv) return ""; const a = ovSvarFor({ svar: sv }, l, i); return svarTom(a) ? "" : String(a); }
 /* PUNKTERNE DELES ALDRIG EFTER »kl.« (17/12, fundet i billederne til Rykker-buddet: »kaffe inden kl. 10« blev til to punkter, »… kl.« og »10«): efter en forkortelse (kl. · ca. · fx. · nr. · evt. · bl.a. · f.eks.) deles der ikke. Spærre: SBMLINJER. */
@@ -39061,7 +39096,7 @@ async function sbmRetGem() {
   KURSUS_SVAR[r.lek] = svar; try { kursusGemLocal(); } catch (e) {}
   SBM_RET = null; sbmTegn(); try { husKvit("Gemt."); } catch (e) {}
 }
-function sbmFeltHtml(lek, i, ph) { return '<div class="lk-felt-ramme sbm-felt-ramme"><textarea id="sbmFelt' + i + '" class="sbm-felt" rows="3" placeholder="' + esc(ph || "Skriv dit svar her …") + '">' + esc(sbmSvar(lek, i)) + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("sbmFelt" + i) : '') + '</div>'; }
+function sbmFeltHtml(lek, i, ph, vaerdi) { return '<div class="lk-felt-ramme sbm-felt-ramme"><textarea id="sbmFelt' + i + '" class="sbm-felt" rows="3" placeholder="' + esc(ph || "Skriv dit svar her …") + '">' + esc(vaerdi != null ? vaerdi : sbmSvar(lek, i)) + '</textarea>' + (typeof taleKnapHtml === "function" ? taleKnapHtml("sbmFelt" + i) : '') + '</div>'; }
 function sbmKnHtml() { return '<div class="sbm-kn"><button type="button" class="sbm-knap mq-tap" onclick="sbmRetLuk()">Fortryd</button><button type="button" class="sbm-knap sbm-roed mq-tap" id="sbmGemKn" onclick="sbmRetGem()">Gem</button></div>'; }
 function sbmErRet(lek, idx) { return !!(SBM_RET && SBM_RET.lek === lek && SBM_RET.idx.join(",") === idx.join(",")); }
 /* v3467 · MIT SHINEBAROMETER SOM BAROMETERET FRA VIDEOEN (Ida 24/11: »opdaterer dig på spørgsmålene vedr. shinebarometeret i lektion 1.3 og kommer med nyt optimeret stærkt og visuelt bud«).
@@ -39108,6 +39143,14 @@ function sbmTegn() {
     return '<section class="sbm2-afsnit sbm2-niv"><div class="sbm2-bjaelke">' + sbmSymHtml(sym) + '<span class="sbm2-bn">' + navn + '</span></div><div class="sbm2-to">' + fliser + '</div></section>';
   };
   const adf = adfTrin("over", "Overskud", pol.over) + adfTrin("under", "Underskud", pol.under);
+  const krp = sbmRykTil() ? SBM_TRIN.map(function (t, k) {
+    const v = sbmKropValg(k), l2 = sbmLek(SBM_RYK_LEK), i2 = sbmTrinIdx(l2, k), rl = i2 > -1 ? SBM_RYK_LEK : (v.ny ? v.ny.lek : ""), ri = i2 > -1 ? i2 : (v.ny ? v.ny.i : -1);
+    const ret = ri > -1 && sbmErRet(rl, [ri]);
+    if (ret) return '<div class="sbm2-t sbm2-retter">' + hoved(t[0], t[1]) + sbmFeltHtml(rl, ri, "", v.ny ? v.ny.a : "") + sbmKnHtml() + '</div>';
+    if (!v.ny) return '<div class="sbm2-t sbm2-laast">' + hoved(t[0], t[1], '<span class="lks-laas sbm-ls">' + FTL_LAAS + '</span>') + '</div>';
+    const tidl = v.gl.map(function (x) { return '<div class="sbm2-del"><div class="sbm2-lbl">Tidligere svar</div>' + sbmLinjer(x.a) + '</div>'; }).join("");
+    return '<div class="sbm2-t">' + hoved(t[0], t[1], ri > -1 ? blyant(rl, '[' + ri + ']') : '') + (tidl ? '<div class="sbm2-del">' + sbmLinjer(v.ny.a) + '</div>' + tidl : sbmLinjer(v.ny.a)) + '</div>';
+  }).join("") : (function () {
   const lk = sbmLek(SBM_KROP_LEK), trin = [["r1", "Rykker 1", /rykker\s*1/i], ["r2", "Rykker 2", /rykker\s*2/i], ["ink", "Inkasso", /inkasso/i]];
   const krp = trin.map(function (t, k) {
     let i = -1; try { if (lk && Array.isArray(lk.ovelse)) { i = lk.ovelse.findIndex(function (it) { return t[2].test(ovSpm(it)); }); if (i < 0 && lk.ovelse[k]) i = k; } } catch (e) { i = -1; }
@@ -39116,6 +39159,7 @@ function sbmTegn() {
     if (!a) return '<div class="sbm2-t sbm2-laast">' + hoved(t[0], t[1], '<span class="lks-laas sbm-ls">' + FTL_LAAS + '</span>') + '</div>';
     return '<div class="sbm2-t">' + hoved(t[0], t[1], blyant(SBM_KROP_LEK, '[' + i + ']')) + sbmLinjer(a) + '</div>';
   }).join("");
+  return krp; })();
   w.innerHTML = '<div class="vks-side sbm-side sbm2"><div class="sbm2-sek">Din adfærd</div><div class="sbm2-adf">' + adf + '</div><div class="sbm2-sek">Din krop</div><section class="sbm2-afsnit"><div class="sbm2-tre">' + krp + '</div></section></div>';
   try { if (typeof markbaandTegn === "function") markbaandTegn(32); } catch (e) {}
 }
@@ -52021,6 +52065,7 @@ function skemaSvarSkriv(skema, svar, beroert) {
   const erLek = String(skema || "").indexOf("lektion_svar_") === 0 && svar && typeof svar === "object";
   const nu = foer.catch(function () {}).then(async function () {
     if (!erLek) return skemaSvarSkrivEn(skema, svar, beroert);
+    try { if (sbmTidStemp(skema.slice(13), svar)) beroert = Object.assign({}, beroert || {}, { _tid: true }); } catch (e) {}   /* stemplet er rørt her, så fletningen med basen ikke lægger et ældre stempel over det · Rykker 1, 2 og Inkasso: det seneste svar gælder i Shinebarometeret (slukket: gør intet) */
     /* et liste-svar skrives på en kopi; det flettede lægges bagefter tilbage, uden at et tryk, kunden nåede at lave imens, går tabt (FLET2ENHEDER) */
     const sendt = Object.assign({}, svar), kopi = Object.assign({}, svar);
     const ok = await skemaSvarSkrivEn(skema, kopi, beroert);
@@ -52845,7 +52890,7 @@ let LEK_OEV = null;
    Ida: »opgave tydeligt hed Byg dit Shinebarometer og Overskud havde begge tekstfelter … på samme side og det samme med underskud«).
    Spørgsmål med samme sidenavn (spm.side) lige efter hinanden vises sammen. Uden sidenavn: ét spørgsmål ad gangen som før. */
 function ovSideNavn(l, k) { try { const it = l.ovelse[k]; return (it && typeof it === "object") ? String(it.side || "").trim() : ""; } catch (e) { return ""; } }
-function ovSideIdx(l, i) { try { const navn = ovSideNavn(l, i); if (!navn) return [i]; let f = i, t = i; while (f > 0 && ovSideNavn(l, f - 1) === navn) f--; while (t < l.ovelse.length - 1 && ovSideNavn(l, t + 1) === navn) t++; const ud = []; for (let k = f; k <= t; k++) ud.push(k); return ud; } catch (e) { return [i]; } }
+function ovSideIdx(l, i) { try { if (sbmRykSide(l)) return l.ovelse.map(function (x, k) { return k; }); const navn = ovSideNavn(l, i); if (!navn) return [i]; let f = i, t = i; while (f > 0 && ovSideNavn(l, f - 1) === navn) f--; while (t < l.ovelse.length - 1 && ovSideNavn(l, t + 1) === navn) t++; const ud = []; for (let k = f; k <= t; k++) ud.push(k); return ud; } catch (e) { return [i]; } }
 function ovSider(l) { const ud = []; try { let i = 0; while (i < l.ovelse.length) { const sd = ovSideIdx(l, i); ud.push(sd); i = sd[sd.length - 1] + 1; } } catch (e) {} return ud; }
 function lekOevNavn(l) { try { const n = String((((l && l.popup) || {}).oev || {}).navn || "").trim(); if (n) return n; } catch (e) {} return storStart(oevOrd(l.id)); }
 function lekOevSlut(l, k, std) { try { return String((((l && l.popup) || {}).oev || {})[k] || "").trim() || std; } catch (e) { return std; } }   /* Idas egne ord på »gennemført«-siden (10/12) */
@@ -52865,7 +52910,7 @@ function lekOevTegn() {
     ind = '<div class="lsi-e">' + esc(navn) + ' · gennemført</div><div class="lsi-t">' + esc(lekOevSlut(l, "slut_titel", "Godt gået")) + '</div>'
       + '<p>' + esc(lekOevSlut(l, "slut_gemt", "Dine svar er gemt.")) + (lekOevEfter(l) ? ' ' + esc(lekOevEfter(l)) : String(l.id) === SBM_LEK ? ((typeof mredTaendt === "function" && mredTaendt()) ? ' Dit Shinebarometer ligger nu i Mine redskaber.' : ' Dit Shinebarometer ligger nu i Værktøjskassen.') : (nx && !lekModulLaastFor(nx.id) && !lekLaastAfForrige(nx.id) ? ' Lektion ' + esc(lekVisNr(nx.id)) + ' er åben.' : '')) + '</p>'
       /* v3407 (Ida 20/11: »når man tager shinebarometeropgaven får man ikke at vide nogle steder at man også kan finde det i værktøjskassen«): efter opgaven til 1.3 siger fladen det og har knappen derhen */
-      + par(String(l.id) === SBM_LEK ? '<button type="button" class="lsi-knap lsi-hvid" onclick="sbmAabn()">Åbn Mit Shinebarometer</button>' : '<button type="button" class="lsi-knap lsi-hvid" onclick="vkSvarAabn()">Se dine svar</button>', '<button type="button" class="lsi-knap" onclick="lekNaesteGaa()">Videre</button>');
+      + par(String(l.id) === SBM_LEK || (sbmRykTil() && String(l.id) === SBM_RYK_LEK) ? '<button type="button" class="lsi-knap lsi-hvid" onclick="sbmAabn()">Åbn Mit Shinebarometer</button>' : '<button type="button" class="lsi-knap lsi-hvid" onclick="vkSvarAabn()">Se dine svar</button>', '<button type="button" class="lsi-knap" onclick="lekNaesteGaa()">Videre</button>');
   } else if (LEK_OEV.trin === "spm" && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) {
     const o = OVELSE; const sd = ovSideIdx(l, o.i); o.i = sd[0];
     const sideNr = Math.max(0, sider.findIndex(function (x) { return x[0] === sd[0]; })), sidst = sideNr === sider.length - 1, flere = sd.length > 1;
@@ -52882,7 +52927,7 @@ function lekOevTegn() {
     };
     ind = '<div class="lsi-e lsi-e-rk"><span>' + esc(navn) + (sider.length === 1 ? '' : ' · ' + (sideNr + 1) + ' af ' + sider.length) + '</span>' + lekHvemSerMaerke(l.id) + '</div>'   /* ÉN SIDE = INGEN »1 AF 1« (Ida 20/11) */
       + (flere
-        ? '<div class="lsi-t lsi-spm">' + esc(ovSideNavn(l, sd[0])) + '</div><div id="lekOvFlise">' + sd.map(function (k) { const b2 = ovBesk(l.ovelse[k]); return '<div class="lsi-q2">' + esc(ovSpm(l.ovelse[k])) + '</div>' + (b2 ? '<p class="lsi-b2">' + esc(b2) + '</p>' : '') + felt(k); }).join("") + '</div>'
+        ? (sbmRykSide(l) ? '<div class="lsi-t lsi-spm">' + esc(navn) + '</div><div id="lekOvFlise">' + sbmRykOpgHtml(l, felt) + '</div>' : '<div class="lsi-t lsi-spm">' + esc(ovSideNavn(l, sd[0])) + '</div><div id="lekOvFlise">' + sd.map(function (k) { const b2 = ovBesk(l.ovelse[k]); return '<div class="lsi-q2">' + esc(ovSpm(l.ovelse[k])) + '</div>' + (b2 ? '<p class="lsi-b2">' + esc(b2) + '</p>' : '') + felt(k); }).join("") + '</div>')
         : (m2xHoved(l, item) ? '' : '<div class="lsi-t lsi-spm">' + esc(spm) + '</div>') + (besk ? '<p>' + esc(besk) + '</p>' : '')   /* M2X (Ida 14/12): »ikke … en stor overskrift her igen på næste side« — titlen står kun på forsiden */
           + (erEjerOevelse(l.id) ? '<p class="lsi-g" style="margin:0 0 16px">Ejerens øvelse: ét fælles svar for forretningen.</p>' : '')
           + '<div id="lekOvFlise">' + felt(o.i) + '</div>')
@@ -115900,6 +115945,8 @@ html body .sbm2 .sbm-felt { border-color:#DEDEDE; font-size:15px; overflow:hidde
 html body .sbm2-t.sbm2-laast { box-shadow:none; background:#F4F7FA; border:1px solid #DEDEDE; }
 html body .sbm2-t.sbm2-laast { min-height:64px; padding:10px 16px; justify-content:center; pointer-events:none; cursor:default; }   /* nr. 4 og 5: lavere, intet tryk, lyseblåt symbolfelt som alle andre */
 html body .sbm2-t.sbm2-laast .sbm2-n { color:#686868; }
+html body .sbm2-opg .sbm2-tre { grid-template-columns:minmax(0,1fr); }   /* opgaven til 4-2: trinnene under hinanden, så der er plads til at skrive (Rykker 1, 2 og Inkasso i Shinebarometeret, 17/12) */
+html body .sbm2-opg .sbm2-t .lsi-q2 { margin:0; }
 html body .sbm2-t.sbm2-laast .sbm-ls, html body .sbm2-t.sbm2-laast .sbm-ls svg, html body .sbm2-t.sbm2-laast .sbm-ls svg * { color:#686868 !important; stroke:#686868 !important; }
 @media (max-width:899px) {
   html body .sbm2-to, html body .sbm2-tre { grid-template-columns:minmax(0,1fr); }

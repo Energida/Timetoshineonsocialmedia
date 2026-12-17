@@ -1128,6 +1128,16 @@ for M2SVB in "390 844" "1440 940"; do
   echo "${UDM2SV:-SELE M2SVAR FEJL $1: ingen maaling}"
   echo "$UDM2SV" | grep -q "SELE M2SVAR OK $1" || HERO_OK=0
 done
+# RYKKER 1, 2 OG INKASSO I KUNDENS EGET SHINEBAROMETER (Ida 17/12 via Le Chef, slukket til Idas klik): probe-sbmryk.js som kunde paa 390 og 1440 med Idas tekster fra basen —
+# opgaven til 4-2 paa een side som Shinebarometerets fliser, svarene lander i Din krop, det seneste af 4-2 og 4-3 gaelder, det tidligere staar under »Tidligere svar«, 4-3 slettes aldrig. Faldt uden stempel 17/12.
+KSBMRYK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-sbmryk.js")
+for SBMRB in "390 844" "1440 940"; do
+  set -- $SBMRB
+  RAASBMR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSBMRYK" 2>&1)
+  UDSBMR=$(echo "$RAASBMR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SBMRYK')
+  echo "${UDSBMR:-SELE SBMRYK FEJL $1: ingen maaling}"
+  echo "$UDSBMR" | grep -q "SELE SBMRYK OK $1" || HERO_OK=0
+done
 # MODUL 4 FYLDER ENERGIBANKEN (Idas klik 16/12 via Le Chef: »Ja, laeg det ud«): probe-m4eb.js som kunde paa 390 og 1440 med 60 kontoudtogsposter og lange ord. 4.1–4.7 er hver sin opgave,
 # 4.1 gennem skaermen lander under det valgte omraade og staar der igen efter »Jeg goer det senere«, de andre under deres omraade, 4.6's private svar ALDRIG i Energibanken,
 # intet over kanten, tomt omraade har »Tag opgaven« til egen lektion, alle tekster har blyant i Studio, og Idas rettelse vinder. Modproevet 16/12: faldt med 4.6 c i Energibanken, bestaar uden.
