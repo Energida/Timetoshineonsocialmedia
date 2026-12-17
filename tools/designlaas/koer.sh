@@ -2499,6 +2499,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
+# KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
+KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
+for KUVB in "390 844" "1440 940"; do
+  set -- $KUVB
+  RAAKUV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKUV" 2>&1)
+  UDKUV=$(echo "$RAAKUV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KURSUSVALG')
+  echo "${UDKUV:-SELE KURSUSVALG FEJL $1: ingen maaling}"
+  echo "$UDKUV" | grep -q "SELE KURSUSVALG OK $1" || HERO_OK=0
+done
 # STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Ikonerne: ingen svg i forhåndsvisningen større end sin knap, pilene i rækken højst 20 px (Ida 17/12 på telefonen: to trekanter på ca. 260 px). Faldt på 3780 (133/105 fund, heriblandt pilene 259×259 og 263×263 px), består med rettelsen (675 tjek).
 KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioknap.js")
 for STKNB in "390 844" "1440 940"; do

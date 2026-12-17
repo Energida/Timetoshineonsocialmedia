@@ -91761,7 +91761,9 @@ function manusKurserHent() {
   })();
   return MANUS_KURSER_LOFTE;
 }
-function manusKursusValg() { if (MANUS_KURSER === null) { try { manusKurserHent(); } catch (e) {} } return (MANUS_KURSER || []).map(function (p) { return { k: p, n: p }; }); }
+function manusKursusValg() { if (MANUS_KURSER === null) { try { Promise.resolve(manusKurserHent()).then(manusKursusListeOpdater, function () {}); } catch (e) {} } return (MANUS_KURSER || []).map(function (p) { return { k: p, n: p }; }); }
+/* KURSUSLISTEN TEGNES IGEN, NÅR DEN ER HENTET (KURSUSVALG, Ida 17/12: »her kan jeg ikke komme videre«): blev arket åbnet, før kurserne var hentet fra basen, stod kursusvalget tomt — og blev aldrig tegnet igen. */
+function manusKursusListeOpdater() { try { const w = document.getElementById("nyIdeKursus"); if (!w || MANUS_KURSER === null) return; if (w.querySelector(".bs3-liste") && w.querySelector(".bs3-liste").style.display !== "none") return; w.outerHTML = bf3DropHtml("nyIdeKursus", "Hvilket onlinekursus?", manusKursusValg(), (window.BF3_DROP_VALG || {}).nyIdeKursus || ""); } catch (e) {} }
 async function manusIdeGem(tekst, kursus) {
   const t = String(tekst || "").trim();
   if (!t) return false;
@@ -104413,10 +104415,10 @@ function bf3RumValg() {
 }
 function bf3FlytAabn(id) {
   const r = (RODEBUTIK || []).find(function (x) { return String(x.id) === String(id); }); if (!r) return;
-  BF3_DROP_VALG.bf3ArkDrop = "";
+  BF3_DROP_VALG.bf3ArkDrop = ""; BF3_DROP_VALG.nyIdeKursus = ""; BF3_DROP_VALG.nyIdeKunde = "";
   arkAabn({ titel: "Hvor hører den hjemme?", ph: "", tekst: String(r.t || r.tekst || ""), send: "Flyt", chips: [],
     /* ALLE RUM I HELE BACKSTAGE er med (Ida 21/9 kl. 12.28: »det her er fx en salgstekst! Så jeg skal i princippet kunne placere det i hele backstage«) — som noter i rummet (mr_rum_noter) */
-    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", BF3_HJEM_VALG.filter(function (x) { return x.k !== "note"; }).concat(bf3RumValg()), ""); },
+    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", BF3_HJEM_VALG.filter(function (x) { return x.k !== "note"; }).concat(bf3RumValg()), "") + bf3KursusRkHtml("") + bf3KundeRkHtml(""); },   /* KURSUSVALG (Ida 17/12: »Vælg et onlinekursus.« uden noget at vælge i): Flyt har samme kursus- og kunderække som Tøm hovedet — valget i »Gem i« viser dem (bf3Drop_bf3ArkDrop) */
     gem: async function (t) {
       const k = BF3_DROP_VALG.bf3ArkDrop; if (!k) throw new Error("!Vælg, hvor den hører hjemme.");
       let svar;
