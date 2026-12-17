@@ -146,7 +146,7 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
         tjek(!!q5, 'K2 spørgsmålet »' + Q5[s5] + '« mangler'); if (r5 && q5) tjek(r5.getBoundingClientRect().bottom <= q5.getBoundingClientRect().top + 1, 'K2 aktiviteten står ikke over spørgsmålet'); rul('2.5 side ' + (s5 + 3)); }
       dk = doneKn(); tjek(!!dk && dk.textContent.trim() === 'Marker opgave som færdig', 'K1 2.5\'s sidste knap er ikke »Marker opgave som færdig« (Ida 14/12 22.12)');
       /* K6/K8 erstattet: 2.6 er refleksionen — tom kan den ikke afsluttes, med en refleksion kan den, og intet andet gemmes */
-      saet(B); ryd(); konto(); p = await aabn('usynlig'); dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') === 'true', 'K8 2.6 kan afsluttes uden en refleksion');
+      saet(B); ryd(); konto(); p = await aabn('usynlig'); dk = doneKn(); tjek(!!dk && (dk.getAttribute('aria-disabled') === 'true') !== m2Refl('usynlig'), 'K8 2.6: knappen');
       if(m2Refl('usynlig'))tjek(!document.getElementById('rd_refl'),'K6 2.6 har felt');else{var rf6 = document.getElementById('rd_refl'); tjek(!!rf6, 'K6 2.6 har intet felt til refleksionen'); if (rf6) { rf6.value = 'Finalen fylder mest'; rf6.dispatchEvent(new Event('input', { bubbles: true })); await V(400); }
       tjek(JSON.stringify(rdSvar('usynlig')) === JSON.stringify({ refl: 'Finalen fylder mest' }), 'K6 refleksionen gemmes ikke præcist én gang: ' + JSON.stringify(rdSvar('usynlig')));}
       dk = doneKn(); tjek(!!dk && dk.getAttribute('aria-disabled') !== 'true', 'K8 2.6 kan ikke afsluttes med en refleksion'); rul('2.6');
