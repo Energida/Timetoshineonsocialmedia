@@ -1476,6 +1476,15 @@ for MSKEMAE in "390 844" "1440 940"; do
   echo "${UDSKEMAE:-SELE SKEMAENS FEJL $1: ingen maaling}"
   echo "$UDSKEMAE" | grep -q "SELE SKEMAENS OK $1" || HERO_OK=0
 done
+# SPRINGHOEJRE (ny kunde-gennemgangen 17/12, B1 (Idas »Ja, læg det ud« via Le Chef): »Spring over« står lige til højre for »Næste« i Forsidens og lektionens rundvisning, 390 og 1440): probe-springhoejre.js paa 390 og 1440.
+KSPRING=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-springhoejre.js")
+for MSPRING in "390 844" "1440 940"; do
+  set -- $MSPRING
+  RAASPRING=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSPRING" 2>&1)
+  UDSPRING=$(echo "$RAASPRING" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SPRINGHOEJRE' | grep -v 'SELE SPRINGHOEJRE SET')
+  echo "${UDSPRING:-SELE SPRINGHOEJRE FEJL $1: ingen maaling}"
+  echo "$UDSPRING" | grep -q "SELE SPRINGHOEJRE OK $1" || HERO_OK=0
+done
 # SKEMAKVIT (Hans og Mette på live 3775, 16/12, fund 2: efter »Send til Ida« i 0.6 forsvandt skemaet, og listen stod på »5 af 6« uden flueben til genindlæsning): probe-skemakvit.js som kunde paa 390 og 1440, ad begge veje ind i skemaet (listen og låsearkets/Forsidens knap) — kvittering inden 3 s og 0.6 med flueben. Faldt paa 72ce4fcc (3779) og paa MODULAABEN alene, bestaar med rettelsen.
 KSKV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemakvit.js")
 for SKVB in "390 844" "1440 940"; do
