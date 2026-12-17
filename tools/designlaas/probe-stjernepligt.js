@@ -2,6 +2,7 @@
    1) Kortet efter en lektion: intet kryds; lukLekPop, Escape og klik udenfor lukker ikke uden stjerner; »Se lektionen igen« lukker uden at gemme eller markere, og kortet kommer igen.
    2) KUN FREMADRETTET (Ida 15/12): en tidligere set lektion uden stjerner giver intet kort, når en anden lektion åbnes.
    3) Med stjerner (mikrofonen står i kommentarfeltet) og »Videre« er lektionen vurderet og gemt, og den spørges ikke igen.
+   STJERNEFELT (Ida 17/12): feedbackfeltet kun ved 1–4 stjerner; 4 → 5 skjuler det og tekst bevares.
    3) Lektionen bag kortet er åben (intet andet spærres). Intet skrives i basen: skrivninger fanges i prøven. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, fejl = [], n = 0, B = innerWidth, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
@@ -53,6 +54,17 @@ setTimeout(async function () {
     tjek(mk && mk.getBoundingClientRect().width > 0 && ta && ta.parentElement === mk.parentElement, "3: kommentarfeltet har ingen mikrofon (husets grå, inde i feltet)");
     if (mk && ta) { var a1 = mk.getBoundingClientRect(), b1 = ta.getBoundingClientRect(); tjek(a1.left >= b1.left && a1.right <= b1.right + 1 && a1.top >= b1.top && a1.bottom <= b1.bottom + 1, "3: mikrofonen står ikke inde i kommentarfeltet"); }
     if (mk && ta) { var pr = parseFloat(getComputedStyle(ta).paddingRight) || 0, kEl = ta.closest("#lekPopKort") || ta.parentElement.parentElement, kb = kEl.getBoundingClientRect(), tb = ta.getBoundingClientRect(); tjek(pr >= mk.getBoundingClientRect().width, "3: teksten i kommentarfeltet løber ind under mikrofonen (padding-right " + pr + " px)"); tjek(tb.width >= (kb.width - 2 * 40) * 0.9, "3: kommentarfeltet er ikke fuld bredde i kortet (" + Math.round(tb.width) + " af " + Math.round(kb.width) + " px)"); }
+    /* STJERNEFELT (Ida 17/12: »vi havde aftalt, at det kun var hvis man havde givet 4 eller mindre feedbackfeltet kom op«): ved 5 stjerner intet felt (og ingen mikrofon); 4 → 5 skjuler det, og den skrevne tekst er der igen ved 5 → 4 */
+    var fsyn = function () { var t = document.getElementById("lekMomentKom"); if (!t) return false; var r = t.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+    if (ta) { ta.value = "STJERNEFELT tekst"; ta.dispatchEvent(new Event("input", { bubbles: true })); }
+    reflStjerne(5); await V(100);
+    tjek(!fsyn(), "STJERNEFELT: feedbackfeltet står der ved 5 stjerner (kun ved 1–4)");
+    tjek(!(mk && mk.getBoundingClientRect().width > 0), "STJERNEFELT: mikrofonen står der ved 5 stjerner");
+    reflStjerne(4); await V(100);
+    tjek(fsyn(), "STJERNEFELT: feedbackfeltet kom ikke igen ved 4 stjerner");
+    tjek(ta && ta.value === "STJERNEFELT tekst", "STJERNEFELT: den skrevne tekst gik tabt ved skift 4 → 5 → 4");
+    [1, 2, 3].forEach(function (k) { reflStjerne(k); tjek(fsyn(), "STJERNEFELT: feedbackfeltet står der ikke ved " + k + " stjerner"); });
+    reflStjerne(4);
     var vk = document.getElementById("lekFbKnap"); if (vk) vk.click(); await V(300);
     tjek(!document.querySelector("#lekPop.on .lek-fb"), "3: »Videre« med stjerner lukkede ikke kortet");
     tjek(skrevet.some(function (x) { return x[0] === "lektion_feedback_" + Bl.id && +x[1].stjerner === 4; }), "3: stjernerne blev ikke gemt");
