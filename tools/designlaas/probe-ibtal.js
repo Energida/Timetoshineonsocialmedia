@@ -6,8 +6,20 @@ setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, fejl = [], n = 0, T = function (b, t) { n++; if (!b) fejl.push(t); }, B = innerWidth;
   var tal = function () { var b = document.querySelector("[data-doer-m=indbakke] .dsb-badge, #dsbIndKnap .dsb-badge"); return b ? (parseInt(b.textContent, 10) || 0) : -1; };
   var glSet = null;
-  setTimeout(function () { if (window.__IBTAL_UD) return; window.__IBTAL_UD = true; console.log("SELE IBTAL FEJL " + B + " (prøven blev ikke færdig på 45 sek.; " + fejl.length + " fund af " + n + " tjek indtil da) | " + fejl.join(" | ")); }, 45000);   /* vagt: altid en måling */
+  setTimeout(function () { if (window.__IBTAL_UD) return; window.__IBTAL_UD = true; console.log("SELE IBTAL FEJL " + B + " (prøven blev ikke færdig på 65 sek.; " + fejl.length + " fund af " + n + " tjek indtil da) | " + fejl.join(" | ")); }, 65000);   /* vagt: altid en måling */
   try {
+    /* IBTAL3 (18/12): hentningen kører ved start, FØR det senere script har oprettet BF3_SL_HENTET. Det efterlignes: funktionens egen tekst køres i et rum,
+       hvor BF3_SL_HENTET endnu ikke findes (let efter return = »ikke oprettet endnu«). Hentningen må aldrig give en sidefejl, og tallet skal kunne regnes bagefter. */
+    try {
+      var glSlSikr = window.bf3SlHent, glProd = window.bf3ProdSikr, glMi = window.miSikrHentet, glAkt = window.aktForslagAlle;
+      window.__IB_UP_HENTET = false; var tidl = Array.isArray(window.__AKT_FS) ? window.__AKT_FS : null;
+      var foer = new Function("return (" + ibTalHentResten.toString() + "); let BF3_SL_HENTET;")();
+      var udfald = "ingen";
+      await foer().then(function () { udfald = "ok"; }, function (e) { udfald = "fejl: " + (e && e.message); });
+      T(udfald === "ok", "hentningen ved start giver en sidefejl, før BF3_SL_HENTET findes (" + udfald + ") — tallet regnes ikke færdigt, før Indbakken åbnes");
+      T(window.__IB_UP_HENTET === true, "hentningen ved start gør ikke tallet klar, når BF3_SL_HENTET ikke findes endnu");
+      if (tidl) window.__AKT_FS = tidl;
+    } catch (e) { T(false, "starttjekket kunne ikke køres: " + (e && e.message)); }
     try { dagensKortLuk(); } catch (e) {}
     var K = "PRVIBTAL"; try { VIRKSOMHEDSKODER[K] = { virksomhed: "Prøvekunde Tal", aktiv: true, pakke: "detaildrift" }; } catch (e) {}
     var NOTER = [{ id: "n1", t: "IBTAL note 1" }, { id: "n2", t: "IBTAL note 2" }, { id: "n3", t: "IBTAL note 3" }];
