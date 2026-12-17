@@ -2387,6 +2387,16 @@ for KPB in "390 844" "1440 940"; do
   echo "${UDKP:-SELE KONTOPRINT FEJL $1: ingen maaling}"
   echo "$UDKP" | grep -q "SELE KONTOPRINT OK $1" || HERO_OK=0
 done
+# 2.7 SOM REN REFLEKSION (Ida 17/12 via Le Chef: »opgaven i 2.7 er også en reflektionsøvelse - så skrivefeltet skal fjernes og der skal kun være den ene side efter forisden … så der bare er den røde side og 1 hvid«):
+# probe-m2refl.js paa 390 og 1440 — rød forside + én hvid side, intet felt, ingen »Hvem kan se dit svar«/»Gem ændringer«, én overskrift, Idas tekst frit, tre knapper; gamle svar urørt og vises ikke (opgave, Dine svar, Bullshit detektoren); Studio én side med blyanter.
+KM2RF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2refl.js")
+for M2RFB in "390 844" "1440 940"; do
+  set -- $M2RFB
+  RAAM2RF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KM2RF" 2>&1)
+  UDM2RF=$(echo "$RAAM2RF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE M2REFL')
+  echo "${UDM2RF:-SELE M2REFL FEJL $1: ingen maaling}"
+  echo "$UDM2RF" | grep -q "SELE M2REFL OK $1" || HERO_OK=0
+done
 # EN GAMMEL ENHED SKRIVER ALDRIG EN NYERE RETTELSE VÆK (Hans og Mette-testen 14/12, fund 1 DATATAB; Le Chef for Ida: »en kladde på enheden må aldrig skrive en ældre udgave oven i basen«):
 # probe-flet2enheder.js mod en falsk base i hukommelsen: enhed B omdøber/flytter/tilføjer i 2.3, enhed A (gammel kladde) giver farver i 2.4 og sletter en aktivitet → basen har B's rettelser OG A's farver/sletning,
 # samme aktivitet på begge (B navnet, A farven) → begge står; genindlæsning af A viser basens nyeste. Kun kundens egen 2.3-række skrives. Modproevet: faldt paa 3681 (9 fejl), bestaar med rettelsen (16 tjek).

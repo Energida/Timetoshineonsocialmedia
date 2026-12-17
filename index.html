@@ -39336,7 +39336,7 @@ function redskabPasser(l) { return rdTypeFor(l) !== null; }
 function rdArt(l) { return rdTypeFor(l) ? "opgave" : ""; }   /* samme navn alle steder: OPGAVE (Ida 8/12: »2.7 hedder REFLEKSIONSØVELSE, 2.8 hedder OPGAVE. Samme navn alle steder« · VÆLTER 25/11) */
 function ovErKonto(it) { return !!(it && typeof it === "object" && it.type === "synlig"); }
 function ovErRedskab(it) { return !!(it && typeof it === "object" && RD_TYPER.indexOf(it.type) > -1); }
-function ovErRefl(it) { return false; }
+function ovErRefl(it) { try { return !!(it && typeof it === "object" && m2Refl(it.type)); } catch (e) { return false; } }   /* M2REFL: en refleksionsopgave uden felt har ingen dokumentationskrav (Ida 17/12) */
 function rdJson(v) { try { const d = JSON.parse(String(v || "")); return d && typeof d === "object" ? d : {}; } catch (e) { return {}; } }
 function rdLek(type) { return (KURSUS_LEKTIONER || []).find(function (l) { return Array.isArray(l.ovelse) && l.ovelse.some(function (x) { return x && x.type === type; }); }) || null; }
 function rdLekId(type) { const l = rdLek(type); return l ? l.id : ""; }
@@ -40504,7 +40504,21 @@ function m2xTankeRef(d) { const r = m2xTankeLev(d); return r.p ? m2xFlise(r.p) :
 function m2xTankeValgHtml(d, fn, ty) { const r = m2xTankeLev(d), tk = m2xTanker();   /* ty: opgaven, feltets tekst hører til — 2.8 bruger sin egen »Skriv tanken«, så Studio på 2.8 retter det, kunden ser (STUDIOM2X 15/12) */
   return m2xValg(tk, r.p ? r.p.id : "", fn) + '<div class="m2x-blok">' + rdFeltHtml("tanke", r.egen || "", rdT(ty || "vedantager", "ph_tanke"), false, 2) + '</div>'; }
 /* 2.7 I 2.3'S SPROG (M2X, Le Chef 14/12): fast hoved = lektionens spørgsmål; spørgsmålene frit; tankerne fra 2.6 som fliser med grå ramme (farve, dag, hvornår); den valgte tanke øverst som flise. */
+/* REFLEKSIONSOPGAVER UDEN FELT (Ida 17/12 via Le Chef, ordret: »opgaven i 2.7 er også en reflektionsøvelse - så skrivefeltet skal fjernes og der skal kun være den ene side efter forisden.
+   lige nu er der 5 sider til den opgave!!! Det skal slettes hurtigst så der bare er den røde side og 1 hvid«): den røde forside og ÉN hvid side — én overskrift (opgavens navn fra Studio, som sidens
+   overskriftsfelt viser og kan rettes i), Idas tekst frit under den, ingen skrivefelter, ingen »Hvem kan se dit svar«, ingen »Gem ændringer«; knapperne Forrige · Jeg gør det senere · den sidste.
+   Svar, kunder allerede har skrevet, ligger urørt i basen — de vises ikke i opgaven, i Dine svar eller i Bullshit detektoren. Studio viser kun den ene side med blyant på overskrift og tekst.
+   M2_REFL: 2.7 (vedantager) TÆNDT — Idas egen ordre »hurtigst«. 2.6 (usynlig) kommer til, når Ida har klikket ja. Spærre: M2REFL. */
+const M2_REFL = { vedantager: true };
+function m2Refl(ty) { try { return m2xTil() && !!M2_REFL[ty]; } catch (e) { return false; } }
+function m2ReflTitel(ty) { try { return String(lekOevForsideNavn(rdLek(ty)) || "").trim(); } catch (e) { return ""; } }
+function m2ReflOvsStd(ty) { try { const l = RD_TEKST[ty], t = m2ReflTitel(ty); if (!l) return; const e = l.find(function (x) { return x[0] === "ovs1"; }); if (e) e[2] = t; else m2xNoegle(ty, "ovs1", "Overskriften på side 1", t); } catch (e) {} }   /* Studios overskriftsfelt viser opgavens navn, som kunden ser det */
+function m2ReflInd(ind, hvem, ty) {   /* kundens og Studios side ens: »Hvem kan se dit svar« væk, og står der ingen overskrift, står opgavens navn */
+  try { if (hvem) ind = ind.split(hvem).join(""); if (/class="lsi-t[ "]/.test(ind)) return ind; const a = ind.indexOf('<div class="lsi-e lsi-e-rk'), e = a > -1 ? ind.indexOf("</div>", a) : -1, t = m2ReflTitel(ty); if (e < 0 || !t) return ind;
+    return ind.slice(0, e + 6) + '<div class="lsi-t lsi-spm m2-refl-tit">' + esc(t) + '</div>' + ind.slice(e + 6); } catch (x) { return ind; } }
 function vedantagerM2x(d) {
+  if (m2Refl("vedantager")) { m2ReflOvsStd("vedantager");   /* 2.7 som ren refleksion: Idas tekst fra side 1 (indledningen, spørgsmålet og hendes tekst til tanken), uden hjælpeteksten og uden felt */
+    return '<div class="rd m2x m2-refl">' + rdSiderUd("vedantager", [m2xInd(rdIndFor("vedantager"), '<p class="m2x-spm m2x-spm1">' + esc(m2xForste("vedantager")) + '</p><p>' + esc(rdT("vedantager", "spm_tanke")) + '</p>')]) + '</div>'; }
   const ref = m2xTankeRef(d);
   return '<div class="rd m2x">' + rdSiderUd("vedantager", [m2xInd(rdIndFor("vedantager"), '<p class="m2x-spm m2x-spm1">' + esc(m2xForste("vedantager")) + '</p>'
       + '<p class="m2x-hj m2x-hj-spm">' + esc(rdT("vedantager", "spm_tanke")) + ' ' + esc(rdT("vedantager", "hj_tanke")) + '</p>') + m2xTankeValgHtml(d, "rdTankeVaelg"),
@@ -40608,6 +40622,7 @@ function ovSvarSpm(it) { try { if (it && it.type === "usynlig" && m2xTil()) { co
 /* Svaret som læsbar tekst (Dine svar m.fl.) — aldrig rå JSON foran kunden */
 function ovSvarTekst(it, a) {
   if (!ovErRedskab(it)) return a;
+  try { if (m2Refl(it.type)) return ""; } catch (e) {}   /* M2REFL: en refleksionsopgave uden felt har intet svar at vise — gamle svar ligger urørt i basen */
   if (/^m4/.test(it.type)) return m4SvarTekst(it, a);   /* BUD M4EB (16/12) */
   const d = rdJson(a), fo = function (f) { return KONTO_F[f] ? " (" + KONTO_F[f].ord.toLowerCase() + ")" : ""; };
   if (it.type === "synlig") return ktDage(d).map(function (x) { const p = (d.p || []).filter(function (q) { return q.d === x; }); return p.length ? rdDagNavn(x) + ": " + p.map(function (q) { return q.t + (q.tid ? " · " + q.tid : "") + (q.u ? " · usikker" : ""); }).join(", ") : ""; }).filter(Boolean).join("\n");
@@ -53036,7 +53051,7 @@ function lekOevTegn() {
   try { if (LEK_OEV && LEK_OEV.trin === "spm" && kn.indexOf("LEK_OEV=null;renderLektionVis()") > -1) {
     if (!LEK_OEV.forbi) { const fs = lekOevForside(l); ind = fs.ind; kn = fs.kn; ktKlasse = " lk-opg-forside"; }
     else kn = kn.replace(/onclick="[^"]*LEK_OEV=null;renderLektionVis\(\)"/, 'onclick="lekOevTilForside()"'); } } catch (e) {}
-  try { if (LEK_OEV && LEK_OEV.trin === "spm" && ktKlasse.indexOf("lk-opg-forside") < 0 && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const tyO = rdUiType(l); if (tyO) ind = rdOvsIndsaet(ind, tyO, tyO === "synlig" ? (+(KT_TRIN || {})[String(l.id)] || 1) : (+((RD_SIDE || {})[tyO]) || 0) + 1, false); } } catch (e) {}
+  try { if (LEK_OEV && LEK_OEV.trin === "spm" && ktKlasse.indexOf("lk-opg-forside") < 0 && OVELSE && String(mgBasisId(OVELSE.id)) === String(l.id)) { const tyO = rdUiType(l); if (tyO) ind = rdOvsIndsaet(ind, tyO, tyO === "synlig" ? (+(KT_TRIN || {})[String(l.id)] || 1) : (+((RD_SIDE || {})[tyO]) || 0) + 1, false); if (m2Refl(tyO)) ind = m2ReflInd(ind, lekHvemSerMaerke(l.id), tyO); } } catch (e) {}
   try { ind = rdUiTekst(ind, l); kn = rdUiTekst(kn, l); } catch (e) {}   /* M2BLYANT (Ida 15/12): Idas ord på knapper og mærker i Modul 2 */
   main.innerHTML = '<div class="lk-flise lk-skema lk-skema-intro lk-oev' + ktKlasse + '" id="lekOevPlads">' + ind + '</div>' + (kn ? '<div class="lk-knapper lek-bar lk9-under lk-oev-kn">' + oevKnPile(kn) + '</div>' : '');
   tekstLinjeskift(main);
@@ -53135,7 +53150,7 @@ function lekOevSenere() { const id = LEK_OEV ? LEK_OEV.id : LEK_AABEN; try { if 
   LEK_OEV = null; if (naeste) { try { renderKursusHjem(); } catch (e) {} try { lekNaesteGaa(); try { husKvit("Dit svar er gemt"); } catch (e) {} return; } catch (e) {} }
   try { lukLektion(); } catch (e) {} try { husKvit("Dit svar er gemt"); } catch (e) {} }
 /* DONE ER FØRST RØD, NÅR DER ER SKREVET (Ida 2/12: »gør først "done" knappen rød, når der er skrevet min. 1 bogstav«): grå og uden virkning før; felter, flere felter og mikrofonen (vagten ser feltets værdi, også uden tastetryk). Redskaberne i Modul 2 og øvelser uden felter er altid klar. */
-function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; const kk = pl.querySelector(".kok-kal[data-n]:not(.kok-eks)"); if (kk) return +kk.dataset.n > 0; if (pl.querySelector(".k24-flise .kok-kal")) return k24HarFarve() && !k24KortUdenFarve();   /* 2.4 (Idas tekst 14/12): en aktivitet uden farve står åben, og kunden kan gå videre — men mindst én skal have en farve, ellers er der intet at markere færdigt (Hans og Mette 14/12) */ if (pl.querySelector("#ovelseKonto")) { try { const l0 = KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }); return ovSvarGivet(l0.ovelse[OVELSE.i], ovSvarFor(OVELSE, l0, OVELSE.i)); } catch (e0) { return true; } }   /* kundetesten 9/12: »Færdig« stod rød i et tomt redskab, men trykket gjorde intet */ if (pl.querySelector("#ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
+function ovDoneKlar() { try { const pl = document.getElementById("lekOevPlads"); if (!pl) return true; const kk = pl.querySelector(".kok-kal[data-n]:not(.kok-eks)"); if (kk) return +kk.dataset.n > 0; if (pl.querySelector(".k24-flise .kok-kal")) return k24HarFarve() && !k24KortUdenFarve();   /* 2.4 (Idas tekst 14/12): en aktivitet uden farve står åben, og kunden kan gå videre — men mindst én skal have en farve, ellers er der intet at markere færdigt (Hans og Mette 14/12) */ if (pl.querySelector(".m2-refl")) return true;   /* M2REFL: refleksionen uden felt kan altid markeres færdig */ if (pl.querySelector("#ovelseKonto")) { try { const l0 = KURSUS_LEKTIONER.find(function (x) { return x.id === mgBasisId(OVELSE.id); }); return ovSvarGivet(l0.ovelse[OVELSE.i], ovSvarFor(OVELSE, l0, OVELSE.i)); } catch (e0) { return true; } }   /* kundetesten 9/12: »Færdig« stod rød i et tomt redskab, men trykket gjorde intet */ if (pl.querySelector("#ovelseDage")) return true; const f = pl.querySelectorAll("textarea.ova-felt"); if (!f.length) return true; return Array.prototype.some.call(f, function (t) { return String(t.value || "").trim().length > 0; }); } catch (e) { return true; } }
 function ovDoneTjek() { const k = document.querySelector(".lk-oev-kn [data-ov=done]"); if (!k) return; const klar = ovDoneKlar(); k.classList.toggle("ov-tom", !klar); k.setAttribute("aria-disabled", klar ? "false" : "true"); }
 function ovDoneVagt() { if (window.__OV_DONE_VAGT) return; window.__OV_DONE_VAGT = setInterval(function () { if (!document.querySelector(".lk-oev-kn [data-ov=done]")) { clearInterval(window.__OV_DONE_VAGT); window.__OV_DONE_VAGT = 0; return; } ovDoneTjek(); }, 400); }   /* kunderejsen punkt 8 (Idas »Ja, byg begge« 22/11): kladden og udsat-mærket gemmes som før; kunden lander på oversigten, og næste lektion åbnes ikke af sig selv */
 function lekOevFortsaet(id) { visLektion(id); LEK_OEV = { id: id, trin: "spm" }; startOvelse(id); }
@@ -58836,7 +58851,8 @@ function kbuOpgTegn() {
             try { RD_SIDE[ty] = kS; const svar = (function () { try { return ((KURSUS_SVAR || {})[lk.id] || {})[ovNoegle(lk, 0)] || ""; } catch (e) { return ""; } })(), rd = redskabHtml(kop, svar, 0), nS = RD_SIDE_N[ty] || 1, iS = RD_SIDE[ty] || 0;
               vis = kunde({ ind: '<div class="lsi-e lsi-e-rk"><span>' + esc(navnK) + (nS > 1 ? ' · ' + (iS + 1) + ' af ' + nS : '') + '</span>' + hvemK + '</div>' + ((ty === "farve" && iS > 0) || (m2xTil() && M2X_TYPER.indexOf(ty) > -1) ? '' : '<div class="lsi-t lsi-spm">' + rdMaerke(ty, "spm") + '</div>') + '<div id="lekOvFlise"><div id="ovelseKonto">' + rd + '</div></div>', kn: (nS > 1 || (ty === "aendre" && m2tTil())) ? rdKundeKn(lk, ty, iS, nS) : ovKundeKn(lk, 0, true),   /* én side (fx 2.6): kundens egen række som på en almindelig side (KBUKNAP 15/12) */ kl: " rd-plads" + (ty === "farve" && iS > 0 ? " k24-side2" : "") }); }
             finally { RD_PAGER_STUDIO = false; RD_SIDE = glS; RD_SIDE_N = glN; } }
-          if (!fs) vis = rdOvsIndsaet(vis, ty, kS + 1, true);   /* overskriftsfeltet på hver side (Ida 15/12) */
+          if (!fs) vis = rdOvsIndsaet(vis, ty, kS + 1, true);
+          if (!fs && m2Refl(ty)) vis = m2ReflInd(vis, hvemK, ty);   /* M2REFL: Studio som kunden — ingen »Hvem kan se dit svar«, overskriftsfeltet viser opgavens navn */   /* overskriftsfeltet på hver side (Ida 15/12) */
           vis = rdUiTekst(vis, ty, true);   /* M2BLYANT: knapper og mærker med blyant */
           vis = vis.split("\u2058NAVN\u2058").join(navnRet);
         } catch (e) { vis = ""; } finally { RD_STUDIO = false; KURSUS_SVAR = glSv; RD_AABEN = glAab; if (glTr) KT_TRIN = glTr; }
