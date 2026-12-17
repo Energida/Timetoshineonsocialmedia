@@ -38664,6 +38664,7 @@ function snMredSync() {
   u.style.display = SN_MR_LUKKET ? "none" : "";
   const sn = document.getElementById("sideNav"), m = sn ? sn.querySelector(':scope > .sn-item[data-k="dmr"]') : null, p = m ? m.querySelector(".sn-mr-pil") : null;
   if (p) { p.setAttribute("aria-expanded", String(!SN_MR_LUKKET)); p.classList.toggle("aaben", !SN_MR_LUKKET); }
+  if (m && m.hasAttribute("data-underpunkter")) m.setAttribute("aria-expanded", String(!SN_MR_LUKKET));
   const afd = mredAfdNu(); let fundet = false;
   [].forEach.call(u.querySelectorAll(".sn-item[data-mred-afd]"), function (b) { const on = !!afd && b.getAttribute("data-mred-afd") === afd; b.classList.toggle("on", on); if (on) fundet = true; });
   if (fundet && m) m.classList.remove("on");   /* ét aktivt punkt: afsnittet, ikke Mine redskaber */
@@ -38725,7 +38726,7 @@ function flDelAf(nr) { try { const f = modulFaseAf(nr); if (f) return f; const a
 function flDelNr(nr) { if (!flDeleTaendt()) return nr; if (nr) { const k = flDelAf(nr); return k ? "del:" + k : ""; } try { if (current === 12 && FL_DEL) return "del:" + FL_DEL; } catch (e) {} return ""; }
 function forloebDelAabn(k) { FL_DEL = k; try { showTab(12); } catch (e) {} try { const tl = document.getElementById("forloebTidslinje"); if (tl) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { window.scrollTo(0, 0); } catch (e) {} try { snForloebSync(); } catch (e) {} }
 /* et tryk på »Forløbet« selv (sidemenu, Mere-menu, bundbjælke) viser alle fire dele igen */
-document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil")) && FL_DEL) { FL_DEL = ""; setTimeout(function () { try { const tl = document.getElementById("forloebTidslinje"); if (tl && current === 12) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { snForloebSync(); } catch (e) {} }, 0); } } catch (e) {} }, true);
+document.addEventListener("click", function (ev) { try { const t = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-k="d12"], #bn-d12, #burgerItems [data-k="d12"]'); if (t && !(ev.target.closest(".sn-fl-pil")) && !(t.closest("#sideNav") && t.hasAttribute("data-underpunkter") && snFoldInde("d12")) && FL_DEL) { FL_DEL = ""; ev.__flDelNulstillet = true; setTimeout(function () { try { const tl = document.getElementById("forloebTidslinje"); if (tl && current === 12) tl.innerHTML = forloebTidslinjeHtml(); } catch (e) {} try { snForloebSync(); } catch (e) {} }, 0); } } catch (e) {} }, true);
 let FORLOEB_MODULMENU = true;   /* TÆNDT: Idas klik »Ja, læg det ud« 15/12 via Le Chef (kun tekst under Forløbet, ingen cirkler) */
 /* ÉT NAVN TIL HVERT MODUL (Le Chef 16/12, Hans/Mette-testen af 3758: menuen sagde »Modul 0 · Introduktion«, Forsiden, Lektionerne og lektionen »Modul 0 · Introduktion til forløbet«, og menuen skiftede efter en genindlæsning):
    menuen bruger samme regel som modulets flise på Forløbet — modulets titel fra basen (moduler.titel, Idas navn i Studio), ellers lektionernes. Spærre: MODULNAVN. */
@@ -38775,6 +38776,7 @@ function snForloebSync() {
   u.style.display = SN_FL_LUKKET ? "none" : "";
   const sn = document.getElementById("sideNav"), f = sn ? sn.querySelector(':scope > .sn-item[data-k="d12"]') : null, p = f ? f.querySelector(".sn-fl-pil") : null;
   if (p) { p.setAttribute("aria-expanded", String(!SN_FL_LUKKET)); p.classList.toggle("aaben", !SN_FL_LUKKET); }
+  if (f && f.hasAttribute("data-underpunkter")) f.setAttribute("aria-expanded", String(!SN_FL_LUKKET));
   let fundet = false; [].forEach.call(u.querySelectorAll(".sn-item[data-modul]"), function (b) { const on = !!nr && b.getAttribute("data-modul") === nr; b.classList.toggle("on", on); if (on) fundet = true; });
   if (fundet && f) f.classList.remove("on");   /* ét aktivt punkt: modulet, ikke Forløbet */
   /* ÉT MARKERET PUNKT, OGSÅ FRA FORSIDEN (Hans og Mette på live 3775, 16/12: en lektion åbnet fra Forsiden markerede både »Forsiden« og modulet, og bundbjælken på telefonen stod på »Forsiden«).
@@ -38791,6 +38793,21 @@ function snForloebSync() {
     }
   } catch (e) {}
 }
+/* MENUPIL (Ida 17/12, billede af kundens sidemenu: »Pilene skal fjernes i menuen, og man skal kunne klikke på hele bjælken, hvor de folder sig ud, og ikke kun derhen, hvor pilen er.«).
+   Forløbet og Mine redskaber har ingen pil; hele bjælken folder. Sidemenuen: står kunden allerede i afsnittet (Forløbet, et modul, en lektion · Mine redskaber, en afdeling), folder et tryk ud og ind uden at skifte side — undtagen i en af Forløbets dele, hvor »Forløbet« viser alle fire dele (Ida 17/12, FLDELE);
+   står hun et andet sted, åbner et tryk siden og folder ud. Mere-menuen på telefonen: et tryk folder ud og ind, og menuen bliver stående (siden ligger i bundbjælken).
+   Låsen 16/12 gælder: altid foldbar, også inde i et modul, og det aktive punkt er markeret. Spærre: MENUPIL. */
+function snFoldKnap(t, klik, aaben) { return '<button class="burger-item burger-fl" aria-expanded="' + String(!!aaben) + '" onclick="' + klik + '">' + esc(t) + '</button>'; }
+function snFoldInde(k) { try { const lek = document.body.classList.contains("lek-open"); if (k === "d12") return lek || !!snForloebNr() || (current === 12 && !FL_DEL);   /* i en del (Del 1 – Energi …) fører »Forløbet« til alle fire dele (Ida 17/12, FLDELE) */ if (k === "dmr") return !lek && current === 6 && MRED_SIDE === "redskaber"; } catch (e) {} return false; }
+document.addEventListener("click", function (ev) {
+  try {
+    const b = ev.target.closest && ev.target.closest('#sideNav > .sn-item[data-underpunkter="1"][data-k="d12"], #sideNav > .sn-item[data-underpunkter="1"][data-k="dmr"]'); if (!b) return;
+    const k = b.getAttribute("data-k"), inde = !ev.__flDelNulstillet && snFoldInde(k), fl = k === "d12";   /* fra en del til alle fire dele: et sideskift, ikke en foldning */
+    if (inde) { ev.stopPropagation(); ev.preventDefault(); }   /* inde i afsnittet: kun fold, ingen sideskift */
+    if (fl) SN_FL_LUKKET = inde ? !SN_FL_LUKKET : false; else SN_MR_LUKKET = inde ? !SN_MR_LUKKET : false;
+    if (fl) snForloebSync(); else snMredSync(); setTimeout(fl ? snForloebSync : snMredSync, 0);
+  } catch (e) {}
+}, true);
 function snForloebPil() { SN_FL_LUKKET = !SN_FL_LUKKET; snForloebSync(); try { if (document.getElementById("burgerMenu").classList.contains("open")) burgerSpejl(); } catch (e) {} }
 function forloebModulAabn(nr) {
   if (String(nr).indexOf("del:") === 0) { forloebDelAabn(String(nr).slice(4)); return; }
@@ -68776,8 +68793,8 @@ function burgerSpejl() {
   };
   let html = "";
   [].forEach.call(sn.children, function (c) {
-    if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "d12" && document.getElementById("snForloebUnder")) { html += knap(c, false).replace(/<\/button>$/, SN_FL_PIL_HTML("snForloebPil()") + '</button>').replace('class="burger-item', 'class="burger-item burger-fl'); }   /* Forløbet med pilen i Mere-menuen (Ida 16/12) */
-    else if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "dmr" && document.getElementById("snMredUnder")) { html += knap(c, false).replace(/<\/button>$/, SN_MR_PIL_HTML() + '</button>').replace('class="burger-item', 'class="burger-item burger-fl'); }   /* MREDMENU: Mine redskaber med pilen i Mere-menuen */
+    if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "d12" && document.getElementById("snForloebUnder")) { html += snFoldKnap(navn(c), "snForloebPil()", !SN_FL_LUKKET); }   /* Forløbet i Mere-menuen: hele bjælken folder modulerne ud og ind, ingen pil (MENUPIL, Ida 17/12) */
+    else if (c.classList.contains("sn-item") && !skjult(c) && c.getAttribute("data-k") === "dmr" && document.getElementById("snMredUnder")) { html += snFoldKnap(navn(c), "snMredPil()", !SN_MR_LUKKET); }   /* MREDMENU: Mine redskaber i Mere-menuen, hele bjælken folder (MENUPIL) */
     else if (c.id === "snMredUnder") { if (!SN_MR_LUKKET) [].forEach.call(c.querySelectorAll(".sn-item"), function (u) { if (!skjult(u)) html += knap(u, true).replace('burger-item burger-under', 'burger-item burger-under burger-modul' + (u.classList.contains("on") ? ' burger-on' : '')); }); }
     else if (c.classList.contains("sn-item") && !skjult(c)) { html += knap(c, false); }   /* ARKIV BOR I MERE-MENUEN paa telefonen, lige efter Idébanken (Ida 8/10) */
     else if (c.id === "snPlanUnder") { /* Tema, Målsætninger, Årshjulet og Ugentlig planlægning er knapper på Planlægning-siden, ikke underpunkter (Ida 9/10) */ }
@@ -69242,11 +69259,11 @@ function buildSideNav(def) {
     const modL = forloebModulMenuListe(def), fM = sn.querySelector(':scope > .sn-item[data-k="d12"]');
     if (modL.length && fM) fM.insertAdjacentHTML("afterend", '<div id="snForloebUnder" class="sn-modul-under">' + modL.map(function (x) { return uPkt("", esc(x.titel), "forloebModulAabn('" + esc(String(x.nr)).replace(/'/g, "") + "')").replace('<button class="sn-item sn-ikon"', '<button class="sn-item sn-ikon" data-modul="' + esc(String(x.nr)) + '"'); }).join("")   /* kun tekst — menuen er kun til navigation (Ida 15/12: »ikke med cirkler bare tekst« · »det er kun til navigation«) */ + '</div>');
   } catch (e) {}
-  try { const fM2 = sn.querySelector(':scope > .sn-item[data-k="d12"]'); if (fM2 && document.getElementById("snForloebUnder") && !fM2.querySelector(".sn-fl-pil")) { fM2.setAttribute("data-underpunkter", "1"); fM2.insertAdjacentHTML("beforeend", SN_FL_PIL_HTML("snForloebPil()")); } snForloebSync(); } catch (e) {}   /* FORLØBET FOLDES SAMMEN OG UD (Ida 16/12) */
+  try { const fM2 = sn.querySelector(':scope > .sn-item[data-k="d12"]'); if (fM2 && document.getElementById("snForloebUnder")) { fM2.setAttribute("data-underpunkter", "1"); fM2.setAttribute("aria-controls", "snForloebUnder"); } snForloebSync(); } catch (e) {}   /* FORLØBET FOLDES SAMMEN OG UD (Ida 16/12) — uden pil, hele bjælken folder (MENUPIL, Ida 17/12) */
   /* MREDMENU (slukket bag MRED_MENU): Energi · Strategi · Resultat under Mine redskaber, foldes som Forløbet */
   try { if (MRED_MENU && mredTaendt(def)) { const mM = sn.querySelector(':scope > .sn-item[data-k="dmr"]');
     if (mM && !document.getElementById("snMredUnder")) { mM.insertAdjacentHTML("afterend", '<div id="snMredUnder" class="sn-modul-under">' + MRED_AFDS.map(function (a) { return uPkt("", esc(a.t), "mredAabn('" + a.id + "')").replace('<button class="sn-item sn-ikon"', '<button class="sn-item sn-ikon" data-mred-afd="' + a.id + '"'); }).join("") + '</div>'); }
-    if (mM && document.getElementById("snMredUnder") && !mM.querySelector(".sn-mr-pil")) { mM.setAttribute("data-underpunkter", "1"); mM.insertAdjacentHTML("beforeend", SN_MR_PIL_HTML()); }
+    if (mM && document.getElementById("snMredUnder")) { mM.setAttribute("data-underpunkter", "1"); mM.setAttribute("aria-controls", "snMredUnder"); }   /* uden pil, hele bjælken folder (MENUPIL) */
     snMredSync(); } } catch (e) {}
   /* KALENDEREN OG GET SHIT DONE HAR BYTTET PLADS (Ida 7/10): Indbakken · Kalenderen · Get shit done · Idébanken */
   try { const gsdM = sn.querySelector('[data-k="d25"]'), kalM = sn.querySelector('[data-k="d8"]'); if (gsdM && kalM && (gsdM.compareDocumentPosition(kalM) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && gsdM.parentNode === kalM.parentNode) gsdM.parentNode.insertBefore(kalM, gsdM); } catch (e) {}

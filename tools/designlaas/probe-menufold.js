@@ -33,19 +33,15 @@ setTimeout(async function () {
     var sn = document.getElementById("sideNav");
     if (W >= 900) {
       var f = sn.querySelector(':scope > .sn-item[data-k="d12"]'), u = function () { return document.getElementById("snForloebUnder"); };
-      var pil = f && f.querySelector(".sn-fl-pil, .sn-vk-pil");
-      T(!!pil && synlig(pil) && synlig(pil.querySelector("svg")), "1440: »Forløbet« har ingen synlig pil til at folde modulerne sammen");
-      T(!!pil && !!pil.querySelector('path[d="' + PIL_D + '"]'), "1440: pilen ved »Forløbet« er ikke Værktøjskassens pil");
-      if (pil) { var pq = pil.getBoundingClientRect(); T(pq.width >= 32 && pq.height >= 32, "1440: pilen er mindre end 32 px (" + Math.round(pq.width) + "×" + Math.round(pq.height) + ")"); }
+      var pil = f;   /* MENUPIL (Ida 17/12): ingen pil — hele bjælken folder; pilens udseende måles ikke længere (MENUPIL måler, at den er væk) */
+      T(!!f && !f.querySelector(".sn-fl-pil, .sn-vk-pil"), "1440: »Forløbet« har stadig en pil (MENUPIL)");
       T(synlig(u()), "1440: modulerne står ikke foldet ud fra start");
       var skaerm0 = typeof current !== "undefined" ? current : null;
       if (pil) { pil.click(); await V(250); }
-      T(!synlig(u()) && ![].some.call((u() || document.createElement("i")).querySelectorAll(".sn-item"), synlig), "1440: et tryk på pilen folder ikke modulerne sammen");
-      T(skaerm0 === null || current === skaerm0, "1440: pilen skifter side (skulle kun folde)");
-      var sv1 = f.querySelector(".sn-fl-pil svg"); if (sv1) { slut(sv1); T(getComputedStyle(sv1).transform === "none", "1440: pilen peger op, når modulerne er foldet sammen"); }
-      pil = f.querySelector(".sn-fl-pil, .sn-vk-pil"); if (pil) { pil.click(); await V(250); }
-      T(synlig(u()), "1440: et nyt tryk på pilen folder ikke modulerne ud igen");
-      var sv2 = f.querySelector(".sn-fl-pil svg"); if (sv2) { slut(sv2); T(getComputedStyle(sv2).transform === "matrix(-1, 0, 0, -1, 0, 0)", "1440: pilen peger ikke op, mens modulerne står foldet ud"); }
+      T(!synlig(u()) && ![].some.call((u() || document.createElement("i")).querySelectorAll(".sn-item"), synlig), "1440: et tryk på »Forløbet« folder ikke modulerne sammen");
+      T(skaerm0 === null || current === skaerm0, "1440: »Forløbet« skifter side, når kunden står på Forløbet (skulle kun folde)");
+      if (pil) { pil.click(); await V(250); }
+      T(synlig(u()), "1440: et nyt tryk på »Forløbet« folder ikke modulerne ud igen");
       /* et modul: markeret, og det eneste markerede */
       var b1 = u() && u().querySelector('.sn-item[data-modul="' + mods[0].nr + '"]') || (u() ? [].find.call(u().querySelectorAll(".sn-item"), function (e) { return tekst(e) === mods[0].t; }) : null);
       T(!!b1, "1440: modulet »" + mods[0].t + "« står ikke under Forløbet");
@@ -58,7 +54,7 @@ setTimeout(async function () {
         T(on.length === 1 && e && on[0] === tekst(e), hvor + ": ikke præcis ét markeret punkt i menuen (" + on.join(" | ") + ")");
       };
       tjekMark(mods[0].nr, "1440 i »" + mods[0].t + "«");
-      pil = f.querySelector(".sn-fl-pil, .sn-vk-pil"); if (pil) { pil.click(); await V(250); }
+      pil = sn.querySelector(':scope > .sn-item[data-k="d12"]'); if (pil) { pil.click(); await V(250); }
       T(!synlig(u()), "1440: Forløbet kan ikke foldes sammen, mens kunden står i et modul");
       if (mods[1]) { try { forloebModulAabn(mods[1].nr); } catch (e) {} await V(1200); tjekMark(mods[1].nr, "1440 i »" + mods[1].t + "«"); }
       /* hver anden gruppe med underpunkter kan lukkes og åbnes igen */
@@ -67,6 +63,7 @@ setTimeout(async function () {
       var grupper = [].filter.call(sn.querySelectorAll(':scope > [id$="Under"]'), function (g) { return g.querySelector(".sn-item") && synlig(g.previousElementSibling); });
       for (var gi = 0; gi < grupper.length; gi++) {
         var g = document.getElementById(grupper[gi].id); if (!g) continue; var far = g.previousElementSibling, k = function () { var p2 = far.querySelector(".sn-fl-pil, .sn-vk-pil"); (p2 || far).click(); };
+        if (far.getAttribute("data-underpunkter") === "1" && typeof snFoldInde === "function" && !snFoldInde(far.getAttribute("data-k"))) { far.click(); await V(500); g = document.getElementById(grupper[gi].id); far = g.previousElementSibling; }   /* MENUPIL: står kunden et andet sted, åbner bjælken først siden; derefter folder den */
         if (!synlig(g)) { k(); await V(300); g = document.getElementById(grupper[gi].id); far = g.previousElementSibling; }
         T(synlig(g), "1440: gruppen »" + tekst(far).slice(0, 30) + "« kan ikke foldes ud");
         k(); await V(300); g = document.getElementById(grupper[gi].id); far = g ? g.previousElementSibling : far;
@@ -75,26 +72,22 @@ setTimeout(async function () {
       }
     } else {
       var bi = await burgerAab(), bf = [].find.call(bi.querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); });
-      var bp = bf && bf.querySelector(".sn-fl-pil, .sn-vk-pil");
-      T(!!bp && synlig(bp) && synlig(bp.querySelector("svg")), "390: »Forløbet« i Mere-menuen har ingen synlig pil til at folde modulerne sammen");
-      T(!!bp && !!bp.querySelector('path[d="' + PIL_D + '"]'), "390: pilen i Mere-menuen er ikke Værktøjskassens pil");
-      if (bp) { var bq = bp.getBoundingClientRect(); T(bq.width >= 44 && bq.height >= 44, "390: pilen er mindre end 44 px (" + Math.round(bq.width) + "×" + Math.round(bq.height) + ")"); }
+      var bp = bf;   /* MENUPIL (Ida 17/12): ingen pil — hele bjælken folder */
+      T(!!bf && !bf.querySelector(".sn-fl-pil, .sn-vk-pil"), "390: »Forløbet« i Mere-menuen har stadig en pil (MENUPIL)");
       T(bModuler().length === mods.length, "390: Mere-menuen viser ikke modulerne fra start (" + bModuler().length + ")");
       var OP = "matrix(-1, 0, 0, -1, 0, 0)", vend = function (e) { var sv = e && e.querySelector("svg"); if (sv) slut(sv); return sv ? getComputedStyle(sv).transform : ""; };
-      T(vend(bp) === OP, "390: pilen peger ikke op, mens modulerne står foldet ud (" + vend(bp) + ")");
       var skaermT = typeof current !== "undefined" ? current : null;
       if (bp) { bp.click(); await V(300); }
-      T(bModuler().length === 0, "390: et tryk på pilen fjerner ikke modulerne i Mere-menuen");
-      var bp2 = [].find.call(document.getElementById("burgerItems").querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); }); bp2 = bp2 && bp2.querySelector(".sn-fl-pil"); T(!bp2 || vend(bp2) !== OP, "390: pilen peger stadig op, når modulerne er foldet sammen");
-      T(document.getElementById("burgerMenu").classList.contains("open"), "390: pilen lukker Mere-menuen (skulle kun folde)");
-      T(skaermT === null || current === skaermT, "390: pilen skifter side");
-      bf = [].find.call(document.getElementById("burgerItems").querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); }); bp = bf && bf.querySelector(".sn-fl-pil, .sn-vk-pil"); if (bp) { bp.click(); await V(300); }
-      T(bModuler().length === mods.length, "390: et nyt tryk på pilen viser ikke modulerne igen");
+      T(bModuler().length === 0, "390: et tryk på »Forløbet« fjerner ikke modulerne i Mere-menuen");
+      T(document.getElementById("burgerMenu").classList.contains("open"), "390: »Forløbet« lukker Mere-menuen (skulle kun folde)");
+      T(skaermT === null || current === skaermT, "390: »Forløbet« skifter side");
+      bf = [].find.call(document.getElementById("burgerItems").querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); }); bp = bf; if (bp) { bp.click(); await V(300); }
+      T(bModuler().length === mods.length, "390: et nyt tryk på »Forløbet« viser ikke modulerne igen");
       var bm1 = bModuler().find(function (e) { return tekst(e) === mods[0].t; }); if (bm1) { bm1.click(); await V(1300); }
       await burgerAab(); var mk = bModuler().find(function (e) { return tekst(e) === mods[0].t; }); bModuler().forEach(slut);
       T(!!mk && getComputedStyle(mk).backgroundColor === GRAA, "390: modulet, kunden står i, har ikke den grå markering i Mere-menuen (" + (mk ? getComputedStyle(mk).backgroundColor : "–") + ")");
       T(bModuler().filter(function (e) { return getComputedStyle(e).backgroundColor === GRAA; }).length === 1, "390: mere end ét modul er markeret i Mere-menuen");
-      bf = [].find.call(document.getElementById("burgerItems").querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); }); bp = bf && bf.querySelector(".sn-fl-pil, .sn-vk-pil"); if (bp) { bp.click(); await V(300); }
+      bf = [].find.call(document.getElementById("burgerItems").querySelectorAll(".burger-item"), function (e) { return tekst(e) === ygtMenuNavn(CURRENT_DEF); }); bp = bf; if (bp) { bp.click(); await V(300); }
       T(bModuler().length === 0, "390: Forløbet kan ikke foldes sammen i Mere-menuen, mens kunden står i et modul");
       await burgerLuk();
     }
