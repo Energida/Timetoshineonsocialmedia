@@ -9,6 +9,12 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 17. december · INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER (Ida 17/12 via Le Chef, ordret: »jeg vil ikke have en grå ramme! Jeg vil have hvid ramme om alt med tydelige skygger!!! men fokuser ikke på backstage nu. fokuser på at få kundens you got this til at spille!!«)
+- **Ingen grå ramme.** Fliser får hvid ramme med tydelige skygger. Det gælder hele appen.
+- **VÆLTER** låsen 14/12 om »1px #DEDEDE om hver flise« (fliseramme-versaler, som aldrig kom ud og er taget ud af køen 17/12). Låsen 13/12 (»hver hvid flise på hvid har grå ramme«) og andre steder med 1 px #DEDEDE om fliser er vendt af de samme ord. De rettes, når de bygges om.
+- **Koden ændres IKKE nu.** Det tages senere, bygges slukket og vises med billeder. Prøverne, der måler grå ramme (fx HVIDFLISE, EGENFLISE), bliver stående, til ombygningen er godkendt.
+- **Fokus nu er kundens YOU GOT THIS.** Der startes intet nyt i Backstage.
+
 ## LÅST · 16. december · MENUER MED UNDERPUNKTER KAN ALTID FOLDES SAMMEN OG UD IGEN · DET AKTIVE PUNKT ER ALTID MARKERET (Ida 16/12 via Le Chef: »Menuen med forløbet skal ALTID kunne foldes sammen og man skal kunne lukke dem samme igen! og hvis en kunde klikker på et modul skal det være markeret at kunden står der. vil du ikke skrive ind som regl at menuen ALTID skal kunne foldes sammen?«)
 - **Reglen, Idas ord:** »Menuer med underpunkter kan ALTID foldes sammen og ud igen; det aktive punkt er altid markeret.« Det gælder alle menupunkter med underpunkter i sidemenuen og i Mere-menuen på telefonen.
 - **Forløbet** har Værktøjskassens pil (samme tegning, `.sn-vk-pil`, intet nyt symbol). Et tryk på pilen folder modulerne sammen og et nyt ud igen uden at skifte side. Et tryk på »Forløbet« åbner Forløbet som før.
