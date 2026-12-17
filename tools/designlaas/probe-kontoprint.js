@@ -1,7 +1,7 @@
 /* KONTOPRINT (Ida 17/12 via Le Chef: »har du lavet printversionen til kontoudtoget som skal vedlægges som pdf til kontoudtoget og farvelæg kontoudtoget?«).
    Som kunde på 390 og 1440:
    - KONTOPRINT_TIL skal stå true i udgaven (Idas »Ja, læg det ud« 17/12). Slukket i prøven: ingen »Materialer« på 2.3's beskrivelse eller 2.4's første side.
-   - TÆNDT (Ida 17/12: kun 2.3): 2.4 har ingen »Materialer«; under Idas beskrivelse i 2.3 står »Materialer« med præcis én flise som lektionernes filer (.lfil: hvid, hjørner, skygge) — opgavens navn fra Studio, »PDF«, »Hent«;
+   - TÆNDT (Ida 17/12: kun 2.3): 2.4 har ingen »Materialer«; under Idas beskrivelse i 2.3 står »Materialer« med præcis én flise som lektionernes filer (.lfil: hvid, hjørner, skygge) — »Lav dit kontoudtog«, »PDF«, »Hent«, hver tekst rettet i Studio står hos kunden;
      flisen står efter Idas tekst og inden for skærmen; PDF'en findes (svarer 200 og begynder med %PDF), og »Hent« åbner netop den fil.
    Intet gemmes: skrivning til basen er slået fra under prøven. */
 (async function () {
@@ -39,8 +39,8 @@
       tjek(ren((s.querySelector('.lk-versal') || {}).textContent) === 'Materialer', nv + ': overskriften er ikke »Materialer« som på lektionerne');
       var fl = s.querySelectorAll('.lfil'); tjek(fl.length === 1, nv + ': ' + fl.length + ' filfliser (skal være 1)');
       var f = fl[0]; if (!f) continue;
-      var navn = ren(lekOevForsideNavn(h[3]));
-      tjek(ren((f.querySelector('.lfil-n') || {}).textContent) === navn, nv + ': flisen hedder »' + ren((f.querySelector('.lfil-n') || {}).textContent) + '«, ikke opgavens navn fra Studio »' + navn + '«');
+      var navn = ren(rdT('synlig', 'f_matnavn'));
+      tjek(ren((f.querySelector('.lfil-n') || {}).textContent) === navn, nv + ': flisen hedder »' + ren((f.querySelector('.lfil-n') || {}).textContent) + '«, ikke printarkets navn fra Studio »' + navn + '«');
       tjek(ren((f.querySelector('.lfil-s') || {}).textContent) === 'PDF' && ren((f.querySelector('.lfil-knap') || {}).textContent) === 'Hent', nv + ': flisen viser ikke »PDF« og »Hent«');
       tjek(syn(f), nv + ': flisen ses ikke');
       var c = getComputedStyle(f); tjek(c.boxShadow !== 'none' && parseFloat(c.borderTopLeftRadius) >= 12 && /255,\s*255,\s*255/.test(c.backgroundColor), nv + ': flisen er ikke en hvid flise med skygge som lektionernes filer');
@@ -49,6 +49,13 @@
       aabnet = []; f.click(); await V(100); tjek(aabnet.length === 1 && aabnet[0] === 'materialer/' + h[2], nv + ': »Hent« åbnede ' + JSON.stringify(aabnet) + ', ikke materialer/' + h[2]);
       try { var sv = await fetch('materialer/' + h[2], { cache: 'no-store' }); var bt = new Uint8Array(await sv.arrayBuffer()); tjek(sv.ok && String.fromCharCode(bt[0], bt[1], bt[2], bt[3]) === '%PDF' && bt.length > 20000, nv + ': materialer/' + h[2] + ' er ikke en PDF (' + sv.status + ', ' + bt.length + ' byte)'); } catch (e) { tjek(false, nv + ': materialer/' + h[2] + ' kunne ikke hentes (' + e.message + ')'); }
     }
+    /* Idas ord fra Studio (låsen »Alt kan rettes i Studio« 14/12): hver af flisens fire tekster gemt i Studio står hos kunden */
+    var itS = rdItem('synlig'), glR = {}, NY = { f_mat: 'Prøvematerialer', f_matnavn: 'Prøvenavn på arket', f_matart: 'Prøvemærke', kn_hent: 'Prøvehent' };
+    if (!itS) fejl.push('2.3: redskabet findes ikke til prøven af Idas ord'); else {
+      Object.keys(NY).forEach(function (k) { glR[k] = itS['ret_' + k]; itS['ret_' + k] = NY[k]; });
+      p = await side23(); var sR = p && p.querySelector('.kt-print'), tR = ren(sR && sR.textContent);
+      Object.keys(NY).forEach(function (k) { tjek(tR.indexOf(NY[k]) > -1, '2.3: Idas gemte »' + k + '« står ikke i flisen hos kunden (' + tR.slice(0, 80) + ')'); });
+      Object.keys(glR).forEach(function (k) { if (glR[k] === undefined) delete itS['ret_' + k]; else itS['ret_' + k] = glR[k]; }); }
     HTMLAnchorElement.prototype.click = glKlik;
   } catch (e) { fejl.push(hvor + 'prøven stoppede: ' + e.message); }
   if (fejl.length) fejl.forEach(function (f) { console.log('SELE KONTOPRINT FEJL ' + f); }), console.log('SELE KONTOPRINT FEJLET ' + fejl.length + ' ' + B);
