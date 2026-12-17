@@ -2150,6 +2150,17 @@ for MLKB in "390 844" "1440 940"; do
   echo "${UDMLK:-SELE MENULUK FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMLK" | grep -q "SELE MENULUK OK $1" || HERO_OK=0
 done
+# SBMDESIGN (Ida 17/12 via Le Chef: Shinebarometerets dele ens med Overskud/Underskud, hvide fliser med skygge, ingen versaler, »Kroppens signaler«; bygget slukket bag SBM_DESIGN2)
+# probe-sbmdesign.js som kunde paa 390 og 1440 med en kladde paa enheden: ret i Mit Shinebarometer → opgaven 1.3 og 3.2 viser rettelsen; ret i opgaven 1.3 + »Gem ændringer« → Mit Shinebarometer viser den; de andre svar og 3.3 er uroerte.
+# Faldt paa 245a9c58 (3800: 3 fund paa 390 og 1440), bestaar med rettelsen.
+KSDS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbmdesign.js")
+for SYNB in "390 844" "1440 940"; do
+  set -- $SYNB
+  RAASYN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSDS" 2>&1)
+  UDSYN=$(echo "$RAASYN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SBMDESIGN')
+  echo "${UDSYN:-SELE SBMDESIGN FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDSYN" | grep -q "SELE SBMDESIGN OK $1" || HERO_OK=0
+done
 # ALTVEJ (Ida 17/12 på sin testkonto »Ida Studio«: »skulle jeg som testkonto ikke have adgang til det hele?« — Modul 3–6 stod med »Åbner om 14 dage«, selv med »alt åbent« (Idas klik 17/11)): probe-altvej.js paa 390 og 1440.
 # Med alt aabent har et modul uden video »På vej« (laasen 14/11), aldrig en nedtaelling; uden alt aabent staar kundens nedtaelling som foer. Faldt paa 3781, bestaar efter.
 KAV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-altvej.js")
