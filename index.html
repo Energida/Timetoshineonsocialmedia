@@ -39285,7 +39285,7 @@ const RD_TEKST = {
 };
 function rdOvMedRet(t, gl, db) { const o = Object.assign({}, REDSKAB_OV[t]); try { const st = (Array.isArray(db) ? db : []).map(function (y, i) { return typeof y === "string" ? { id: "s" + i, spm: y } : (y && typeof y === "object" && !y.type && String(y.spm || "").trim() ? { id: String(y.id || ("s" + i)), spm: String(y.spm) } : null); }).filter(Boolean); if (st.length) o.studio = st; } catch (e) {}   /* 14/12 (Le Chef for Ida): Idas egne spørgsmål i Studio-rækken (uden type) vises ordret — Studio-teksten vinder altid */
   try { const x = (Array.isArray(gl) ? gl : []).find(function (y) { return y && typeof y === "object" && y.type === t; }) || {};
-  Object.keys(x).forEach(function (k) { if (/^ret_/.test(k) && String(x[k] || "").trim()) o[k] = String(x[k]); }); if (!o.ret_spm && String(x.retSpm || "").trim()) o.ret_spm = String(x.retSpm); if (!o.ret_ind && String(x.retInd || "").trim()) o.ret_ind = String(x.retInd);   /* 3563 gemte retSpm/retInd */ try { Object.keys(o).forEach(function (k) { if (/^ret_/.test(k) && !rdRetV(o, t, k.slice(4))) delete o[k]; }); } catch (e) {}   /* de gamle Studio-tekster før kundetesten tæller ikke (13/12) */ if (o.ret_spm) o.spm = String(o.ret_spm).trim(); } catch (e) {} return o; }
+  Object.keys(x).forEach(function (k) { if (/^ret_/.test(k) && String(x[k] || "").trim()) o[k] = String(x[k]); if (/^slet_/.test(k) && x[k]) o[k] = true; });   /* STUDIOSLET (Ida 17/12): en slettet tekst følger med ud til kunden */ if (!o.ret_spm && String(x.retSpm || "").trim()) o.ret_spm = String(x.retSpm); if (!o.ret_ind && String(x.retInd || "").trim()) o.ret_ind = String(x.retInd);   /* 3563 gemte retSpm/retInd */ try { Object.keys(o).forEach(function (k) { if (/^ret_/.test(k) && !rdRetV(o, t, k.slice(4))) delete o[k]; }); } catch (e) {}   /* de gamle Studio-tekster før kundetesten tæller ikke (13/12) */ if (o.ret_spm) o.spm = String(o.ret_spm).trim(); } catch (e) {} return o; }
 function rdItem(type) { try { const l = rdLek(type); return (l && (l.ovelse || []).find(function (x) { return x && x.type === type; })) || null; } catch (e) { return null; } }
 function rdStdLinjer(type, key) { if (key === "ind") return type === "synlig" ? KT_BESK.slice(1) : (RD_IND[type] || []); if (key === "slut") return RD_IND[type + "Slut"] || []; return null; }
 function rdLinjeVis(x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? m[2] : x; }
@@ -39297,14 +39297,29 @@ function rdMaerke(type, key) { return "\u2058" + type + "|" + key + "\u2058"; }
    Med M2T tæller netop de to gamle tekster ikke som rettelse; retter Ida teksten igen i Studio, vinder hendes nye ord som før. Basen røres ikke. */
 const M2T_GL_RET = { synlig: { ind: "Du skal nu lave dit eget kontoudtog for dit synlige energiforbrug, altså det du brugte din tid på. Det skal give dig en bevidsthed og konkret fakta at arbejde ud fra i forløbet - så dit grundlag er tættest på virkeligheden og ikke på hvordan du tror dit forbrug fordeler sig.\nDu skal derfor kigge tilbage på de seneste dage og udvælge 3 dage som du udfylder i skemaet nedenfor. Sæt alt ind du brugte tid på, også alt det der ikke stod i din kalender. Kig på eksemplet på næste side for inspiration. Hvis det er for svært at huske tilbage, så tag de kommende dage og udfyld dagen hver aften.\n\nJeg kan ikke understrege nok hvordan denne opgave er vigtig og altid er en øjenåbner - ligesom det var for mig selv :)\n\n\nGOD FORNØJELSE!" }, farve: { spm: "Hvordan påvirkede det du brugte din tid på mon din energi?" } };
 function rdRetV(it, type, key) { const v = it ? String(it["ret_" + key] || "").trim() : ""; return type === "synlig" ? v.replace(/\u203a/g, "\u00bb").replace(/\u2039/g, "\u00ab") : v; }   /* 2.3: kun »…« (Le Chef for Ida 15/12) — også i Studios felt, så Studio = kunden */   /* 14/12: det, Ida har gemt i Studio, vinder ALTID (»no matter what«) — undtagelsen fra 13/12 for de gamle tekster er fjernet */
-function rdT(type, key) { if (RD_STUDIO) return rdMaerke(type, key); const it = rdItem(type), v = rdRetV(it, type, key); return v || rdTStd(type, key); }   /* ÉN tekst, som kunden og Studio læser den */
+/* EN SLETTET TEKST FORBLIVER SLETTET (Ida 17/12 fra Studio, 2.7: »hver gang jeg prøver at slette de 2 nederste kommer de igen!«). Før blev en tom tekst læst som »brug kodens standard«,
+   så den slettede tekst kom igen hos kunden og stod som grå pladsholder i Studio. Nu gemmes sletningen som slet_<nøgle> på opgavens redskab: kunden ser intet (heller ikke en tom linje),
+   og Studio viser feltet tomt med »Teksten er slettet«, så den kan skrives igen. Overskriften (spm) kan ikke slettes. Spærre: STUDIOSLET. */
+function rdKanSlettes(key) { return !!key && key !== "spm" && !/^(kn|ui|f)_/.test(key); }   /* overskriften, knapper, mærker og farvenavne står altid med tekst (en tømt knap falder tilbage til sit ord) */
+function rdSlettet(it, key) { return !!(it && rdKanSlettes(key) && it["slet_" + key] && !String(it["ret_" + key] || "").trim()); }
+const RD_SLETTET_PH = "Teksten er slettet";
+function rdHarSlet(it) { try { return !!(it && Object.keys(it).some(function (k) { return /^slet_/.test(k) && it[k]; })); } catch (e) { return false; } }
+function rdTomFjern(html, it) {   /* kun hos kunden og kun når en tekst er slettet: tekstelementer, der står tomme tilbage, fjernes, så der ikke står en tom linje */
+  if (RD_STUDIO || !html || !rdHarSlet(it)) return html;
+  try { const t = document.createElement("template"); t.innerHTML = html; let igen = true;
+    while (igen) { igen = false; [].forEach.call(t.content.querySelectorAll("p, div, span, label"), function (e) { if (e.id || e.children.length || e.hasAttribute("style") || String(e.textContent || "").trim() || e.closest("button")) return; e.remove(); igen = true; }); }
+    return t.innerHTML; } catch (e) { return html; }
+}
+function rdT(type, key) { if (RD_STUDIO) return rdMaerke(type, key); const it = rdItem(type); if (rdSlettet(it, key)) return ""; const v = rdRetV(it, type, key); return v || rdTStd(type, key); }   /* ÉN tekst, som kunden og Studio læser den */
 function rdLinjer(type, key) {
   if (RD_STUDIO) return (rdTStd(type, key) || rdRetV(rdItem(type), type, key)) ? [rdMaerke(type, key)] : [];
   const it = rdItem(type), v = rdRetV(it, type, key);
+  if (rdSlettet(it, key)) return [];   /* STUDIOSLET */
   if (!v) return rdStdLinjer(type, key) || [];
   return v.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { const m = /^(Rød|Gul|Grøn):/.exec(x); return m ? "@" + { "Rød": "r", "Gul": "y", "Grøn": "g" }[m[1]] + " " + x : x; });
 }
 function rdIndFor(type) { return rdLinjer(type, "ind"); }
+(function () { const raa = redskabHtml; redskabHtml = function (it, v, k) { return rdTomFjern(raa(it, v, k), it && typeof it === "object" ? (rdItem(it.type) || it) : null); }; })();   /* STUDIOSLET: kundens opgave uden tomme linjer, når Ida har slettet en tekst */
 function rdSlut(type) { const l = rdLinjer(type, "slut"); return l.length ? rdInd(l) : ""; }
 const RD_TOM = "Dit kontoudtog er tomt endnu. Skriv først, hvad du brugte din tid på.";
 function rdInd(linjer) { return '<div class="rd-ind">' + linjer.map(function (x) { const m = /^@([ryg]) (.*)$/.exec(x); return m ? '<p class="rd-ind-f"><i style="background:' + KONTO_F[m[1]].farve + '"></i>' + esc(m[2]) + '</p>' : '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
@@ -39602,7 +39617,7 @@ function m2tAnvend() {
 }
 /* brugsvejledningen ved skemaet (Idas ordre 13/12: »skrevet ud fra, hvordan det faktisk virker«) — én linje pr. handling, som kalenderen gør det */
 const M2T_BRUG = ["Tilføj en dag: Tryk på »Tilføj dag«, og vælg datoen.", "Opret en aktivitet: Tryk på et tidspunkt i skemaet. Vælg først en kategori og derefter en aktivitet. Vælg »Opret ny aktivitet« nederst på listen, hvis du vil tilføje din egen. Tryk på »Tilføj« for at gemme.", "Ændr tiden: Træk i aktivitetens øverste eller nederste kant. Træk i midten for at flytte den.", "Slet en aktivitet: Tryk på den, og tryk på »Slet aktivitet«.", "Fjern en dag: Tryk på × ved datoen."];   /* 14/12: alt gemmes af sig selv — ingen »Gem ændringer« */   /* Ida 14/12: »jeg skal kunne slette alt jeg skriver ind og fakisk skal jeg også kunne slette dage og tilføje nye dage« */
-function ktBrugHtml() { if (!m2tTil()) return ""; if (!RD_STUDIO) try { const it = rdItem("synlig"), v = it ? String(it.ret_brug || "").replace(/\s+$/, "").replace(/\u203a/g, "\u00bb").replace(/\u2039/g, "\u00ab") : "";   /* Le Chef for Ida 15/12: kun »…« i 2.3 — Idas egne ord står urørt i databasen, kun tegnene vises som »…« */ if (v.trim()) return '<div class="rd-ind kt-brug kt-ind-ida">' + idaAfsnit(v) + '</div>'; } catch (e) {}   /* Idas tekst fra Studio, ordret (14/12) · M2BRUG (Le Chef for Ida 16/12): i Studio springes hendes gemte tekst over, så mærket herunder bliver en blyant med hendes ord (rdRetV) */ return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
+function ktBrugHtml() { if (!m2tTil()) return ""; if (!RD_STUDIO && rdSlettet(rdItem("synlig"), "brug")) return "";   /* STUDIOSLET */ if (!RD_STUDIO) try { const it = rdItem("synlig"), v = it ? String(it.ret_brug || "").replace(/\s+$/, "").replace(/\u203a/g, "\u00bb").replace(/\u2039/g, "\u00ab") : "";   /* Le Chef for Ida 15/12: kun »…« i 2.3 — Idas egne ord står urørt i databasen, kun tegnene vises som »…« */ if (v.trim()) return '<div class="rd-ind kt-brug kt-ind-ida">' + idaAfsnit(v) + '</div>'; } catch (e) {}   /* Idas tekst fra Studio, ordret (14/12) · M2BRUG (Le Chef for Ida 16/12): i Studio springes hendes gemte tekst over, så mærket herunder bliver en blyant med hendes ord (rdRetV) */ return '<div class="rd-ind kt-brug">' + String(rdT("synlig", "brug") || "").split("\n").filter(function (x) { return x.trim(); }).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join("") + '</div>'; }
 /* en kort reference til det, kunden har valgt (aktiviteten i 2.5, tanken i 2.7 og 2.8): husets post med sin farve, over spørgsmålet */
 function rdRef(t, f) { t = String(t || "").trim(); if (!t) return ""; return '<div class="rd-ref"><div class="rd-post rd-ref-post' + (KONTO_F[f] && KONTO_F[f].farve ? ' farvet' : ' rd-pu') + '"' + rdPostStil(f) + '>' + esc(t) + '</div></div>'; }
 function rdTankeF(t) { t = String(t || "").trim(); const p = kontoHent().p.find(function (x) { return x.s === "tanke" && String(x.t || "").trim() === t; }); return p ? p.f : ""; }
@@ -40431,7 +40446,7 @@ function rdOvsIndsaet(ind, ty, n, studio) {   /* EN OVERSKRIFT PR. SIDE (Ida 15/
 function rdUiType(l) { try { const it = ((l && l.ovelse) || []).find(function (q) { return q && typeof q === "object" && typeof ovErRedskab === "function" && ovErRedskab(q); }); return it ? it.type : ""; } catch (e) { return ""; } }
 function rdUiTekst(html, l, studio) {   /* studio = true: mærker (Studio gør dem til blyanter) · ellers Idas udgivne ord, ellers kodens */
   const ty = typeof l === "string" ? l : rdUiType(l); if (!ty || !RD_TEKST[ty] || !html) return html;
-  const it = studio ? null : rdItem(ty), ord = function (key, std) { if (studio) return rdMaerke(ty, key); const v = rdRetV(it, ty, key); return v ? esc(v) : esc(std); };
+  const it = studio ? null : rdItem(ty), ord = function (key, std) { if (studio) return rdMaerke(ty, key); if (rdSlettet(it, key)) return ""; const v = rdRetV(it, ty, key); return v ? esc(v) : esc(std); };   /* STUDIOSLET */
   let h = String(html);
   const reg = function (u) { m2xNoegle(ty, u[0], u[2], u[1]); };   /* en nøgle findes kun dér, hvor ordet står (STUDIOALT/STUDIOSYNC: hver nøgle kan rettes i Studio) */
   RD_UI.forEach(function (u) { if (u[0] === "ui_opgave") return; const a = ">" + esc(u[1]) + "<"; if (h.indexOf(a) > -1) { reg(u); h = h.split(a).join(">" + ord(u[0], u[1]) + "<"); } });
@@ -58714,7 +58729,7 @@ function kbuRdKundeSider(it) {
 }
 function kbuRd1til1(el, o) {
   const rod = el.querySelector(".kw-1til1"); if (!rod) return; const M = /\u2058(\w+)\|(\w+)\u2058/;
-  const felt = function (key, grå) { const t = document.createElement("div"); t.innerHTML = '<div class="kbu-ret kw-e kw-1e' + (grå ? ' kw-1ph' : '') + '" contenteditable="true" spellcheck="true" role="textbox" data-felt="ret_' + key + '" data-ph="' + esc(rdTStd(o.ty, key)) + '"'
+  const felt = function (key, grå) { const t = document.createElement("div"); t.innerHTML = '<div class="kbu-ret kw-e kw-1e' + (grå ? ' kw-1ph' : '') + '" contenteditable="true" spellcheck="true" role="textbox" data-felt="ret_' + key + '" data-ph="' + esc(o.sl && o.sl(key) ? RD_SLETTET_PH : rdTStd(o.ty, key)) + '"'
       + ' onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}"'
       + ' onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}' + (!/^(kn|ui|f)_|^eks_a\d/.test(key) ? '' : 'if(event.key===\'Enter\'){event.preventDefault();this.blur()}') + '"'   /* LINJESKIFT (Ida 15/12: »fx klikke på enter og så kommer teksten ned på en ny linje«): Enter giver en ny linje i hver tekst; kun et ord på en knap eller et mærke står på én linje */
       + ' onclick="event.stopPropagation()" onblur="kbuSpmDirekte(this,' + o.i + ',\'ret_' + key + '\')">' + esc(o.rv(key)) + '</div>'; return t.firstChild; };   /* klik i feltet skifter ikke »Kun dig« (M2BLYANT) */
@@ -58793,7 +58808,7 @@ function kbuOpgTegn() {
       /* blyant-flisen til afrundingens tekst (Le Chef 15/12): samme 1:1-vej som redskabernes tekster — mærket ⁘type|afr⁘ bliver en blyant, gemt som ret_afr på opgavens redskab */
       const iA = liste.findIndex(function (x) { return x && typeof x === "object" && AFRUND_TYPER.indexOf(x.type) > -1; }), itA = iA > -1 ? liste[iA] : null;
       let afrH = ""; const glStA = RD_STUDIO, glSvA = KURSUS_SVAR; try { RD_STUDIO = !!itA; KURSUS_SVAR = kbuRdEksempel(); afrH = afrundHtml(lkA); } finally { RD_STUDIO = glStA; KURSUS_SVAR = glSvA; }
-      if (itA) KBU_RD_1TIL1 = { ty: itA.type, i: iA, rv: function (key) { const x = rdRetV(itA, itA.type, key); return x || rdTStd(itA.type, key); } };
+      if (itA) KBU_RD_1TIL1 = { ty: itA.type, i: iA, sl: function (key) { return rdSlettet(itA, key); }, rv: function (key) { if (rdSlettet(itA, key)) return ""; const x = rdRetV(itA, itA.type, key); return x || rdTStd(itA.type, key); } };   /* STUDIOSLET */
       let afrKn = '<button type="button" class="lk-pil">Se dine svar</button><button type="button" class="lk-pil roed">Videre</button>';
       if (itA) { afrH = rdUiTekst(afrH, itA.type, true); afrKn = rdUiTekst(afrKn, itA.type, true);   /* M2BLYANT (Ida 15/12): knapperne, »Opgave« og farvernes navne med blyant; opgavens navn rettes i samme felt som på forsiden */
         const nvA = (function () { try { return lekOevForsideNavn(lkA); } catch (e) { return ""; } })();
@@ -58806,7 +58821,7 @@ function kbuOpgTegn() {
       const flere = sd.length > 1, sideNavn = flere ? v(liste[sd[0]], "side") : "";
       const rdIt = (!flere && typeof ovErRedskab === "function" && ovErRedskab(liste[sd[0]])) ? liste[sd[0]] : null;   /* 9/12 · ÉN KILDE: Modul 2's opgaver står i Studio med ALLE de tekster, kunden ser, og hver rettes her */
       if (rdIt) {
-        const ty = rdIt.type, rv = function (key) { const x = rdRetV(rdIt, ty, key); return x || rdTStd(ty, key); };
+        const ty = rdIt.type, rv = function (key) { if (rdSlettet(rdIt, key)) return ""; const x = rdRetV(rdIt, ty, key); return x || rdTStd(ty, key); };   /* STUDIOSLET */
         const navnNr = (function () { try { return String(lekVisNr(KBU.lekId) || "").trim(); } catch (e) { return ""; } })(), navnK = "\u2058NAVN\u2058" + (navnNr ? " " + navnNr : "");   /* som kunden: »navn N.N« — navnet rettes her i etiketten (Le Chef for Ida 14/12: Studios egen række over forhåndsvisningen er væk) */
         const navnRet = '<span class="kbu-ret kw-1e kw-navn-ret" contenteditable="true" spellcheck="true" role="textbox" aria-label="Opgavens navn" data-ph="' + esc((function () { try { return lekOevForsideNavn(KURSUS_LEKTIONER.find(function (x) { return x.id === KBU.lekId; })); } catch (e) { return storStart(oevOrd(KBU.lekId)); } })()) + '" onpaste="event.preventDefault();try{document.execCommand(\'insertText\',false,(event.clipboardData||window.clipboardData).getData(\'text/plain\'))}catch(e){}" onkeydown="if(event.key===\'Escape\'){this.dataset.fortryd=\'1\';this.blur()}if(event.key===\'Enter\'){event.preventDefault();this.blur()}" onblur="kbuOevMeta(this,\'navn\')">' + esc(meta.navn || "") + '</span>';
         let vis = ""; RD_STUDIO = true; const glSv = KURSUS_SVAR, glAab = RD_AABEN, glTr = (typeof KT_TRIN !== "undefined") ? KT_TRIN : null;
@@ -58825,7 +58840,7 @@ function kbuOpgTegn() {
           vis = rdUiTekst(vis, ty, true);   /* M2BLYANT: knapper og mærker med blyant */
           vis = vis.split("\u2058NAVN\u2058").join(navnRet);
         } catch (e) { vis = ""; } finally { RD_STUDIO = false; KURSUS_SVAR = glSv; RD_AABEN = glAab; if (glTr) KT_TRIN = glTr; }
-        KBU_RD_1TIL1 = { ty: ty, i: sd[0], rv: rv };
+        KBU_RD_1TIL1 = { ty: ty, i: sd[0], rv: rv, sl: function (key) { return rdSlettet(rdIt, key); } };
         krop = '<div class="kw-1til1 kw-kundeside">' + vis + '</div>';   /* Le Chef for Ida 14/12: Studios egen »OPGAVE«-række med blyant og »Kun dig« over forhåndsvisningen er væk — navnet rettes i etiketten, »Kun dig« skiftes i hjørnet, som kunden ser det */
       } else
       krop = '<div class="kw-hd">' + rt("opgavens navn", "kw-navn", "meta", "navn", meta.navn, kbuOpgOrd())
@@ -58950,6 +58965,13 @@ function kbuSpmDirekte(el, i, felt) {
   const x = KBU.oev.spm[i]; if (x == null) return;
   const gSpm = String((typeof x === "object" ? x.spm : x) || ""), gBesk = typeof x === "object" ? String(x[felt === "spm" ? "besk" : felt] || "") : "";   /* gBesk = feltets gamle værdi (besk · eks · side) */
   if (fortryd || (felt === "spm" && !v)) { el.textContent = felt === "spm" ? gSpm : gBesk; return; }
+  /* STUDIOSLET (Ida 17/12): en tømt tekst på et redskab gemmes som slettet (slet_<nøgle>) i stedet for at falde tilbage til standarden; skrives den igen, er sletningen væk */
+  if (typeof x === "object" && x && x.type && /^ret_/.test(felt) && rdKanSlettes(felt.slice(4))) {
+    const key = felt.slice(4), varSlet = !!x["slet_" + key];
+    if (!v) { el.textContent = ""; if (varSlet || (!String(rdTStd(x.type, key) || "").trim() && !gBesk.trim())) return;
+      const ny = Object.assign({}, x); ny[felt] = ""; ny["slet_" + key] = true; KBU.oev.spm[i] = ny; el.dataset.ph = RD_SLETTET_PH; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
+    if (varSlet) { const ny = Object.assign({}, x); delete ny["slet_" + key]; ny[felt] = v; KBU.oev.spm[i] = ny; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
+  }
   if ((felt === "spm" ? gSpm : gBesk).trim() === v) { if (!v) el.textContent = ""; return; }
   if (felt === "spm") KBU.oev.spm[i] = (typeof x === "object") ? Object.assign({}, x, { spm: v }) : v;
   else { const ny2 = {}; ny2[felt] = v; KBU.oev.spm[i] = (typeof x === "object") ? Object.assign({}, x, ny2) : (v ? Object.assign({ spm: gSpm }, ny2) : x); if (felt === "ret_spm" && typeof x === "object" && x.type) KBU.oev.spm[i].spm = v || String((REDSKAB_OV[x.type] || {}).spm || ""); }   /* ÉN KILDE: overskriften er også spørgsmålets tekst */

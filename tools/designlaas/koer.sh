@@ -2684,6 +2684,17 @@ for SS in "390 844" "1440 940"; do
   echo "${UDSS:-SELE STUDIOSYNC FEJL $1: ingen maaling}"
   echo "$UDSS" | grep -q "SELE STUDIOSYNC OK $1" || HERO_OK=0
 done
+# STUDIOSLET (Ida 17/12 fra Studio, 2.7: »hver gang jeg prøver at slette de 2 nederste kommer de igen!«, via Le Chef, prioritet 1): probe-studioslet.js som kunde paa 390 og 1440, i 2.8 (2.7 bliver ren refleksion, M2REFL) — de to tekster ved valget
+# af tanke slettes i Studio, Udgiv (ovNorm → oevelserGem, falsk base i hukommelsen) og genindlaesning (oevelserHent): feltet staar tomt i Studio uden standardteksten som graa pladsholder, kunden ser
+# ingen af dem og ingen tom linje, de andre tekster staar, og en tekst skrevet igen staar hos kunden. Faldt paa live 3801 (9 fund), bestaar med rettelsen.
+KSSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioslet.js")
+for SSL in "390 844" "1440 940"; do
+  set -- $SSL
+  RAASSL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSSL" 2>&1)
+  UDSSL=$(echo "$RAASSL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOSLET')
+  echo "${UDSSL:-SELE STUDIOSLET FEJL $1: ingen maaling}"
+  echo "$UDSSL" | grep -q "SELE STUDIOSLET OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).
