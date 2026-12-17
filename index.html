@@ -38584,7 +38584,7 @@ function mredForloebKunde(def) { try { return !!def && (def.type === "kursus" ||
 function mredTaendt(def) { try { def = def || CURRENT_DEF; return !!(MINE_REDSKABER && mredForloebKunde(def)); } catch (e) { return false; } }
 let MRED_SIDE = "redskaber", MRED_AFD = "";   /* skærm 6 viser Mine redskaber, Værktøjskassen (»guides«), Kontoudtoget (»kontoudtog«) eller Bullshit detektoren (»bullshit«) */
 /* KUN ENERGI (Ida 15/12: »vi skal ikke lave nogen redskaber de ikke kan se endnu før at jeg har optaget alle modulerne … Så indtil videre så er det kun energi der skal være der«) */
-function mredAabn(afd) { MRED_SIDE = "redskaber"; MRED_AFD = afd || ""; try { showTab(6); } catch (e) {} }
+function mredAabn(afd) { MRED_SIDE = "redskaber"; MRED_AFD = afd || (MRED_MENU ? "energi" : ""); try { showTab(6); } catch (e) {} }   /* MREDCOVER: Mine redskaber åbner i Energi — siden viser én afdeling ad gangen, og coveret siger hvilken */
 function mredGuidesAabn() { MRED_SIDE = "guides"; MRED_AFD = ""; try { showTab(6); } catch (e) {} }
 function mredKtAabn() { MRED_SIDE = "kontoudtog"; MRED_AFD = ""; try { showTab(6); } catch (e) {} }
 function mredBdAabn() { MRED_SIDE = "bullshit"; MRED_AFD = ""; try { showTab(6); } catch (e) {} }
@@ -38631,7 +38631,8 @@ function mredRk(ik, navn, under, klik, laast, aria) {
 function mredSideHtml() {
   const rk = mredRedskaber(); let li = 0;
   const h = rk.map(function (r) { if (r.aaben) return mredRk(r.ik, r.navn, "", r.klik, false, r.navn); const u = mredLaasOrd(r); return mredRk(EB_LAAS, r.navn, u, "mredLaastKlik(" + (li++) + ")", true, r.navn + ". " + u); }).join("");
-  return '<div class="hf mred">' + mredAfd("energi", "Energi", h) + (MRED_MENU ? mredSenereAfd() : '') + '</div>';
+  if (MRED_MENU) { const a = MRED_AFD || "energi"; return '<div class="hf mred">' + (a === "energi" ? mredAfd("energi", "", h) : mredSenereAfd(a)) + '</div>'; }   /* MREDCOVER (Ida 17/12: »slet popppunsoverskriften Energi - det skal i stedet stå i coveret: Mine redskaber - energi«): kun den valgte afdeling, uden Poppins-overskrift */
+  return '<div class="hf mred">' + mredAfd("energi", "Energi", h) + '</div>';
 }
 /* MREDMENU (HASTER, Ida 17/12: »Mine redskaber skal i menuen have underpunkterne Energi, strategi, resultat«; Le Chef 17/12: fold ud og sammen som Forløbet, aktivt punkt markeret, et tryk fører til afsnittet).
    Tændt efter Idas klik 17/12 (»Ja, læg det ud«): sidemenuen (og Mere på telefonen) har Energi · Strategi · Resultat under Mine redskaber med Forløbets pil,
@@ -38644,14 +38645,14 @@ function mredFaseModul(fase) {
     const fast = function (nr) { const n = parseInt(nr, 10) || 0; return n >= 9 ? "resultat" : n >= 6 ? "strategi" : n >= 2 ? "energi" : ""; };
     return nrs.find(function (nr) { return (modulFaseAf(nr) || fast(nr)) === fase; }) || ""; } catch (e) { return ""; }
 }
-function mredSenereAfd() {
-  return ["strategi", "resultat"].map(function (f) {
-    const nr = mredFaseModul(f), t = MRED_AFDS.find(function (a) { return a.id === f; }).t; if (!nr) return mredAfd(f, t, "");
-    let navn = "Modul " + modulVisNr(nr); try { const mm = (kursusModulerAktive() || []).find(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id) === String(nr); }); if (mm) navn = forloebModulMenuNavn(nr, mm, true) || navn; } catch (e) {}   /* samme navn som modulets flise på Forløbet (»Modul 5 · …«) */
+function mredSenereAfd(kun) {
+  return ["strategi", "resultat"].filter(function (f) { return !kun || f === kun; }).map(function (f) {
+    const nr = mredFaseModul(f) || (kun && typeof flDelFoersteModul === "function" ? flDelFoersteModul(f) : ""), t = MRED_AFDS.find(function (a) { return a.id === f; }).t, tO = kun ? "" : t; if (!nr) return mredAfd(f, tO, "");
+    let navn = "Modul " + modulVisNr(nr); try { const inf = modulInfoFor(nr); if (inf && inf.titel) navn += " · " + modulVisNavn(nr, inf.titel); } catch (e) {} try { const mm = (kursusModulerAktive() || []).find(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id) === String(nr); }); if (mm) navn = forloebModulMenuNavn(nr, mm, true) || navn; } catch (e) {}   /* samme navn som modulets flise på Forløbet (»Modul 5 · …«) */
     const laast = mredModulLaast(nr), u = laast ? "Låses op i modul " + modulVisNr(nr) : "På vej";
     const klik = "ygtLaasArk(" + esc(JSON.stringify(laast ? t + " låses op i modul " + modulVisNr(nr) + (function () { try { return " " + ygtAabnerOrd(nr); } catch (e) { return ""; } })() : t + "s redskaber er på vej")) + ")";
-    if (!laast) return mredAfd(f, t, mredRk(MRED_IK(FB_IK.kamera), navn, u, klik, false, navn + ". " + u));   /* modulet er åbent, redskaberne er på vej: ingen hængelås (MINEREDSKABER: ingen låst flise, når alt er åbent); Forløbets kamera-ikon i husets streg (FB_IK); et tryk siger, at redskaberne er på vej — en flise i Mine redskaber åbner aldrig en lektion (MREDFLISE) */
-    return mredAfd(f, t, mredRk(EB_LAAS, navn, u, klik, true, navn + ". " + u));
+    if (!laast) return mredAfd(f, tO, mredRk(MRED_IK(FB_IK.kamera), navn, u, klik, false, navn + ". " + u));   /* modulet er åbent, redskaberne er på vej: ingen hængelås (MINEREDSKABER: ingen låst flise, når alt er åbent); Forløbets kamera-ikon i husets streg (FB_IK); et tryk siger, at redskaberne er på vej — en flise i Mine redskaber åbner aldrig en lektion (MREDFLISE) */
+    return mredAfd(f, tO, mredRk(EB_LAAS, navn, u, klik, true, navn + ". " + u));
   }).join("");
 }
 let SN_MR_LUKKET = false;
@@ -38704,7 +38705,8 @@ function mredRender(list) {
   try { markbaandTegn(6); } catch (e) {}
   if (MRED_MENU) { try { snMredSync(); setTimeout(function () { snMredSync(); mredAfdRul(); }, 60); } catch (e) {} }   /* MREDMENU (slukket) */
 }
-function mredSideNavn() { return MRED_SIDE === "guides" ? "Værktøjskassen" : MRED_SIDE === "kontoudtog" ? "Kontoudtoget" : MRED_SIDE === "bullshit" ? "Bullshit detektoren" : "Mine redskaber"; }
+function mredSideNavn() { if (MRED_SIDE === "redskaber" && MRED_MENU) { const a = MRED_AFDS.find(function (x) { return x.id === (MRED_AFD || "energi"); }); return "Mine redskaber" + (a ? " – " + a.t : ""); }   /* MREDCOVER: coveret siger afdelingen (Ida 17/12) */
+  return MRED_SIDE === "guides" ? "Værktøjskassen" : MRED_SIDE === "kontoudtog" ? "Kontoudtoget" : MRED_SIDE === "bullshit" ? "Bullshit detektoren" : "Mine redskaber"; }
 /* SIDEMENUEN: Forløbet · Min notesbog · Mine redskaber · Værktøjskassen — fire egne punkter, ingen grupper (Ida 15/12: »værktøjskassen skal have sit eget menupunkt og ikke være en del af mine redskaber«) */
 function mredSnHtml(gruppe, uPkt, ikon, IK) {
   const noteIk = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + MRED_NOTE_D + '</svg>';

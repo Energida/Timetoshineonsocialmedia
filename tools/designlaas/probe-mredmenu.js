@@ -27,7 +27,7 @@ setTimeout(async function () {
         T(syn(el), navn + ': afsnittet står ikke på siden');
         if (el) { var r = el.getBoundingClientRect(); var bundM = (document.getElementById('bottomNav') && syn(document.getElementById('bottomNav'))) ? document.getElementById('bottomNav').getBoundingClientRect().top : innerHeight; T(r.top >= -2 && (r.top < innerHeight * 0.6 || r.bottom <= bundM + 1), navn + ': afsnittet er ikke rullet frem (' + Math.round(r.top) + '–' + Math.round(r.bottom) + ', synligt til ' + Math.round(bundM) + ')'); }
         T(!syn(document.getElementById('lekVis')), navn + ': en lektion åbnede');
-        if (el && navn !== 'Energi') [].forEach.call(el.querySelectorAll('.vkd-navn'), function (k) { var t = k.textContent.trim(); T(!/^Modul \d+$/.test(t), navn + ': flisen hedder kun »' + t + '« uden modulets navn'); }); };
+        if (el && navn !== 'Energi') [].forEach.call(el.querySelectorAll('.vkd-navn'), function (k) { var t = k.textContent.trim(); var mN = (t.match(/^Modul (\d+)$/) || [])[1], harNavn = mN && ((modulInfoFor(String(+mN + 1)) || {}).titel || (KURSUS_MODULER || []).some(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id) === String(+mN + 1) && m.titel; })); T(!mN || !harNavn, navn + ': flisen hedder kun »' + t + '« uden modulets navn'); }); };   /* et modul uden navn nogen steder (ikke i basen, ingen lektioner endnu) står som »Modul N« — som på Forløbet (FLALLE) */
       if (B >= 900) {
         T(syn(u), '1440: underpunkterne er ikke synlige');
         var pil = mM; T(!!mM && !mM.querySelector('.sn-mr-pil, .sn-fl-pil, .sn-vk-pil'), '1440: Mine redskaber har stadig en pil (MENUPIL, Ida 17/12: hele bjælken folder)');
