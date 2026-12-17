@@ -116,9 +116,14 @@
         var d6 = snK("d6"); if (d6 && !/mredGuidesAabn/.test(d6.getAttribute("onclick") || "")) fejl.push(hvor + ": Værktøjskassen i menuen åbner ikke Værktøjskassen");
         return; }
       /* BUNDMENUEN ER PRÆCIS SOM LIVE (Le Chefs beslutning 15/12): punkter, ikoner og navne — sammenlignet med kontakten slukket */
-      var nuBn = document.getElementById("bottomNav").innerHTML, nuT = bnTekst().join(" · ");
-      MINE_REDSKABER = false; buildBottomNav(CURRENT_DEF); var liveBn = document.getElementById("bottomNav").innerHTML, liveT = bnTekst().join(" · "); MINE_REDSKABER = true; buildBottomNav(CURRENT_DEF); try { buildSideNav(CURRENT_DEF); } catch (e) {} await V(200);
-      if (nuBn !== liveBn) fejl.push(hvor + ": bundmenuen er ikke som live (" + nuT + " mod live " + liveT + ")");
+      /* 17/12 (3817 rød hos GitHub, samme tekst på begge sider): menuen kan blive bygget færdig lidt efter. Sammenligningen gentages, til menuen er færdig (højst 6 gange, 400 ms imellem). Tjekket er det samme: den viste menu skal være præcis som live; fejlteksten viser nu første forskel. */
+      var nuBn = "", liveBn = "", nuT = "", liveT = "";
+      for (var bnF = 0; bnF < 6; bnF++) {
+      if (bnF) await V(400);
+      nuBn = document.getElementById("bottomNav").innerHTML; nuT = bnTekst().join(" · ");
+      MINE_REDSKABER = false; buildBottomNav(CURRENT_DEF); liveBn = document.getElementById("bottomNav").innerHTML; liveT = bnTekst().join(" · "); MINE_REDSKABER = true; buildBottomNav(CURRENT_DEF); try { buildSideNav(CURRENT_DEF); } catch (e) {} await V(200);
+      if (nuBn === liveBn) break; }
+      if (nuBn !== liveBn) { var bnJ = 0; while (bnJ < nuBn.length && nuBn[bnJ] === liveBn[bnJ]) bnJ++; fejl.push(hvor + ": bundmenuen er ikke som live (" + nuT + " mod live " + liveT + "; første forskel ved tegn " + bnJ + ": »" + nuBn.slice(Math.max(0, bnJ - 40), bnJ + 60) + "« mod »" + liveBn.slice(Math.max(0, bnJ - 40), bnJ + 60) + "«)"); }
       var bnT = bnTekst(), mere = bnT.indexOf("Mere") > -1, buT = [];
       if (!mere && bnT.indexOf("Værktøjskassen") < 0) fejl.push(hvor + ": Værktøjskassen står ikke i bundmenuen som live (" + bnT.join(" · ") + ")");
       if (mere) { toggleBurger(); await V(300); buT = [].filter.call(document.querySelectorAll("#burgerItems .burger-item"), synlig).map(function (b) { return b.textContent.trim(); }); toggleBurger(); await V(200);
