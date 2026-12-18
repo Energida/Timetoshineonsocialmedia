@@ -50584,6 +50584,19 @@ function kursusSynkFraTavlen() {
    tavlen. Sker det ikke, staar den haandskrevne liste tilbage — intet gaar i stykker. */
 /* MODULERNE STÅR I NUMMERORDEN (Ida 23/10 morgen: »rækkefølgen sejler på modulrækken« — Modul 10 · Værktøjskassen stod lige efter Modul 0, fordi
    grupperne blev lagt i den rækkefølge, deres første lektion havde i sorteringen). Nummeret læses af lektions-id'et; uden nummer står modulet sidst. */
+/* LEKREST (Ida 18/12: »jamen der skal ikke være nogen 3.5??« — basens 4-5 »Lyt til din krop« er en gammel rest uden video og uden lektion i Studio; Le Chef: den må ikke ses eller tælles noget sted).
+   En lektion uden video i et modul, hvor andre lektioner har video, og som Studio ikke kender, er en rest: den står ikke på listerne og tæller ikke i tal, procent, låse eller »færdig«.
+   Et modul helt uden video er stadig »på vej« som før. Rækken i basen røres ikke. Spærre LEKREST. */
+function lekRestIds(rows) {
+  const ud = {};
+  try {
+    const harV = {}, video = function (r) { return String((r && (r.video_link || r.video)) || "").trim(); };
+    (rows || []).forEach(function (r) { if (r && r.id && video(r)) harV[modulNrFor(r.id)] = 1; });
+    const studio = {}; try { if (typeof KLIP_OPGAVER !== "undefined" && Array.isArray(KLIP_OPGAVER)) KLIP_OPGAVER.forEach(function (o) { const m = String((o && o.titel) || "").match(/^(\d+)\.(\d+)/); if (m) studio[m[1] + "-" + m[2]] = 1; }); } catch (e) {}
+    (rows || []).forEach(function (r) { if (r && r.id && !video(r) && harV[modulNrFor(r.id)] && !studio[String(r.id)]) ud[String(r.id)] = 1; });
+  } catch (e) {}
+  return ud;
+}
 function kursusModulerSorter() {
   try {
     const nr = function (m) { const n = parseInt(modulNrFor(((m.lektioner || [])[0] || {}).id), 10); return isNaN(n) ? 9999 : n; };
@@ -50620,7 +50633,9 @@ async function kursusHentLektioner() {
   const ekstra = {};
   KURSUS_MODULER.forEach(m => m.lektioner.forEach(l => { ekstra[l.id] = l; }));
   const grupper = new Map();
+  const rest = lekRestIds(rows);   /* LEKREST */
   rows.forEach(r => {
+    if (rest[String(r.id)]) return;
     const modul = String(r.modul || "").trim() || "Uden modul";
     const gl = ekstra[r.id] || {};
     const ny = { id: r.id, titel: String(r.titel || "").trim() || gl.titel || r.id };
@@ -50741,8 +50756,10 @@ async function lekRegFyld() {
     });
   } catch(e) {}
   try {   /* lektionstabellen med — den rummer det, tavle-synken maaske ikke naaede at laegge ind */
-    const lt = await sb.from("lektioner").select("id,titel,modul,sortering");
+    const lt = await sb.from("lektioner").select("id,titel,modul,sortering,video_link");
+    const restR = lekRestIds(lt.data || []);   /* LEKREST */
     (lt.data || []).forEach(function (r) {
+      if (restR[String(r.id)]) return;
       const nr = String(r.id).replace("-", ".");
       if (fundet[nr]) return;
       const mm = String(r.modul || "").match(/^Modul\s+(\d+)/);
@@ -50875,7 +50892,7 @@ async function prodHent() {
       sb.from("produkt_lektioner").select("produkt_id,lektion_id")
     ]);
     if (pr.error || lek.error || ko.error) throw (pr.error || lek.error || ko.error);
-    PROD_LISTE = pr.data || []; PROD_LEK = lek.data || [];
+    PROD_LISTE = pr.data || []; PROD_LEK = lek.data || []; { const rest = lekRestIds(PROD_LEK); PROD_LEK = PROD_LEK.filter(function (l) { return !rest[String(l.id)]; }); }   /* LEKREST */
     PROD_KOBL = new Set((ko.data || []).map(x => x.produkt_id + "|" + x.lektion_id));
     for (const px of PROD_LISTE) {
       const rigtigt = PROD_NAVNE_HEAL[px.navn];
@@ -106971,11 +106988,11 @@ function bf3ProdHent() {
   try {
     Promise.all([
       sb.from("produkter").select("id,navn,sortering").order("sortering"),
-      sb.from("lektioner").select("id,modul,titel,sortering").order("sortering"),
+      sb.from("lektioner").select("id,modul,titel,sortering,video_link").order("sortering"),
       sb.from("produkt_lektioner").select("produkt_id,lektion_id")
     ]).then(function (r) {
       if (r[0] && r[0].data) PROD_LISTE = r[0].data;
-      if (r[1] && r[1].data) PROD_LEK = r[1].data;
+      if (r[1] && r[1].data) { const rest = lekRestIds(r[1].data); PROD_LEK = r[1].data.filter(function (l) { return !rest[String(l.id)]; }); }   /* LEKREST */
       if (r[2] && r[2].data) PROD_KOBL = new Set(r[2].data.map(function (x) { return x.produkt_id + "|" + x.lektion_id; }));
       try { renderKlipperum(); } catch (e) {}
     }).catch(function () {});
@@ -107035,8 +107052,8 @@ async function bf3ProdSikr() {
   if ((PROD_LISTE || []).length && (PROD_LEK || []).length) return true;
   if (typeof sb === "undefined" || !sb) return false;
   try {
-    const r = await Promise.all([sb.from("produkter").select("id,navn,sortering").order("sortering"), sb.from("lektioner").select("id,modul,titel,sortering").order("sortering"), sb.from("produkt_lektioner").select("produkt_id,lektion_id")]);
-    if (r[0] && r[0].data) PROD_LISTE = r[0].data; if (r[1] && r[1].data) PROD_LEK = r[1].data;
+    const r = await Promise.all([sb.from("produkter").select("id,navn,sortering").order("sortering"), sb.from("lektioner").select("id,modul,titel,sortering,video_link").order("sortering"), sb.from("produkt_lektioner").select("produkt_id,lektion_id")]);
+    if (r[0] && r[0].data) PROD_LISTE = r[0].data; if (r[1] && r[1].data) { const rest = lekRestIds(r[1].data); PROD_LEK = r[1].data.filter(function (l) { return !rest[String(l.id)]; }); }   /* LEKREST */
     if (r[2] && r[2].data) PROD_KOBL = new Set(r[2].data.map(function (x) { return x.produkt_id + "|" + x.lektion_id; }));
   } catch (e) {}
   return !!(PROD_LISTE || []).length;

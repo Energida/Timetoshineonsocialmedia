@@ -2572,6 +2572,33 @@ for LKLRB in "390 844" "1440 940"; do
   echo "${UDLKL:-SELE LEKLISTE FEJL $1: ingen maaling}"
   echo "$UDLKL" | grep -q "SELE LEKLISTE OK $1" || HERO_OK=0
 done
+# UDGIVOPG (Le Chef 18/12: »Kunderne ser nu« skal være sand for ALT, Ida har rettet, også opgaven): probe-udgivopg.js paa 390 og 1440 — opgavens spørgsmål, popuppen og spørgeskemaet læses tilbage efter Udgiv (også når basen bytter om på nøglerne), kvitteringen siger præcist hvad der er ude, og et svar uden det nye indhold giver aldrig »Udgivet«. Modproevet: faldt paa 3837-graenen, bestaar.
+KUOPG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-udgivopg.js")
+for UOPGRB in "390 844" "1440 940"; do
+  set -- $UOPGRB
+  RAAUOPG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUOPG" 2>&1)
+  UDUOPG=$(echo "$RAAUOPG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UDGIVOPG')
+  echo "${UDUOPG:-SELE UDGIVOPG FEJL $1: ingen maaling}"
+  echo "$UDUOPG" | grep -q "SELE UDGIVOPG OK $1" || HERO_OK=0
+done
+# KVITBEVIS (Ida 18/12: »super kritisk at jeg får kvitteringer jeg ikke kan stole på«): probe-kvitbevis.js paa 390 og 1440 — skanner appens kode: hver kvittering (Gemt/Udgivet/Sendt/Slettet/Flyttet til/Oprettet) går gennem kvitBevist/skrivBevist (bekræftet + læst tilbage) eller står på KENDT/VENTER fra gennemgangen 18/12; en ny uden bevis falder. Adfærd: Studio siger aldrig »Gemt«, når basen ikke har indholdet. Modproevet: faldt paa live 3836, bestaar.
+KKVB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kvitbevis.js")
+for KVBRB in "390 844" "1440 940"; do
+  set -- $KVBRB
+  RAAKVB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKVB" 2>&1)
+  UDKVB=$(echo "$RAAKVB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KVITBEVIS')
+  echo "${UDKVB:-SELE KVITBEVIS FEJL $1: ingen maaling}"
+  echo "$UDKVB" | grep -q "SELE KVITBEVIS OK $1" || HERO_OK=0
+done
+# LEKREST (Ida 18/12: »jamen der skal ikke være nogen 3.5??« — basens 4-5 er en gammel rest uden video og uden Studio-lektion): probe-lekrest.js paa 390 og 1440 — resten står ikke i kundernes lektionsliste, Forløbet, Modul 3's tal, Produkter eller Studios produktliste; moduler uden video er stadig »på vej«. Modproevet: faldt paa live, bestaar.
+KLRE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekrest.js")
+for LRERB in "390 844" "1440 940"; do
+  set -- $LRERB
+  RAALRE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KLRE" 2>&1)
+  UDLRE=$(echo "$RAALRE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKREST')
+  echo "${UDLRE:-SELE LEKREST FEJL $1: ingen maaling}"
+  echo "$UDLRE" | grep -q "SELE LEKREST OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
