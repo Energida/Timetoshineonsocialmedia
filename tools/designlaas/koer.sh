@@ -2653,6 +2653,15 @@ for UVIRB in "390 844" "1440 940"; do
   echo "${UDUVI:-SELE UDENVIDEO FEJL $1: ingen maaling}"
   echo "$UDUVI" | grep -q "SELE UDENVIDEO OK $1" || HERO_OK=0
 done
+# SKEMAFORLOEB (morgentjekkets løfte 54, 18/12: en forløbskunde på telefonen blev sendt til lektionssiden, og spørgeskemaet kom aldrig): probe-skemaforloeb.js paa 390 og 1440 — forløbskunden og kursuskunden får skemaet frem. Modproevet: faldt paa live, bestaar.
+KSKF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemaforloeb.js")
+for SKFRB in "390 844" "1440 940"; do
+  set -- $SKFRB
+  RAASKF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSKF" 2>&1)
+  UDSKF=$(echo "$RAASKF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SKEMAFORLOEB')
+  echo "${UDSKF:-SELE SKEMAFORLOEB FEJL $1: ingen maaling}"
+  echo "$UDSKF" | grep -q "SELE SKEMAFORLOEB OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
