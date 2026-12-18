@@ -1108,6 +1108,17 @@ for MTNB in "390 844" "1440 940"; do
   echo "${UDMTN:-SELE MATERIALERNED FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDMTN" | grep -q "SELE MATERIALERNED OK $1" || HERO_OK=0
 done
+# HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«) — APP-DAEKKENDE: probe-hvidpaahvid.js gaar kundens sider igennem paa 390 og 1440
+# (Forsiden, Forløbet, Mine redskaber, Shinebarometret, kontoudtogets fire sider med gemte aktiviteter, opgaverne i Modul 2) og finder hvert hvidt element paa hvid baggrund uden tydelig skygge eller med graa ramme. Feltboks og knapper er undtaget (DESIGNLÅS 17/12).
+# Samme proeve kører natligt i Sikkerhedstjekket (loefte 59). Faldt paa 9e46c438 (3811: 47 og 37 fund), bestaar med POPSLOER.
+KHPH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hvidpaahvid.js")
+for HPHB in "390 844" "1440 940"; do
+  set -- $HPHB
+  RAAHPH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHPH" 2>&1)
+  UDHPH=$(echo "$RAAHPH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE HVIDPAAHVID (OK|FEJL)')
+  echo "${UDHPH:-SELE HVIDPAAHVID FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDHPH" | grep -q "SELE HVIDPAAHVID OK $1" || HERO_OK=0
+done
 # KALUGENU (MELLEMTILSTANDE 18/12, eftertjekket hos GitHub paa 3827, 3829 og 3830: »Kalenderen: plusset → Nyt opslag · UFAERDIGT INDHOLD: #kalUgeTlf … efter 41–44 ms«): staar Kalenderen fremme, er ugen tegnet faerdig foer naeste billede; flere kald i samme klik = en tegning. probe-kalugenu.js paa 390 (ugen findes kun paa telefonen). Faldt paa 3834.
 KKUN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalugenu.js")
 for KUNB in "390 844"; do

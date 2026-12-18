@@ -299,7 +299,7 @@ class TestR8Noter(unittest.TestCase):
         self.assertIn("simuleret tale", NAVNE[56]); self.assertIn("rigtig mikrofon er ikke prøvet", NAVNE[56])
         self.assertEqual(NAVNE[19], "Ét kodeangreb kører ikke i kundens fem visninger (testkopi)")
         self.assertEqual(NAVNE[17], "Den offentlige nøgle læser ingen kundedata")
-        self.assertEqual(sorted(NAVNE), list(range(1, 43)) + list(range(44, 59)))   # 1–58 uden 43 (58 = fri disk, 15/12) (nedlagt?) — intet nummer må forsvinde
+        self.assertEqual(sorted(NAVNE), list(range(1, 43)) + list(range(44, 60)))   # 1–59 uden 43 (58 = fri disk, 15/12; 59 = hvid på hvid, Le Chef 18/12) (nedlagt?) — intet nummer må forsvinde
 
 # R9 (sikkerhedsplanen del 1): den nyeste sikkerhedskopi må højst være 26 timer gammel (datofeltet inserted_at aflæst i Supabases svar 9/12)
 class TestR9Kopier(unittest.TestCase):

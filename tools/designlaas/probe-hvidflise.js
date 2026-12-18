@@ -9,7 +9,7 @@
   function bg(e) { while (e && e.nodeType === 1) { var c = getComputedStyle(e), b = c.backgroundColor; if (c.backgroundImage && c.backgroundImage !== "none" && !/^url\(/.test(c.backgroundImage)) return "billede"; if (b && b !== "rgba(0, 0, 0, 0)" && b !== "transparent") return b; e = e.parentElement; } return "rgb(255, 255, 255)"; }
   function lag(sh) { return (!sh || sh === "none") ? [] : sh.split(/,(?![^(]*\))/).map(function (l) { return { inset: /inset/.test(l), px: (l.match(/-?[\d.]+px/g) || []).map(parseFloat), farve: (l.match(/rgba?\([^)]*\)/) || [""])[0] }; }); }
   function dyb(sh) { return lag(sh).some(function (l) { return !l.inset && l.px.length >= 3 && l.px[2] >= 20; }); }
-  function graa(f) { return /rgba?\(222, 222, 222(, 1)?\)/.test(f); }
+  function graa(f) { return /rgba?\(222, 222, 222(, 1)?\)/.test(f) || /rgba?\(255, 255, 255(, 1)?\)/.test(f); }   /* rammen er grå #DEDEDE ELLER husets hvide ramme (låsen 17/12 »INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER«, Le Chef 18/12) — den dybe skygge kræves stadig */
   function ramme(cs) {
     var k = ["Top", "Right", "Bottom", "Left"].every(function (s) { return parseFloat(cs["border" + s + "Width"]) >= 1 && cs["border" + s + "Style"] !== "none" && graa(cs["border" + s + "Color"]); });
     var ring = lag(cs.boxShadow).some(function (l) { return l.px.length >= 4 && l.px[0] === 0 && l.px[1] === 0 && l.px[2] === 0 && l.px[3] >= 1 && graa(l.farve); });
@@ -35,7 +35,7 @@
       if (bg(el.parentElement) !== "rgb(255, 255, 255)") continue;
       n++; fliser++;
       var nv = (el.id ? "#" + el.id : "." + String(el.className).trim().split(/\s+/).slice(0, 2).join("."));
-      var mangler = []; if (!ramme(cs)) mangler.push("grå ramme"); if (!dyb(cs.boxShadow)) mangler.push("dyb skygge");
+      var mangler = []; if (!ramme(cs)) mangler.push("ramme (hvid eller grå)"); if (!dyb(cs.boxShadow)) mangler.push("dyb skygge");
       if (mangler.length) F(navn + ": hvid flise på hvid uden " + mangler.join(" og ") + " (" + nv + ")");
     }
   }
