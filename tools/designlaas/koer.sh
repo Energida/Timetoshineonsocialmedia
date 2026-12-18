@@ -2590,6 +2590,15 @@ for UOPGRB in "390 844" "1440 940"; do
   echo "${UDUOPG:-SELE UDGIVOPG FEJL $1: ingen maaling}"
   echo "$UDUOPG" | grep -q "SELE UDGIVOPG OK $1" || HERO_OK=0
 done
+# KVITBEVIS (Ida 18/12: »super kritisk at jeg får kvitteringer jeg ikke kan stole på«): probe-kvitbevis.js paa 390 og 1440 — skanner appens kode: hver kvittering (Gemt/Udgivet/Sendt/Slettet/Flyttet til/Oprettet) går gennem kvitBevist/skrivBevist (bekræftet + læst tilbage) eller står på KENDT/VENTER fra gennemgangen 18/12; en ny uden bevis falder. Adfærd: Studio siger aldrig »Gemt«, når basen ikke har indholdet. Modproevet: faldt paa live 3836, bestaar.
+KKVB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kvitbevis.js")
+for KVBRB in "390 844" "1440 940"; do
+  set -- $KVBRB
+  RAAKVB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKVB" 2>&1)
+  UDKVB=$(echo "$RAAKVB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KVITBEVIS')
+  echo "${UDKVB:-SELE KVITBEVIS FEJL $1: ingen maaling}"
+  echo "$UDKVB" | grep -q "SELE KVITBEVIS OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

@@ -40235,7 +40235,7 @@ let KT_EKS2 = true;   /* eksemplet i rød ramme — TÆNDT efter Idas klik 8/12 
 /* »GEM ÆNDRINGER« I KALENDEREN (Ida 14/12: »jeg mangler gem ændringer som knap!« — teksten over kalenderen siger »Tryk på »Gem ændringer««): gemmer med det samme og viser »Gemt« et øjeblik. I Studios forhåndsvisning gemmes intet. */
 function ktGemKnap(b) {
   const vis = function () { try { if (!b) return; clearTimeout(b._kt); b.textContent = "Gemt"; b._kt = setTimeout(function () { try { b.textContent = "Gem ændringer"; } catch (e) {} }, 1600); } catch (e) {} };
-  if (b && b.closest && b.closest(".kw, #kbuOpg, .bs3-lekkort")) { vis(); return; }
+  if (b && b.closest && b.closest(".kw, #kbuOpg, .bs3-lekkort")) { kvitBevist(kbuKladdeGem(), function (t) { try { clearTimeout(b._kt); b.textContent = t; b._kt = setTimeout(function () { try { b.textContent = "Gem ændringer"; } catch (e) {} }, 1600); } catch (e) {} }, "Gemt", "Ikke gemt. Prøv igen."); return; }   /* KVITBEVIS: i Studio gemmes kladden — »Gemt« kun, når den er læst tilbage */
   try { if (KT_NY || KT_RET) ktGemAaben(true); } catch (e) {} try { ovelseGem(); } catch (e) {} vis();
 }
 const KT_FAERDIG_ORD = "Marker opgave som færdig";   /* Ida 14/12 (2.3): »her skal knappen også heddde (formuleret som ved andre opgaver) "Marker opgave som færdig" og så kommer man videre« — samme tryk som før: opgaven markeres udført, svaret gemmes, kunden går videre */
@@ -58835,11 +58835,7 @@ async function kbuKladdeGem() {
 async function kbuKladdeGem1() {
   if (!KBU || !KBU.hentet || !KBU.lekId) return false;
   const raekke = { kode: "ENERGIDA", navn: "config", skema: "lektion_kladde_" + KBU.lekId, svar: { slet: KBU.slet.slice(), oev: KBU.oev || null, arkiv: (KBU.arkiv || []).slice(), pop: KBU.pop || null } };
-  const u = await sb.from("skema_svar").update({ svar: raekke.svar }).eq("kode", "ENERGIDA").eq("navn", "config").eq("skema", raekke.skema).select("id");
-  if (u.error) return false;
-  if (u.data && u.data.length) return true;
-  const n = await sb.from("skema_svar").insert(raekke).select("id");
-  return !n.error && !!(n.data && n.data.length);
+  return await skrivBevist("skema_svar", { kode: "ENERGIDA", navn: "config", skema: raekke.skema }, { svar: raekke.svar });   /* KVITBEVIS: læst tilbage */
 }
 async function kbuFilOp(input) {
   const filer = Array.prototype.slice.call((input && input.files) || []); if (!filer.length || !KBU.lekId) return;
@@ -58911,6 +58907,24 @@ async function kbuFilSkift(navn, input) {
 function kbuKanon(v) { if (Array.isArray(v)) return "[" + v.map(kbuKanon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ":" + kbuKanon(v[k]); }).join(",") + "}"; return JSON.stringify(v === undefined ? null : v); }
 async function kbuTilbage(tabel, felt, noegle, id) { try { const r = await sb.from(tabel).select(felt).eq(noegle, id).limit(1); return (r && !r.error && Array.isArray(r.data) && r.data[0]) ? { ok: true, v: r.data[0][felt] } : { ok: false }; } catch (e) { return { ok: false }; } }
 function kbuUdeTekst(ude) { return ude && ude.length ? " · med " + (ude.length > 1 ? ude.slice(0, -1).join(", ") + " og " + ude[ude.length - 1] : ude[0]) : ""; }
+/* KVITBEVIS (Ida 18/12: »super kritisk at jeg får kvitteringer jeg ikke kan stole på«; Le Chef: én fælles hjælper): en kvittering som »Gemt«, »Udgivet«, »Sendt« eller »Slettet« vises KUN,
+   når basen har bekræftet rækken OG den er læst tilbage med det nye indhold. Ellers siges sandheden. skrivBevist = opdatér (eller opret) + læs tilbage · kvitBevist = vent på beviset, kvittér så.
+   Spærre: KVITBEVIS finder enhver kvittering i koden, der ikke går gennem hjælperen (eller står på listen fra gennemgangen 18/12). */
+async function laesTilbageEns(tabel, noegler, felter) {
+  try { let q = sb.from(tabel).select(Object.keys(felter).join(",")); Object.keys(noegler).forEach(function (k) { q = q.eq(k, noegler[k]); }); const r = await q.limit(1);
+    const x = r && !r.error && Array.isArray(r.data) ? r.data[0] : null; if (!x) return false;
+    return Object.keys(felter).every(function (k) { return kbuKanon(x[k] === undefined ? null : x[k]) === kbuKanon(felter[k] === undefined ? null : felter[k]); });
+  } catch (e) { return false; }
+}
+async function skrivBevist(tabel, noegler, felter, kanOprette) {
+  try {
+    let q = sb.from(tabel).update(felter); Object.keys(noegler).forEach(function (k) { q = q.eq(k, noegler[k]); });
+    const u = await q.select(Object.keys(noegler)[0]); if (!u || u.error) return false;
+    if (!(u.data && u.data.length)) { if (kanOprette === false) return false; const n = await sb.from(tabel).insert(Object.assign({}, noegler, felter)).select(Object.keys(noegler)[0]); if (!n || n.error || !(n.data && n.data.length)) return false; }
+    return await laesTilbageEns(tabel, noegler, felter);
+  } catch (e) { return false; }
+}
+async function kvitBevist(lovet, vis, okTekst, fejlTekst) { let b = false; try { b = !!(await lovet); } catch (e) { b = false; } try { vis(b ? okTekst : fejlTekst, !b); } catch (e) {} return b; }
 const STUDIO_IKKE_HOS_KUNDEN = "Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.";
 /* STUDIOOPRET (Le Chef 18/12, efter STUDIOUDGIV): SLUKKET, til Ida har klikket ja ved kundeporten. Tændt opretter Udgiv den manglende række i kundernes lektioner
    (som miKursusSkriv: id, modul, titel, sortering), før navn, beskrivelse og video skrives. Modulets tekst og pladsen tages fra modulets andre rækker i basen
@@ -59056,8 +59070,12 @@ function kbuOpgSikr() { if (!KBU.oev) KBU.oev = { art: kbuOpgPubArt(), ida: kbuO
 function kbuOpgAlleHarId() { return kbuOpgListe().every(function (x) { return !!ovId(x); }); }
 async function kbuOpgGemKladde() {
   kbuStatusTegn(); kbuOpgTegn();
-  try { if (!(await kbuKladdeGem())) kbuKvit("Kladden blev ikke gemt. Prøv igen.", true); } catch (e) { kbuKvit("Kladden blev ikke gemt. Prøv igen.", true); }
+  let ok = false; try { ok = !!(await kbuKladdeGem()); } catch (e) { ok = false; }
+  if (!ok) kbuKvit("Kladden blev ikke gemt. Prøv igen.", true);
+  return ok;
 }
+/* »Gemt i kladden« først, når kladden er skrevet og læst tilbage (KVITBEVIS) */
+function kbuOpgGemKvit() { try { kbuOpgKvit("Gemmer …"); } catch (e) {} return kvitBevist(kbuOpgGemKladde(), kbuOpgKvit, "Gemt i kladden.", "Kladden blev ikke gemt. Prøv igen."); }
 function kbuIFlisen() { try { return !!document.querySelector(".bs3-lekkort #kbuOpg"); } catch (e) { return false; } }
 function kbuOpgTegn() {
   const el = document.getElementById("kbuOpg"); if (!el) return;
@@ -59185,7 +59203,7 @@ function kbuWyNy(samme) {
     }
     liste.splice(pos, 0, nyt);
     if (!samme && sd.length) KBU.wySide = sNr + 1; else KBU.wySide = sNr;
-    KBU.wyFokus = pos; kbuOpgGemKladde(); kbuOpgTegn(); kbuOpgKvit("Gemt i kladden."); try { kbuStatusTegn(); } catch (e) {}
+    KBU.wyFokus = pos; kbuOpgGemKvit(); kbuOpgTegn(); try { kbuStatusTegn(); } catch (e) {}
   }, 30);
 }
 /* Sidens overskrift rettes for alle spørgsmål på siden på én gang */
@@ -59197,7 +59215,7 @@ function kbuWySideNavn(el, idx) {
   if (fortryd || !v) { el.textContent = gl; return; }
   if (v === gl) return;
   ks.forEach(function (k) { const x = KBU.oev.spm[k]; if (x != null) KBU.oev.spm[k] = Object.assign({}, typeof x === "object" ? x : { spm: String(x || "") }, { side: v }); });
-  kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden.");
+  kbuOpgGemKvit();
 }
 /* Spørgsmålenes fliser — samme på opgavens side og i lektionens flise på modulsiden (17/11) */
 function kbuSpmFliserHtml(liste, ny) {
@@ -59257,7 +59275,7 @@ function kbuSpmDirekte(el, i, felt) {
       const nyt = { id: ovNytId(), spm: q }; if (b) nyt.besk = b;   /* et nyt spørgsmål fødes med sit id (6/8) */
       try { ["eks", "side"].forEach(function (k) { const e2 = fl.querySelector(".kbu-ret-" + k), v2 = e2 ? String(e2.innerText || "").trim() : ""; if (v2) nyt[k] = v2; }); } catch (e) {}
       KBU.oev.spm.push(nyt);
-      kbuOpgGemKladde(); kbuOpgAabn(); kbuOpgKvit("Gemt i kladden.");
+      kbuOpgAabn(); kbuOpgGemKvit();
     }, 0);
     return;
   }
@@ -59268,14 +59286,14 @@ function kbuSpmDirekte(el, i, felt) {
   if (typeof x === "object" && x && x.type && /^ret_/.test(felt) && rdKanSlettes(felt.slice(4))) {
     const key = felt.slice(4), varSlet = rdSlettet(x, key);   /* TOMSLET: også et felt, der blev tømt før slet_<nøgle> fandtes */
     if (!v) { el.textContent = ""; if (varSlet || (!String(rdTStd(x.type, key) || "").trim() && !gBesk.trim())) return;
-      const ny = Object.assign({}, x); ny[felt] = ""; ny["slet_" + key] = true; KBU.oev.spm[i] = ny; el.dataset.ph = RD_SLETTET_PH; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
-    if (varSlet) { const ny = Object.assign({}, x); delete ny["slet_" + key]; ny[felt] = v; KBU.oev.spm[i] = ny; kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden."); return; }
+      const ny = Object.assign({}, x); ny[felt] = ""; ny["slet_" + key] = true; KBU.oev.spm[i] = ny; el.dataset.ph = RD_SLETTET_PH; kbuOpgGemKvit(); return; }
+    if (varSlet) { const ny = Object.assign({}, x); delete ny["slet_" + key]; ny[felt] = v; KBU.oev.spm[i] = ny; kbuOpgGemKvit(); return; }
   }
   if ((felt === "spm" ? gSpm : gBesk).trim() === v) { if (!v) el.textContent = ""; return; }
   if (felt === "spm") KBU.oev.spm[i] = (typeof x === "object") ? Object.assign({}, x, { spm: v }) : v;
   else { const ny2 = {}; ny2[felt] = v; KBU.oev.spm[i] = (typeof x === "object") ? Object.assign({}, x, ny2) : (v ? Object.assign({ spm: gSpm }, ny2) : x); if (felt === "ret_spm" && typeof x === "object" && x.type) KBU.oev.spm[i].spm = v || String((REDSKAB_OV[x.type] || {}).spm || ""); }   /* ÉN KILDE: overskriften er også spørgsmålets tekst */
   if (!v) el.textContent = "";
-  kbuOpgGemKladde(); kbuOpgKvit("Gemt i kladden.");
+  kbuOpgGemKvit();
 }
 function kbuOpgKvit(t, fejl) {
   try { if (t === "Gemt i kladden.") { const d = new Date(), to = function (n) { return (n < 10 ? "0" : "") + n; }; t = "Gemt i kladden kl. " + to(d.getHours()) + "." + to(d.getMinutes()); } } catch (e) {}   /* tidspunktet for sidste gem (v3408) */
@@ -59289,9 +59307,9 @@ function kbuOevMeta(el, felt) {
   const v = String(el.innerText || "").replace(/\s+/g, " ").trim();
   if (fortryd) { el.textContent = gl; return; }
   if (v === gl) { if (!v) el.textContent = ""; return; }
-  kbuPopSaet(function (p) { p.oev = p.oev || { navn: "", efter: "" }; p.oev[felt] = v; });
+  const g = kbuPopSaet(function (p) { p.oev = p.oev || { navn: "", efter: "" }; p.oev[felt] = v; });
   if (!v) el.textContent = "";
-  kbuOpgKvit("Gemt i kladden.");
+  kbuOpgKvit("Gemmer …"); kvitBevist(g, kbuOpgKvit, "Gemt i kladden.", "Kladden blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 async function kbuOpgGemNu() {
   try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) {}
@@ -59380,7 +59398,7 @@ function kbuPopPub() { return lekPopFlet(KBU.pub && KBU.pub.popup); }
 function kbuPopLokalt(id, pop) { try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return String(x.id) === String(id); }); if (l) l.popup = lekPopFlet(JSON.parse(JSON.stringify(pop))); try { renderKursusHjem(); } catch (e) {} try { if (LEK_AABEN) renderLektionVis(); } catch (e) {} } catch (e) {} }
 function kbuPopNu() { return lekPopFlet(KBU.pop || (KBU.pub && KBU.pub.popup)); }
 function kbuPopAendret() { return !!(KBU.pop && JSON.stringify(lekPopFlet(KBU.pop)) !== JSON.stringify(kbuPopPub())); }
-function kbuPopSaet(fn) { const p = kbuPopNu(); fn(p); KBU.pop = p; kbuStatusTegn(); kbuPopTegn(); try { kbuKladdeGem().then(function (ok) { if (!ok) kbuKvit("Kladden blev ikke gemt. Prøv igen.", true); }); } catch (e) {} }
+function kbuPopSaet(fn) { const p = kbuPopNu(); fn(p); KBU.pop = p; kbuStatusTegn(); kbuPopTegn(); let g = Promise.resolve(false); try { g = kbuKladdeGem(); g.then(function (ok) { if (!ok) kbuKvit("Kladden blev ikke gemt. Prøv igen.", true); }); } catch (e) {} return g; }
 function kbuPopTegn() {
   const el = document.getElementById("kbuPop"); if (!el) return;
   const p = kbuPopNu(); let fbUnder = "";
@@ -62725,10 +62743,9 @@ async function mqKommentarGem(fid, tekst) {
     el.textContent = txt; el.style.color = roed ? "var(--red)" : "var(--gray3)";
   };
   try {
-    const r = await sb.from("manus_forslag").update({ kommentar: tekst || null }).eq("id", fid);
-    if (r.error) { kvit("Kunne ikke gemmes — kør SQL-kortet „Kommentarer på forslagene“ i Maskinrummet.", true); return; }
-    /* En kvittering, ikke en forklaring: hun spurgte "sender den?" og kunne ikke se,
-       at noten var landet. Den forsvinder selv igen. (Ida 1/8) */
+    /* KVITBEVIS (18/12): »Gemt« kun, når rækken er skrevet og læst tilbage — før talte 0 rækker som gemt */
+    const ok = await skrivBevist("manus_forslag", { id: fid }, { kommentar: tekst || null }, false);
+    if (!ok) { kvit("Kommentaren blev ikke gemt. Prøv igen.", true); return; }
     kvit("Gemt", false);
     setTimeout(function () { kvit("", false); }, 2200);
   } catch (e) { kvit("Kunne ikke gemmes lige nu.", true); }
