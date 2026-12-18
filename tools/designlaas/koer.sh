@@ -2536,6 +2536,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
+# STUDIOUDGIV (Ida 18/12 kl. 08.45 via Le Chef: »Gemt i kladden«, men rød bjælke »Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«; Idas ordre: »det skal da synkronisere?«): probe-studieudgiv.js paa 390 og 1440 — Udgiv paa en Studio-lektion uden række hos kunderne (4-1 Shinemanageren) opretter rækken i modulets tekst og plads og udgiver; afvist oprettelse giver den sande besked, aldrig internettet; en lektion med række udgives som før; en kunde, der har set en lektion længere fremme, låses aldrig af den nye. Modproevet: faldt paa live 3836, bestaar.
+KSUDG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studieudgiv.js")
+for SUDGRB in "390 844" "1440 940"; do
+  set -- $SUDGRB
+  RAASUDG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSUDG" 2>&1)
+  UDSUDG=$(echo "$RAASUDG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOUDGIV')
+  echo "${UDSUDG:-SELE STUDIOUDGIV FEJL $1: ingen maaling}"
+  echo "$UDSUDG" | grep -q "SELE STUDIOUDGIV OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

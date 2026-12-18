@@ -51248,6 +51248,9 @@ function lekLaastAfForrige(id) {
     const liste = kursusLektionerAktive();
     const i = liste.findIndex(function (l) { return l.id === id; });
     if (i <= 0) return null;
+    /* STUDIOOPRET (Ida 18/12 via Le Chef: »Ingen kunde må miste adgang til noget, de allerede har set eller kan åbne«): har kunden allerede set en lektion LÆNGERE FREMME, er hun forbi
+       dette sted — en lektion, Ida senere sætter ind bagved (fx en ny 3.1), låser hverken sig selv eller noget efter den. */
+    if (liste.slice(i + 1).some(function (l) { return KURSUS_SET[l.id]; })) return null;
     const prev = liste[i - 1];
     if ((parseInt(modulNrFor(prev.id), 10) || 0) <= 1 && (parseInt(modulNrFor(id), 10) || 0) > 1) {          /* første lektion efter Modul 0: hele Modul 0 skal være set (kun når lektionen selv ligger efter Modul 0 — ellers ville 0.2 vente på sig selv, 19/11) */
       const m0 = liste.filter(function (l) { return (parseInt(modulNrFor(l.id), 10) || 0) <= 1; });
@@ -56801,6 +56804,9 @@ async function fejlSend(tekst) {
   try { sb.functions.invoke("fejl-meld", { body: { id: r.data[0].id } }).then(function () {}, function () {}); } catch (e) {}   /* mailen til Ida — rapporten er gemt, uanset om mailen når frem */
   return "Sendt til Ida";
 }
+function syncFejlAfblaes(nk) {
+  try { const s = window.__SYNCFEJL_NK; if (!s || !s[nk]) return; delete s[nk]; if (Object.keys(s).length) return; const d = document.getElementById("syncFejl"); if (d) d.remove(); } catch (e) {}
+}
 function visSyncFejl(hvad) {
   /* SPORET, IKKE TEKSTEN (26/8). Kunden skal se det samme som foer - men bjaelken
      skrev ikke NOGET sted, hvad der fejlede, og saa kan aarsagen hverken maales
@@ -56822,6 +56828,9 @@ function visSyncFejl(hvad) {
       localStorage.setItem("energida_syncfejl", JSON.stringify(liste.slice(0, 5)));
     } catch (e2) {}
   } catch (e) {}
+  /* BJÆLKEN STÅR KUN, SÅ LÆNGE FEJLEN GÆLDER (Ida 18/12 via Le Chef: bjælken fra Shinemanageren stod stadig, da hun arbejdede på 3.2 »Rykker 1, 2 & Inkasso«, som gemte fint).
+     Bjælken husker, hvilke tabel.handling der fejlede; lykkes den samme skrivning bagefter (syncFejlAfblaes fra vagten), går den væk. En bjælke uden kendt handling står til krydset. */
+  try { const nk = (String(hvad || "").match(/^([a-z_]+\.(?:insert|update|upsert|delete))\b/) || [])[1]; window.__SYNCFEJL_NK = window.__SYNCFEJL_NK || {}; window.__SYNCFEJL_NK[nk || "?"] = true; } catch (e) {}
   if (document.getElementById("syncFejl")) return;
   const d = document.createElement("div");
   d.id = "syncFejl";
@@ -56830,7 +56839,7 @@ function visSyncFejl(hvad) {
   const erAdmin = (function () { try { return document.body.classList.contains("dash-mode") || /admin/.test(location.hostname); } catch (e) { return false; } })();
   d.innerHTML = (erLogin ? 'Din seneste ændring er ikke gemt: dit login er udløbet. Log ind igen.' : 'Din seneste ændring er ikke gemt. Tjek internetforbindelsen, og prøv igen.')
     + (erAdmin && sporT && !/^ukendt$/.test(sporT) ? '<div style="font-size:10.5px;opacity:.85;margin-top:3px;">' + String(sporT).replace(/[<>]/g, "").slice(0, 140) + '</div>' : '')   /* kun Ida ser sporet (10/10: »hvorfor siger admin, at seneste ikke er gemt?«) */
-    + '<button onclick="this.parentElement.remove()" style="position:absolute;right:10px;top:6px;background:none;border:none;color:#fff;font-size:16px;cursor:pointer;">&times;</button>';
+    + '<button onclick="window.__SYNCFEJL_NK={};this.parentElement.remove()" style="position:absolute;right:10px;top:6px;background:none;border:none;color:#fff;font-size:16px;cursor:pointer;">&times;</button>';
   document.body.appendChild(d);
 }
 
@@ -58857,23 +58866,45 @@ async function kbuFilSkift(navn, input) {
 }
 /* UDGIV: kundens række får Studios navn, beskrivelse og video; kladdens filer flyttes ind; slet-listen fjernes. Hvert skridt kvitteres med .select()/svar,
    og står noget tilbage, bliver Status på Kladde med en linje om, hvad der mangler. Kundernes svar røres ikke. */
+const STUDIO_IKKE_HOS_KUNDEN = "Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.";
+/* STUDIOOPRET (Le Chef 18/12, efter STUDIOUDGIV): SLUKKET, til Ida har klikket ja ved kundeporten. Tændt opretter Udgiv den manglende række i kundernes lektioner
+   (som miKursusSkriv: id, modul, titel, sortering), før navn, beskrivelse og video skrives. Modulets tekst og pladsen tages fra modulets andre rækker i basen
+   (4-1 → »Modul 3 · Aflæs din konto«, sortering foran 4-2). Kunderne ser den først, når den har video (lekHarVideo) — ligesom resten af modulet. */
+let STUDIO_OPRET_LEK = true;   /* TÆNDT (Ida 18/12 via Le Chef, ordret: »men hvad mener du med at den ikke findes hos kunderne? det skal da synkronisere?«) */
+async function kbuLekOpret(lekId, navn) {
+  const m = String(lekId || "").match(/^(\d+)-(\d+)$/); if (!m) return false;
+  const r = await sb.from("lektioner").select("id,modul,sortering").like("id", m[1] + "-%");
+  if (!r || r.error || !Array.isArray(r.data) || !r.data.length) return false;   /* intet modul at stå i: der oprettes intet */
+  const nr = parseInt(m[2], 10), sos = r.data.map(function (x) { return { n: parseInt(String(x.id).split("-")[1], 10) || 0, s: Number(x.sortering) || 0, modul: x.modul }; });
+  const efter = sos.filter(function (x) { return x.n > nr; }).sort(function (a, b) { return a.n - b.n; })[0], foer = sos.filter(function (x) { return x.n < nr; }).sort(function (a, b) { return b.n - a.n; })[0];
+  const sortering = efter ? efter.s - 1 : (foer ? foer.s + 1 : nr);
+  const modul = (efter || foer || sos[0]).modul;
+  const n = await sb.from("lektioner").insert({ id: lekId, modul: modul, titel: navn, sortering: sortering }).select("id");
+  return !!(n && !n.error && n.data && n.data.length);
+}
 async function kbuUdgiv() {
   const o = kbuO(); if (!o || !KBU.lekId || !sb) return;
   const navn = kbuNorm(kbuNavn(o));
   if (!navn) { kbuKvit("Lektionen skal have et navn, før den kan udgives.", true); return; }
   kbuKvit("Udgiver …");
   const mangler = [];
-  try {
+  /* STUDIOUDGIV (Ida 18/12 kl. 08.45: »Din seneste ændring er ikke gemt. Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«): MÅLT — Studios lektion 4.1 »Shinemanageren«
+     (4-1) har aldrig fået en række i kundernes lektioner; opdateringen ramte 0 rækker, og vagten gav en forkert besked om internettet, selv om opgaven var gemt i basen.
+     Findes rækken ikke, røres lektioner ikke; opgaven, skemaet og filerne gemmes som før, og beskeden siger det, der er sandt. Spærre STUDIOUDGIV. */
+  let hosKunden = true; try { const fr = await sb.from("lektioner").select("id").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data) && !fr.data.length) hosKunden = false; } catch (e) {}
+  if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn)) hosKunden = true; } catch (e) {} }
+  KBU.ikkeHosKunden = !hosKunden;
+  if (hosKunden) try {
     const r = await sb.from("lektioner").update({ titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: kbuNorm(o.video_link) || null }).eq("id", KBU.lekId).select("id");
     if (r.error || !(r.data && r.data.length)) mangler.push("navn, beskrivelse og video");
   } catch (e) { mangler.push("navn, beskrivelse og video"); }
   if (kbuOpgAendret()) {
     const liste = KBU.oev.spm.map(ovNorm).filter(Boolean);
     try { const g = await oevelserGem(KBU.lekId, liste, liste.length === 0); if (!g || !g.ok) mangler.push("spørgsmålene"); else KBU.oevSkrevet = true; } catch (e) { mangler.push("spørgsmålene"); }
-    if (KBU.oev.art !== kbuOpgPubArt()) {
+    if (hosKunden && KBU.oev.art !== kbuOpgPubArt()) {
       try { const ra = await sb.from("lektioner").update({ oevelse_art: "opgave" }).eq("id", KBU.lekId).select("id"); if (ra.error || !(ra.data && ra.data.length)) mangler.push("typen"); else { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) l.oevelse_art = KBU.oev.art; } } catch (e) { mangler.push("typen"); }
     }
-    if (kbuOpgIda() !== kbuOpgPubIda()) {
+    if (hosKunden && kbuOpgIda() !== kbuOpgPubIda()) {
       try { const ri = await sb.from("lektioner").update({ ida_ser: kbuOpgIda() }).eq("id", KBU.lekId).select("id"); if (ri.error || !(ri.data && ri.data.length)) mangler.push("hvem der ser svarene"); else { const nyI = kbuOpgIda(); if (KBU.pub) KBU.pub.ida_ser = nyI; const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) l.ida_ser = nyI; } } catch (e) { mangler.push("hvem der ser svarene"); }
     }
     if (mangler.indexOf("spørgsmålene") < 0 && mangler.indexOf("typen") < 0 && mangler.indexOf("hvem der ser svarene") < 0) KBU.oev = null;
@@ -58887,7 +58918,7 @@ async function kbuUdgiv() {
       else { SKEMA_UDGIVET[KBU.skKey] = KBU.sk; skemaAnvend(KBU.skKey, KBU.sk); KBU.skPub = kbuSkKopi(KBU.sk); KBU.sk = null; await kbuSkKladdeGem(); }
     } catch (e) { mangler.push("spørgeskemaet"); }
   }
-  if (kbuPopAendret()) {
+  if (hosKunden && kbuPopAendret()) {
     try { const rp = await sb.from("lektioner").update({ popup: KBU.pop }).eq("id", KBU.lekId).select("id"); if (!rp.error && rp.data && rp.data.length) kbuPopLokalt(KBU.lekId, KBU.pop); if (rp.error || !(rp.data && rp.data.length)) mangler.push(rp && rp.error && /popup/i.test(String(rp.error.message || "")) ? "popupperne (kør SQL-kortet »Popupperne pr. lektion« i Maskinrummet)" : "popupperne"); else KBU.pop = null; } catch (e) { mangler.push("popupperne"); }
   }
   for (const f of KBU.filKladde.slice()) {
@@ -58905,7 +58936,8 @@ async function kbuUdgiv() {
   try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) { l.titel = navn; l.beskrivelse = o.beskrivelse || ""; if (o.video_link) l.video = o.video_link; } delete LEK_FILER[KBU.lekId]; } catch (e) {}
   await kbuTegn();
   try { LEK_KLADDE_HENTET = false; await lekKladdeHent(); } catch (e) {}
-  if (mangler.length) kbuKvit("Ikke udgivet: " + mangler.join(", ") + ". Prøv igen.", true);
+  if (!hosKunden) kbuKvit(mangler.length ? "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen." : STUDIO_IKKE_HOS_KUNDEN, true);
+  else if (mangler.length) kbuKvit("Ikke udgivet: " + mangler.join(", ") + ". Prøv igen.", true);
   else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn); } catch (e) {} } }
   return mangler;   /* tom liste = alt er skrevet (navn, beskrivelse, video, øvelse, popup, filer) */
 }
@@ -82054,6 +82086,7 @@ if (USE_SUPABASE) {
                    er det allerede en fejl ovenfor. */
                 galt = !(r && r.data && (Array.isArray(r.data) ? r.data.length > 0 : true));
               }
+              if (!galt && !(op === "update" && r && Array.isArray(r.data) && r.data.length === 0)) { try { syncFejlAfblaes(tabel + "." + op); } catch (e2) {} }   /* samme skrivning lykkedes nu: bjælken går (18/12) */
               /* VAGTEN SIGER SELV, HVAD DER FEJLEDE (27/8). Sporet i syncfejl() pegede
                  kun paa DENNE linje - alle skrivninger gaar gennem den samme doer, og
                  i en .then-fortsaettelse er den oprindelige kalder vaek fra stakken.
@@ -106678,6 +106711,7 @@ async function bf3LekUdgiv(oid, stille) {
     let ok = false; try { const r = await sb.from("lektioner").select("id,titel").eq("id", lid).limit(1); ok = !r.error && r.data && r.data[0] && kbuNorm(r.data[0].titel) === navn; } catch (e) {}
     const altSkrevet = Array.isArray(mangler) && !mangler.length;
     try { renderKlipperum(); } catch (e) {}
+    if (KBU.ikkeHosKunden) { if (!stille) { try { husKvit(altSkrevet ? STUDIO_IKKE_HOS_KUNDEN : "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen."); } catch (e) {} } return false; }   /* STUDIOUDGIV: aldrig »Basen har ikke det nye navn« om en lektion, kunderne ikke har */
     if (!stille) { try { husKvit(ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
     return ok && altSkrevet;
   } finally { window.__BF3_UDGIVER = false; }
