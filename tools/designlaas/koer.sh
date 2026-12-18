@@ -2683,6 +2683,16 @@ for UKBRB in "390 844" "1440 940"; do
   echo "${UDUKB:-SELE UDGIVKOBL FEJL $1: ingen maaling}"
   echo "$UDUKB" | grep -q "SELE UDGIVKOBL OK $1" || HERO_OK=0
 done
+# HJEMDOED (sikkerhedschefens løfte 8 på 1440: »Markér som udført« og »Fortryd« på Hjem uden synlig virkning): probe-hjemdoed.js paa 390 og 1440 — en række, der er tegnet, før idéerne blev hentet igen,
+# er aldrig en død knap: listen tegnes om, og Fortryd siger ærligt fra, når opslaget er væk; Markér + Fortryd virker frem og tilbage. Modproevet: faldt paa live, bestaar.
+KHJD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjemdoed.js")
+for HJDRB in "390 844" "1440 940"; do
+  set -- $HJDRB
+  RAAHJD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHJD" 2>&1)
+  UDHJD=$(echo "$RAAHJD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMDOED')
+  echo "${UDHJD:-SELE HJEMDOED FEJL $1: ingen maaling}"
+  echo "$UDHJD" | grep -q "SELE HJEMDOED OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

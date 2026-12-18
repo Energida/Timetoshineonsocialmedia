@@ -31102,7 +31102,16 @@ function ygtHjemErLektioner(def) { if (!YGT_HJEM_ER_LEKTIONER) return false; try
 function showTab(n) {
   try { if (n !== 6 || MRED_SIDE !== "kontoudtog") ktredSlip(); } catch (e) {}   /* KTRED: redskabets opgave lukkes, når siden forlades */
   try { if ((n === 35 || (n === 6 && typeof MRED_SIDE !== "undefined" && MRED_SIDE === "guides")) && vkLaast()) { MRED_SIDE = "redskaber"; vkLaasArk(); return; } } catch (e) {}   /* VKLAAS10: ingen genvej ind i Værktøjskassen før Modul 10 (Ida 17/12) */
-  try { if (n !== 7) window.__B3_FORLADT = true; } catch (e) {}   /* v3419: næste gang en brief åbnes, følger visningen status igen (gennemgangen 21/11: Godkendt gav ikke Optag ved genåbning) */
+  try { if (n !== 7) window.__B3_FORLADT = true; } catch (e) {}
+  /* HJEMDOED (sikkerhedschefens løfte 8, 1440: »Markér som udført« og »Fortryd« på Hjem virkede ikke): ud af en åben brief via menuen (»Forsiden« i sidemenuen kalder showTab(3) direkte)
+     blev briefens klasser (brief-aaben m.fl.) siddende på Hjem — briefens ikoner lå over Hjems knapper, og et tryk ramte ikke. Nu som ved appens Tilbage og browserens tilbage (popstate):
+     briefen gemmes, og klasserne tages af, når holdet slipper; starter der intet hold, tages de af med det samme. Spærre: HJEMDOED. */
+  try { if (n !== 7 && document.body.classList.contains("brief-aaben") && !document.body.classList.contains("dash-mode") && !window.__SK_EFTER_HOLD) {
+    try { if (BRIEF_ID && typeof saveBrief === "function") saveBrief(true); } catch (e2) {}
+    const brUd = function () { try { ["brief-igang", "brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "b3-optag", "b3-post", "b3-bil", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e3) {} };
+    window.__SK_EFTER_HOLD = brUd; try { document.body.classList.add("brief-ud"); } catch (e3) {}
+    (function vent(i) { setTimeout(function () { if (window.__SK_EFTER_HOLD !== brUd) return; if (SK_HOLD && i < 40) return vent(i + 1); window.__SK_EFTER_HOLD = null; brUd(); }, i ? 120 : 0); })(0);
+  } } catch (e) {}   /* v3419: næste gang en brief åbnes, følger visningen status igen (gennemgangen 21/11: Godkendt gav ikke Optag ved genåbning) */
   try { if (n === 3 && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && ygtHjemErLektioner()) n = 12; } catch (e) {}
   try { document.body.classList.toggle("ygt-start", n === 12 && typeof CUSTOMER_NAV !== "undefined" && CUSTOMER_NAV && ygtHjemErLektioner()); } catch (e) {}   /* forsiden har ingen Tilbage (Hans-testen 27/10: »Tilbage til hvad?«) */
   /* MENUEN LUKKER LEKTIONEN (Idas test 26/10: »når jeg klikker på hjem sker der ingenting. hele menuen virker ikke«): lektionen (#lekVis) er en fast flade
@@ -66144,8 +66153,10 @@ function kalNyTlf() { try { return KAL_NY_TLF || /[?&]kalnytlf=1/.test(location.
 let HF_FL_FORCE = false;   /* sættes, mens telefonens kalender tegner sine dele (de bruger forsidens komponenter i flisform) */
 /* CIRKLEN VED ET OPSLAG BETYDER »DET ER LAVET« (Ida 7/12: »når jeg klikker i cirklen for at sige jeg har gjort det... så kommer jeg ind på opsalget???« og 10/12: »jeg har tidligere sagt at når man klikker i cirklen her skal de fjernes men kommer stadig ind på briefen!!!«).
    Cirklen er nu en knap som ved opgaverne: trykket åbner ikke briefen, men flytter opslaget ét trin videre fra Planlagt/Brief i gang (til »Klar til godkendelse«, når kunden har godkendelse, ellers »Materiale uploadet«), så det forlader »Det skal gøres«. Gemmes det ikke, ruller ideaStatusSet tilbage og siger det. */
+/* HJEMDOED (sikkerhedschefens løfte 8, 1440: »Markér som udført« og »Fortryd« på Hjem uden synlig virkning): rækken var tegnet, før idéerne blev hentet igen, og et tryk på en række,
+   der ikke længere findes i listen, gjorde ingenting — en død knap. Nu tegnes listen om, så den viser det, der er sandt, og Fortryd siger ærligt fra. Spærre: HJEMDOED. */
 async function hfOpslagLavet(id) {
-  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) return;
+  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) { try { hjemUgeTegn(); } catch (e) {} return; }
   const st = (typeof harGodkendelse === "function" && harGodkendelse()) ? "Klar til godkendelse" : "Materiale uploadet", gl = x.status;
   if (hfLavetTil()) {
     /* med kontakten tændt: status og »lavet« (tid + den gamle status) gemmes i ÉN skrivning, så Fortryd altid kan finde vejen tilbage */
@@ -66164,12 +66175,12 @@ async function hfOpslagLavet(id) {
 /* FORTRYD »LAVET«: opslaget får sin gamle status tilbage, og »lavet« fjernes fra briefen — én skrivning til basen (ingen automatik fra ideaStatusSet, fx ingen ny story ved »Planlagt«). En opgave vendes tilbage med toggleOpgave (basen). */
 async function hfLavetFortryd(id, opg) {
   if (opg) {
-    const o = (OPGAVER || []).find(function (y) { return String(y.id) === String(id); }); if (!o || !o.done) return;
+    const o = (OPGAVER || []).find(function (y) { return String(y.id) === String(id); }); if (!o || !o.done) { try { hjemUgeTegn(); } catch (e) {} if (!o) { try { husBesked("Det kunne ikke fortrydes."); } catch (e) {} } return; }   /* HJEMDOED */
     try { await toggleOpgave(id); } catch (e) {}
     try { const m = hfLavetOpgStempler(); delete m[String(id)]; localStorage.setItem(nsKey("hf_lavet_opg"), JSON.stringify(m)); } catch (e) {}
     try { hjemUgeTegn(); } catch (e) {} return;
   }
-  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) return;
+  const x = (IDEER || []).find(function (y) { return String(y.id) === String(id); }); if (!x) { try { hjemUgeTegn(); } catch (e) {} try { husBesked("Det kunne ikke fortrydes."); } catch (e) {} return; }   /* HJEMDOED */
   const lv = x.brief && x.brief.lavet, fra = (lv && lv.fra) || "Planlagt", glS = x.status, glB = x.brief;
   const nb = Object.assign({}, x.brief || {}); delete nb.lavet;
   x.status = fra; x.brief = nb; try { hjemUgeTegn(); } catch (e) {}
