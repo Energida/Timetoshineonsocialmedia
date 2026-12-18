@@ -2543,6 +2543,16 @@ for SB32B in "390 844" "1440 940"; do
   echo "${UDSB32:-SELE SBM32TEKST FEJL $1: ingen maaling}"
   echo "$UDSB32" | grep -q "SELE SBM32TEKST OK $1" || HERO_OK=0
 done
+# MILEKVALG (Ida 18/12 via Le Chef, ordret: »hvorfor kan jeg ikke vælge modul her?«): Backstage › Flyt / Tøm hovedet › »Hvad skal tilføjes til manus?« har »Modul« og »Lektion« under »Kursus« i samme rullemenu-række;
+# valgene er Studios egne (navn, nummer, rækkefølge), følger kurset og modulet, og idéen gemmes med lekModul + lek. probe-milekvalg.js paa 390 og 1440.
+KMLV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-milekvalg.js")
+for MLVB in "390 844" "1440 940"; do
+  set -- $MLVB
+  RAAMLV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMLV" 2>&1)
+  UDMLV=$(echo "$RAAMLV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MILEKVALG')
+  echo "${UDMLV:-SELE MILEKVALG FEJL $1: ingen maaling}"
+  echo "$UDMLV" | grep -q "SELE MILEKVALG OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")

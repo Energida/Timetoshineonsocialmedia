@@ -94755,7 +94755,7 @@ function nyIdeAabn(valgt, paaFoto) {
   arkAabn({ titel: "Tøm hovedet", ph: "Hvad har du på hjertet?", send: "Gem", chips: NY_IDE_CHIPS, valgt: valgt || "note", paaFoto: !!paaFoto, knap: kortKnap,
     underAf: function (k) { const c = NY_IDE_CHIPS.find(function (x) { return x.k === k; }); return c ? c.u : ""; },
     ekstraAf: function (k) {
-      if (k === "manus") { try { return (typeof bf3DropHtml === "function") ? bf3DropHtml("nyIdeKursus", "Hvilket onlinekursus?", manusKursusValg(), (window.BF3_DROP_VALG || {}).nyIdeKursus || "") : ""; } catch (e) { return ""; } }   /* Ida 21/9 kl. 19.21: »skal kunne vælge hvilket onlinekursus det er til« */
+      if (k === "manus") { try { return (typeof bf3DropHtml === "function") ? bf3DropHtml("nyIdeKursus", "Hvilket onlinekursus?", manusKursusValg(), (window.BF3_DROP_VALG || {}).nyIdeKursus || "") + (MI_LEKVALG_TIL ? (function () { BF3_DROP_VALG.nyIdeModul = ""; BF3_DROP_VALG.nyIdeLek = ""; try { miLekKlar(); } catch (e) {} return '<div id="miModRkW">' + miModRkHtml() + '</div>'; })() : "") : ""; } catch (e) { return ""; } }   /* Ida 21/9 kl. 19.21: »skal kunne vælge hvilket onlinekursus det er til« */
       if (k !== "kundeide") return ""; try { return (typeof bf3DropHtml === "function") ? bf3DropHtml("nyIdeKunde", "Vælg kunde", bf3BeskedKunder(), (window.BF3_DROP_VALG || {}).nyIdeKunde || "") : ""; } catch (e) { return ""; } },
     gem: nyIdeGem, efterLuk: function () { try { studieVaelgerRetur(); } catch (e) {} } });
 }
@@ -94774,13 +94774,14 @@ async function nyIdeGem(tekst, k) {
     if (!MANUS_IDEER_HENTET) { try { await manusIdeHent(); } catch (e) {} }
     if (!MANUS_IDEER_HENTET) return false;   /* listen kunne ikke hentes — skriv den aldrig over (11/10) */
     const pidK = ((PROD_LISTE || []).find(function (p) { return String(p.navn || "").trim().toLowerCase() === String(kursus).trim().toLowerCase(); }) || {}).id;
-    MANUS_IDEER.unshift(Object.assign({ id: "mi" + Date.now(), t: tekst, dato: datoDK(), kursus: kursus }, pidK ? { produkt: String(pidK) } : {}));
+    const lekF = miLekFelter();   /* MILEKVALG: modul og lektion fra samme boks (Ida 18/12) */
+    MANUS_IDEER.unshift(Object.assign({ id: "mi" + Date.now(), t: tekst, dato: datoDK(), kursus: kursus }, pidK ? { produkt: String(pidK) } : {}, lekF));
     const ok = await manusIdeGemListe(); try { renderManusIdeer(); } catch (e) {}
     /* MAALT 23/9: renderManusIdeer tegner den GAMLE kasse, som er skjult i rummet — staar man i
        Idéer til manus, kom den nye idé foerst frem efter en genindlaesning. Samme fund som ved
        sletning og rettelse (v2252). Rummet tegnes med. */
     try { if (typeof renderKlipperum === "function") renderKlipperum(); } catch (e) {}
-    return ok === false ? false : "Lagt i Energida Studio · " + kursus + ".";
+    return ok === false ? false : "Lagt i Energida Studio · " + kursus + miLekKvit(lekF) + ".";
   }
   if (k === "food") {
     if (!FOOD_HENTET) { FOOD_HENTET = true; for (const l of FOOD_LISTER) { try { const svar = (await vaneRow("food_" + l[0])) || vaneLocal("food_" + l[0], []); FOOD[l[0]] = Array.isArray(svar) ? svar : []; } catch (e) {} } }
@@ -102636,7 +102637,52 @@ function bf3SwipeLyt(el) {
 /* ---------- HUSETS DROPDOWN (fuld bredde; i arket under teksten) ---------- */
 let BF3_DROP_VALG = {}; window.BF3_DROP_VALG = BF3_DROP_VALG;   /* samme objekt paa window — nyIdeGem/temaNyArk laeser window.BF3_DROP_VALG (maalt 21/9: valget naaede aldrig frem) */
 /* ONLINEKURSET til en idé til manus (Ida 21/9 kl. 19.21: »skal kunne vælge hvilket onlinekursus det er til«): dropdown under »Hvor hører det hjemme?«, kun naar manus er valgt */
-function bf3KursusRkHtml(valgt) { return '<div id="bf3KursusRk" class="bs3-ark-drop" style="margin-top:8px;' + (valgt === "manus" ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeKursus", "Hvilket onlinekursus?", (typeof manusKursusValg === "function" ? manusKursusValg() : []), (window.BF3_DROP_VALG || {}).nyIdeKursus || "") + '</div>'; }
+function bf3KursusRkHtmlGl(valgt) { return '<div id="bf3KursusRk" class="bs3-ark-drop" style="margin-top:8px;' + (valgt === "manus" ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeKursus", "Hvilket onlinekursus?", (typeof manusKursusValg === "function" ? manusKursusValg() : []), (window.BF3_DROP_VALG || {}).nyIdeKursus || "") + '</div>'; }
+/* MODUL OG LEKTION I SAMME BOKS (Ida 18/12 via Le Chef, ordret: »hvorfor kan jeg ikke vælge modul her?«): i »Hvad skal tilføjes til manus?« (Tøm hovedet, plusset og Flyt fra Indbakken)
+   står under »Kursus« to rækker mere i samme rullemenu: »Modul« og »Lektion«. Valgene er Studios egne lige nu (studioModulListe = Studios moduler for kursets produkt, med Studios navn og nummer;
+   lektionerne = Studios opgaver i modulet i Studios rækkefølge, med Studios titel, studieTitelVis). Skiftes kurset, følger modullisten med; skiftes modulet, følger lektionerne med.
+   Idéen gemmes med lekModul (+ lek og lekNavn), som Studio allerede læser idéer pr. modul og lektion fra — samme felter som »Mangler et produkt« og »Idé til manus« på lektionen. Ingen ny tabel. Spærre: MILEKVALG. */
+let MI_LEKVALG_TIL = true;   /* Backstage, kun Ida ser det (Le Chef 18/12: ingen kundeport) */
+function miKursusPid(kursus) { const k = String(kursus || "").trim().toLowerCase(); if (!k) return ""; const p = (PROD_LISTE || []).find(function (x) { return String(x.navn || "").trim().toLowerCase() === k; }); return p ? String(p.id) : ""; }
+function miModulValg(kursus) { const pid = miKursusPid(kursus); if (!pid) return []; try { return studioModulListe(pid); } catch (e) { return []; } }
+function miLekValg(modulK) {
+  if (!modulK) return [];
+  const l = (typeof KLIP_OPGAVER !== "undefined" ? KLIP_OPGAVER : []).filter(function (o) { return o && klipModulGruppe(o.modul) === modulK; });
+  const nrAf = function (o) { const m = String(o.titel || "").match(/^(\d+)\.(\d+)/); return m ? parseInt(m[2], 10) : 999; };
+  l.sort(function (a, b) { return (a.sort_nr == null ? nrAf(a) : a.sort_nr) - (b.sort_nr == null ? nrAf(b) : b.sort_nr) || nrAf(a) - nrAf(b) || String(a.titel || "").localeCompare(String(b.titel || ""), "da"); });
+  return l.map(function (o) { let t = ""; try { t = studieTitelVis(o); } catch (e) { t = String(o.titel || ""); } return { k: String(o.id), n: t }; });
+}
+function miModRkHtml() {
+  const V = window.BF3_DROP_VALG || {}, mv = miModulValg(V.nyIdeKursus), lv = miLekValg(V.nyIdeModul);
+  return '<div id="miModRk" style="margin-top:8px;' + (mv.length ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeModul", "Hvilket modul?", mv, V.nyIdeModul || "") + '</div>'
+    + '<div id="miLekRk" style="margin-top:8px;' + (lv.length ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeLek", "Hvilken lektion?", lv, V.nyIdeLek || "") + '</div>';
+}
+function miModRkTegn() { try { const w = document.getElementById("miModRkW"); if (w) w.innerHTML = miModRkHtml(); } catch (e) {} }
+let MI_LEK_HENT = null;
+function miLekKlar() {
+  if (MI_LEK_HENT) return MI_LEK_HENT;
+  MI_LEK_HENT = (async function () {
+    try { await bf3ProdSikr(); } catch (e) {}
+    try { if (!(KLIP_OPGAVER || []).length && typeof klipHent === "function") await klipHent(); } catch (e) {}
+    try { if (!window.__MODUL_INFO_HENTET && typeof modulerHent === "function") { window.__MODUL_INFO_HENTET = 1; await modulerHent(); } } catch (e) {}
+    try { if (typeof modulTitlerHent === "function") await modulTitlerHent(); } catch (e) {}
+  })().then(function () { MI_LEK_HENT = null; miModRkTegn(); }, function () { MI_LEK_HENT = null; });
+  return MI_LEK_HENT;
+}
+window.bf3Drop_nyIdeKursus = function () { BF3_DROP_VALG.nyIdeModul = ""; BF3_DROP_VALG.nyIdeLek = ""; miModRkTegn(); };
+window.bf3Drop_nyIdeModul = function () { BF3_DROP_VALG.nyIdeLek = ""; miModRkTegn(); };
+function bf3KursusRkHtml(valgt) {
+  if (!MI_LEKVALG_TIL) return bf3KursusRkHtmlGl(valgt);
+  BF3_DROP_VALG.nyIdeModul = ""; BF3_DROP_VALG.nyIdeLek = ""; try { miLekKlar(); } catch (e) {}
+  return bf3KursusRkHtmlGl(valgt).replace(/<\/div>$/, '<div id="miModRkW">' + miModRkHtml() + '</div></div>');
+}
+function miLekFelter() {
+  if (!MI_LEKVALG_TIL) return {};
+  const V = window.BF3_DROP_VALG || {}, m = String(V.nyIdeModul || ""); if (!m) return {};
+  const o = V.nyIdeLek ? (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(V.nyIdeLek); }) : null;
+  return { lekModul: m, lek: o ? String(o.id) : "", lekNavn: o ? String(o.titel || "") : "" };
+}
+function miLekKvit(f) { if (!f || !f.lekModul) return ""; let t = ""; try { t = studioModulEtiket(f.lekModul); } catch (e) { t = f.lekModul; } if (f.lek) { const o = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === f.lek; }); try { t += " · " + (o ? studieTitelVis(o) : f.lekNavn); } catch (e) {} } return " · " + t; }
 /* CONTENT-IDÉ TIL KUNDE (Idas klik 28/9: »I GOT YOU + content planner«): kun de kunder, Ida laver content med eller for — aldrig en kursist. MÅLT 28/9: Hinges Hus staar som type forloeb UDEN pakke, derfor taeller forloeb med */
 function bf3KundeIdeKunder() {
   let koder = []; try { koder = Object.keys(VIRKSOMHEDSKODER).filter(function (k) { const d = VIRKSOMHEDSKODER[k] || {}; return erRigtigKunde(k) && d.aktiv !== false && (String(d.pakke || "") === "igotyou" || d.type === "forloeb" || erContentPlanner(d)); }); } catch (e) {}
@@ -102701,7 +102747,7 @@ function bf3RumNiveauHtml(id) {
 function bf3RumNiveau(id, par) { BF3_RUMNIV[id] = { par: par || "", q: "" }; const w = document.getElementById(id); const c = w && w.querySelector(".bs3-rumvalg"); if (c) c.innerHTML = bf3RumNiveauHtml(id); const f = w && w.querySelector(".bs3-rum-soeg input"); if (f) f.value = ""; }
 function bf3RumSoeg(id, v) { BF3_RUMNIV[id] = Object.assign({}, BF3_RUMNIV[id] || {}, { q: v }); const w = document.getElementById(id); const c = w && w.querySelector(".bs3-rumvalg"); if (c) c.innerHTML = bf3RumNiveauHtml(id); }
 /* DROPDOWNEN SIGER, HVAD DEN ER, NÅR DER ER VALGT (Ida 25/10: »Idé til manus« og »YOU GOT THIS« stod uden forklaring): samme form som rækken »Gem i«, etiketten til venstre i gråt, valget til højre. Står intet valgt, er det spørgsmålet, der står i knappen. */
-const BF3_DROP_ETIKET = { bf3ArkDrop: "Gem i", nyIdeKursus: "Kursus", nyIdeKunde: "Kunde" };
+const BF3_DROP_ETIKET = { bf3ArkDrop: "Gem i", nyIdeKursus: "Kursus", nyIdeKunde: "Kunde", nyIdeModul: "Modul", nyIdeLek: "Lektion" };
 function bf3DropHtml(id, ph, valg, valgt) {
   const v = valg.find(function (x) { return x.k === valgt; });
   const mapper = id === "bf3ArkDrop" && valg.some(function (x) { return /^rum:/.test(String(x.k)); });
