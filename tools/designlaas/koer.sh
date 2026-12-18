@@ -2644,6 +2644,15 @@ for GMKRB in "390 844" "1440 940"; do
   echo "${UDGMK:-SELE GAMMELKUNDE FEJL $1: ingen maaling}"
   echo "$UDGMK" | grep -q "SELE GAMMELKUNDE OK $1" || HERO_OK=0
 done
+# UDENVIDEO (Ida 18/12 kl. 10.40: »udgiv knasppen virker ikke?« — »Udgivet« om en lektion uden video, som kunderne ikke ser): probe-udenvideo.js paa 390 og 1440 — Udgiv uden video siger »Gemt hos kunderne, men de ser lektionen først, når den har en video.« i Studio, i bjælken og i »Udgiv alle«. Modproevet: faldt paa KVIT1-graenen, bestaar.
+KUVI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-udenvideo.js")
+for UVIRB in "390 844" "1440 940"; do
+  set -- $UVIRB
+  RAAUVI=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUVI" 2>&1)
+  UDUVI=$(echo "$RAAUVI" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UDENVIDEO')
+  echo "${UDUVI:-SELE UDENVIDEO FEJL $1: ingen maaling}"
+  echo "$UDUVI" | grep -q "SELE UDENVIDEO OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
