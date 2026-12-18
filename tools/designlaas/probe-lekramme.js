@@ -1,4 +1,4 @@
-/* v3554+ · DEN LEKTION, MAN STÅR PÅ, ER EN HVID FLISE MED RØD RAMME (Ida 9/12: tre forslag · »flisen skal være hvid«).
+/* v3554+ · DEN LEKTION, MAN STÅR PÅ, ER EN HVID FLISE (Ida 9/12: »flisen skal være hvid«). Den røde ramme fra 9/12 er AFLØST 17/12 af Idas valg »Forslag 3« (AKTIVFLISE): ingen rød ramme, husets tydelige skygge, rød ring i cirklen.
    Som kunde på 390 og 1440 i en lektion: lektionslistens flise for den lektion (.lks-lek.nu) er hvid med en 2 px rød ramme (#FC2404); de andre lektioners fliser har ingen rød ramme. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0;
@@ -16,11 +16,13 @@
     tjek(!!nu, 'lektionens flise i listen findes ikke');
     if (nu) { var c = getComputedStyle(nu);
       tjek(c.backgroundColor === 'rgb(255, 255, 255)', 'flisen for lektionen, man står på, er ' + c.backgroundColor + ' (skal være hvid)');
-      tjek(c.borderTopColor === 'rgb(252, 36, 4)' && c.borderTopWidth === '2px', 'flisen har ikke 2 px rød ramme (' + c.borderTopWidth + ' ' + c.borderTopColor + ')');
-      tjek(c.boxShadow === 'none', 'flisen har en skygge (Ida 9/12: »Der skal ikke være skygge på den røde kant!«): ' + c.boxShadow.slice(0, 60)); }
+      /* AFLØST 17/12 (Idas valg »Forslag 3«, låsen AKTIVFLISE): den røde ramme er væk — flisen har husets tydelige skygge, og cirklen har rød ring */
+      tjek(!(c.borderTopColor === 'rgb(252, 36, 4)' && parseFloat(c.borderTopWidth) > 0), 'flisen har stadig rød ramme (' + c.borderTopWidth + ' ' + c.borderTopColor + ') — afløst af »Forslag 3« 17/12');
+      tjek(c.boxShadow !== 'none', 'flisen har ingen skygge (låsen 17/12: hvid flise med husets tydelige skygge)');
+      var tom = nu.querySelector('.lks-tom'); if (tom) tjek(getComputedStyle(tom).borderTopColor === 'rgb(252, 36, 4)', 'cirklen har ikke rød ring (' + getComputedStyle(tom).borderTopColor + ')'); }
     [].forEach.call(document.querySelectorAll('.lks-lek:not(.nu)'), function (e) { if (e.getBoundingClientRect().height > 0 && getComputedStyle(e).borderTopColor === 'rgb(252, 36, 4)') fejl.push('en anden lektions flise har rød ramme'); }); n++;
     window.ygtAltAabent = gl.alt; m.lektioner.forEach(function (y, i) { y.video = glV[i]; }); if (gl.set0) KURSUS_SET[l0.id] = gl.set0; else delete KURSUS_SET[l0.id];
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE LEKRAMME FEJL ' + innerWidth + ': ' + f); });
-  console.log(fejl.length ? 'SELE LEKRAMME FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE LEKRAMME OK ' + innerWidth + ': lektionen, man står på, er en hvid flise med rød ramme (' + n + ' tjek)');
+  console.log(fejl.length ? 'SELE LEKRAMME FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE LEKRAMME OK ' + innerWidth + ': lektionen, man står på, er en hvid flise med skygge og rød ring i cirklen (' + n + ' tjek)');
 })();

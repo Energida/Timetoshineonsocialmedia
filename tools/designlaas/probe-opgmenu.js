@@ -39,11 +39,12 @@
         var vid = [].find.call(fs.parentNode.querySelectorAll("button"), function (b) { return ren(b.textContent) === "Videre" && b.getBoundingClientRect().width > 0; }) || [].find.call(document.querySelectorAll("button.lk-pil.roed"), function (b) { return ren(b.textContent) === "Videre" && b.getBoundingClientRect().width > 0; });
         n++; if (!vid) fejl.push("opgavens forside har ingen synlig »Videre«"); else { vid.click(); await V(1400); n++; if (!synl(document.getElementById("lekOvFlise"))) fejl.push("»Videre« på opgavens forside åbnede ikke opgaven i videoens flise (#lekOvFlise)"); }
       }
-      var roed = function (e) { var c = getComputedStyle(e); return [c.borderTopColor, c.outlineColor, c.boxShadow].some(function (v) { return /252,\s*36,\s*4/.test(v); }) && parseFloat(c.borderTopWidth) >= 1.5; };
+      /* MARKERINGEN ER DEN RØDE RING I CIRKLEN (Idas valg »Forslag 3« 17/12, låsen AKTIVFLISE — afløser den røde ramme fra 9/12) */
+      var roed = function (e) { var t = e.querySelector(".lks-tom"), ln = e.querySelector(".lks-ln"); if (t) { var c = getComputedStyle(t); return /252,\s*36,\s*4/.test(c.borderTopColor) && parseFloat(c.borderTopWidth) >= 1.5; } /* besvaret: afkrydset cirkel — markeret med mørk tekst #1A1A1A, de andre står i grå */ return !!(e.querySelector(".lks-fb") && ln && getComputedStyle(ln).color.replace(/\s/g, "") === "rgb(26,26,26)" && (e.classList.contains("opg-nu") || e.classList.contains("lek-her"))); };
       var mark = [].filter.call(document.querySelectorAll(".lks-fl.lks-lek"), function (e) { return roed(e) || e.classList.contains("opg-nu") || e.classList.contains("lek-her"); });
       n++; var opgM = mark.filter(function (e) { return e.classList.contains("lks-opg") && e.getAttribute("data-opg-id") === String(l.id); });
       if (!opgM.length) fejl.push("menuen markerer ikke opgaven, når den er åben");
-      n++; if (opgM.length && !roed(opgM[0])) fejl.push("den åbne opgave i menuen har ikke lektionens røde ramme (" + getComputedStyle(opgM[0]).borderTopColor + " " + getComputedStyle(opgM[0]).borderTopWidth + ")");
+      n++; if (opgM.length && !roed(opgM[0])) fejl.push("den åbne opgave i menuen har ikke den røde ring i cirklen, som lektionen har (Forslag 3 17/12) [" + opgM[0].className + " · " + (function () { var t = opgM[0].querySelector(".lks-tom"); return t ? t.className + " " + getComputedStyle(t).borderTopColor + " " + getComputedStyle(t).borderTopWidth : "ingen cirkel: " + opgM[0].innerHTML.slice(0, 120); })() + "]");
       n++; var lekM = mark.filter(function (e) { return !e.classList.contains("lks-opg"); });
       if (lekM.length) fejl.push("menuen markerer stadig lektionen, mens opgaven er åben (" + lekM.map(function (e) { return ren(e.textContent).slice(0, 30) + " [" + e.className + "]"; }).join(" | ") + ")");
     }

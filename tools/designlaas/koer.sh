@@ -1522,6 +1522,15 @@ for MSKEMAM in "390 844" "1440 940"; do
   echo "${UDSKEMAM:-SELE SKEMAMIK FEJL $1: ingen maaling}"
   echo "$UDSKEMAM" | grep -q "SELE SKEMAMIK OK $1" || HERO_OK=0
 done
+# AKTIVFLISE (AKTIVFLISE (Idas valg »Forslag 3« 17/12 og »Ja, læg det ud« 18/12 via Le Chef): den lektion eller opgave, man står i, har rød ring med prik i cirklen og ingen rød ramme; hvid flise med tydelig skygge; de andre i grå): probe-aktivflise.js paa 390 og 1440.
+KAKTIVF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aktivflise.js")
+for MAKTIVF in "390 844" "1440 940"; do
+  set -- $MAKTIVF
+  RAAAKTIVF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAKTIVF" 2>&1)
+  UDAKTIVF=$(echo "$RAAAKTIVF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AKTIVFLISE' | grep -v 'SELE AKTIVFLISE SET')
+  echo "${UDAKTIVF:-SELE AKTIVFLISE FEJL $1: ingen maaling}"
+  echo "$UDAKTIVF" | grep -q "SELE AKTIVFLISE OK $1" || HERO_OK=0
+done
 # SKEMAKVIT (Hans og Mette på live 3775, 16/12, fund 2: efter »Send til Ida« i 0.6 forsvandt skemaet, og listen stod på »5 af 6« uden flueben til genindlæsning): probe-skemakvit.js som kunde paa 390 og 1440, ad begge veje ind i skemaet (listen og låsearkets/Forsidens knap) — kvittering inden 3 s og 0.6 med flueben. Faldt paa 72ce4fcc (3779) og paa MODULAABEN alene, bestaar med rettelsen.
 KSKV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-skemakvit.js")
 for SKVB in "390 844" "1440 940"; do
