@@ -9,6 +9,7 @@
   var fase = localStorage.getItem("ST_FASE") || "skriv";
   var raekker = function (skema) { return ((JSON.parse(localStorage.getItem("SELE_DB") || "{}").skema_svar) || []).filter(function (x) { return x.skema === skema && x.kode === currentKode; }); };
   var svarAlle = async function (key) {
+    try { kursusLektionerAktive().forEach(function (l) { if (modulNrFor(l.id) === "1") KURSUS_SET[l.id] = true; }); } catch (e) {}   /* LØFTE 54 (18/12): turen er en kunde, der har set Modul 0 — skemaet åbner først derefter (SKEMADOER, Ida 15/11). Uden det stod låsearket, og turen målte »ingen knap/felt«. Ingen lempelse: alle tjek er uændrede. */
     openSkema(key); await V(250); var def = SKEMAER[key], mangler = [];
     for (var i = 0; i < def.sp.length; i++) {
       var krop = document.getElementById("swKrop") || document;
