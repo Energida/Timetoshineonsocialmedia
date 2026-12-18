@@ -57375,6 +57375,7 @@ async function modulTitelGem(k) {
   if (!await modulOverlayGem(navne, ekstra, sig)) return;
   MODUL_TITLER = navne; MODUL_EKSTRA = ekstra;
   /* Videoerne skal sige det samme som kortet — ellers lyver print og eksport */
+  try { await klipNrTalKlar(); } catch (e) {}   /* SETAFTAL2 */
   const fuld = nyt ? nyK + " \u00b7 " + nyt : nyK;
   const nytNr = (String(nyK).match(/(\d+)/) || [])[1];
   const retTitler = !!(document.getElementById("modulNrTitler") && document.getElementById("modulNrTitler").checked);
@@ -57383,7 +57384,7 @@ async function modulTitelGem(k) {
     if (String(o.modul || "") !== fuld) patch.modul = fuld;
     if (retTitler && nytNr != null && gammeltNr != null && nytNr !== gammeltNr) {
       const m = String(o.titel || "").match(/^(\d+)\.(\d+)(.*)$/);
-      if (m && m[1] === gammeltNr) patch.titel = nytNr + "." + m[2] + m[3];
+      if (m && m[1] === gammeltNr && !klipNrSet(m[1] + "-" + m[2])) patch.titel = nytNr + "." + m[2] + m[3];   /* SETAFTAL2: en set lektion beholder sit tal */
     }
     if (!Object.keys(patch).length) continue;
     const foerId = lektionIdAfTitel(o.titel);
@@ -57648,6 +57649,20 @@ function klipBud6Tegn(el) {
    (klipSortCmp: det, Ida selv har trukket, foerst). Koeres efter traek, flyt, slet og duplikér — og ved hentning, hvis
    et modul ikke staar i orden. Kun titler, der faktisk skifter nummer, skrives, med kvittering; resten af titlen
    roeres ikke. Moduler uden nummer (Værktøjskassen) roeres aldrig. */
+/* SETAFTAL2 · NUMMERET LÅSES, NÅR KUNDER HAR SET LEKTIONEN (Le Chef 18/12, låsen »SET ÉN GANG = ALTID SET«): lektionens id ER titlens tal (»3.8 · …« = 3-8) —
+   både Studios tal, Udgiv og kundens »set« hænger på det. Har en kunde åbnet eller er færdig med lektionen, gemmer Studio aldrig et ændret tal i titlen:
+   Omdøb gemmer teksten efter tallet og beholder tallet, Flyt til et andet modul og Importér beholder tallet, og omnummereringen efter flyt, træk, duplikér
+   og slet springes over i et modul, hvor den ville flytte en set lektions tal. Kendes tallene ikke (ingen forbindelse), låses der (sikker side). Spærre: SETAFTAL2. */
+const KLIP_NR_LAAST_TEKST = "Nummeret kan ikke ændres, fordi kunder har set lektionen.";
+function klipNrAf(t) { const m = String(t || "").match(/^(\d+)\.(\d+)/); return m ? m[1] + "-" + m[2] : null; }
+async function klipNrTalKlar() {
+  try { if (!BF3_DATA) await bf3DataHent(); } catch (e) {}
+  for (let i = 0; i < 40 && !(BF3_DATA && BF3_DATA.ok); i++) await new Promise(function (r) { setTimeout(r, 150); });
+  return !!(BF3_DATA && BF3_DATA.ok);
+}
+function klipNrSet(id) { if (!id) return false; if (!BF3_DATA || !BF3_DATA.ok) return true; try { return bf3SetFaerdig(id).set > 0; } catch (e) { return true; } }
+function klipNrLaast(gammel, ny) { const a = klipNrAf(gammel), b = klipNrAf(ny); return !!(a && a !== b && klipNrSet(a)); }
+function klipNrBehold(gammel, ny) { const m = String(gammel || "").match(/^(\d+\.\d+)/); return m ? m[1] + " · " + klipTitelRest(ny) : ny; }
 function klipTitelRest(t) { return String(t || "").replace(/^\d+\.\d+\s*[·-]?\s*/, ""); }
 function klipNummererPlan(gruppe) {
   const mm = String(gruppe || "").match(/^Modul\s+(\d+)/i); if (!mm) return [];
@@ -57661,11 +57676,19 @@ function klipNummererPlan(gruppe) {
     if (KLIP_HAR_SORT && Number(x.sort_nr) !== i + 1) patch.sort_nr = i + 1;
     if (Object.keys(patch).length) plan.push({ o: x, patch: patch });
   });
+  if (plan.some(function (p) { return p.patch.titel && klipNrLaast(p.o.titel, p.patch.titel); })) {   /* SETAFTAL2: en set lektion ville skifte tal → ingen titler i modulet omnummereres */
+    plan.forEach(function (p) { delete p.patch.titel; }); KLIP_NR_HOLDT = true;
+    return plan.filter(function (p) { return Object.keys(p.patch).length; });
+  }
   return plan;
 }
+let KLIP_NR_HOLDT = false;
 let KLIP_NUMMERERER = false;
-async function klipNummererGruppe(gruppe) {
-  const plan = klipNummererPlan(gruppe); if (!plan.length) return 0;
+async function klipNummererGruppe(gruppe, stille) {
+  await klipNrTalKlar(); KLIP_NR_HOLDT = false;
+  const plan = klipNummererPlan(gruppe);
+  if (KLIP_NR_HOLDT && !stille) { try { husBesked(KLIP_NR_LAAST_TEKST); } catch (e) {} }
+  if (!plan.length) return 0;
   if (!sb) { plan.forEach(function (p) { Object.assign(p.o, p.patch); }); klipSaveLocal(); return plan.length; }
   if (KLIP_NUMMERERER) return 0; KLIP_NUMMERERER = true;
   let n = 0;
@@ -57682,7 +57705,7 @@ async function klipNummererGruppe(gruppe) {
 async function klipNummererAlle() {
   if (!KLIP_ER_IDA || !sb) return;
   const set = {}; (KLIP_OPGAVER || []).forEach(function (x) { set[klipModulGruppe(x.modul)] = true; });
-  let n = 0; for (const g of Object.keys(set)) { try { n += await klipNummererGruppe(g); } catch (e) {} }
+  let n = 0; for (const g of Object.keys(set)) { try { n += await klipNummererGruppe(g, true); } catch (e) {} }
   if (n) { try { renderKlipperum(); } catch (e) {} }
 }
 function klipLangTrykLyt(host) {
@@ -57747,6 +57770,8 @@ function klipFliseMenu(id) {
 }
 async function klipFlytTilModul(id, modul) {
   bsFlytLuk(); if (!sb) return;
+  const gl = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(id); });
+  if (gl && klipNrAf(gl.titel)) { await klipNrTalKlar(); if (klipNrSet(klipNrAf(gl.titel)) && /^Modul\s+\d+/i.test(String(klipModulGruppe(modul)))) { try { husBesked(KLIP_NR_LAAST_TEKST); } catch (e) {} return; } }   /* SETAFTAL2: en set lektion skifter ikke modul (det ville give den et nyt tal) */
   try {
     const fra = klipModulGruppe((KLIP_OPGAVER.find(function (x) { return String(x.id) === String(id); }) || {}).modul);
     const r = await sb.from("video_opgaver").update({ modul: modul || null, sort_nr: KLIP_HAR_SORT ? 9999 : undefined }).eq("id", id).select("id");   /* sidst i det nye modul */
@@ -57767,8 +57792,10 @@ function klipOmdoebVis(id) {
 async function klipOmdoebGem(id) {
   const f = document.getElementById("klipOmdoebFelt"); const titel = ((f && f.value) || "").trim(); if (!titel) { if (f) f.focus(); return; }
   bsFlytLuk(); if (!sb) return;
+  let nyTitel = titel; const gl = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(id); });
+  if (gl) { await klipNrTalKlar(); if (klipNrLaast(gl.titel, titel)) { nyTitel = klipNrBehold(gl.titel, titel); try { husBesked(KLIP_NR_LAAST_TEKST); } catch (e) {} } }   /* SETAFTAL2: teksten gemmes, tallet bliver */
   try {
-    const r = await sb.from("video_opgaver").update({ titel: titel }).eq("id", id).select("id");
+    const r = await sb.from("video_opgaver").update({ titel: nyTitel }).eq("id", id).select("id");
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
     await klipHent();
   } catch (e) { husBesked("Kunne ikke omdøbe: " + husFejl(e)); }
@@ -58424,6 +58451,7 @@ async function miSkriv() {
   let opd = 0, fejlOpd = [], oprettet = 0, fejlNye = "";
   for (const par of p.opdater) {
     const patch = { manus_tekst: par.l.tekst, titel: par.l.fuldTitel };
+    try { await klipNrTalKlar(); if (par.o && klipNrLaast(par.o.titel, patch.titel)) patch.titel = klipNrBehold(par.o.titel, patch.titel); } catch (e) {}   /* SETAFTAL2 */
     if (par.l.modulNavn) patch.modul = par.l.modulNavn;
     if (typeof KLIP_HAR_SORT !== "undefined" && KLIP_HAR_SORT && par.l.plads) patch.sort_nr = par.l.plads;
     try {

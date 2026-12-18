@@ -2525,6 +2525,15 @@ for SETAB in "390 844" "1440 940"; do
   echo "${UDSETA:-SELE SETAFTAL FEJL $1: ingen maaling}"
   echo "$UDSETA" | grep -q "SELE SETAFTAL OK $1" || HERO_OK=0
 done
+# SETAFTAL2 (Le Chef 18/12, låsen »SET ÉN GANG = ALTID SET«): Studio gemmer aldrig et ændret tal i titlen på en lektion, kunder har set — Omdøb beholder tallet, sletning omnummererer ikke sete lektioner, Flyt til andet modul stoppes; uset modul lukker stadig hullet. 390 og 1440.
+KSETA2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-setaftal2.js")
+for SETA2B in "390 844" "1440 940"; do
+  set -- $SETA2B
+  RAASETA2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSETA2" 2>&1)
+  UDSETA2=$(echo "$RAASETA2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SETAFTAL2')
+  echo "${UDSETA2:-SELE SETAFTAL2 FEJL $1: ingen maaling}"
+  echo "$UDSETA2" | grep -q "SELE SETAFTAL2 OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")
