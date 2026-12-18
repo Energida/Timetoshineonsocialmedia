@@ -37,7 +37,10 @@
       var h = titel(); r.par.push({ m: it.t, h: h });
       try { arkLuk(true); } catch (e) {} try { closeModal(); } catch (e) {}
     }
-    var forskel = r.par.filter(function (p) { return p.h && norm(p.m) !== norm(p.h); });
+    /* MREDCOVER (Ida 17/12: »det skal i stedet stå i coveret: Mine redskaber - energi«): Mine redskaber viser én afdeling ad gangen, og coveret siger »Mine redskaber – <afdelingen>«.
+       Punktet »Mine redskaber« og afdelingens eget punkt (»Energi«, »Strategi«, »Resultat«) hedder derfor det samme som coveret, når coveret er »Mine redskaber – <punktet>« eller (for »Mine redskaber«) en afdeling. */
+    function mredSamme(m, h) { var k = /^mine redskaber\s*[–-]\s*(.+)$/.exec(norm(h)); return !!k && (norm(m) === "mine redskaber" || norm(m) === k[1]); }
+    var forskel = r.par.filter(function (p) { return p.h && norm(p.m) !== norm(p.h) && !mredSamme(p.m, p.h); });
     r.tjek.push({ navn: "Hvert menupunkt hedder det samme som sidens overskrift (" + r.par.length + " punkter)", ok: !forskel.length, detalje: forskel.map(function (p) { return "»" + p.m + "« åbner »" + p.h + "«"; }).join(" · ") });
     var uden = r.par.filter(function (p) { return !p.h; });
     if (uden.length) r.tjek.push({ navn: "Hver side, menuen åbner, har en overskrift", ok: false, detalje: uden.map(function (p) { return p.m; }).join(", ") });

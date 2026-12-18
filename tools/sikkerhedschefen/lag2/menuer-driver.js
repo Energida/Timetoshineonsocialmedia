@@ -6,7 +6,8 @@
   var r = { tjek: [] }; var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); };
   function tjek(n, ok, d) { r.tjek.push({ navn: n, ok: !!ok, detalje: String(d || "").slice(0, 400) }); }
   function vis(e) { return e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; }
-  function maal(oc) { oc = String(oc || "").replace(/toggleBurger\(\);?\s*/g, "").trim(); var m = oc.match(/snGruppeKlik\((\d+)/); if (m) return "showTab(" + m[1] + ")"; m = oc.match(/^([A-Za-z_$][\w$]*\([^)]*\))/); return m ? m[1] : oc; }
+  /* MENUPIL (Ida 17/12): på telefonen er »Mine redskaber« en foldebjælke (snMredPil) — afdelingerne under den fører til siden. Den tæller som computerens »Mine redskaber« (mredAabn), ligesom undermenuerne tæller som deres overpunkt. */
+  function maal(oc) { oc = String(oc || "").replace(/toggleBurger\(\);?\s*/g, "").trim(); if (/^snMredPil\(\)/.test(oc)) return "mredAabn()"; var m = oc.match(/snGruppeKlik\((\d+)/); if (m) return "showTab(" + m[1] + ")"; m = oc.match(/^([A-Za-z_$][\w$]*\([^)]*\))/); return m ? m[1] : oc; }
   try {
     await V(6000);
     ["turOverlay", "dagensKort"].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
