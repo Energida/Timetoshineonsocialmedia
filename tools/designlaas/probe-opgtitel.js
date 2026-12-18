@@ -52,8 +52,9 @@ setInterval(function () { try { if (LEK_OEV && LEK_OEV.forbi === undefined && do
       /* D · nummeret står på linje med ordet »Opgave« i Studio, som hos kunden */
       var ln = document.querySelector('#kbuOpg .lof-nr'); if (ln) { box.style.opacity = '1'; var r = document.createRange(); r.selectNodeContents(ln); var lin = {}; [].forEach.call(r.getClientRects(), function (q) { if (q.width > 1 && q.height > 1) lin[Math.round(q.top / 4)] = 1; }); box.style.opacity = '0';
         tjek(Object.keys(lin).length === 1, 'Studio: »' + ren(ln.textContent) + '« står på ' + Object.keys(lin).length + ' linjer på opgavens forside — nummeret skal stå på linje med ordet'); }
-      var res = { data: [{ id: l7.id, lektion_id: l7.id }], error: null };
-      var P = function () { var f = function () {}; return new Proxy(f, { get: function (t, k) { if (k === 'then') return function (r) { r(res); }; if (k === 'data') return res.data; if (k === 'error') return null; return P(); }, apply: function () { return P(); } }); };
+      /* UDGIVOPG (18/12): attrappen svarer med det, der er skrevet til den (som en rigtig base), så Udgivs tilbagelæsning kan bekræfte det — forventningen herunder er uændret */
+      var skrevet = { id: l7.id, lektion_id: l7.id }, res = { data: [skrevet], error: null };
+      var P = function () { var f = function () {}; return new Proxy(f, { get: function (t, k) { if (k === 'then') return function (r) { r(res); }; if (k === 'data') return res.data; if (k === 'error') return null; if (k === 'update') return function (x) { try { Object.keys(x || {}).forEach(function (q) { skrevet[q] = JSON.parse(JSON.stringify(x[q])); }); } catch (e) {} return P(); }; return P(); }, apply: function () { return P(); } }); };
       var glSb = sb; sb = P(); var glK = KLIP_OPGAVER, glB = KLIP_BRIEF_ID;
       try {
         if (nf) { nf.textContent = 'Prøvetitel fra Studio'; kbuOevMeta(nf, 'navn'); }

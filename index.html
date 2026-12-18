@@ -58906,6 +58906,11 @@ async function kbuFilSkift(navn, input) {
 }
 /* UDGIV: kundens række får Studios navn, beskrivelse og video; kladdens filer flyttes ind; slet-listen fjernes. Hvert skridt kvitteres med .select()/svar,
    og står noget tilbage, bliver Status på Kladde med en linje om, hvad der mangler. Kundernes svar røres ikke. */
+/* UDGIVOPG (Le Chef 18/12: »Kunderne ser nu« skal være sand for ALT, Ida har rettet, også opgaven): opgavens spørgsmål, popuppen og spørgeskemaet læses tilbage fra basen og sammenlignes
+   med indholdet (jsonb ændrer nøglernes rækkefølge — derfor kanonisk form), og kvitteringen siger præcist, hvad der er ude. Spærre: UDGIVOPG. */
+function kbuKanon(v) { if (Array.isArray(v)) return "[" + v.map(kbuKanon).join(",") + "]"; if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ":" + kbuKanon(v[k]); }).join(",") + "}"; return JSON.stringify(v === undefined ? null : v); }
+async function kbuTilbage(tabel, felt, noegle, id) { try { const r = await sb.from(tabel).select(felt).eq(noegle, id).limit(1); return (r && !r.error && Array.isArray(r.data) && r.data[0]) ? { ok: true, v: r.data[0][felt] } : { ok: false }; } catch (e) { return { ok: false }; } }
+function kbuUdeTekst(ude) { return ude && ude.length ? " · med " + (ude.length > 1 ? ude.slice(0, -1).join(", ") + " og " + ude[ude.length - 1] : ude[0]) : ""; }
 const STUDIO_IKKE_HOS_KUNDEN = "Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.";
 /* STUDIOOPRET (Le Chef 18/12, efter STUDIOUDGIV): SLUKKET, til Ida har klikket ja ved kundeporten. Tændt opretter Udgiv den manglende række i kundernes lektioner
    (som miKursusSkriv: id, modul, titel, sortering), før navn, beskrivelse og video skrives. Modulets tekst og pladsen tages fra modulets andre rækker i basen
@@ -58927,7 +58932,7 @@ async function kbuUdgiv() {
   const navn = kbuNorm(kbuNavn(o));
   if (!navn) { kbuKvit("Lektionen skal have et navn, før den kan udgives.", true); return; }
   kbuKvit("Udgiver …");
-  const mangler = [];
+  const mangler = [], ude = []; KBU.ude = ude;
   /* STUDIOUDGIV (Ida 18/12 kl. 08.45: »Din seneste ændring er ikke gemt. Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«): MÅLT — Studios lektion 4.1 »Shinemanageren«
      (4-1) har aldrig fået en række i kundernes lektioner; opdateringen ramte 0 rækker, og vagten gav en forkert besked om internettet, selv om opgaven var gemt i basen.
      Findes rækken ikke, røres lektioner ikke; opgaven, skemaet og filerne gemmes som før, og beskeden siger det, der er sandt. Spærre STUDIOUDGIV. */
@@ -58942,7 +58947,7 @@ async function kbuUdgiv() {
   } catch (e) { mangler.push("navn, beskrivelse og video"); }
   if (kbuOpgAendret()) {
     const liste = KBU.oev.spm.map(ovNorm).filter(Boolean);
-    try { const g = await oevelserGem(KBU.lekId, liste, liste.length === 0); if (!g || !g.ok) mangler.push("spørgsmålene"); else KBU.oevSkrevet = true; } catch (e) { mangler.push("spørgsmålene"); }
+    try { const g = await oevelserGem(KBU.lekId, liste, liste.length === 0); if (!g || !g.ok) mangler.push("spørgsmålene"); else { const tb = await kbuTilbage("lektion_oevelser", "spm", "lektion_id", KBU.lekId); if (tb.ok && kbuKanon(JSON.parse(kbuOpgNorm(tb.v))) === kbuKanon(JSON.parse(kbuOpgNorm(liste)))) { KBU.oevSkrevet = true; ude.push("opgavens spørgsmål"); } else mangler.push("spørgsmålene"); } } catch (e) { mangler.push("spørgsmålene"); }
     if (hosKunden && KBU.oev.art !== kbuOpgPubArt()) {
       try { const ra = await sb.from("lektioner").update({ oevelse_art: "opgave" }).eq("id", KBU.lekId).select("id"); if (ra.error || !(ra.data && ra.data.length)) mangler.push("typen"); else { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) l.oevelse_art = KBU.oev.art; } } catch (e) { mangler.push("typen"); }
     }
@@ -58956,12 +58961,13 @@ async function kbuUdgiv() {
       const rk = "skema:" + KBU.skKey, nu = new Date().toISOString();
       let u = await sb.from("lektion_oevelser").update({ spm: KBU.sk, opdateret: nu }).eq("lektion_id", rk).select("lektion_id");
       if (!u.error && !(u.data && u.data.length)) u = await sb.from("lektion_oevelser").insert({ lektion_id: rk, spm: KBU.sk, opdateret: nu }).select("lektion_id");
-      if (u.error || !(u.data && u.data.length)) mangler.push("spørgeskemaet");
-      else { SKEMA_UDGIVET[KBU.skKey] = KBU.sk; skemaAnvend(KBU.skKey, KBU.sk); KBU.skPub = kbuSkKopi(KBU.sk); KBU.sk = null; await kbuSkKladdeGem(); }
+      let skTb = { ok: false }; if (!u.error && u.data && u.data.length) skTb = await kbuTilbage("lektion_oevelser", "spm", "lektion_id", rk);
+      if (u.error || !(u.data && u.data.length) || !skTb.ok || kbuKanon(skTb.v) !== kbuKanon(KBU.sk)) mangler.push("spørgeskemaet");
+      else { ude.push("spørgeskemaet"); SKEMA_UDGIVET[KBU.skKey] = KBU.sk; skemaAnvend(KBU.skKey, KBU.sk); KBU.skPub = kbuSkKopi(KBU.sk); KBU.sk = null; await kbuSkKladdeGem(); }
     } catch (e) { mangler.push("spørgeskemaet"); }
   }
   if (hosKunden && kbuPopAendret()) {
-    try { const rp = await sb.from("lektioner").update({ popup: KBU.pop }).eq("id", KBU.lekId).select("id"); if (!rp.error && rp.data && rp.data.length) kbuPopLokalt(KBU.lekId, KBU.pop); if (rp.error || !(rp.data && rp.data.length)) mangler.push(rp && rp.error && /popup/i.test(String(rp.error.message || "")) ? "popupperne (kør SQL-kortet »Popupperne pr. lektion« i Maskinrummet)" : "popupperne"); else KBU.pop = null; } catch (e) { mangler.push("popupperne"); }
+    try { const rp = await sb.from("lektioner").update({ popup: KBU.pop }).eq("id", KBU.lekId).select("id"); let popTb = { ok: false }; if (!rp.error && rp.data && rp.data.length) popTb = await kbuTilbage("lektioner", "popup", "id", KBU.lekId); if (!rp.error && rp.data && rp.data.length && (!popTb.ok || kbuKanon(popTb.v) !== kbuKanon(KBU.pop))) { rp.data = []; } if (!rp.error && rp.data && rp.data.length) { kbuPopLokalt(KBU.lekId, KBU.pop); ude.push("opgavens navn og sluttekster"); } if (rp.error || !(rp.data && rp.data.length)) mangler.push(rp && rp.error && /popup/i.test(String(rp.error.message || "")) ? "popupperne (kør SQL-kortet »Popupperne pr. lektion« i Maskinrummet)" : "popupperne"); else KBU.pop = null; } catch (e) { mangler.push("popupperne"); }
   }
   for (const f of KBU.filKladde.slice()) {
     try {
@@ -58989,7 +58995,7 @@ async function kbuUdgiv() {
   try { LEK_KLADDE_HENTET = false; await lekKladdeHent(); } catch (e) {}
   if (!hosKunden) kbuKvit(mangler.length ? "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen." : STUDIO_IKKE_HOS_KUNDEN, true);
   else if (mangler.length) kbuKvit("Ikke udgivet: " + mangler.join(", ") + ". Prøv igen.", true);
-  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "")); } catch (e) {} } }
+  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn + kbuUdeTekst(ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "")); } catch (e) {} } }
   return mangler;   /* tom liste = alt er skrevet (navn, beskrivelse, video, øvelse, popup, filer) */
 }
 /* ===== OPGAVER OG REFLEKSIONSØVELSER PÅ FANEN INDHOLD (Idas klik 14/11, trin b; låst bud 4/computer bud 2) =====
@@ -106765,7 +106771,7 @@ async function bf3LekUdgiv(oid, stille) {
     const altSkrevet = Array.isArray(mangler) && !mangler.length;
     try { renderKlipperum(); } catch (e) {}
     if (KBU.ikkeHosKunden) { if (!stille) { try { husKvit(altSkrevet ? STUDIO_IKKE_HOS_KUNDEN : "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen."); } catch (e) {} } return false; }   /* STUDIOUDGIV: aldrig »Basen har ikke det nye navn« om en lektion, kunderne ikke har */
-    if (!stille) { try { husKvit(ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "") : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
+    if (!stille) { try { husKvit(ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn + kbuUdeTekst(KBU.ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "") : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
     return ok && altSkrevet;
   } finally { window.__BF3_UDGIVER = false; }
 }
