@@ -63,7 +63,11 @@ setTimeout(async function () {
       var bi = function () { return document.getElementById('burgerItems'); };
       var aab = async function () { var bm = document.getElementById('burgerMenu'); if (!(bm && bm.classList.contains('open'))) { toggleBurger(); await V(500); }
         /* GitHub 3802 (rød 17/12): mål først, når Mere-arket er gledet helt ind og står stille (transition .32s), og bjælken står på skærmen. Tjekket er det samme. */
-        var sidst = null; for (var w = 0; w < 40; w++) { var x = bm.getBoundingClientRect().left; if (x >= 0 && sidst !== null && Math.abs(x - sidst) < 0.5) break; sidst = x; await V(100); } };
+        await staa(); };
+      /* MENUPIL STÅR STILLE (Le Chef 18/12 efter 3848 rød: »ramte intet ved -69,175« på GitHub — arket var endnu ikke gledet ind): vent op til 10 s, til Mere-arket står på skærmen, har samme plads tre målinger i træk og ingen animationer tilbage. Måles igen før hver bjælke. Kravene er de samme. */
+      var staa = async function () { var bm = document.getElementById('burgerMenu'), sidst = null, ens = 0;
+        for (var w = 0; w < 100; w++) { var x = bm.getBoundingClientRect().left, anim = 0; try { anim = bm.getAnimations({ subtree: true }).length; } catch (e) {}
+          if (x >= 0 && sidst !== null && Math.abs(x - sidst) < 0.5 && !anim) { if (++ens >= 2) break; } else ens = 0; sidst = x; await V(100); } };
       var bjaelke = function (b) { return [].find.call(bi().querySelectorAll('.burger-item'), function (e) { return syn(e) && e.textContent.replace(/\s+/g, ' ').trim() === b.navn; }); };
       var antal = function (b) { var bk = [].filter.call(bi().querySelectorAll('.burger-item'), syn), ix = bk.indexOf(bjaelke(b)), c = 0; for (var j = ix + 1; j >= 1 && j < bk.length && bk[j].classList.contains('burger-under'); j++) c++; return c; };
       showTab(3); await V(400); await aab();
@@ -72,7 +76,7 @@ setTimeout(async function () {
         T(!e0.querySelector(PIL), '390: ' + b2.navn + ' har stadig en pil i Mere-menuen');
         T(![].some.call(e0.querySelectorAll('svg'), syn), '390: ' + b2.navn + ' har en synlig tegning i Mere-menuen');
         var n0 = antal(b2); T(n0 >= 1, '390: ' + b2.navn + ' står ikke foldet ud i Mere-menuen (' + n0 + ')');
-        try { e0.scrollIntoView({ block: 'center' }); } catch (e) {} await V(200);
+        try { e0.scrollIntoView({ block: 'center' }); } catch (e) {} await V(200); await staa();
         var c0 = current, r = e0.getBoundingClientRect(), m1 = document.elementFromPoint(r.right - 10, r.top + r.height / 2);
         T(!!m1 && e0.contains(m1), '390: højre ende af ' + b2.navn + ' er ikke bjælken selv (ramte ' + (m1 ? (m1.id || m1.className || m1.tagName) : 'intet') + ' ved ' + Math.round(r.right - 10) + ',' + Math.round(r.top + r.height / 2) + ')');
         klik(m1 && e0.contains(m1) ? m1 : e0); await V(400);
@@ -80,7 +84,7 @@ setTimeout(async function () {
         T(antal(b2) === 0, '390: et tryk på ' + b2.navn + ' folder ikke underpunkterne væk');
         T(current === c0, '390: et tryk på ' + b2.navn + ' skiftede side');
         var e1 = bjaelke(b2); T(!!e1 && e1.getAttribute('aria-expanded') === 'false', '390: ' + b2.navn + ' siger ikke aria-expanded=false, når den er foldet sammen');
-        if (e1) { var r1 = e1.getBoundingClientRect(), m2 = document.elementFromPoint(r1.left + 30, r1.top + r1.height / 2); klik(m2 && e1.contains(m2) ? m2 : e1); await V(400); }
+        if (e1) { await staa(); var r1 = e1.getBoundingClientRect(), m2 = document.elementFromPoint(r1.left + 30, r1.top + r1.height / 2); klik(m2 && e1.contains(m2) ? m2 : e1); await V(400); }
         T(antal(b2) === n0, '390: et nyt tryk på ' + b2.navn + ' viser ikke underpunkterne igen');
       }
       try { if (document.getElementById('burgerMenu').classList.contains('open')) toggleBurger(); } catch (e) {}
