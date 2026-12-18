@@ -2673,6 +2673,16 @@ for IB4RB in "390 844" "1440 940"; do
   echo "${UDIB4:-SELE IBTAL4 FEJL $1: ingen maaling}"
   echo "$UDIB4" | grep -q "SELE IBTAL4 OK $1" || HERO_OK=0
 done
+# UDGIVKOBL (Le Chef 18/12, fundet af Ny kunde: 3.1 Shinemanageren (4-1) oprettet af Udgiv uden kobling til YOU GOT THIS — Backstages produktoversigt manglede 3.1): probe-udgivkobl.js paa 390 og 1440 —
+# Udgiv giver lektionen samme produkt-kobling som modulets andre lektioner (ved oprettelse og ved udgivelse af en række uden kobling), læst tilbage; afvist eller ulæselig kobling siges. Modproevet: faldt paa live, bestaar.
+KUKB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-udgivkobl.js")
+for UKBRB in "390 844" "1440 940"; do
+  set -- $UKBRB
+  RAAUKB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUKB" 2>&1)
+  UDUKB=$(echo "$RAAUKB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UDGIVKOBL')
+  echo "${UDUKB:-SELE UDGIVKOBL FEJL $1: ingen maaling}"
+  echo "$UDUKB" | grep -q "SELE UDGIVKOBL OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

@@ -58975,6 +58975,24 @@ async function kbuLekOpret(lekId, navn) {
   const n = await sb.from("lektioner").insert({ id: lekId, modul: modul, titel: navn, sortering: sortering }).select("id");
   return !!(n && !n.error && n.data && n.data.length);
 }
+/* UDGIVKOBL (Le Chef 18/12, fundet af Ny kunde efter STUDIOUDGIV: 3.1 Shinemanageren (4-1) blev oprettet af Udgiv, men fik ingen kobling til YOU GOT THIS — kun 4-2 til 4-5 var koblet,
+   så Backstages produktoversigt manglede 3.1). Udgiv giver lektionen samme produkt-kobling som modulets andre lektioner, både når rækken oprettes, og når en række uden kobling udgives.
+   Koblingen læses tilbage; mangler den, siger Udgiv det (»koblingen til forløbet«). Rækkefølgen hos kunden følger lektioner.sortering, så koblingens sortering er 0 som Backstages egen. Spærre UDGIVKOBL. */
+async function kbuProdKobl(lekId) {
+  const m = String(lekId || "").match(/^(\d+)-(\d+)$/); if (!m) return 0;
+  const r = await sb.from("produkt_lektioner").select("produkt_id,lektion_id").like("lektion_id", m[1] + "-%");
+  if (!r || r.error || !Array.isArray(r.data)) return false;
+  const har = {}; r.data.forEach(function (x) { if (String(x.lektion_id) === lekId) har[x.produkt_id] = 1; });
+  const skal = []; r.data.forEach(function (x) { if (String(x.lektion_id) !== lekId && /^\d+-\d+$/.test(String(x.lektion_id)) && !har[x.produkt_id] && skal.indexOf(x.produkt_id) < 0) skal.push(x.produkt_id); });
+  if (!skal.length) return 0;
+  const n = await sb.from("produkt_lektioner").insert(skal.map(function (p) { return { produkt_id: p, lektion_id: lekId, sortering: 0 }; })).select("produkt_id");
+  if (!n || n.error) return false;
+  const tb = await sb.from("produkt_lektioner").select("produkt_id,lektion_id").eq("lektion_id", lekId);
+  if (!tb || tb.error || !Array.isArray(tb.data)) return false;
+  const nu = {}; tb.data.forEach(function (x) { nu[x.produkt_id] = 1; }); if (!skal.every(function (p) { return nu[p]; })) return false;
+  try { if (typeof PROD_KOBL !== "undefined" && PROD_KOBL && PROD_KOBL.add) skal.forEach(function (p) { PROD_KOBL.add(p + "|" + lekId); }); } catch (e) {}
+  return skal.length;
+}
 async function kbuUdgiv() {
   const o = kbuO(); if (!o || !KBU.lekId || !sb) return;
   const navn = kbuNorm(kbuNavn(o));
@@ -58989,6 +59007,7 @@ async function kbuUdgiv() {
   const studieVideo = kbuNorm(o.video_link) || "", nyVideo = studieVideo || kundeVideo || null; KBU.videoBeholdt = !studieVideo && !!kundeVideo; KBU.udenVideo = !nyVideo;
   if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn)) hosKunden = true; } catch (e) {} }
   KBU.ikkeHosKunden = !hosKunden;
+  if (hosKunden) { try { if ((await kbuProdKobl(KBU.lekId)) === false) mangler.push("koblingen til forløbet"); } catch (e) { mangler.push("koblingen til forløbet"); } }   /* UDGIVKOBL */
   if (hosKunden) try {
     const r = await sb.from("lektioner").update({ titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: nyVideo }).eq("id", KBU.lekId).select("id");
     if (r.error || !(r.data && r.data.length)) mangler.push("navn, beskrivelse og video");
