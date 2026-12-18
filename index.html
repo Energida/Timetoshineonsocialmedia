@@ -58924,6 +58924,7 @@ async function skrivBevist(tabel, noegler, felter, kanOprette) {
     return await laesTilbageEns(tabel, noegler, felter);
   } catch (e) { return false; }
 }
+async function vaneGemBevist(skema, svar) { let ok = false; try { ok = !!(await vaneGemRow(skema, svar)); } catch (e) { ok = false; } if (!ok) return false; return await laesTilbageEns("skema_svar", { kode: "ENERGIDA", navn: "Ida", skema: skema }, { svar: svar }); }
 async function kvitBevist(lovet, vis, okTekst, fejlTekst) { let b = false; try { b = !!(await lovet); } catch (e) { b = false; } try { vis(b ? okTekst : fejlTekst, !b); } catch (e) {} return b; }
 const STUDIO_IKKE_HOS_KUNDEN = "Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.";
 /* STUDIOOPRET (Le Chef 18/12, efter STUDIOUDGIV): SLUKKET, til Ida har klikket ja ved kundeporten. Tændt opretter Udgiv den manglende række i kundernes lektioner
@@ -95677,12 +95678,13 @@ async function kkFunkGem() {
   const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
   if (valgte) d.funktioner = valgte; else delete d.funktioner;
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  if (msg) {
+  const ok = await kvitBevist(kkDefPersist(KUNDEKORT.kode), function () {}, "", "");   /* KVITBEVIS */
+  if (msg && !ok) { msg.textContent = "Ikke gemt. Prøv igen."; msg.style.color = "var(--red)"; }
+  if (msg && ok) {
     msg.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:15px;height:15px;border-radius:50%;background:var(--red);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>'
       + (valgte ? 'Gemt — kunden ser ' + valgte.length + ' af ' + KUNDE_FUNKTIONER.length + ' funktioner.' : 'Gemt — kunden ser alle funktioner.') + '</span>';
     setTimeout(() => { if (msg) msg.innerHTML = ""; }, 4000);
-  }
+  }  return ok;
 }
 function renderLekValg(elId, valgte) {
   const el = document.getElementById(elId); if (!el) return;
@@ -96876,7 +96878,7 @@ function bpWebshop(ja) {
   gemButiksprofil();
 }
 async function gemButiksprofil() {
-  if (!KUNDEKORT || !sb) return;
+  if (!KUNDEKORT || !sb) return false;
   const kode = KUNDEKORT.kode;
   const svar = {
     saelger: (document.getElementById("bpSaelger") || {}).value || "",
@@ -96884,13 +96886,9 @@ async function gemButiksprofil() {
     ansatte: (document.getElementById("bpAnsatte") || {}).value || "",
     webshop: BP_WEBSHOP
   };
-  try {
-    const eks = await sb.from("skema_svar").update({ svar: svar })
-      .eq("kode", kode).eq("navn", "config").eq("skema", "butiksprofil").select();
-    if (!eks.data || !eks.data.length) await sb.from("skema_svar").insert({ kode: kode, navn: "config", skema: "butiksprofil", svar: svar });
-  } catch(e) {}
   const msg = document.getElementById("bpMsg");
-  if (msg) { msg.textContent = "Gemt \u2713"; setTimeout(() => { if (msg) msg.textContent = ""; }, 2200); }
+  return await kvitBevist(skrivBevist("skema_svar", { kode: kode, navn: "config", skema: "butiksprofil" }, { svar: svar }),
+    function (t) { if (msg) { msg.textContent = t; setTimeout(() => { if (msg) msg.textContent = ""; }, 2200); } }, "Gemt \u2713", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 async function butiksprofilHent(kode) {
   if (!sb) return;
@@ -96915,16 +96913,9 @@ async function gemUgensFokus() {
   const kode = KUNDEKORT.kode;
   const felt = document.getElementById("ugensFokusFelt");
   const tekst = felt ? (felt.value || "").trim() : "";
-  if (sb) {
-    try {
-      const svar = { tekst: tekst };
-      const eks = await sb.from("skema_svar").update({ svar: svar })
-        .eq("kode", kode).eq("navn", "config").eq("skema", "ugens_fokus").select();
-      if (!eks.data || !eks.data.length) await sb.from("skema_svar").insert({ kode: kode, navn: "config", skema: "ugens_fokus", svar: svar });
-    } catch(e) {}
-  }
   const msg = document.getElementById("ugensFokusMsg");
-  if (msg) { msg.textContent = "Gemt — kunden ser det på sin forside."; setTimeout(() => { if (msg) msg.textContent = ""; }, 2500); }
+  return await kvitBevist(sb ? skrivBevist("skema_svar", { kode: kode, navn: "config", skema: "ugens_fokus" }, { svar: { tekst: tekst } }) : false,
+    function (t) { if (msg) { msg.textContent = t; setTimeout(() => { if (msg) msg.textContent = ""; }, 2500); } }, "Gemt — kunden ser det på sin forside.", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 /* "DENNE UGE"-KORTET PAA TELEFON (Idas valg 17/8, punkt 13).
    Ringene er skjult af arket under 761 px. Tilbage i kortet er kun "Ugens fokus" — og er
@@ -97081,12 +97072,9 @@ async function kkMtemaGemAdmin() {
   temaer[maaned] = f.value.trim();
   const nuMd = maanedDK();
   const svar = { tema: temaer[nuMd] || "", maaned: nuMd, temaer: temaer };
-  try {
-    const eks = await sb.from("skema_svar").update({ svar: svar }).eq("kode", K).eq("navn", "config").eq("skema", "maanedens_tema").select();
-    if (!eks.data || !eks.data.length) await sb.from("skema_svar").insert({ kode: K, navn: "config", skema: "maanedens_tema", svar: svar });
-    const m = document.getElementById("kkMtemaMsg");
-    if (m) { m.innerHTML = "Gemt " + energidaFlueben(13); setTimeout(() => { if (m) m.textContent = ""; }, 2000); }
-  } catch(e) {}
+  const m = document.getElementById("kkMtemaMsg");
+  return await kvitBevist(skrivBevist("skema_svar", { kode: K, navn: "config", skema: "maanedens_tema" }, { svar: svar }),
+    function (t, fejl) { if (m) { if (fejl) m.textContent = t; else m.innerHTML = t + " " + energidaFlueben(13); setTimeout(() => { if (m) m.textContent = ""; }, 2000); } }, "Gemt", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 async function kkMtemaSkift() {   /* skift maaned -> vis dén maaneds tema */
   const f = document.getElementById("kkMtemaFelt"), mv = document.getElementById("kkMtemaMaaned");
@@ -97100,25 +97088,20 @@ async function kkMtemaSkift() {   /* skift maaned -> vis dén maaneds tema */
 }
 async function kkPersonInfoGem(navn, felt, vaerdi) {
   /* Køn/fødselsdag pr. PERSON (Ida 28/7) — gemmes i skema_svar (kode, navn, person_info) */
-  if (!sb || !KUNDEKORT) return;
+  if (!sb || !KUNDEKORT) return false;
   const K = String(KUNDEKORT.kode).toUpperCase();
   KK_PERSON_INFO[navn] = KK_PERSON_INFO[navn] || {};
   KK_PERSON_INFO[navn][felt] = vaerdi;
-  try {
-    const eks = await sb.from("skema_svar").update({ svar: KK_PERSON_INFO[navn] }).eq("kode", K).eq("navn", navn).eq("skema", "person_info").select();
-    if (!eks.data || !eks.data.length) await sb.from("skema_svar").insert({ kode: K, navn: navn, skema: "person_info", svar: KK_PERSON_INFO[navn] });
-  } catch(e) {}
+  return await skrivBevist("skema_svar", { kode: K, navn: navn, skema: "person_info" }, { svar: KK_PERSON_INFO[navn] });   /* KVITBEVIS */
 }
 async function kkPersonGemRk(navn, ni) {
   /* Gem-knap paa Brugere-raekken (Ida 29/7) — gemmer alle tre felter og kvitterer synligt */
   const v = f => { const e = document.getElementById("kkpi_" + ni + "_" + f); return e ? e.value : ""; };
-  await kkPersonInfoGem(navn, "kaldenavn", v("kaldenavn").trim());
-  await kkPersonInfoGem(navn, "koen", v("koen"));
-  await kkPersonInfoGem(navn, "foedt", v("foedt"));
-  await kkPersonInfoGem(navn, "email", v("email").trim());
-  await kkPersonInfoGem(navn, "sprog", v("sprog"));
+  const alle = async function () { let ok = true;
+    for (const [f, x] of [["kaldenavn", v("kaldenavn").trim()], ["koen", v("koen")], ["foedt", v("foedt")], ["email", v("email").trim()], ["sprog", v("sprog")]]) { if (!(await kkPersonInfoGem(navn, f, x))) ok = false; }
+    return ok; };
   const m = document.getElementById("kkpiMsg_" + ni);
-  if (m) { m.textContent = "Gemt \u2713"; m.style.color = "var(--black)"; setTimeout(() => { m.textContent = ""; }, 2400); }
+  return await kvitBevist(alle(), function (t, fejl) { if (m) { m.textContent = t; m.style.color = fejl ? "var(--red)" : "var(--black)"; setTimeout(() => { m.textContent = ""; }, 2400); } }, "Gemt \u2713", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 /* Personer-fanen (Ida 28/7): alle personer på koden + deres app-brug — samme kilder som aktivitetsloggen */
 /* Nulstillings-link pr. person (Ida 30/7): linket gaar til personens EGEN indbakke — Ida ser
@@ -97299,11 +97282,12 @@ async function gemMoedeNoter() {
   const kode = KUNDEKORT.kode;                         // fastholdes — kortet kan være lukket, når gemningen er færdig
   const felt = document.getElementById("moedeNoterFelt");
   const tekst = (felt.value || "").trim();
-  await vaneGemRow("moedenoter_" + kode, { tekst: tekst });
+  const lovet = vaneGemBevist("moedenoter_" + kode, { tekst: tekst });   /* KVITBEVIS */
   if (tekst) MOEDE_NOTER[kode] = tekst; else delete MOEDE_NOTER[kode];
-  renderNaesteAktiviteter();
   const msg = document.getElementById("moedeNoterMsg");
-  if (msg) { msg.textContent = "Gemt — den venter på dig ved mødet."; setTimeout(() => { if (msg) msg.textContent = ""; }, 2500); }
+  const ok = await kvitBevist(lovet, function (t, fejl) { if (msg) { msg.textContent = t; msg.style.color = fejl ? "var(--red)" : ""; setTimeout(() => { if (msg) msg.textContent = ""; }, 2500); } }, "Gemt — den venter på dig ved mødet.", "Ikke gemt. Prøv igen.");
+  renderNaesteAktiviteter();
+  return ok;
 }
 
 async function vkAdmHent() {
@@ -97327,16 +97311,8 @@ async function vkAdmGem() {
     prompt_laast: !!(document.getElementById("vkAdmPromptLaas") || {}).checked
   };
   const msg = document.getElementById("vkAdmMsg");
-  try {
-    const { data } = await sb.from("skema_svar").update({ svar: svar }).eq("kode", kode).eq("navn", "vaerktoej").eq("skema", "vk_config").select();
-    if (!data || !data.length) {
-      const { error } = await sb.from("skema_svar").insert({ kode: kode, navn: "vaerktoej", skema: "vk_config", svar: svar });
-      if (error) throw error;
-    }
-    if (msg) { msg.textContent = "Gemt ✓ — kunden ser det med det samme."; setTimeout(() => { if (msg) msg.textContent = ""; }, 3000); }
-  } catch(e) {
-    if (msg) msg.textContent = "Kunne ikke gemme — prøv igen.";
-  }
+  return await kvitBevist(skrivBevist("skema_svar", { kode: kode, navn: "vaerktoej", skema: "vk_config" }, { svar: svar }),
+    function (t, fejl) { if (msg) { msg.textContent = t; if (!fejl) setTimeout(() => { if (msg) msg.textContent = ""; }, 3000); } }, "Gemt ✓ — kunden ser det med det samme.", "Kunne ikke gemme — prøv igen.");   /* KVITBEVIS */
 }
 
 async function gemKundeTrin(i) {
@@ -97475,10 +97451,14 @@ async function kkInfoGemNu() {
   })();
 }
 async function kkDefPersist(kode) {
-  try { await vaneGemRow("kunde_koder", DYN_KODER); } catch(e) {}
+  /* KVITBEVIS (18/12): svarer true KUN, når både Idas kundeliste og kundens egen opsætning er skrevet og læst tilbage */
+  let a = false, b = false;
+  try { a = await vaneGemBevist("kunde_koder", DYN_KODER); } catch(e) { a = false; }
   if (sb) { try {
-    if (!(await kundeDefGem(kode))) kundeDefAdvar(kode, document.getElementById("nkMsg"));
-  } catch(e) {} }
+    b = await kundeDefGem(kode);
+    if (!b) kundeDefAdvar(kode, document.getElementById("nkMsg"));
+  } catch(e) { b = false; } }
+  return a && b;
 }
 function kkDefLoeft(kode) {
   if (!DYN_KODER[kode] && VIRKSOMHEDSKODER[kode]) DYN_KODER[kode] = VIRKSOMHEDSKODER[kode];   // fast opsat kunde løftes over i kunde-laget, så ændringer kan gemmes
@@ -97614,14 +97594,14 @@ async function kkHentFtype() {
       }).join("");
 }
 async function kkFtypeGem() {
-  const sel = document.getElementById("ki_ftype"); if (!sel || !KUNDEKORT) return;
-  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
+  const sel = document.getElementById("ki_ftype"); if (!sel || !KUNDEKORT) return false;
+  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return false;
   /* Tom vaerdi betyder "ikke valgt" og skal kunne saettes tilbage — derfor slettes
      noeglen helt i stedet for at gemme en tom streng. */
   if (sel.value) d.forretningstype = sel.value; else delete d.forretningstype;
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  try { bsKortTegn(KUNDEKORT.kode); } catch(e) {}   // Drejebog-kortet holder op med at brokke sig med det samme
+  const ok = await kkDefPersist(KUNDEKORT.kode);   /* KVITBEVIS */
+  try { bsKortTegn(KUNDEKORT.kode); } catch(e) {}   // Drejebog-kortet holder op med at brokke sig med det samme  return ok;
 }
 async function kkHentSelvopret() {
   const sel = document.getElementById("ki_selvopret"); if (!sel || !sb || !KUNDEKORT) return;
@@ -97633,13 +97613,15 @@ async function kkHentSelvopret() {
   sel.innerHTML = '<option value="aaben"' + (lukket ? '' : ' selected') + '>Åben — de kan selv oprette sig med koden</option><option value="lukket"' + (lukket ? ' selected' : '') + '>Lukket — kun logins, du opretter</option>';
 }
 async function kkSelvopretGem() {
-  const sel = document.getElementById("ki_selvopret"); if (!sel || !sb || !KUNDEKORT || !sel.value) return;
+  const sel = document.getElementById("ki_selvopret"); if (!sel || !sb || !KUNDEKORT || !sel.value) return false;
   const lukket = sel.value === "lukket";
   const def = VIRKSOMHEDSKODER[KUNDEKORT.kode] || {};
   try {
-    const r = await sb.from("virksomhedskoder").update({ login_klar: lukket }).eq("kode", KUNDEKORT.kode).select();
-    if (!r.data || !r.data.length) await sb.from("virksomhedskoder").insert({ kode: KUNDEKORT.kode, virksomhed: def.virksomhed || KUNDEKORT.kode, forloeb: def.forloeb || "Succesfuld Detaildrift", aktiv: true, login_klar: lukket });
-  } catch(e) {}
+    const r = await sb.from("virksomhedskoder").update({ login_klar: lukket }).eq("kode", KUNDEKORT.kode).select("kode");
+    if (r.error) return false;
+    if (!r.data || !r.data.length) { const n = await sb.from("virksomhedskoder").insert({ kode: KUNDEKORT.kode, virksomhed: def.virksomhed || KUNDEKORT.kode, forloeb: def.forloeb || "Succesfuld Detaildrift", aktiv: true, login_klar: lukket }).select("kode"); if (n.error || !(n.data && n.data.length)) return false; }
+  } catch(e) { return false; }
+  return await laesTilbageEns("virksomhedskoder", { kode: KUNDEKORT.kode }, { login_klar: lukket });   /* KVITBEVIS */
 }
 function kkVkStatusTekst(d) {
   if (d.vk_foer) return "Åben før tid — dit valg. Fjern fluebenet, så gælder måned 1-låsen igen.";
@@ -97652,46 +97634,46 @@ function kkVkStatusTekst(d) {
     : "Åben — måned 1 er overstået (låsen udløb " + igyVkAabnerDato(d) + ").";
 }
 async function kkVkFoerGem() {
-  const c = document.getElementById("kkVkFoer"); if (!c || !KUNDEKORT) return;
-  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
+  const c = document.getElementById("kkVkFoer"); if (!c || !KUNDEKORT) return false;
+  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return false;
   if (c.checked) d.vk_foer = true; else delete d.vk_foer;
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  renderKundeKort();
+  const ok = await kkDefPersist(KUNDEKORT.kode);   /* KVITBEVIS */
+  renderKundeKort();  return ok;
 }
 async function kkSkemaTilGem() {
-  const c = document.getElementById("kkSkemaTil"); if (!c || !KUNDEKORT) return;
-  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
+  const c = document.getElementById("kkSkemaTil"); if (!c || !KUNDEKORT) return false;
+  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return false;
   /* TIL er standarden, saa feltet SLETTES naar det er slaaet til — praecis som vk_foer.
      Saa staar der ikke "skema: true" paa hver eneste kunde, og en fremtidig aendring af
      standarden slaar igennem af sig selv. */
-  if (d.type === "kursus") return;   /* fast del af You Got This (Ida 11/11) */
+  if (d.type === "kursus") return false;   /* fast del af You Got This (Ida 11/11) */
   if (c.checked) delete d.skema; else d.skema = false;
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  renderKundeKort();
+  const ok = await kkDefPersist(KUNDEKORT.kode);   /* KVITBEVIS */
+  renderKundeKort();  return ok;
 }
 async function kkTaleGem() {
-  const sel = document.getElementById("ki_tale"); if (!sel || !KUNDEKORT) return;
-  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
+  const sel = document.getElementById("ki_tale"); if (!sel || !KUNDEKORT) return false;
+  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return false;
   /* Tom = ikke taget stilling. Den SKAL kunne saettes tilbage til tom, ellers ville et
      fejlklik laase en tiltaleform fast, uden vej tilbage — og bogen ville tale forkert
      til kunden resten af vejen. null, ikke false: false betyder "I" (Ida 17/8). */
   d.ental = sel.value === "du" ? true : sel.value === "i" ? false : null;
   d.ental_ida = d.ental !== null;   /* Idas eget valg vinder over kundens svar (28/10) */
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  try { bsKortTegn(KUNDEKORT.kode); } catch(e) {}   /* Drejebog-kortet skal svare med det samme, ikke foerst efter en genindlaesning */
+  const ok = await kkDefPersist(KUNDEKORT.kode);   /* KVITBEVIS */
+  try { bsKortTegn(KUNDEKORT.kode); } catch(e) {}   /* Drejebog-kortet skal svare med det samme, ikke foerst efter en genindlaesning */  return ok;
 }
 async function kkTypeGem() {
-  const sel = document.getElementById("ki_type"); if (!sel || !KUNDEKORT) return;
-  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
+  const sel = document.getElementById("ki_type"); if (!sel || !KUNDEKORT) return false;
+  const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return false;
   d.type = kundetypeBasis(sel.value);
   d.type_vist = sel.value === d.type ? undefined : sel.value;
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
+  const ok = await kkDefPersist(KUNDEKORT.kode);   /* KVITBEVIS */
   renderKundeKort();
-  try { renderForloebKunder(); } catch(e) {}
+  try { renderForloebKunder(); } catch(e) {}  return ok;
 }
 function kkLekFold() {
   const w = document.getElementById("kkLekWrap"), b = document.getElementById("kkLekFoldBtn");
@@ -97708,8 +97690,9 @@ async function kkLekGem() {
   const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
   if (valgte) { d.lektion_adgang = valgte; d.lektion_adgang_kendte = lekAlleIds(); } else { delete d.lektion_adgang; delete d.lektion_adgang_kendte; }   /* LEKLISTE: listen husker, hvilke lektioner der fandtes */
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
-  await kkDefPersist(KUNDEKORT.kode);
-  if (msg) { msg.textContent = valgte ? "Gemt \u2713 \u2014 " + valgte.length + " lektioner valgt." : "Gemt \u2713 \u2014 alle lektioner."; msg.style.color = "var(--gray3)"; }
+  const ok = await kvitBevist(kkDefPersist(KUNDEKORT.kode), function (t, fejl) { if (msg) { msg.textContent = t; msg.style.color = fejl ? "var(--red)" : "var(--gray3)"; } },
+    valgte ? "Gemt \u2713 \u2014 " + valgte.length + " lektioner valgt." : "Gemt \u2713 \u2014 alle lektioner.", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
+  return ok;
 }
 async function kkHuskeHent() {
   const el = document.getElementById("kkHuskeListe"); if (!el || !sb || !KUNDEKORT) return;
@@ -97881,59 +97864,50 @@ async function kkHentOprettet() {
   } catch(e) {}
 }
 async function kkNavnGem() {
-  const felt = document.getElementById("ki_navn"); if (!felt || !KUNDEKORT) return;
+  const felt = document.getElementById("ki_navn"); if (!felt || !KUNDEKORT) return false;
   const kode = KUNDEKORT.kode;
   const nyt = felt.value.trim();
-  if (!nyt) { felt.value = (VIRKSOMHEDSKODER[kode] || {}).virksomhed || kode; return; }
-  if ((VIRKSOMHEDSKODER[kode] || {}).virksomhed === nyt) return;
+  if (!nyt) { felt.value = (VIRKSOMHEDSKODER[kode] || {}).virksomhed || kode; return false; }
+  if ((VIRKSOMHEDSKODER[kode] || {}).virksomhed === nyt) return true;
   if (!DYN_KODER[kode] && VIRKSOMHEDSKODER[kode]) DYN_KODER[kode] = VIRKSOMHEDSKODER[kode];   // fast opsat kunde: def'en løftes over i kunde-laget, så navnet kan gemmes
-  if (!DYN_KODER[kode]) return;
+  if (!DYN_KODER[kode]) return false;
   DYN_KODER[kode].virksomhed = nyt;
   VIRKSOMHEDSKODER[kode] = DYN_KODER[kode];
-  try { await vaneGemRow("kunde_koder", DYN_KODER); } catch(e) {}
-  if (sb) { try {
-    if (!(await kundeDefGem(kode))) kundeDefAdvar(kode, document.getElementById("nkMsg"));
-  } catch(e) {} }
+  const ok = await kkDefPersist(kode);   /* KVITBEVIS */
   renderKundeKort();
-  try { renderForloebKunder(); } catch(e) {}
+  try { renderForloebKunder(); } catch(e) {}  return ok;
 }
 /* SAMME MOENSTER SOM kkForretningGem — def'en loeftes over i kunde-laget, hvis kunden er
    fast opsat, saa maerket kan gemmes. Ellers ville fluebenet se sat ud og forsvinde ved
    naeste indlaesning (gem-reglen 4/8: et gem uden kvittering lyver). */
 async function kkTestGem() {
-  const felt = document.getElementById("ki_test"); if (!felt || !KUNDEKORT) return;
+  const felt = document.getElementById("ki_test"); if (!felt || !KUNDEKORT) return false;
   const kode = KUNDEKORT.kode;
   const nyt = !!felt.checked;
   if (!DYN_KODER[kode] && VIRKSOMHEDSKODER[kode]) DYN_KODER[kode] = VIRKSOMHEDSKODER[kode];
-  if (!DYN_KODER[kode]) return;
-  if (!!DYN_KODER[kode].test === nyt) return;
+  if (!DYN_KODER[kode]) return false;
+  if (!!DYN_KODER[kode].test === nyt) return true;
   DYN_KODER[kode].test = nyt || undefined;
   VIRKSOMHEDSKODER[kode] = DYN_KODER[kode];
-  try { await vaneGemRow("kunde_koder", DYN_KODER); } catch (e) {}
-  if (sb) { try {
-    if (!(await kundeDefGem(kode))) kundeDefAdvar(kode, document.getElementById("nkMsg"));
-  } catch (e) {} }
+  const ok = await kkDefPersist(kode);   /* KVITBEVIS */
   renderKundeKort();
   try { crmFanerTegn(); } catch (e) {}
-  try { renderKunder(); } catch (e) {}
+  try { renderKunder(); } catch (e) {}  return ok;
 }
 async function kkForretningGem() {
   /* Samme moenster som kkNavnGem: def'en loeftes over i kunde-laget, hvis kunden er fast
      opsat, saa valget kan gemmes — ellers ville det se ud, som om det blev gemt. */
-  const felt = document.getElementById("ki_forretning"); if (!felt || !KUNDEKORT) return;
+  const felt = document.getElementById("ki_forretning"); if (!felt || !KUNDEKORT) return false;
   const kode = KUNDEKORT.kode;
   const nyt = (felt.value || "").trim();
   if (!DYN_KODER[kode] && VIRKSOMHEDSKODER[kode]) DYN_KODER[kode] = VIRKSOMHEDSKODER[kode];
-  if (!DYN_KODER[kode]) return;
-  if ((DYN_KODER[kode].forretningstype || "") === nyt) return;
+  if (!DYN_KODER[kode]) return false;
+  if ((DYN_KODER[kode].forretningstype || "") === nyt) return true;
   DYN_KODER[kode].forretningstype = nyt || undefined;
   VIRKSOMHEDSKODER[kode] = DYN_KODER[kode];
-  try { await vaneGemRow("kunde_koder", DYN_KODER); } catch (e) {}
-  if (sb) { try {
-    if (!(await kundeDefGem(kode))) kundeDefAdvar(kode, document.getElementById("nkMsg"));
-  } catch (e) {} }
+  const ok = await kkDefPersist(kode);   /* KVITBEVIS */
   try { if (typeof CURRENT_DEF !== "undefined" && CURRENT_DEF && CURRENT_DEF !== DYN_KODER[kode] && CURRENT_DEF.virksomhed === DYN_KODER[kode].virksomhed) CURRENT_DEF.forretningstype = nyt || undefined; } catch (e) {}
-  renderKundeKort();
+  renderKundeKort();  return ok;
 }
 function kkVelkomstMail(bruger, pass) {
   /* Åbner en færdigskrevet velkomstmail i Idas mailprogram — intet sendes automatisk. */
@@ -98681,9 +98655,9 @@ function kkAftaleSektion(kode) {
 }
 
 async function gemKundeAftaleRet(id) {
-  if (!sb) return;
+  if (!sb) return false;
   const titel = document.getElementById("ar_titel").value.trim();
-  if (!titel) return;
+  if (!titel) return false;
   const noteEl = document.getElementById("ar_note");
   const delEl = document.getElementById("ar_deltagere");
   const opdatering = {
@@ -98716,10 +98690,14 @@ async function gemKundeAftaleRet(id) {
   }
   if (!res || res.error) {
     delete opdatering.tid_slut;
-    try { await sb.from("kunde_aftaler").update(opdatering).eq("id", id); } catch(e2) {}
+    try { res = await sb.from("kunde_aftaler").update(opdatering).eq("id", id); } catch(e2) {}
   }
+  /* KVITBEVIS (18/12): rækken skal findes, og tekstfelterne skal kunne læses tilbage med det nye indhold */
+  let ok = !!(res && !res.error);
+  if (ok) { const tekst = {}; ["titel", "note", "deltagere", "link"].forEach(function (k) { if (Object.prototype.hasOwnProperty.call(opdatering, k)) tekst[k] = opdatering[k]; }); ok = await laesTilbageEns("kunde_aftaler", { id: id }, tekst); }
   CRM_AFT_RET = null;
   refreshKundeAftaler();
+  return ok;
 }
 
 async function kkTilfoejAftale() {
@@ -98937,9 +98915,8 @@ async function aftalePopGem() {
   const p = AFTALE_POP; if (!p) return;
   const msg = document.getElementById("aftalePopMsg");
   if (msg) msg.textContent = "Gemmer\u2026";
-  await gemKundeAftaleRet(p.id);
-  if (msg) msg.textContent = "Gemt";
-  aftalePopLuk();
+  const ok = await kvitBevist(gemKundeAftaleRet(p.id), function (t) { if (msg) msg.textContent = t; }, "Gemt", "Aftalen blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
+  if (ok) aftalePopLuk();
 }
 async function aftalePopSlet() {
   const p = AFTALE_POP; if (!p) return;
@@ -99681,9 +99658,9 @@ function velkomstFlet(mal, data) {
 function velkomstGem(type) {
   const e = document.getElementById("vm_emne_" + type), t = document.getElementById("vm_tekst_" + type);
   VELKOMST_TEKSTER[type] = { emne: e ? e.value : "", tekst: t ? t.value : "" };
-  vaneGemRow("velkomstmails", VELKOMST_TEKSTER);
   const m = document.getElementById("vm_msg_" + type);
-  if (m) { m.textContent = "Gemt \u2713"; m.style.color = "var(--black)"; setTimeout(() => { m.textContent = ""; }, 2400); }
+  if (m) { m.textContent = "Gemmer …"; m.style.color = "var(--gray3)"; }
+  return kvitBevist(vaneGemBevist("velkomstmails", VELKOMST_TEKSTER), function (t, fejl) { if (m) { m.textContent = t; m.style.color = fejl ? "var(--red)" : "var(--black)"; setTimeout(() => { m.textContent = ""; }, 2400); } }, "Gemt \u2713", "Ikke gemt. Prøv igen.");   /* KVITBEVIS */
 }
 function velkomstNulstil(type) {
   delete VELKOMST_TEKSTER[type];
@@ -99926,14 +99903,7 @@ async function papirkurvTegn() {
    det vigtigste sted i hele appen at have en kvittering. */
 async function kundeDefGem(kode) {
   if (!sb || !kode || !DYN_KODER[kode]) return false;
-  try {
-    const eks = await sb.from("skema_svar").update({ svar: DYN_KODER[kode] })
-      .eq("kode", kode).eq("navn", "config").eq("skema", "kunde_def").select();
-    if (eks.data && eks.data.length) return true;
-    const ny = await sb.from("skema_svar")
-      .insert({ kode: kode, navn: "config", skema: "kunde_def", svar: DYN_KODER[kode] }).select();
-    return !!(ny.data && ny.data.length);
-  } catch(e) { return false; }
+  return await skrivBevist("skema_svar", { kode: kode, navn: "config", skema: "kunde_def" }, { svar: DYN_KODER[kode] });   /* KVITBEVIS: læst tilbage */
 }
 /* Siger det RENT UD, naar definitionen ikke landede — for konsekvensen er, at kunden
    ikke kan logge ind, og det opdager man ellers foerst, naar de ringer. */
@@ -106248,20 +106218,22 @@ function ksValgArk(titel, id, fn) {
 }
 async function ksValgSaet(id, i, fn) {
   const s = document.getElementById(id); if (!s || typeof window[fn] !== "function") { try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (e) {} return; }
-  s.selectedIndex = i; try { await window[fn](); } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} return; }
-  try { husKvit("Gemt."); } catch (e) {} ksIndstGen();
+  s.selectedIndex = i;
+  await kvitBevist(Promise.resolve().then(function () { return window[fn](); }), function (t, fejl) { try { if (fejl) husBesked(t); else husKvit(t); } catch (e) {} }, "Gemt.", "Det blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
+  ksIndstGen();
 }
 function ksTekstArk(titel, ph, id, fn) {
   const e0 = document.getElementById(id);
   arkAabn({ titel: titel, ph: ph, tekst: e0 ? e0.value : "", enLinje: true, udenVedh: true, udenMik: true, maaTomt: true, send: "Gem", chips: [], gem: async function (t) {
     const f = document.getElementById(id); if (!f || typeof window[fn] !== "function") return false;
-    f.value = String(t || "").trim(); await window[fn](); ksIndstGen(); return "Gemt."; } });
+    f.value = String(t || "").trim(); const ok = await kvitBevist(Promise.resolve().then(function () { return window[fn](); }), function () {}, "", ""); ksIndstGen(); return ok ? "Gemt." : false; } });   /* KVITBEVIS: arket siger »Kunne ikke gemme«, når basen ikke bekræfter */
 }
 function ksJaNejArk(titel, id, fn, ja, nej) { bf3ValgArk(titel, [[esc(ja), "ksFlueSaet('" + id + "',true,'" + fn + "')"], [esc(nej), "ksFlueSaet('" + id + "',false,'" + fn + "')"]], { ingenRoed: true }); }
 async function ksFlueSaet(id, v, fn) {
   const e = document.getElementById(id); if (!e || typeof window[fn] !== "function") { try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (x) {} return; }
-  e.checked = !!v; try { await window[fn](); } catch (x) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (x2) {} return; }
-  try { husKvit("Gemt."); } catch (x) {} ksIndstGen();
+  e.checked = !!v;
+  await kvitBevist(Promise.resolve().then(function () { return window[fn](); }), function (t, fejl) { try { if (fejl) husBesked(t); else husKvit(t); } catch (e) {} }, "Gemt.", "Det blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
+  ksIndstGen();
 }
 /* Instagram, Drive-mappe og nyhedsbrev gemmes med CRM-listens gem (crmSkrivInfo), der fletter ind i kunde_info — kortets kkInfoGemNu skriver hele rækken om og ville tabe telefonnummeret */
 function ksInfoArk(k, felt, titel, ph) {
@@ -106289,7 +106261,7 @@ async function ksAltAabentSaet(k, til) {
 function ksNyhedsArk(k) { bf3ValgArk("Nyhedsbrevet", [["Tilmeldt", "ksNyhedsSaet('" + k + "',true)"], ["Ikke tilmeldt", "ksNyhedsSaet('" + k + "',false)"]], { ingenRoed: true }); }
 async function ksNyhedsSaet(k, v) { if (!(await crmSkrivInfo({ kode: k }, "nyhedsbrev", v ? "true" : ""))) return; try { if (KSY_DATA && KSY_DATA.k === k) KSY_DATA.D.info = Object.assign({}, KSY_DATA.D.info, KUNDE_INFO[k] || {}); } catch (e) {} ksIndstGen(); }
 /* FUNKTIONER TIL/FRA: kortets egen vælger (#kkFunkValg) flyttes ind i det lille ark og hjem igen — gem med kkFunkGem (samme greb som lektionsadgangen) */
-function ksFunkArk() { ksNodeArk("kkFunkValg", "Funktioner", function () { try { renderFunkValg("kkFunkValg", (VIRKSOMHEDSKODER[KUNDEKORT.kode] || {}).funktioner || null); } catch (e) {} }, async function () { await kkFunkGem(); return ""; }); }
+function ksFunkArk() { ksNodeArk("kkFunkValg", "Funktioner", function () { try { renderFunkValg("kkFunkValg", (VIRKSOMHEDSKODER[KUNDEKORT.kode] || {}).funktioner || null); } catch (e) {} }, async function () { return (await kkFunkGem()) ? "" : "Ikke gemt. Prøv igen."; }); }
 function ksNodeArk(nodeId, titel, forbered, gem) {
   const node = document.getElementById(nodeId); if (!node || typeof KUNDEKORT === "undefined" || !KUNDEKORT) return;
   try { forbered(); } catch (e) {}
@@ -106300,7 +106272,7 @@ function ksNodeArk(nodeId, titel, forbered, gem) {
   document.getElementById("ksLekHost").appendChild(node);
   const luk = function () { try { if (hjem && hjem.isConnected) hjem.insertBefore(node, efter && efter.parentElement === hjem ? efter : null); } catch (e) {} m.style.display = "none"; m.innerHTML = ""; };
   document.getElementById("ksLekLuk").onclick = luk; m.onclick = function (e) { if (e.target === m) luk(); };
-  document.getElementById("ksLekGemKnap").onclick = async function () { const fejl = await gem(); if (fejl) { const f = document.getElementById("ksLekFejl"); if (f) f.textContent = fejl; return; } luk(); try { husKvit("Gemt."); } catch (e) {} ksIndstGen(); };
+  document.getElementById("ksLekGemKnap").onclick = async function () { let besked = ""; await kvitBevist(Promise.resolve().then(gem).then(function (f) { besked = f || ""; return !f; }), function (t, fejl) { if (fejl) { const f = document.getElementById("ksLekFejl"); if (f) f.textContent = besked || t; return; } luk(); try { husKvit(t); } catch (e) {} ksIndstGen(); }, "Gemt.", "Det blev ikke gemt. Prøv igen."); };   /* KVITBEVIS */
   m.style.display = "flex";
 }
 /* PERSONEN: kaldenavn, sprog, køn og fødselsdag — samme gem pr. felt som kortets Brugere-række (kkPersonInfoGem) */
@@ -106338,8 +106310,7 @@ async function ksSelvopretSaet(v) {
   let sel = document.getElementById("ki_selvopret");
   if (sel && !sel.querySelector('option[value="' + v + '"]')) { try { await kkHentSelvopret(); } catch (e) {} sel = document.getElementById("ki_selvopret"); }
   if (!sel) { try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (e) {} return; }
-  sel.value = v; await kkSelvopretGem();
-  try { husKvit("Gemt."); } catch (e) {}
+  sel.value = v; await kvitBevist(kkSelvopretGem(), function (t, fejl) { try { if (fejl) husBesked(t); else husKvit(t); } catch (e) {} }, "Gemt.", "Det blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
   ksIndstGen();   /* tegnes om med det, basen nu siger (kkHentSelvopret) */
 }
 /* LEKTIONSADGANG I DET LILLE ARK: kortets egen lektionsvælger (#kkLekValg) flyttes ind i arket og hjem igen — samme gem (kkLekGem) som kortet (samme greb som kkNyArk) */
@@ -106355,10 +106326,8 @@ function ksLekArk() {
   document.getElementById("ksLekLuk").onclick = luk;
   m.onclick = function (e) { if (e.target === m) luk(); };
   document.getElementById("ksLekGemKnap").onclick = async function () {
-    await kkLekGem();
-    const msg = document.getElementById("kkLekMsg"); const fejl = msg && /red/.test(String(msg.style.color || ""));
-    if (fejl) { const f = document.getElementById("ksLekFejl"); if (f) f.textContent = msg.textContent; return; }
-    luk(); try { husKvit("Gemt."); } catch (e) {} ksIndstGen();
+    const msg = document.getElementById("kkLekMsg");
+    await kvitBevist(kkLekGem(), function (t, fejl) { if (fejl) { const f = document.getElementById("ksLekFejl"); if (f) f.textContent = (msg && msg.textContent) || t; return; } luk(); try { husKvit(t); } catch (e) {} ksIndstGen(); }, "Gemt.", "Det blev ikke gemt. Prøv igen.");   /* KVITBEVIS */
   };
   m.style.display = "flex";
 }

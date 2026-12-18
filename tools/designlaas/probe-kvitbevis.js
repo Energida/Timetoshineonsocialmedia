@@ -3,7 +3,7 @@
    ELLER stå på listen KENDT (fandtes før 18/12 og stod ikke på gennemgangens liste over ubeviste) ELLER på VENTER (ubevist, rettes i udgave 2 og 3 — listen skrumper med hver udgave).
    En NY funktion med en kvittering uden hjælperen falder. Desuden: hjælperne findes, og en funktion, der er rettet, må ikke stå på VENTER. */
 var KENDT = ["ahRetArk", "appOenskeGem", "appOenskeSvarGem", "arkSend", "b2FlytTil", "b2Handl", "b2SletTing", "b2StatusHtml", "bf3BeskedArk", "bf3BeskedGem", "bf3CsNyArk", "bf3FulgtOp", "bf3LekFelt", "bf3LekTrin", "bf3LekUdgiv", "bf3ManusIdeGem", "bf3ModDage", "bf3ModDato", "bf3ModDatoBekraeft", "bf3ModGem", "bf3ModPopGem", "bf3ModRegel", "bf3PlusSendfelt", "bf3RaaGem", "bf3SlNyArk", "bf3SlRet", "bf3SortAabn", "bf3TurRkHtml", "bf3UdenProdFlyt", "bibAfsnitArk", "bibBrugArk", "bibDbArk", "bibTingArk", "bibTingFlytTil", "bibTingTilOpskrift", "bibTingTilStudie", "bkGemMedKvit", "bkSkabNy", "briefGemNu", "briefGodkArkSend", "briefGodkBarVis", "briefGodkDirekte", "briefGodkFliseHtml", "briefGodkFraForside", "briefGodkSend", "briefGodkSvar", "briefLinkArk", "briefMaalgruppeArk", "briefMaterialeRet", "briefSamletHtml", "briefSendTilGem", "briefSkrivGem", "briefSoejleArkStart", "bsGemByggestenFraBygger", "bsSoejleGemSnart", "bsTodoRet", "byggRet", "byggVoks", "crmAdrSkriv", "crmFeltSkriv", "crmSkrivInfo", "crmSkrivKontakt", "crmStdSaet", "crmTagOmdoeb", "crmTagSaet", "crmTagSletAlle", "crmValgAendr", "crmValgOmdoeb", "crmValgtSlet", "csIbKort", "csIbSlet", "csIdeFang", "cvGemOgTilbage", "dashFangStep", "delCustomer", "delKundeAftale", "delKundeOpgave", "driveKortGem", "dtFeltSkriv", "dtSkubStd", "egneGem", "exportCsv", "fangNoteGem", "fejlArkAaben", "fejlSend", "foodIngArk", "gamleKunderSend", "gemDriveLink", "gemKundeTrin", "gemNyAdgangskodeInd", "gsdPunktRet", "haengRetAabn", "hcGemNu", "hcTeksterGem", "htbArkGem", "htbGruppeNy", "htbNyGem", "htbSlet", "ib2BeskedSletNu", "ib2OlHtml", "ib2Send", "ib2Vent", "ib3FbSlet", "ib3SamtaleSletNu", "ibIdeFlytTil", "ibVaegIdeKort", "ibkFaner", "ibnMappeFlyt", "ibnNyHtml", "ibvLaegI", "ideKladdeStatus", "ideUpdate", "indbakkeRegn", "indbakkenAaben", "inspKortHtml", "kbLinksGem", "kbsBeskrGemNu", "kbuOpgGemNu", "kbuOpgKvit", "kbuOpgUdgivNu", "kbuStatusArk", "kbuStatusTegn", "kbuUdgiv", "kkFunkGem", "kkUtemaGemAdmin", "klipBud6Tegn", "ksAltAabentSaet", "ksInfoArk", "ksKontaktRet", "ksLoginArk", "ksNoterGem", "ksPersonArk", "ksYgtTegn", "kundeAftaleRet", "kundeArkGem", "kundeBeskedSend", "kundeHaengListe", "kundeNoterHent", "kundeOpgSwipeSlet", "lekFavKnap", "lekFavToggle", "lekMbRender", "maalsGem", "maanedNavn", "mailsDashInd", "mailsRetGem", "mailsSendtVis", "mailsSlet", "manusIdeFang", "manusIdeRetGem", "minProfilGemInd", "moedeDsGem", "moedeVaelgArkGem", "mqFlytTil", "mqForslagKort", "mr2Gem", "mrBlokRetArk", "mrFelterGem", "mrSideGem", "mrSideSlet", "mrTilfoejArkGammel", "noteGemSikker", "nyIdeGem", "openBriefSide", "opslagRefleksionVis", "ovelseBeroert", "ovelseGemIgen", "ovelseServerAuto", "papirkurvTegn", "perfMaalRet", "perfMoedeGem", "perfMoedeNoterGem", "perfMoedeSkriv", "prHvemGem", "profilHelligSkift", "profilSkriftSkift", "profilTommeSkift", "rapSkift", "renderKundeKort", "renderRate", "saveBrief", "saveMaalUge", "sbmRetGem", "stratGem", "svar", "teGemNu", "teSoejle1AGemNu", "teTypeNavn", "tilpasAaben", "tilpasMaalGem", "turStFelt", "turStHtml", "turStUdgiv", "venterRaekkerFra", "vkDriveGem", "vkNoterGemNu", "woKundeBesked"];
-var VENTER = { 2: ["gemButiksprofil", "gemUgensFokus", "kkMtemaGemAdmin", "kkPersonGemRk", "gemMoedeNoter", "vkAdmGem", "aftalePopGem", "velkomstGem", "kkLekGem", "ksValgSaet", "ksFlueSaet", "ksTekstArk", "ksSelvopretSaet", "ksLekArk", "ksNodeArk"], 3: ["ibSletFlise", "hjSlet", "ib2NoteSlet", "ib3Slet", "b2SletNode", "b2SletSek", "dtSkubSend", "ahSlet"] };
+var VENTER = { 2: [], 3: ["ibSletFlise", "hjSlet", "ib2NoteSlet", "ib3Slet", "b2SletNode", "b2SletSek", "dtSkubSend", "ahSlet"] };
 (async function () {
   var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   try {
@@ -42,6 +42,35 @@ var VENTER = { 2: ["gemButiksprofil", "gemUgensFokus", "kkMtemaGemAdmin", "kkPer
       tjek(!/^Gemt/.test(String(st.textContent || '')), 'Studio · kommentar i manus: »' + st.textContent + '«, selv om 0 rækker blev skrevet');
       st.remove();
     } finally { sb.from = glFrom; KBU = glKBU; }
+    /* ADFÆRD · udgave 2 (Backstage-kundekortet og indstillinger): en base i hukommelsen, der ENTEN gemmer (»Gemt«) ELLER svarer »1 række« uden at gemme (aldrig »Gemt«) */
+    var lav = function (gemmer) { var rk = []; var ens = function (r, f) { return Object.keys(f).every(function (k) { return String(r[k]) === String(f[k]); }); };
+      return function (tabel) { var b = { f: {}, op: null, fe: null, tabel: tabel };
+        ['select', 'limit', 'order', 'maybeSingle'].forEach(function (k) { b[k] = function () { return b; }; });
+        b.eq = function (k, v) { b.f[k] = v; return b; }; b.update = function (x) { b.op = 'u'; b.fe = x; return b; }; b.insert = function (x) { b.op = 'i'; b.fe = x; return b; };
+        b.then = function (ok, no) { var mine = rk.filter(function (r) { return r.tabel === tabel && ens(r, b.f); }), data;
+          if (b.op === 'u') { if (gemmer) mine.forEach(function (r) { Object.assign(r, JSON.parse(JSON.stringify(b.fe))); }); data = mine.length ? mine.map(function () { return { id: 1, kode: 'x' }; }) : (gemmer ? [] : [{ id: 1, kode: 'x' }]); }
+          else if (b.op === 'i') { if (gemmer) rk.push(Object.assign({ tabel: tabel }, JSON.parse(JSON.stringify(b.fe)))); data = [{ id: 1, kode: 'x' }]; }
+          else data = mine.length ? mine.map(function (r) { return JSON.parse(JSON.stringify(r)); }) : (gemmer ? [] : [{ svar: { gammel: 1 }, login_klar: null, titel: 'gammel' }]);
+          return Promise.resolve({ data: data, error: null }).then(ok, no); }; return b; }; };
+    var glKK = typeof KUNDEKORT !== 'undefined' ? KUNDEKORT : undefined, glHK = window.husKvit, glHB = window.husBesked, kvitter = [];
+    var mk = function (id, tag) { var e = document.getElementById(id); if (!e) { e = document.createElement(tag || 'div'); e.id = id; e.style.display = 'none'; document.body.appendChild(e); e.dataset.zz = '1'; } return e; };
+    try {
+      KUNDEKORT = { kode: 'ZZKVIT' };
+      window.husKvit = function (t) { kvitter.push('kvit:' + t); }; window.husBesked = function (t) { kvitter.push('besked:' + t); };
+      mk('bpSaelger', 'input').value = 'Tøj'; mk('bpBy', 'input').value = 'Aarhus'; mk('bpAnsatte', 'input').value = '4';
+      var bp = mk('bpMsg'), uf = mk('ugensFokusFelt', 'textarea'), um = mk('ugensFokusMsg'); uf.value = 'Fokus på julen';
+      for (var g = 0; g < 2; g++) {
+        var gemmer = g === 0, navn = gemmer ? 'base der gemmer' : 'base der ikke gemmer';
+        sb.from = lav(gemmer); bp.textContent = ''; um.textContent = '';
+        await gemButiksprofil(); await gemUgensFokus();
+        tjek(/^Gemt/.test(bp.textContent) === gemmer, 'Backstage · butiksprofil (' + navn + '): »' + bp.textContent + '«');
+        tjek(/^Gemt/.test(um.textContent) === gemmer, 'Backstage · ugens fokus (' + navn + '): »' + um.textContent + '«');
+        var s0 = mk('zzKsValg', 'select'); s0.innerHTML = '<option>a</option><option>b</option>'; window.zzKsFn = async function () { return await skrivBevist('skema_svar', { kode: 'ZZKVIT', navn: 'config', skema: 'zz' }, { svar: { v: 2 } }); };
+        kvitter = [];
+        await ksValgSaet('zzKsValg', 1, 'zzKsFn');
+        tjek(kvitter.indexOf('kvit:Gemt.') > -1 === gemmer, 'Backstage · kundeindstilling (' + navn + '): ' + JSON.stringify(kvitter));
+      }
+    } finally { sb.from = glFrom; KUNDEKORT = glKK; window.husKvit = glHK; window.husBesked = glHB; delete window.zzKsFn; [].forEach.call(document.querySelectorAll('[data-zz="1"]'), function (e) { e.remove(); }); }
   } catch (e) { fejl.push('scriptfejl: ' + (e && e.message)); }
   console.log('SELE KVITBEVIS ' + (fejl.length ? 'FEJL ' + innerWidth + ' (' + n + ' tjek) ' + fejl.join(' ## ') : 'OK ' + innerWidth + ' (' + n + ' tjek)'));
 })();
