@@ -45,10 +45,29 @@
     try {
       CURRENT_DEF = Object.assign({}, glDef || {}, { type: 'kursus', alt_aabent: false }); KLIP_ER_IDA = false; SOM_KUNDE = false;
       var L = ['3-8', '4-1', '4-2', '4-3', '4-4'].map(function (id) { return { id: id, ovelse: [] }; }); window.kursusLektionerAktive = function () { return L; };
-      Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); KURSUS_SET['3-8'] = true; KURSUS_SET['4-2'] = true; KURSUS_SET['4-3'] = true;   /* kunden har set 3.2 og 3.3, før den nye 3.1 kom (SKEMAKVIT 18/12: ingen særregel for »set længere fremme« — den åbnede Modul 0's spørgeskemavej forkert) */
+      Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); KURSUS_SET['3-8'] = true; KURSUS_SET['4-3'] = true;   /* kunden har set 3.3 (men ikke 3.2), før den nye 3.1 kom — værnet fra Modul 3 og frem (Ida 18/12: set forbliver set) */
       tjek(!lekLaastAfForrige('4-1') && !lekLaastAfForrige('4-2') && !lekLaastAfForrige('4-4'), 'D · kunden har set lektion 3.3: den nye 3.1 eller 3.2 låser (' + JSON.stringify([lekLaastAfForrige('4-1'), lekLaastAfForrige('4-2'), lekLaastAfForrige('4-4')]) + ')');
+      KURSUS_SET['4-2'] = true; tjek(!lekLaastAfForrige('4-1') && !lekLaastAfForrige('4-2') && !lekLaastAfForrige('4-4'), 'D · kunden har set 3.2 og 3.3: den nye 3.1 låser noget');
       delete KURSUS_SET['4-2']; delete KURSUS_SET['4-3'];
       tjek(!lekLaastAfForrige('4-1') && !!lekLaastAfForrige('4-2'), 'D · kontrol: for en kunde, der ikke er nået så langt, gælder rækkefølgen stadig');
+      /* D3 · APPENS RIGTIGE LEKTIONSLISTE (Le Chef 18/12: bevis på live-data): hele forløbet som appen kender det (moduler gjort synlige), med og uden den nye 3.1 (4-1).
+         For hver kunde, der har set alt til og med en lektion i Modul 3 eller senere: alt, der var åbent før 3.1 kom, er stadig åbent, og alt set er stadig set. */
+      var glPub = window.pubErPubliceret, glAdg = window.kursusAdgang, glVid = window.lekHarVideo;
+      window.kursusLektionerAktive = glL;
+      try { window.pubErPubliceret = function () { return true; }; window.kursusAdgang = function () { return null; }; window.lekHarVideo = function () { return true; }; try { pubErPubliceret = window.pubErPubliceret; kursusAdgang = window.kursusAdgang; lekHarVideo = window.lekHarVideo; } catch (e) {} } catch (e) {}
+      var ALLE = glL().map(function (l) { return { id: l.id, ovelse: [] }; }).filter(function (l) { return l.id !== '4-1'; });
+      var i42 = ALLE.findIndex(function (l) { return l.id === '4-2'; });
+      tjek(ALLE.length > 20 && i42 > 0, 'D3 · appens lektionsliste kunne ikke læses (' + ALLE.length + ' lektioner, 4-2 på plads ' + i42 + ')');
+      var MED = ALLE.slice(0, i42).concat([{ id: '4-1', ovelse: [] }]).concat(ALLE.slice(i42)), brud = [];
+      for (var k = i42; k < ALLE.length && i42 > 0; k++) {
+        Object.keys(KURSUS_SET).forEach(function (x) { delete KURSUS_SET[x]; }); ALLE.slice(0, k + 1).forEach(function (l) { KURSUS_SET[l.id] = true; });
+        window.kursusLektionerAktive = function () { return ALLE; }; var foer = ALLE.filter(function (l) { return !lekLaastAfForrige(l.id); }).map(function (l) { return l.id; });
+        window.kursusLektionerAktive = function () { return MED; }; var efter = MED.filter(function (l) { return !lekLaastAfForrige(l.id); }).map(function (l) { return l.id; });
+        foer.forEach(function (id) { if (efter.indexOf(id) < 0) brud.push('set til ' + ALLE[k].id + ': ' + id + ' låst'); });
+        ALLE.slice(0, k + 1).forEach(function (l) { if (!KURSUS_SET[l.id]) brud.push('set til ' + ALLE[k].id + ': ' + l.id + ' ikke længere set'); });
+      }
+      tjek(!brud.length, 'D3 · en kunde mister adgang, når 3.1 kommer: ' + brud.slice(0, 6).join(' · '));
+      window.pubErPubliceret = glPub; window.kursusAdgang = glAdg; window.lekHarVideo = glVid; try { pubErPubliceret = glPub; kursusAdgang = glAdg; lekHarVideo = glVid; } catch (e) {}
     } finally { window.kursusLektionerAktive = glL; Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); Object.assign(KURSUS_SET, glSet); CURRENT_DEF = glDef; KLIP_ER_IDA = glIda; SOM_KUNDE = glSK; }
     /* E · bjælken står kun, så længe fejlen gælder (3.2 »Rykker 1, 2 & Inkasso« viste Shinemanagerens bjælke) */
     window.visSyncFejl = glV; var gl0 = document.getElementById('syncFejl'); if (gl0) gl0.remove();
