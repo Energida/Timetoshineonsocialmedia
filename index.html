@@ -107069,9 +107069,25 @@ function bf3ModDatoFyld() {
   });
   try { if (typeof datoTomTjek === "function") datoTomTjek(); } catch (e) {}
 }
+/* MODDATO (Ida 18/12 via Le Chef, ordret: »disse datofelter forvirrer mig helt vild!«): feltet »Åbner dd.mm.åååå« i modullisten og modulets sidekolonne var tomt, når modulet
+   følger reglen — og reglen stod ingen steder. Nu står reglen i husets ord i feltet: »7 dage efter kundens start« · »når Modul 2 er gennemført« · »med det samme« · eller datoen,
+   når der er sat en. Et tryk åbner den SAMME datovælger som modulkortet (bf3ModDato → ygtDatoGem): datoen rettes ét sted. Tændt efter Idas »Ja, læg det ud« 18/12. Spærre: MODDATO. */
+let MODDATO_REGEL_TIL = true;   /* tændt: Idas klik »Ja, læg det ud« 18/12 på billederne af modullisten og kolonnen 390/1440, via Le Chef */
+function bf3ModRegelOrd(n) {
+  n = String(n);
+  if (YGT_EFTER[n]) return ygtEfterOrd(n);
+  const d = YGT_DATO[n]; if (d) return dkDatoLangUge(d).toLowerCase();
+  const dage = Number(YGT_DAG[n]) || 0; return dage > 0 ? dage + (dage === 1 ? " dag" : " dage") + " efter kundens start" : "med det samme";
+}
+function bf3ModRegelHtml(n) {
+  return '<span class="bs3-moddato bs3-moddato-regel" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()"><span class="bs3-moddato-l">Åbner</span><button type="button" class="bs3-felt bs3-moddato-f bs3-moddato-r" id="bf3Mr' + n + '" onclick="bf3ModRegelRet(\'' + n + '\')" aria-label="Hvornår Modul ' + esc(modulVisNr(n)) + ' åbner">' + esc(bf3ModRegelOrd(n)) + '</button></span>';
+}
+function bf3ModRegelFyld() { [].forEach.call(document.querySelectorAll("button.bs3-moddato-r"), function (b) { const n = String(b.id || "").replace("bf3Mr", ""); b.textContent = bf3ModRegelOrd(n); }); }
+function bf3ModRegelRet(n) { bf3ModDato(n, function (ok) { try { bf3ModRegelFyld(); } catch (e) {} if (!ok) { try { husBesked("Datoen blev ikke gemt. Prøv igen."); } catch (e) {} } }); }   /* feltet viser selv den nye dato eller regel, når den er gemt */
 function bf3ModDatoRkHtml(nr) {
   try {
     const n = String(parseInt(nr, 10)); if (!(YGT_DAG_STD[n] > 0)) return '';
+    if (MODDATO_REGEL_TIL) { if (!YGT_DAGE_HENTET && !window.__BF3_DATO_HENT) { window.__BF3_DATO_HENT = 1; ygtDageHent().then(function () { window.__BF3_DATO_HENT = 0; try { bf3ModRegelFyld(); } catch (e) {} }, function () { window.__BF3_DATO_HENT = 0; }); } return bf3ModRegelHtml(n); }
     /* v3433 · DATOERNE STOD TOMME EFTER GENINDLÆSNING, SELV OM DE VAR GEMT (Ida 22/11: »jeg har sat og bekræftet datoer her!! hvorfor er de ikke gemt!!«). MÅLT i basen af »Ny chef«: ygt:dage havde alle datoer; intet var tabt.
        ÅRSAG: oversigten læste YGT_DATO uden at have hentet den (kun kundens vej og et åbnet modul hentede). Nu hentes datoerne, første gang et datofelt tegnes, og felterne udfyldes på stedet — uden at siden tegnes om, og uden at røre et felt, Ida er ved at rette. */
     if (!YGT_DAGE_HENTET && !window.__BF3_DATO_HENT) { window.__BF3_DATO_HENT = 1; ygtDageHent().then(function () { window.__BF3_DATO_HENT = 0; try { bf3ModDatoFyld(); } catch (e) {} }, function () { window.__BF3_DATO_HENT = 0; }); }
@@ -116594,6 +116610,7 @@ html body .vkd-grid { gap:12px !important; margin-bottom:12px !important; }
 html body .bs3-moddato { display:inline-flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
 html body .bs3-moddato-l { font-size:13px; color:#686868; }
 html body .bs3-moddato .bs3-moddato-f { width:170px; min-height:44px; height:44px; padding:0 12px; margin:0; font-size:13px; }
+html body .bs3-moddato .bs3-moddato-f.bs3-moddato-r { width:auto; min-width:170px; text-align:left; font-family:Poppins,sans-serif; color:var(--black); cursor:pointer; white-space:normal; height:auto; line-height:1.4; padding:11px 12px; max-width:100%; }   /* MODDATO: reglen i feltet */
 html body .bs3-foldmod .bs3-rk { flex-wrap:wrap; }
 /* YOU GOT THIS-FORSIDEN ER ENS I ALLE BREDDER (Ida 20/11: »vil du sørge for at der ikke kommer ny info uanset skærmens størrelse!!!«). Målt live på 3397 i 786 px: mellem 760 og 899 lå siden i computerens to-spaltede gitter,
    så ringene røg øverst, og overskriften »Lektionerne« stod alene til højre for »Fortsæt hvor du slap«. Nu samme rækkefølge som på bred skærm: Fortsæt hvor du slap · Lektionerne · ringene. */
@@ -116623,6 +116640,8 @@ html body .ms2-fl.ms2-top i { grid-column:1/-1; height:4px; border-radius:4px; b
 html body .ms2-fl.ms2-top u { display:block; height:100%; background:#FC2404; border-radius:4px; }
 html body .ms2-fl.ms2-dato .bs3-moddato { margin-left:0; flex-wrap:wrap; width:100%; }
 html body .ms2-fl.ms2-dato .bs3-moddato .bs3-moddato-f { flex:1; width:auto; min-width:150px; }
+html body .ms2-fl.ms2-dato .bs3-moddato.bs3-moddato-regel { flex-direction:column; align-items:stretch; gap:6px; }   /* MODDATO (Le Chef 18/12: »Lad feltet fylde hele rækkens bredde, så teksten står på én linje«): »Åbner« over feltet i sidekolonnen */
+html body .ms2-fl.ms2-dato .bs3-moddato.bs3-moddato-regel .bs3-moddato-f { flex:none; width:100%; min-width:0; max-width:100%; height:44px; padding:0 12px; white-space:nowrap; }
 html body .ms2-c { flex:none; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; }
 html body .ms2-c.lks-laas { color:#FC2404; }
 html body .ms2-t { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }

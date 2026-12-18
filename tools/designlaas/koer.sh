@@ -2574,6 +2574,15 @@ for MSPB in "390 844" "1440 940"; do
   echo "${UDMSP:-SELE MISTUDIOPLUS FEJL $1: ingen maaling}"
   echo "$UDMSP" | grep -q "SELE MISTUDIOPLUS OK $1" || HERO_OK=0
 done
+# MODDATO (Ida 18/12 via Le Chef: »disse datofelter forvirrer mig helt vild!«): Studios »Åbner«-felt i modullisten og sidekolonnen viser reglen i husets ord eller datoen, aldrig en tom dd.mm.åååå; tryk åbner modulkortets datovælger; slukket som i dag. 390 og 1440.
+KMDAT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-moddato.js")
+for MDATB in "390 844" "1440 940"; do
+  set -- $MDATB
+  RAAMDAT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMDAT" 2>&1)
+  UDMDAT=$(echo "$RAAMDAT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODDATO')
+  echo "${UDMDAT:-SELE MODDATO FEJL $1: ingen maaling}"
+  echo "$UDMDAT" | grep -q "SELE MODDATO OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")
