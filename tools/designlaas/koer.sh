@@ -2662,6 +2662,17 @@ for SKFRB in "390 844" "1440 940"; do
   echo "${UDSKF:-SELE SKEMAFORLOEB FEJL $1: ingen maaling}"
   echo "$UDSKF" | grep -q "SELE SKEMAFORLOEB OK $1" || HERO_OK=0
 done
+# IBTAL4 (Ida 18/12: »hvorfor 116 nu? og da jeg før var på forsiden var den helt tom??« + »når jeg klikker slet bliver de ikke fjernet første gang?«): probe-ibtal4.js paa 390 og 1440 med store grimme data —
+# tallet = præcis det, Indbakken viser (alle kunder, der venter på svar, står der), ens på Hjem og i Indbakken; Slet under »Mangler et produkt« virker ved første tryk, også når listen hentes midt i sletningen,
+# læses tilbage og lægger kortet tilbage med en ærlig besked, hvis den ikke lykkes. Modproevet: faldt paa live, bestaar.
+KIB4=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibtal4.js")
+for IB4RB in "390 844" "1440 940"; do
+  set -- $IB4RB
+  RAAIB4=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIB4" 2>&1)
+  UDIB4=$(echo "$RAAIB4" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBTAL4')
+  echo "${UDIB4:-SELE IBTAL4 FEJL $1: ingen maaling}"
+  echo "$UDIB4" | grep -q "SELE IBTAL4 OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

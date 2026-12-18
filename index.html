@@ -75815,14 +75815,20 @@ async function ibTalHentResten() { const V = function (ms) { return new Promise(
   try { await Promise.race([(async function () { try { await bf3ProdSikr(); } catch (e) {} try { await miSikrHentet(); } catch (e) {} let slH = null; for (let i = 0; i < 40 && !slH; i++) { try { slH = BF3_SL_HENTET; } catch (e) { slH = null; } if (!slH) await V(200); } if (slH) { for (const kk of ["brolls", "kilder"]) { if (!slH[kk]) { try { await bf3SlHent(kk); } catch (e) {} } } } try { if (typeof ONLINEKURSER_EGNE !== "undefined" && ONLINEKURSER_EGNE === null) await manusKurserHent(); } catch (e) {} })(), V(8000)]); } catch (e) {}   /* IBTAL3: BF3_SL_HENTET oprettes først i et senere script — ved start ventes der på den (højst 8 sek.), aldrig en sidefejl */
   window.__IB_UP_HENTET = true;
   try { if (!Array.isArray(window.__AKT_FS)) { const l = await Promise.race([aktForslagAlle(), V(8000).then(function () { return []; })]); if (!Array.isArray(window.__AKT_FS)) window.__AKT_FS = Array.isArray(l) ? l : []; } } catch (e) { if (!Array.isArray(window.__AKT_FS)) window.__AKT_FS = []; }
+  try { await ibFbSikr(); } catch (e) {}   /* IBTAL4: feedbacken */
   try { bsIndbakkeBadge(); } catch (e) {} }   /* en hentning, der hænger eller ikke kan hente, holder aldrig tallet væk i mere end 8 sek. */
+/* IBTAL4 (Le Chef 18/12: »Feedback på lektioner skal tælle med, fordi den står i Indbakken med »Svar««): feedbacken tælles med præcis den liste, Indbakken tegner (hjSkrivListe), og hentes, før tallet står */
+function ibTalFb() { try { if (typeof DT === "undefined") return 0; if (!window.__DT_FB_KLAR && !DT.hentet) return null; return hjSkrivListe().filter(function (h) { return h.indexOf('data-hjs="fb"') > -1; }).length; } catch (e) { return 0; } }
+async function ibFbSikr() { const V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  try { if (typeof DT === "undefined") return; if (!DT.hentet) await Promise.race([(async function () { try { await dtHent(); } catch (e) {} for (let i = 0; i < 40 && DT.henter; i++) await V(200); })(), V(8000)]); } catch (e) {}
+  window.__DT_FB_KLAR = true; }
 function ibTal() {
   if (!window.__RODE_HENTET || !window.__VENTER_HENTET) return null;
   const ygt = typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE;
   if (ygt && Array.isArray(BF3_BESKEDER) && !window.__BF3_BESKEDER_HENTER) IB_TAL_SAMT = ib3Samtaler(BF3_BESKEDER).filter(ib3Venter).length;
   if (ygt && IB_TAL_SAMT === null) return null;
-  const up = ibTalUdenProd(), af = ibTalAkt(); if (up === null || af === null) return null;
-  return (RODEBUTIK || []).length + ibVentListe(window.__VENTER).length + (ygt ? IB_TAL_SAMT : 0) + up + af;
+  const up = ibTalUdenProd(), af = ibTalAkt(), fb = ibTalFb(); if (up === null || af === null || fb === null) return null;
+  return (RODEBUTIK || []).length + ibVentListe(window.__VENTER).length + (ygt ? IB_TAL_SAMT : 0) + up + af + fb;
 }
 function bsIndbakkeBadge() {
   try {
@@ -91828,6 +91834,7 @@ async function manusIdeHent() {
      Nu husker »manus_ideer_fjernet« også hver sletning, og listen renses for dem — både browserens kopi og basens egen (hvis en gammel kopi allerede har lagt dem tilbage). */
   try { const fj = await vaneRow("manus_ideer_fjernet"); if (Array.isArray(fj) && fj.length) { const vaek = new Set(fj.map(String)); const ren = function (l) { return (l || []).filter(function (x) { return x && !vaek.has(String(x.id || ("t:" + x.t))); }); }; lokal = ren(lokal); if (Array.isArray(fra)) { const foer = fra.length; fra = ren(fra); if (fra.length < foer) MI_RENSET = true; } } } catch (e) {}
   MANUS_IDEER = manusIdeFlet(fra, lokal); MI_HENTET_TID = Date.now();
+  try { if (MI_SLETTER.size) MANUS_IDEER = MANUS_IDEER.filter(function (x) { return !MI_SLETTER.has(miNoegle(x)); }); } catch (e) {}   /* IBTAL4: en idé, der er ved at blive slettet, kommer ikke tilbage med en hentning */
   /* Kun naar vi HAR set serverens svar, tor vi skrive listen tilbage. Er svaret udeblevet,
      arbejder vi videre paa skaermen — men roerer ikke det, der ligger i basen. */
   MANUS_IDEER_HENTET = (fra !== null) || (Array.isArray(lokal) && lokal.length > 0);
@@ -92048,11 +92055,32 @@ async function manusIdeRetGem(id, tekstInd) {
   if (ok === false) { try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (e) {} return false; }
   return "Gemt.";
 }
+/* SLETTET VED FØRSTE TRYK (Ida 18/12: »når jeg klikker slet bliver de ikke fjernet første gang?«): sletningen tegnede Studio, som hentede listen igen (MANUSFLET, højst hvert 15. sek.),
+   før gemningen var nået frem — basens gamle kopi blev flettet ind, og kortet stod der igen. Nu er en idé, der er ved at blive slettet, aldrig med i en hentning (MI_SLETTER),
+   kortet og tallet forsvinder med det samme, og sletningen læses tilbage: står idéen stadig i basen, kommer den tilbage med en ærlig besked. Spærre: IBTAL4. */
+const MI_SLETTER = new Set();
+function miNoegle(x) { return String((x && x.id) || ("t:" + (x && x.t))); }
 function manusIdeSlet(id) {
-  const fjernes = MANUS_IDEER.filter(x => x.id === id).map(function (x) { return String(x.id || ("t:" + x.t)); });
+  const ix = MANUS_IDEER.findIndex(x => x && x.id === id), gl = ix > -1 ? MANUS_IDEER[ix] : null;
+  const fjernes = MANUS_IDEER.filter(x => x.id === id).map(function (x) { return String(x.id || ("t:" + x.t)); }), n = fjernes.length ? fjernes : [String(id)];
+  n.forEach(function (k) { MI_SLETTER.add(k); });
   MANUS_IDEER = MANUS_IDEER.filter(x => x.id !== id);
-  manusIdeGemListe();
-  manusIdeHuskFjernet(fjernes.length ? fjernes : [String(id)]);   /* SLETTET ER SLETTET (10/12): sletningen huskes, så en gammel kopi i en anden browser ikke lægger idéen tilbage */
+  try { bsIndbakkeBadge(); } catch (e) {}
+  (async function () {
+    let ok = false;
+    try {
+      const okF = await manusIdeHuskFjernet(n);   /* SLETTET ER SLETTET (10/12): sletningen huskes, så en gammel kopi i en anden browser ikke lægger idéen tilbage */
+      await manusIdeGemListe();
+      const [l, fj] = await Promise.all([vaneRow("manus_ideer"), vaneRow("manus_ideer_fjernet")]);   /* læst tilbage */
+      const husket = Array.isArray(fj) && n.every(function (k) { return fj.map(String).indexOf(k) > -1; });
+      ok = (okF !== false && husket) || (Array.isArray(l) && !l.some(function (x) { return n.indexOf(miNoegle(x)) > -1; }));
+    } catch (e) { ok = false; }
+    n.forEach(function (k) { MI_SLETTER.delete(k); });
+    if (ok) return;
+    if (gl && !MANUS_IDEER.some(function (x) { return miNoegle(x) === miNoegle(gl); })) MANUS_IDEER.splice(Math.min(ix, MANUS_IDEER.length), 0, gl);
+    try { renderManusIdeer(); } catch (e) {} try { renderKlipperum(); } catch (e) {} try { indbakkeTegn(); } catch (e) {}
+    try { husBesked("Idéen kunne ikke slettes. Prøv igen."); } catch (e) {}
+  })();
   renderManusIdeer();
   /* MAALT 23/9: renderManusIdeer tegner den GAMLE kasse, som er skjult i bud 6 — saa en
      sletning kunne ikke ses paa skaermen foer en genindlaesning. Samme for en rettelse. */
@@ -103831,7 +103859,7 @@ function ib2BeskedSlet(kode, id) {
 }
 function ib2UdenProdSlet(type, id) {
   if (type === "ideer") { try { arkSpoerg({ titel: "Slet idéen?", jaTekst: "Ja, slet", nejTekst: "Nej", ja: function () { try { manusIdeSlet(id); } catch (e) {} try { indbakkeTegn(); } catch (e) {} } }); } catch (e) {} }
-  else { try { bf3SlSlet(type, id); } catch (e) {} setTimeout(function () { try { indbakkeTegn(); } catch (e) {} }, 1500); }
+  else { try { bf3SlSlet(type, id); } catch (e) {} }   /* IBTAL4: bf3SlSletNu tegner Indbakken med det samme (før: først efter 1,5 sek.) */
 }
 function ib2MarkFjern(n) { try { const m = bsVenterSetLaes(); delete m[n]; localStorage.setItem("bs_venter_set", JSON.stringify(m)); } catch (e) {} }
 /* handlingen rammer altid den række, flisen viser: rækken slås op i den friske liste, aldrig på nummeret alene */
@@ -103997,8 +104025,13 @@ async function ib2Tegn() {
       const h = ib2Fl((v.kunde || "Kunde") + (v.dato ? " · " + dkDatoKort(String(v.dato)) : "") + (v.tid ? " · kl. " + String(v.tid).slice(0, 5) : ""), esc(v.titel || ""), esc(v.sub || ""), ib2VentValg(v, i));
       return v.slags === "godkend" ? h.replace('<div class="bs3-fl"', '<div class="bs3-fl bs3-roed"') : h;   /* SENDT TIL GODKENDELSE = RØD FLISE (Ida 18/10) */
     }).join('') : bf3Tom("Ingen opgaver fra kunderne.");
-  let fbHtml = ""; try { if (typeof DT !== "undefined" && !DT.feedback) await dtHent(); fbHtml = hjSkrivListe().filter(function (h) { return h.indexOf('data-hjs="fb"') > -1; }).join(""); } catch (e) { fbHtml = ""; }   /* feedback med 1-3 stjerner står i Indbakken, ikke på Hjem (Ida 10/12) */
-  const beskederHtml = ib2SkrivHtml() + fbHtml + beskeder.slice(0, 10).map(function (b) {
+  let fbHtml = ""; try { await ibFbSikr(); fbHtml = hjSkrivListe().filter(function (h) { return h.indexOf('data-hjs="fb"') > -1; }).join(""); } catch (e) { fbHtml = ""; }   /* feedback med 1-3 stjerner står i Indbakken, ikke på Hjem (Ida 10/12) */
+  /* IBTAL4 (Ida 18/12: »hvorfor 116 nu? og da jeg før var på forsiden var den helt tom??«): tallet talte ALLE kunder, der venter på svar, men her stod kun de 10 nyeste beskeder —
+     nu står hver kunde, der venter, med sin seneste besked og »Svar«, så tallet er præcis det, Ida kan se og handle på. Spærre: IBTAL4. */
+  const beskVis = beskeder.slice(0, 10);
+  try { if (typeof YGT_SVAR_ALLE !== "undefined" && YGT_SVAR_ALLE) ib3Samtaler(beskeder).filter(ib3Venter).forEach(function (s) { if (beskVis.indexOf(s.sidst) < 0) beskVis.push(s.sidst); }); } catch (e) {}
+  beskVis.sort(function (a, b) { return String(b.dato || "").localeCompare(String(a.dato || "")) || String(b.id).localeCompare(String(a.id)); });
+  const beskederHtml = ib2SkrivHtml() + fbHtml + beskVis.map(function (b) {
       const fil = (b.fil && b.fil.sti) ? '<button type="button" class="bs3-lil mq-tap" onclick="event.stopPropagation();ib2FilHent(\'' + esc(String(b.fil.sti)).replace(/'/g, "") + '\',\'' + esc(String(b.fil.navn || "")).replace(/'/g, "") + '\')">' + esc(String(b.fil.navn || "Fil")) + '</button>' : '';
       return ib2Fl((b.fra === "kunde" ? "Fra " : "Til ") + venterKundeNavn(b.kode) + (b.dato ? " · " + dkDatoKort(String(b.dato)) : ""), esc(String(b.t || "")), fil, (function () { const kk = esc(String(b.kode)).replace(/'/g, ""), bid = esc(String(b.id || "")).replace(/'/g, ""); const vl = b.fra === "kunde" ? [["Svar", "ib2Svar('" + kk + "')"]] : []; vl.push(["Gå til kunden", "openKundeKort('" + kk + "')"]); if (bid) vl.push(["Slet", "ib2BeskedSlet('" + kk + "','" + bid + "')"]); return vl; })());
     }).join('');
@@ -104012,7 +104045,7 @@ async function ib2Tegn() {
     }).join('');
   const rKunder = ib2Ramme("Opgaver fra kunder", venter.length, kunderHtml);
   const OL = ib2OlTil();
-  const rBeskeder = OL ? ib2Ramme("Beskeder til kunder", 0, ib2OlHtml(beskeder)) + (fbHtml ? ib2Ramme("Feedback på lektioner", (fbHtml.match(/data-hjs="fb"/g) || []).length, fbHtml) : '') : ib2Ramme("Beskeder til kunder", beskeder.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
+  const rBeskeder = OL ? ib2Ramme("Beskeder til kunder", 0, ib2OlHtml(beskeder)) + (fbHtml ? ib2Ramme("Feedback på lektioner", (fbHtml.match(/data-hjs="fb"/g) || []).length, fbHtml) : '') : ib2Ramme("Beskeder til kunder", beskVis.length + (fbHtml.match(/data-hjs="fb"/g) || []).length, beskederHtml);
   const rNoter = ib2Ramme("Jeg skal bare have skrevet det ned", noter.length, noterHtml);
   const rProd = udenProd.length ? ib2Ramme("Mangler et produkt", udenProd.length, udenProdHtml) : '';
   let rAkt = ''; try { rAkt = await aktIndbakkeHtml(false); } catch (e) { rAkt = ''; }   /* Nyt aktivitetsforslag (Ida 14/12): kun navn og kategori */
@@ -107269,7 +107302,8 @@ function bf3SlNyArk(k, pid) {
 async function bf3SlSletNu(k, id) {
   const liste = BF3_SL[k] || []; const i = liste.findIndex(function (r) { return String(r.id) === String(id); }); if (i < 0) return;
   const gl = liste.splice(i, 1)[0]; bf3SlTegnIgen(k); try { bsIndbakkeBadge(); } catch (e) {}
-  const ok = await bf3SlGem(k); if (!ok) { liste.splice(i, 0, gl); bf3SlTegnIgen(k); husBesked("Kunne ikke slette. Prøv igen."); return null; }
+  const ib = function () { try { if (document.getElementById("bsIndbakke") && document.getElementById("bsIndbakke").offsetParent) indbakkeTegn(); } catch (e) {} }; ib();   /* IBTAL4: kortet forsvinder også i Indbakken med det samme */
+  const ok = await bf3SlGem(k); if (!ok) { liste.splice(i, 0, gl); bf3SlTegnIgen(k); ib(); husBesked("Kunne ikke slette. Prøv igen."); return null; }
   return true;
 }
 function bf3SlSlet(k, id) {
