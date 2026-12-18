@@ -60307,6 +60307,7 @@ function kbLekIdeerHtml(o) {
 }
 function kbLekIdeNy(lekId) {
   const o = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(lekId); }); if (!o) return;
+  if (typeof MI_STUDIOPLUS_TIL !== "undefined" && MI_STUDIOPLUS_TIL) { const m = klipModulGruppe(o.modul); let pid = (typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) ? String(BF3_PROD_VALGT) : ""; if (!pid) { try { const p = studioProdukter().find(function (x) { return bf3ProdModuler(x.id).has(m); }); if (p) pid = String(p.id); } catch (e) {} } miStudioIdeArk(pid, m, String(o.id)); return; }   /* MISTUDIOPLUS */
   arkAabn({ titel: "Idé til manus", ph: "Hvad skal der laves manus til?", send: "Gem", chips: [],
     gem: async function (t) {
       const tekst = String(t || "").trim(); if (!tekst) return false;
@@ -102653,7 +102654,7 @@ function miLekValg(modulK) {
   return l.map(function (o) { let t = ""; try { t = studieTitelVis(o); } catch (e) { t = String(o.titel || ""); } return { k: String(o.id), n: t }; });
 }
 function miModRkHtml() {
-  const V = window.BF3_DROP_VALG || {}, mv = miModulValg(V.nyIdeKursus), lv = miLekValg(V.nyIdeModul);
+  const V = window.BF3_DROP_VALG || {}, mv = miModulValg(V.nyIdeKursus), lv = mv.some(function (m) { return m.k === V.nyIdeModul; }) ? miLekValg(V.nyIdeModul) : [];   /* ingen lektion uden et modul, kurset har */
   return '<div id="miModRk" style="margin-top:8px;' + (mv.length ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeModul", "Hvilket modul?", mv, V.nyIdeModul || "") + '</div>'
     + '<div id="miLekRk" style="margin-top:8px;' + (lv.length ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeLek", "Hvilken lektion?", lv, V.nyIdeLek || "") + '</div>';
 }
@@ -102671,9 +102672,9 @@ function miLekKlar() {
 }
 window.bf3Drop_nyIdeKursus = function () { BF3_DROP_VALG.nyIdeModul = ""; BF3_DROP_VALG.nyIdeLek = ""; miModRkTegn(); };
 window.bf3Drop_nyIdeModul = function () { BF3_DROP_VALG.nyIdeLek = ""; miModRkTegn(); };
-function bf3KursusRkHtml(valgt) {
+function bf3KursusRkHtml(valgt, forM, forL) {
   if (!MI_LEKVALG_TIL) return bf3KursusRkHtmlGl(valgt);
-  BF3_DROP_VALG.nyIdeModul = ""; BF3_DROP_VALG.nyIdeLek = ""; try { miLekKlar(); } catch (e) {}
+  BF3_DROP_VALG.nyIdeModul = forM ? String(forM) : ""; BF3_DROP_VALG.nyIdeLek = forM && forL ? String(forL) : "";   /* MISTUDIOPLUS: udfyldt på forhånd ud fra, hvor Ida står i Studio */ try { miLekKlar(); } catch (e) {}
   return bf3KursusRkHtmlGl(valgt).replace(/<\/div>$/, '<div id="miModRkW">' + miModRkHtml() + '</div></div>');
 }
 function miLekFelter() {
@@ -102683,6 +102684,29 @@ function miLekFelter() {
   return { lekModul: m, lek: o ? String(o.id) : "", lekNavn: o ? String(o.titel || "") : "" };
 }
 function miLekKvit(f) { if (!f || !f.lekModul) return ""; let t = ""; try { t = studioModulEtiket(f.lekModul); } catch (e) { t = f.lekModul; } if (f.lek) { const o = (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === f.lek; }); try { t += " · " + (o ? studieTitelVis(o) : f.lekNavn); } catch (e) {} } return " · " + t; }
+/* MISTUDIOPLUS (Ida 18/12 via Le Chef, ordret: »kan det passe jeg ikke kan oprette ideer til manus på selve produktet i energida studio«): i Energida Studio kan en idé til manus
+   oprettes direkte på produktet, modulet og lektionen. Sidens ene plus (bf3RumKnap) tilbyder »Ny lektion« og »Idé til manus« (husets valgfliser); »Idé til manus« åbner SAMME ark som MILEKVALG,
+   »Hvad skal tilføjes til manus?«, med Kursus, Modul og Lektion udfyldt ud fra, hvor Ida står. Idéen gemmes af nyIdeGem(…, "manus") — samme sted og samme felter som MILEKVALG.
+   Lektionens »Tilføj idé til manus« og produktets »Idéer til manus« (⋯) åbner samme ark. Tændt efter Idas klik 18/12. Spærre: MISTUDIOPLUS. */
+let MI_STUDIOPLUS_TIL = true;   /* tændt: Idas »Ja, læg det ud« 18/12 efter billederne af det byggede (plusset og arket på 390 og 1440) */
+function miStudioIdeArk(pid, modulK, lekId) {
+  try { miLekKlar(); } catch (e) {}
+  BF3_DROP_VALG.bf3ArkDrop = "manus"; BF3_DROP_VALG.nyIdeKursus = pid ? (bf3ProdNavn(pid) || "") : "";
+  const m0 = modulK ? String(modulK) : "", l0 = m0 && lekId ? String(lekId) : "";
+  arkAabn({ titel: "Hvad skal tilføjes til manus?", ph: "Hvad skal der laves manus til?", send: "Gem", chips: [],
+    ekstraAf: function () { return bf3KursusRkHtml("manus", m0, l0); },
+    gem: async function (t) { const tekst = String(t || "").trim(); if (!tekst) return false; return await nyIdeGem(tekst, "manus"); } });
+  bf3ArkDropOp();
+}
+function miStudioHer() {
+  let pid = (typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) ? String(BF3_PROD_VALGT) : "", m = "", l = "";
+  const o = (typeof BF3_LEK_AABEN !== "undefined" && BF3_LEK_AABEN && !window.__MS2_MOD) ? (KLIP_OPGAVER || []).find(function (x) { return String(x.id) === String(BF3_LEK_AABEN); }) : null;
+  if (o) { m = klipModulGruppe(o.modul); l = String(o.id); }
+  else if (typeof KLIP_MODUL_CHIP !== "undefined" && KLIP_MODUL_CHIP && typeof BF3_MODUL_AABEN !== "undefined" && BF3_MODUL_AABEN) m = klipModulGruppe(KLIP_MODUL_CHIP);   /* »Om modulet« (__MS2_MOD): kun modulet */
+  if (!pid && m) { try { const p = studioProdukter().find(function (x) { return bf3ProdModuler(x.id).has(m); }); if (p) pid = String(p.id); } catch (e) {} }
+  return { pid: pid, m: m, l: l };
+}
+function miStudioIdeHer() { const h = miStudioHer(); miStudioIdeArk(h.pid, h.m, h.l); }
 /* CONTENT-IDÉ TIL KUNDE (Idas klik 28/9: »I GOT YOU + content planner«): kun de kunder, Ida laver content med eller for — aldrig en kursist. MÅLT 28/9: Hinges Hus staar som type forloeb UDEN pakke, derfor taeller forloeb med */
 function bf3KundeIdeKunder() {
   let koder = []; try { koder = Object.keys(VIRKSOMHEDSKODER).filter(function (k) { const d = VIRKSOMHEDSKODER[k] || {}; return erRigtigKunde(k) && d.aktiv !== false && (String(d.pakke || "") === "igotyou" || d.type === "forloeb" || erContentPlanner(d)); }); } catch (e) {}
@@ -110322,6 +110346,12 @@ function bf3BaandKnapVis(side, iRummet) {
   } catch (e) {}
 }
 (function () { const g = bf3BaandKnapVis; bf3BaandKnapVis = function (side) { const r = g.apply(this, arguments); try { if (side === "salg") bf3SalgListePlus(); } catch (e) {} return r; }; })();
+(function () { const g = bf3BaandKnapVis; bf3BaandKnapVis = function (side) { const r = g.apply(this, arguments);   /* MISTUDIOPLUS: sidens ene plus i Studio tilbyder også »Idé til manus« */
+  try { if (MI_STUDIOPLUS_TIL && (side === "moduler" || side === "modnyt" || side === "prod_ideer") && typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) { const b2 = document.querySelector("#bf3RumKnap button"); if (b2) {
+    if (side === "prod_ideer") { b2.onclick = function () { try { miStudioIdeHer(); } catch (e) {} }; }
+    else { const nyt = side === "modnyt" ? ["Nyt modul", "modulNyArk()"] : ["Ny lektion", "klipNyArk()"];   /* produktets side: Nyt modul · modulet og lektionen: Ny lektion — som i dag, plus »Idé til manus« */
+      b2.title = "Tilføj"; b2.setAttribute("aria-label", "Tilføj"); b2.onclick = function () { valgFliseArk("Tilføj", [[nyt[0], nyt[1], "tekst"], ["Idé til manus", "miStudioIdeHer()", "tekst"]]); }; } } } } catch (e) {}
+  return r; }; })();
 (function () { const g = bf3BaandKnapVis; bf3BaandKnapVis = function (side) { try { const k = document.getElementById("bf3RumKnap"); if (k && side !== "auto") delete k.dataset.auto; } catch (e) {} return g.apply(this, arguments); }; })();   /* en side med eget plus tager det tilbage fra auto-plusset */   /* hver tegning af plusset paa Forretning ser, om en liste er aaben */
 function bf3NytRumArk(side) {
   arkAabn({ titel: "Nyt rum", ph: "Navn på rummet", send: "Opret", tekst: "", chips: [],

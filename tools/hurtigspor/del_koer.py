@@ -28,7 +28,7 @@ KENDTE = os.path.join(HER, "kendte-proever.txt")
 KARANTAENE = os.path.join(HER, "karantaene.json")
 VAEGTE = os.path.join(HER, "vaegte.json")
 MAKS_GRUPPEVAEGT = 2000
-DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "15"))   # 18/12: 14 → 15 — SETAFTAL gjorde design-1 2003 tung (3848); samme prøver, samme krav. 18/12: 13 → 14 — TITELPAS gjorde design-1 2006 tung (3833); samme prøver, samme krav. 17/12 aften: 12 → 13 — menuserien (MENUPIL, FLALLE, MREDHAK) gjorde design-1 over 2000 tung; 17/12: 11 → 12 — TELEFONKANT gjorde design-1 2003 tung (3789); 16/12 13.07: 10 → 11 — STUDIOTOSP gjorde design-1 2013 tung (3768); 16/12 11.50: 9 → 10 — M2KL gjorde design-1 2005 tung (3756); 16/12: 8 → 9 — AKTKAT7 gjorde design-1 2012 tung (3739); 15/12: 6 → 8 — design-4 tog 36 af 45 min med M2X (3703); samme prøver, samme krav
+DESIGNGRUPPER = int(os.environ.get("HURTIGSPOR_GRUPPER", "16"))   # 18/12: 15 → 16 — MODDATO gjorde design-1 2004 tung (3865). Før: 14 → 15 — SETAFTAL gjorde design-1 2003 tung (3848); samme prøver, samme krav. 18/12: 13 → 14 — TITELPAS gjorde design-1 2006 tung (3833); samme prøver, samme krav. 17/12 aften: 12 → 13 — menuserien (MENUPIL, FLALLE, MREDHAK) gjorde design-1 over 2000 tung; 17/12: 11 → 12 — TELEFONKANT gjorde design-1 2003 tung (3789); 16/12 13.07: 10 → 11 — STUDIOTOSP gjorde design-1 2013 tung (3768); 16/12 11.50: 9 → 10 — M2KL gjorde design-1 2005 tung (3756); 16/12: 8 → 9 — AKTKAT7 gjorde design-1 2012 tung (3739); 15/12: 6 → 8 — design-4 tog 36 af 45 min med M2X (3703); samme prøver, samme krav
 
 
 def fejl(t):
