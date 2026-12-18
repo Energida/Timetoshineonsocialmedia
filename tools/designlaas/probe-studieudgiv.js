@@ -45,10 +45,10 @@
     try {
       CURRENT_DEF = Object.assign({}, glDef || {}, { type: 'kursus', alt_aabent: false }); KLIP_ER_IDA = false; SOM_KUNDE = false;
       var L = ['3-8', '4-1', '4-2', '4-3', '4-4'].map(function (id) { return { id: id, ovelse: [] }; }); window.kursusLektionerAktive = function () { return L; };
-      Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); KURSUS_SET['3-8'] = true; KURSUS_SET['4-3'] = true;   /* kunden har set 4-3, før 3.1 kom */
+      Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); KURSUS_SET['3-8'] = true; KURSUS_SET['4-2'] = true; KURSUS_SET['4-3'] = true;   /* kunden har set 3.2 og 3.3, før den nye 3.1 kom (SKEMAKVIT 18/12: ingen særregel for »set længere fremme« — den åbnede Modul 0's spørgeskemavej forkert) */
       tjek(!lekLaastAfForrige('4-1') && !lekLaastAfForrige('4-2') && !lekLaastAfForrige('4-4'), 'D · kunden har set lektion 3.3: den nye 3.1 eller 3.2 låser (' + JSON.stringify([lekLaastAfForrige('4-1'), lekLaastAfForrige('4-2'), lekLaastAfForrige('4-4')]) + ')');
-      delete KURSUS_SET['4-3'];
-      tjek(!lekLaastAfForrige('4-1') && !!lekLaastAfForrige('4-2'), 'D · kontrol: rækkefølgen gælder ikke længere for en kunde, der ikke er nået så langt');
+      delete KURSUS_SET['4-2']; delete KURSUS_SET['4-3'];
+      tjek(!lekLaastAfForrige('4-1') && !!lekLaastAfForrige('4-2'), 'D · kontrol: for en kunde, der ikke er nået så langt, gælder rækkefølgen stadig');
     } finally { window.kursusLektionerAktive = glL; Object.keys(KURSUS_SET).forEach(function (k) { delete KURSUS_SET[k]; }); Object.assign(KURSUS_SET, glSet); CURRENT_DEF = glDef; KLIP_ER_IDA = glIda; SOM_KUNDE = glSK; }
     /* E · bjælken står kun, så længe fejlen gælder (3.2 »Rykker 1, 2 & Inkasso« viste Shinemanagerens bjælke) */
     window.visSyncFejl = glV; var gl0 = document.getElementById('syncFejl'); if (gl0) gl0.remove();
