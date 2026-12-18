@@ -2528,6 +2528,15 @@ for STSTB in "390 844" "1440 940"; do
   echo "${UDSTST:-SELE STUDIOSTATUS FEJL $1: ingen maaling}"
   echo "$UDSTST" | grep -q "SELE STUDIOSTATUS OK $1" || HERO_OK=0
 done
+# TITELPAS (ny kunde-gennemgangen 17/12, B5: titlen ved »Hvem kan se dit svar« går aldrig ud over flisen eller ind under mærket; skriften trappes ned, aldrig under 16 px): probe-titelpas.js paa 390 og 1440.
+KTITELP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-titelpas.js")
+for MTITELP in "390 844" "1440 940"; do
+  set -- $MTITELP
+  RAATITELP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KTITELP" 2>&1)
+  UDTITELP=$(echo "$RAATITELP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TITELPAS' | grep -v 'SELE TITELPAS SET')
+  echo "${UDTITELP:-SELE TITELPAS FEJL $1: ingen maaling}"
+  echo "$UDTITELP" | grep -q "SELE TITELPAS OK $1" || HERO_OK=0
+done
 # STUDIOKNAP (Ida 17/12, skærmbillede via Le Chef: i Studio › Opgave stod kundens knaprække som browserens grå knapper i Arial, klumpet og skåret): på 390 og 1440 har hver knap i kundens række på hver opgaveside kundens pille (Poppins, 28 px, hvid med 1 px #DEDEDE eller rød), ingen ligger oven i en anden eller rager ud; i alle seks faner står ingen knap eller intet felt i browserens skrift. Ikonerne: ingen svg i forhåndsvisningen større end sin knap, pilene i rækken højst 20 px (Ida 17/12 på telefonen: to trekanter på ca. 260 px). Faldt på 3780 (133/105 fund, heriblandt pilene 259×259 og 263×263 px), består med rettelsen (675 tjek).
 KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioknap.js")
 for STKNB in "390 844" "1440 940"; do
