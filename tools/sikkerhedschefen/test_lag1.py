@@ -522,5 +522,18 @@ class TestUdrulning(unittest.TestCase):
         def hent(f): raise OSError("net")
         self.assertEqual(koer(self._repo(), hent=hent)[0].tilstand, IKKE_TESTET)
 
+# LÆKKEN 18/12 (Le Chef: 1.240 tmp*.js à 6,6 MB i TMPDIR fyldte Idas Mac): syntakstjekket må aldrig efterlade sine midlertidige filer
+class TestSyntaksRydder(unittest.TestCase):
+    def test_ingen_tmp_tilbage(self):
+        from sikkerhedschefen.tjek_syntaks import tjek_syntaks
+        import glob
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
+            f.write("<script>var a = 1;</script><script>function b() { return 2; }</script>")
+        foer = set(glob.glob(os.path.join(tempfile.gettempdir(), "tmp*.js")))
+        tjek_syntaks(d)
+        efter = set(glob.glob(os.path.join(tempfile.gettempdir(), "tmp*.js")))
+        self.assertEqual(efter - foer, set(), "syntakstjekket efterlod midlertidige .js-filer")
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,8 @@ def tjek_syntaks(repo):
             r = subprocess.run(["node", "--check", sti], capture_output=True, text=True, timeout=60)
         except FileNotFoundError:
             return Resultat(15, "Koden kører", IKKE_TESTET, "node findes ikke")
+        finally:
+            os.unlink(sti)   # lækken 18/12 (Le Chef): 1.240 tmp*.js à 6,6 MB blev liggende i TMPDIR
         if r.returncode != 0:
             fejl.append(f"script {i}: {r.stderr.strip().splitlines()[-1] if r.stderr.strip() else 'fejl'}")
     if fejl:
