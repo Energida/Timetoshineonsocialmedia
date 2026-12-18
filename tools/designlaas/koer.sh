@@ -2516,6 +2516,15 @@ for SETFB in "390 844" "1440 940"; do
   echo "${UDSETF:-SELE SETFAST FEJL $1: ingen maaling}"
   echo "$UDSETF" | grep -q "SELE SETFAST OK $1" || HERO_OK=0
 done
+# SETAFTAL (Le Chef 18/12 efter Idas »så nulstilles antal personer der har set den???«): Studio viser »Set af N · færdige M« — »Set af« = kunder, der har åbnet lektionen (visdage), »færdige« = lektion_set_. Lektionsrækken og Data-fanen, 390 og 1440.
+KSETA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-setaftal.js")
+for SETAB in "390 844" "1440 940"; do
+  set -- $SETAB
+  RAASETA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSETA" 2>&1)
+  UDSETA=$(echo "$RAASETA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SETAFTAL')
+  echo "${UDSETA:-SELE SETAFTAL FEJL $1: ingen maaling}"
+  echo "$UDSETA" | grep -q "SELE SETAFTAL OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")

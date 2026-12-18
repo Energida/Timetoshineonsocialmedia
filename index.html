@@ -108873,7 +108873,7 @@ let BF3_DATA = null;
 async function bf3DataHent() {
   if (BF3_DATA || window.__BF3_DATA_HENT) return;
   window.__BF3_DATA_HENT = 1;
-  const d = { set: {}, vis: {}, efter: [], start: {}, kunder: [], ok: false };
+  const d = { set: {}, aabnet: {}, vis: {}, efter: [], start: {}, kunder: [], ok: false };
   try {
     if (!sb) { BF3_DATA = d; return; }
     const [sr, vr, er, ir] = await Promise.all([
@@ -108884,7 +108884,7 @@ async function bf3DataHent() {
     ]);
     const rigtig = function (k) { try { return erRigtigKunde(String(k || "").toUpperCase()); } catch (e) { return true; } };
     (sr.data || []).forEach(function (r) { if (!rigtig(r.kode)) return; const id = String(r.skema || "").slice(12); (d.set[id] = d.set[id] || {})[r.kode] = r.created_at; });
-    (vr.data || []).forEach(function (r) { if (!rigtig(r.kode) || !r.svar) return; Object.keys(r.svar).forEach(function (id) { const n = Array.isArray(r.svar[id]) ? r.svar[id].length : 0; d.vis[id] = (d.vis[id] || 0) + Math.max(0, n - 1); }); });
+    (vr.data || []).forEach(function (r) { if (!rigtig(r.kode) || !r.svar) return; Object.keys(r.svar).forEach(function (id) { const n = Array.isArray(r.svar[id]) ? r.svar[id].length : 0; d.vis[id] = (d.vis[id] || 0) + Math.max(0, n - 1); if (n > 0) (d.aabnet[id] = d.aabnet[id] || {})[String(r.kode).toUpperCase()] = 1; }); });
     const set = {}; (er.data || []).forEach(function (r) { if (!rigtig(r.kode) || !r.svar || set[r.kode]) return; set[r.kode] = 1; d.efter.push({ kode: r.kode, navn: r.navn || "", svar: r.svar, dato: String(r.created_at || "").slice(0, 10) }); });
     (ir.data || []).forEach(function (r) { if (!rigtig(r.kode) || !r.svar || d.start[r.kode]) return; d.start[r.kode] = r.svar; });
     d.kunder = Object.keys(VIRKSOMHEDSKODER).filter(function (k) { return rigtig(k) && VIRKSOMHEDSKODER[k].aktiv !== false; });
@@ -108895,12 +108895,20 @@ async function bf3DataHent() {
   try { renderKlipperum(); } catch (e) {}
 }
 function bf3LekId(o) { try { return klipLekIdFor(o); } catch (e) { return null; } }
+/* SETAFTAL (Le Chef 18/12 efter Idas »så nulstilles antal personer der har set den???«): »Set af« tæller de kunder, der har ÅBNET lektionen (lektion_visdage),
+   »færdige« dem, der er færdige (lektion_set_). En færdig kunde fra før visdage-tællingen (16/11) tæller også som set. Tallene følger lektionens id. */
+function bf3SetFaerdig(id) {
+  if (!BF3_DATA || !BF3_DATA.ok || !id) return { set: 0, faerdige: 0 };
+  const f = BF3_DATA.set[id] || {}, a = Object.assign({}, (BF3_DATA.aabnet || {})[id] || {});
+  Object.keys(f).forEach(function (k) { a[String(k).toUpperCase()] = 1; });
+  return { set: Object.keys(a).length, faerdige: Object.keys(f).length };
+}
 function bf3LekTal(o) {
   if (!BF3_DATA || !BF3_DATA.ok) return "";
   const id = bf3LekId(o); if (!id) return "";
   const set = Object.keys(BF3_DATA.set[id] || {}).length; const fb = (KLIP_LEKFB || {})[id] || []; const med = fb.filter(function (r) { return r.stjerner > 0; });
   const snit = med.length ? (med.reduce(function (a, r) { return a + r.stjerner; }, 0) / med.length) : 0;
-  const dele = ["set af " + set]; if (med.length) dele.push("★ " + snit.toFixed(1).replace(".", ",")); const g = BF3_DATA.vis[id] || 0; if (g) dele.push("gensyn " + g);
+  const sf = bf3SetFaerdig(id); const dele = ["Set af " + sf.set + " · færdige " + sf.faerdige]; if (med.length) dele.push("★ " + snit.toFixed(1).replace(".", ",")); const g = BF3_DATA.vis[id] || 0; if (g) dele.push("gensyn " + g);
   return dele.join(" · ");
 }
 function bf3StjerneRk(n) { let h = ""; for (let i = 1; i <= 5; i++) h += '<i class="bs3-stj' + (i <= Math.round(n) ? " on" : "") + '"></i>'; return '<span class="bs3-stjerner" aria-label="' + n + ' af 5">' + h + '</span>'; }
@@ -108937,7 +108945,7 @@ function bf3DataTegn(el) {
     const set = setAf(l.id).length; const pct = kunder.length ? Math.round(set / kunder.length * 100) : 0; const g = D.vis[l.id] || 0;
     const fb = ((KLIP_LEKFB || {})[l.id] || []); const med = fb.filter(function (r) { return r.stjerner > 0; }); const kom = fb.filter(function (r) { return r.kommentar; });
     const sn = med.length ? med.reduce(function (a, r) { return a + r.stjerner; }, 0) / med.length : 0;
-    lekHtml += '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="bf3DataLek(\'' + esc(String(l.id)) + '\')"><div class="bs3-et"><span>Lektion ' + esc(String(l.id).replace("-", ".")) + '</span><span>set af ' + set + (g ? ' · gensyn ' + g : '') + '</span></div><div class="bs3-n">' + esc(l.titel || "") + '</div>'
+    lekHtml += '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="bf3DataLek(\'' + esc(String(l.id)) + '\')"><div class="bs3-et"><span>Lektion ' + esc(String(l.id).replace("-", ".")) + '</span><span>Set af ' + bf3SetFaerdig(l.id).set + ' · færdige ' + set + (g ? ' · gensyn ' + g : '') + '</span></div><div class="bs3-n">' + esc(l.titel || "") + '</div>'
       + '<div class="bs3-bar"><i style="width:' + pct + '%"></i></div>'
       + '<div class="bs3-rk bs3-tal"><span>' + (med.length ? bf3StjerneRk(sn) + ' ' + sn.toFixed(1).replace(".", ",") + ' · ' + med.length + (med.length === 1 ? ' stemme' : ' stemmer') : '<span class="bs3-lys">Ingen stjerner endnu</span>') + '</span><span class="bs3-s">' + (kom.length ? kom.length + (kom.length === 1 ? ' kommentar' : ' kommentarer') : '') + '</span></div>'
       + '<div class="bs3-fold" id="bf3lek_' + esc(String(l.id)) + '" style="display:none;">' + (kom.length ? kom.map(function (r) { return '<div class="bs3-kom">»' + esc(r.kommentar) + '«<small>' + esc(venterKundeNavn(r.kode)) + (r.dato ? ' · ' + esc(dkDatoKort(String(r.dato))) : '') + '</small></div>'; }).join('') : '<div class="bs3-kom bs3-lys">Ingen kommentarer.</div>') + '</div></div>';
