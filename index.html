@@ -104369,7 +104369,13 @@ try { window.addEventListener("online", function () { setTimeout(function () { t
    Listen = [{id: kontaktens id, tags: [...]}]; id "__navne" holder alle tags, også et nyt tag, der endnu ikke sidder på nogen.
    »Gamle kunder« er stadig kilden (source), som mailen og live-overblikket læser — derfor står den som chip ved siden af tags, ikke i listen. */
 let CRM_TAGS = [], CRM_TAGS_LOFTE = null;
-function crmTagsHent() { if (CRM_TAGS_LOFTE) return CRM_TAGS_LOFTE; CRM_TAGS_LOFTE = (async function () { try { const v = await vaneRow("crm_tags"); if (Array.isArray(v)) CRM_TAGS = v.filter(function (r) { return r && r.id != null && Array.isArray(r.tags); }); } catch (e) {} try { const kc = document.getElementById("dside-crm"); if (kc && kc.style.display !== "none" && crmTagNavne().length) kunderneTegn(true); } catch (e) {} return CRM_TAGS; })(); return CRM_TAGS_LOFTE; }
+/* GAMMELKUNDE (Ida 18/12: »der må ikke både være gamle kunder og gammel kunde!«; Le Chef: »Gammel kunde« bliver — ental som Lead, Ven, Samarbejdspartner).
+   Kilden »Gamle kunder« (contacts.source) bliver i basen — webhooken, mailgrupperne og tællingen læser den uændret — men Ida ser den overalt som »Gammel kunde«.
+   Et eget tag »Gamle kunder« (eller »Gammel kunde«) står kun én gang som »Gammel kunde«, og Type-filteret »Gammel kunde« rammer både kilden og tagget. Spærre GAMMELKUNDE. */
+const CRM_GAMMEL = "Gammel kunde";
+function crmTagNorm(t) { const s = String(t || "").replace(/\s+/g, " ").trim(); return /^(gamle kunder|gammel kunde|gamle kunde|gammel kunder)$/i.test(s) ? CRM_GAMMEL : s; }
+function kildeVis(s) { return String(s || "").trim() === "Gamle kunder" ? CRM_GAMMEL : s; }
+function crmTagsHent() { if (CRM_TAGS_LOFTE) return CRM_TAGS_LOFTE; CRM_TAGS_LOFTE = (async function () { try { const v = await vaneRow("crm_tags"); if (Array.isArray(v)) CRM_TAGS = v.filter(function (r) { return r && r.id != null && Array.isArray(r.tags); }); CRM_TAGS.forEach(function (r) { r.tags = r.tags.map(crmTagNorm).filter(function (t, i, a) { return t && a.indexOf(t) === i; }); });   /* GAMMELKUNDE */ } catch (e) {} try { const kc = document.getElementById("dside-crm"); if (kc && kc.style.display !== "none" && crmTagNavne().length) kunderneTegn(true); } catch (e) {} return CRM_TAGS; })(); return CRM_TAGS_LOFTE; }
 function crmTagNavne() { const s = []; CRM_TAGS.forEach(function (r) { (r.tags || []).forEach(function (t) { if (t && s.indexOf(t) < 0) s.push(t); }); }); return s.sort(function (a, b) { return a.localeCompare(b, "da"); }); }
 function crmTagsPaa(id) { const r = CRM_TAGS.find(function (x) { return String(x.id) === String(id); }); return r ? (r.tags || []).slice() : []; }
 async function crmTagsSaet(id, tags) { await crmTagsHent(); crmTagsLokal(id, tags); return crmTagsGem(); }
@@ -104382,7 +104388,7 @@ function crmTagsLokal(id, tags) {
 async function crmTagsGem() {
   const ok = await vaneGemRow("crm_tags", CRM_TAGS); if (ok === false) { try { visSyncFejl("crm_tags — tagget blev ikke gemt"); } catch (e) {} } return ok;
 }
-function crmTagRens(t) { t = String(t || "").replace(/\s+/g, " ").trim().slice(0, 40); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; }   /* tags starter altid med stort (20/9) */
+function crmTagRens(t) { t = String(t || "").replace(/\s+/g, " ").trim().slice(0, 40); return t ? crmTagNorm(t.charAt(0).toUpperCase() + t.slice(1)) : ""; }   /* tags starter altid med stort (20/9) */
 function crmTagSendKnap(onclick) { const pc = window.innerWidth >= 900; return '<button type="button" class="htb-send-knap mq-tap" aria-label="Tilføj tag" onclick="' + onclick + '">' + (pc ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10l-5 5 5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg>' : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>') + '</button>'; }
 /* NYT LEAD (Ida 21/10): samme ark som salgsturnéen — »Gamle kunder« er et tag (chip), ikke en vej ind. Taget = kilden »Gamle kunder« (samme felt, som Leads-listen, filteret og mailen læser) */
 let GK_TAG = false, GK_TAGS = [];
@@ -104390,8 +104396,8 @@ function gamleKunderArk() { nytLeadArk(true); }   /* salgssidens genvej (?gamlek
 function gkTagSkift(b) { GK_TAG = !GK_TAG; if (b) { b.classList.toggle("on", GK_TAG); b.setAttribute("aria-pressed", GK_TAG ? "true" : "false"); } }
 function gkEgetTagSkift(b, t) { const i = GK_TAGS.indexOf(t); if (i > -1) GK_TAGS.splice(i, 1); else GK_TAGS.push(t); if (b) { b.classList.toggle("on", i < 0); b.setAttribute("aria-pressed", i < 0 ? "true" : "false"); } }
 function gkTagChipsHtml() {
-  return '<button type="button" class="ark-chip' + (GK_TAG ? ' on' : '') + '" aria-pressed="' + (GK_TAG ? 'true' : 'false') + '" onclick="gkTagSkift(this)">Gamle kunder</button>'
-    + crmTagNavne().map(function (t) { return '<button type="button" class="ark-chip' + (GK_TAGS.indexOf(t) > -1 ? ' on' : '') + '" aria-pressed="' + (GK_TAGS.indexOf(t) > -1 ? 'true' : 'false') + '" onclick="gkEgetTagSkift(this,\'' + esc(t).replace(/'/g, "\\'") + '\')">' + esc(t) + '</button>'; }).join('');
+  return '<button type="button" class="ark-chip' + (GK_TAG ? ' on' : '') + '" aria-pressed="' + (GK_TAG ? 'true' : 'false') + '" onclick="gkTagSkift(this)">' + CRM_GAMMEL + '</button>'
+    + crmTagNavne().filter(function (t) { return t !== CRM_GAMMEL; }).map(function (t) { return '<button type="button" class="ark-chip' + (GK_TAGS.indexOf(t) > -1 ? ' on' : '') + '" aria-pressed="' + (GK_TAGS.indexOf(t) > -1 ? 'true' : 'false') + '" onclick="gkEgetTagSkift(this,\'' + esc(t).replace(/'/g, "\\'") + '\')">' + esc(t) + '</button>'; }).join('');
 }
 function gkNytTag() {
   const f = document.getElementById("gkTagNy"); const t = crmTagRens(f && f.value); if (!t) return;
@@ -104763,13 +104769,13 @@ function crmRaekker(q) {
 const CRM_PR_SYN = { "tts": ["time to shine"], "time to shine": ["tts"], "1:1 klient": ["klient", "klienter", "1:1 klienter"], "reset din energi": ["reset testperson", "reset"], "content-planner": ["content planner", "content studio"], "medarbejderforløb": ["medarbejderdelen", "virksomhedsforløb"],
   "you got this": ["you got this · detail", "succesfuld detail 2026", "succesfuld detaildrift"] };
 const CRM_PR_KAT = { "reset din energi": "reset", "time to shine": "tts", "tts": "tts" };
-const CRM_TYPER = [["kunder", "Kunder"], ["leads", "Leads"], ["gamle", "Gamle kunder"], ["venter", "Venter på dig"]];
+const CRM_TYPER = [["kunder", "Kunder"], ["leads", "Leads"], ["gamle", CRM_GAMMEL], ["venter", "Venter på dig"]];
 const CRM_GAMLE_FANER = { sd: "p:YOU GOT THIS", reset: "p:Reset din energi", tts: "p:Time to shine", klienter: "p:1:1 klient" };
 function crmProduktNavne() { try { crmProduktSync(); } catch (e) {} const l = crmPrListe(); return l.length ? l : ["YOU GOT THIS", "Reset din energi", "Time to Shine", "1:1 klient"]; }
 function crmTypeTil(r, id) {
   if (id === "kunder") return r.erKode || !r.lead;
   if (id === "leads") return !r.erKode && r.lead;
-  if (id === "gamle") return !r.erKode && r.gammel;
+  if (id === "gamle") return (!r.erKode && r.gammel) || ((r.tags || []).indexOf(CRM_GAMMEL) > -1);   /* GAMMELKUNDE: kilden og tagget er ét valg */
   if (id === "venter") return r.erKode && r.venter > 0;
   if (id.indexOf("tag:") === 0) return (r.tags || []).indexOf(id.slice(4)) > -1;   /* kunder med kode kan også have tags (Ida 10/12) */
   return true;
@@ -104948,7 +104954,7 @@ function crmVisProduktFjern(n) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) retu
 function crmVisProduktOmdoeb(gl, ny) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; return crmVisAendr(function () { CRM_VISNINGER.liste.forEach(function (v) { v.regler.forEach(function (g) { if (g.felt === "produkt" && String(g.vaerdi) === gl) g.vaerdi = ny; }); if (v.navn === gl && crmVisNavnLedigt(ny, v.id)) v.navn = ny; }); }); }
 
 const CRM_PINS_VIS = false;
-function crmTypeListe() { const a = CRM_TYPER.slice(); try { crmTagNavne().forEach(function (t) { a.push(["tag:" + t, t]); }); } catch (e) {} return a; }
+function crmTypeListe() { const a = CRM_TYPER.slice(); try { crmTagNavne().forEach(function (t) { if (t !== CRM_GAMMEL) a.push(["tag:" + t, t]); }); } catch (e) {} return a; }   /* GAMMELKUNDE: står én gang, som typen */
 function crmPinsHtml(alle) {
   if (!CRM_PINS_VIS) return "";   /* Ida 14/12: pinnede kunder kun på forsiden; nålen sættes på kundens egen side */
   const pins = (KUNDE_PINS || []); const set = {}; alle.forEach(function (r) { set[r.pinKey] = r; });
@@ -105957,7 +105963,7 @@ async function ksYgtTegn(k, o) {
   const ialt = D.ialt || (function () { try { return (KURSUS_MODULER || []).reduce(function (n, m) { return n + ((m.lektioner || []).length); }, 0); } catch (e) { return 0; } })();
   /* RABATKODEN KOMMER FRA KØBET (15/11, målt: »true« og »Gamle kunder« stod som rabatkode) — kilden står for sig som »Kom fra« */
   const rabat = (D.koeb && D.koeb.rabat) ? D.koeb.rabat : ((typeof d.forening === "string" && d.forening.trim()) ? d.forening : (d.forening ? k : "Ingen"));
-  const komFra = (typeof D.kilde === "string" && D.kilde.trim() && !/^(Uden kode|true)$/i.test(D.kilde)) ? D.kilde : "";
+  const komFra = (typeof D.kilde === "string" && D.kilde.trim() && !/^(Uden kode|true)$/i.test(D.kilde)) ? kildeVis(D.kilde) : "";
   /* det, der venter på dig */
   let venterH = "", venterS = "", venterK = "", sendIVenter = false;
   if (FL) {
@@ -110157,7 +110163,7 @@ function bf3BaandKnapVis(side, iRummet) {
     /* INDE I ET RUM ER PLUSSET ROEDT og aabner rummets Tilfoej-ark (note · idé · rum · link · tjekliste · program) — Ida 21/9 kl. 16.50 */
     k.classList.toggle("roed", !!iRummet);
     if (side !== "auto") { k.dataset.egen = String(side); k.dataset.egenRum = iRummet ? "1" : ""; }
-    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { if (hjemPlusTil()) bf3HjemPlusArk(); else bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (typeof ib2OlTil === "function" && ib2OlTil()) bf3BeskedArk(); else if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], ["Gamle kunder", "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
+    k.style.display = ""; b2.onclick = function () { if (side === "modnyt") { try { modulNyArk(); } catch (e) {} } else if (side === "prodnyt") { try { bf3NytProduktArk(); } catch (e) {} } else if (side === "manusideer") { try { manusIdeFang(); } catch (e) {} } else if (side === "moduler") { try { klipNyArk(); } catch (e) {} } else if (side === "hjem") { try { if (hjemPlusTil()) bf3HjemPlusArk(); else bf3ToemTrin1(); } catch (e) {} }   /* samme valg som swipe op (26/9) */ else if (side === "kunder") { try { bf3ValgArk("Tilføj", [["Nyt lead", "nytLeadArk(false)"], ["Ny kunde", "nyKundeAaben()"]], { ingenRoed: true });   /* NYT LEAD UDEN AT VÆLGE (Ida 21/10: »hvorfor kan jeg ikke bare oprette et lead … gamle kunder burde være et tag«) */ } catch (e) {} }   /* CRM'ets plus (Ida 13/10: »kan du ikke få det ind i crm?«) */ else if (side === "indbakke") { try { if (typeof ib2OlTil === "function" && ib2OlTil()) bf3BeskedArk(); else if (IB2_TAENDT) ib2Fokus(); else bf3ValgArk("Tilføj", [["To-do", "bf3TodoNyArk()"], ["Besked til en kunde", "bf3BeskedArk()"]]); } catch (e) {} } else if (side === "salg") { try { bf3ValgArk("Tilføj", [["Kontakt", "bf3KontaktNyArk()"], [CRM_GAMMEL, "gamleKunderArk()"], ["Rum", "bf3NytRumArk('salg')"]]); } catch (e) {} } else if (iRummet) { try { mrTilfoejArk(side.slice(4)); } catch (e) {} } else bf3NytRumArk(side); };
     if (String(side).indexOf("prod_") === 0) { const pk = side.slice(5); b2.title = pk === "ideer" ? "Tilføj idé" : pk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll"; b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { if (pk === "ideer") manusIdeFang(); else bf3SlNyArk(pk, BF3_PROD_VALGT); } catch (e) {} }; }   /* produktets faner (11/10) */
     if (String(side).indexOf("sl_") === 0) { const sk = side.slice(3); b2.title = sk === "kilder" ? "Tilføj kildehenvisning" : "Tilføj B-roll";   /* ordet »Tilføj« lader telefonens bundmenu-plus finde knappen (bsCoverKnapperStil) — plusset staar aldrig i coveret */ b2.setAttribute("aria-label", b2.title); b2.onclick = function () { try { bf3SlNyArk(sk); } catch (e) {} }; }   /* Kildehenvisninger + B-rolls (27/9) */
   } catch (e) {}
@@ -111643,7 +111649,7 @@ function mailsListe() {
 }
 /* MAILS, DU SENDER SELV (Idas klik 19/10 »Byg bud 2«, artifact KFX8hQDsK1xMn7J9LGf9ym): kladder i mail_tekster.egne. Udsendelse til
    kunder er IKKE bygget — den kræver samtykke og afmelding (GDPR) først; kladden kan skrives og prøves på egen mail. */
-const MAILS_TIL = [{ k: "alle", n: "Alle kunder" }, { k: "gamle", n: "Gamle kunder" }, { k: "leads", n: "Leads i CRM" }, { k: "nyhedsbrev", n: "Hvad skal jeg poste?" }, { k: "udvalgte", n: "Udvalgte" }, { k: "mig", n: "Kun mig" }];   /* »Hvad skal jeg poste?« = de bekræftede tilmeldinger fra energida.dk (Idas »Ja, byg den« 3/12) */
+const MAILS_TIL = [{ k: "alle", n: "Alle kunder" }, { k: "gamle", n: CRM_GAMMEL }, { k: "leads", n: "Leads i CRM" }, { k: "nyhedsbrev", n: "Hvad skal jeg poste?" }, { k: "udvalgte", n: "Udvalgte" }, { k: "mig", n: "Kun mig" }];   /* »Hvad skal jeg poste?« = de bekræftede tilmeldinger fra energida.dk (Idas »Ja, byg den« 3/12) */
 function mailsTilNavn(k) { const x = MAILS_TIL.find(function (t) { return t.k === k; }); return x ? x.n : ""; }
 function mailsEgne() {
   return ((MAILS_GEMT || {}).egne || []).map(function (e) {
@@ -112148,7 +112154,7 @@ function mailsUdvTegn() {
   m.innerHTML = '<div class="bs-flyt-ark udv-ark"><button type="button" class="plads-luk" aria-label="Luk" onclick="mailsUdvFaerdig()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
     + '<div class="plads-eti">Vælg kunder</div><div class="plads-streg"></div>'
     + '<input type="search" id="udvSoeg" class="bs3-felt udv-soeg" placeholder="Søg på navn eller mail" value="' + esc(F.q) + '" oninput="MAILS_UDV_F.q=this.value;mailsUdvTegn()">'
-    + '<div class="ark-chips i-fladen udv-chips">' + chip("gruppe", "kunder", "Kunder") + chip("gruppe", "leads", "Leads") + chip("gruppe", "gamle", "Gamle kunder")
+    + '<div class="ark-chips i-fladen udv-chips">' + chip("gruppe", "kunder", "Kunder") + chip("gruppe", "leads", "Leads") + chip("gruppe", "gamle", CRM_GAMMEL)
       + tags.map(function (t) { return chip("tag", t, t); }).join("") + produkter.map(function (p) { return chip("produkt", p, p); }).join("") + '</div>'
     + '<div class="udv-raekke"><button type="button" class="udv-alle" onclick="mailsUdvAlle(' + (viste.every(function (c) { return valgt.indexOf(String(c.id)) > -1; }) && viste.length ? 'false' : 'true') + ')">' + (viste.length && viste.every(function (c) { return valgt.indexOf(String(c.id)) > -1; }) ? 'Fravælg alle viste' : 'Vælg alle viste') + '</button></div>'
     + '<div class="udv-liste">' + (viste.length ? viste.map(function (c) { const on = valgt.indexOf(String(c.id)) > -1; return '<button type="button" class="udv-fl" onclick="mailsUdvSkift(\'' + esc(String(c.id)).replace(/'/g, "") + '\')">' + cirk(on) + '<span class="udv-t"><span class="udv-n">' + esc(c.kunde || c.kontaktperson || c.email) + '</span><span class="udv-s">' + esc([c.kontaktperson, String(c.status || "").trim()].filter(Boolean).join(" · ")) + '</span></span></button>'; }).join("") : '<div class="udv-tom">Ingen kontakter passer.</div>') + '</div>'

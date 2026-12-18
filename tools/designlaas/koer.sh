@@ -2635,6 +2635,15 @@ for DRNRB in "390 844" "1440 940" "1440 700"; do
   echo "${UDDRN:-SELE DROPNED FEJL $1: ingen maaling}"
   echo "$UDDRN" | grep -q "SELE DROPNED OK $1" || HERO_OK=0
 done
+# GAMMELKUNDE (Ida 18/12: »der må ikke både være gamle kunder og gammel kunde!«): probe-gammelkunde.js paa 390 og 1440 — kilden »Gamle kunder« vises som »Gammel kunde« (Type-filter, Nyt lead, mailgruppe, kortet), et eget tag med samme navn står én gang, valget rammer både kilde og tag; basens kilde er uændret. Modproevet: faldt paa live, bestaar.
+KGMK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-gammelkunde.js")
+for GMKRB in "390 844" "1440 940"; do
+  set -- $GMKRB
+  RAAGMK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KGMK" 2>&1)
+  UDGMK=$(echo "$RAAGMK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE GAMMELKUNDE')
+  echo "${UDGMK:-SELE GAMMELKUNDE FEJL $1: ingen maaling}"
+  echo "$UDGMK" | grep -q "SELE GAMMELKUNDE OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
