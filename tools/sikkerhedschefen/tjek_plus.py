@@ -9,8 +9,11 @@ from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 
 # CRM har intet plus siden 11/11: knappen »Ny« i værktøjslinjen åbner »Nyt lead«. Rum-plusset åbner sendefeltet »Tilføj rum« (felt, ikke ark).
 # side -> ord, der skal stå i det ark, plusset åbner. Rækkefølgen går frem og tilbage, så et plus fra én side kan ikke hænge ved på den næste.
-RUNDE = [("energida", "Nyt rum"), ("overblik", "Tøm hovedet"), ("crm", "Nyt lead"), ("energida", "Nyt rum"), ("crm", "Nyt lead"),
-         ("indbakke", ""), ("crm", "Nyt lead"), ("overblik", "Tøm hovedet")]
+# Hjem (overblik): plusset åbner arket »Tilføj« (Aftale · »Jeg skal bare have skrevet det ned« · Idé til manus · to-do). Forventningen hed »Tøm hovedet«, som arket hed før,
+# og løftet faldt derfor hver morgen, selv om plusset åbnede det rigtige (Le Chef 18/12, morgenrapportens punkt 8). Ordet er arkets eget punkt, ikke kun overskriften »Tilføj«.
+HJEM_ORD = "Jeg skal bare have skrevet det ned"
+RUNDE = [("energida", "Nyt rum"), ("overblik", HJEM_ORD), ("crm", "Nyt lead"), ("energida", "Nyt rum"), ("crm", "Nyt lead"),
+         ("indbakke", ""), ("crm", "Nyt lead"), ("overblik", HJEM_ORD)]
 
 JS = r"""(async function(){ var V=function(ms){return new Promise(function(r){setTimeout(r,ms)})}; await V(2500); var r={tjek:[]};
  var RUNDE=__RUNDE__;
