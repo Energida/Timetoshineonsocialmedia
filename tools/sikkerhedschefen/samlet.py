@@ -16,7 +16,6 @@ from sikkerhedschefen import tjek_mellemtilstande   # løfte 57 (Ida 22/11): et 
 from sikkerhedschefen import tjek_fremsynk   # løfte 38 (fejltråden 15/12): forsidens fremdrift = Kapløbets, også »Se som kunde«
 from sikkerhedschefen import tjek_svartal   # løfte 25 (Ida 15/12: »for alt i verden skal hendes svar aldrig gå tabt«): tallene falder aldrig fra nat til nat
 from sikkerhedschefen import tjek_disk   # løfte 58 (15/12): fri disk, ALARM under 5 GB
-from sikkerhedschefen import tjek_hvidpaahvid   # løfte 59 (Ida 17/12): hvid på hvid har altid tydelig skygge, på alle kundesider
 from sikkerhedschefen import tjek_hak   # løfte 15 (Ida 23/11: »sende hakjægeren på tur i hele b2b og samtidig implmentere den som en fast del af sikkerhedstjekket«)
 KRITISKE = {1, 2, 3, 4, 5, 6, 14, 15, 17, 18, 19, 22, 23, 24, 32, 33, 34, 46, 52, 53, 54, 55, 56}   # 56 (Ida 17/11): mikrofonen i hvert felt   # 52+53 (Ida 22/10): opgavernes svar gemmes · forsidens tal følger lektionerne · 54+55 (Ida 22/10): spørgeskemaets svar lander · rundvisningen peger på det, den taler om
 # 17, 19, 56: R8 (9/12) — navnet siger, hvad der faktisk er prøvet
@@ -49,8 +48,7 @@ NAVNE = {1: "Intet skrevet går tabt", 2: "Hver gemmevej har kvittering", 3: "St
          54: "Spørgeskemaets svar lander i basen — også når nettet svigter", 55: "Rundvisningen: hvert trin peger på noget, kunden kan se",
          56: "Mikrofonen i hvert felt med mikrofon, med simuleret tale; rigtig mikrofon er ikke prøvet",
          57: "Et klik giver ét skift: ingen forskydning, blink eller ufærdigt indhold (mellemtilstande, Ida 22/11)",
-         58: "Fri disk: mindst 5 GB, ellers ALARM (Le Chef 15/12)",
-         59: "Hvid på hvid: hvert hvidt element på hvid baggrund har tydelig skygge og ingen grå ramme, på alle kundesider (Ida 17/12)"}
+         58: "Fri disk: mindst 5 GB, ellers ALARM (Le Chef 15/12)"}
 
 HER = os.path.dirname(os.path.abspath(__file__))
 RAPPORT = os.path.join(HER, "rapport-samlet.json")
@@ -76,7 +74,6 @@ def tjekliste(repo, uden_design=False):
         for som in (False, True): en(f"hak kalender {b}{' som kunde' if som else ''}", (15,), lambda b=b, som=som: tjek_hak.kalender(repo, b, som))   # HAKJÆGEREN FAST MED (Ida 23/11)
     en("svartal", (25,), lambda: tjek_svartal.koer(repo))   # KUNDENS SVAR GÅR ALDRIG TABT (Ida 15/12)
     en("fremsynk", (38,), lambda: tjek_fremsynk.koer(repo))   # FORSIDEN SYNKRONISERER (Ida 15/12: »Hvorfor har sikkerhedschefen ikke fanget det!!!«)
-    en("hvidpaahvid", (59,), lambda: tjek_hvidpaahvid.koer(repo))   # HVID PÅ HVID (Ida 17/12, tredje gang): tydelig skygge, ingen grå ramme — samme prøve som porten
     en("disk", (58,), tjek_disk.koer)   # FRI DISK (Le Chef 15/12: disken løb tom to gange samme dag) — under 5 GB er ALARM
     en("mellemtilstande", (57,), lambda: tjek_mellemtilstande.koer(repo))   # MELLEMTILSTANDE (Ida 22/11): forskydning · blink · ufærdigt indhold, i rigtig tid; kendte fund står i mt-grundlinje.json
     for kilde, loefter, f in [("stille", (15,), tjek_stille.koer), ("tilbage", (25,), tjek_tilbage.koer), ("spor", (27,), tjek_spor.koer), ("adgang", (28,), tjek_adgang.koer),
