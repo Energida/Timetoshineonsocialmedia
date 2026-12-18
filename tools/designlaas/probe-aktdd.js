@@ -1,5 +1,5 @@
 /* AKTDD — AKTIVITETSLISTEN I 2.3 (Ida 15/12: »opret ny aktivitet skal markes tydeligere send mig 3 designforslag af den dropdown - gerne i pinteresstil«; hun valgte forslag C: »denne«).
-   Med Idas aktiviteter i Driftsudgifter (6 + »Opret ny aktivitet« = 7 rækker): ingen rulleliste (select) til aktiviteten; hver aktivitet i sin egen flise med grå ramme og blød skygge, ingen skillestreger,
+   Med Idas aktiviteter i Driftsudgifter (6 + »Opret ny aktivitet« = 7 rækker): ingen rulleliste (select) til aktiviteten; aktiviteterne står i én samlet liste som »Vælg kategori« (AKTLISTE, Ida 17/12 — vælter forslag C's enkelte fliser; POPSLOER måler listens række mod kategorilisten),
    kun manualens farver, intet uden for kortet; »Opret ny aktivitet« er en bred hvid knap med rød kant og plus, fast under listen og synlig uden at rulle;
    et tryk vælger aktiviteten og lukker listen, feltet åbner den igen med den valgte markeret (aldrig rødt), og »Opret ny aktivitet« åbner »Navn på aktiviteten«. Intet gemmes. */
 (async function () {
@@ -29,8 +29,8 @@
       tjek(fl.length + (ny ? 1 : 0) >= 7, 'færre end 7 rækker');
       var alle = fl.concat(ny ? [ny] : []);
       alle.forEach(function (e) { var c = getComputedStyle(e), q = e.getBoundingClientRect(), t = e.textContent.trim();
-        tjek(['Top', 'Right', 'Bottom', 'Left'].every(function (k) { return Math.abs(parseFloat(c['border' + k + 'Width']) - 1) < 0.01; }), '»' + t + '« har ikke en ramme på 1 px hele vejen rundt');
-        if (e !== ny) { tjek(c.borderTopColor === (e.classList.contains('valgt') ? 'rgb(222, 222, 222)' : 'rgb(255, 255, 255)'), '»' + t + '« har ikke ' + (e.classList.contains('valgt') ? 'grå kant om lyseblå' : 'hvid ramme (HVIDRAMME 17/12)') + ' (' + c.borderTopColor + ')'); tjek(c.boxShadow !== 'none', '»' + t + '« har ingen skygge'); }
+        if (e === ny) tjek(['Top', 'Right', 'Bottom', 'Left'].every(function (k) { return Math.abs(parseFloat(c['border' + k + 'Width']) - 1) < 0.01; }), '»' + t + '« har ikke en ramme på 1 px hele vejen rundt');
+        if (e !== ny) { tjek(parseFloat(c.borderTopWidth) === 0 && parseFloat(c.borderLeftWidth) === 0 && c.boxShadow === 'none', '»' + t + '« står som en flise med egen ramme eller skygge (AKTLISTE 17/12: én samlet liste som »Vælg kategori«)'); }
         tjek(q.height >= 44, '»' + t + '« er lavere end 44 px');
         tjek(q.left >= kq.left - 0.5 && q.right <= kq.right + 0.5, '»' + t + '« går ud over kortet');
         tjek(e.scrollWidth <= e.clientWidth + 1, '»' + t + '« er for bred til sin flise');
@@ -41,7 +41,7 @@
       var rulR = liste.querySelector('.akd-rul'), klip = function (e) { var q = e.getBoundingClientRect(), r = { top: q.top, bottom: q.bottom, left: q.left, right: q.right }; if (rulR && rulR.contains(e)) { var rr = rulR.getBoundingClientRect(); r.top = Math.max(r.top, rr.top); r.bottom = Math.min(r.bottom, rr.bottom); } return r; };
       for (var i = 0; i < alle.length; i++) for (var j = i + 1; j < alle.length; j++) { var a = klip(alle[i]), b = klip(alle[j]); if (a.bottom <= a.top || b.bottom <= b.top) continue; var lod = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top), vand = Math.min(a.right, b.right) - Math.max(a.left, b.left);
         if (lod > 0 && vand > 0) tjek(false, '»' + alle[i].textContent.trim() + '« og »' + alle[j].textContent.trim() + '« overlapper');
-        else if (vand > 0) tjek(Math.min(Math.abs(b.top - a.bottom), Math.abs(a.top - b.bottom)) >= 7.5, 'under 8 px luft mellem »' + alle[i].textContent.trim() + '« og »' + alle[j].textContent.trim() + '«'); }
+        else if (vand > 0 && (alle[i] === ny || alle[j] === ny)) tjek(Math.min(Math.abs(b.top - a.bottom), Math.abs(a.top - b.bottom)) >= 7.5, 'under 8 px luft mellem »' + alle[i].textContent.trim() + '« og »' + alle[j].textContent.trim() + '«'); }
       if (ny) { kort.scrollTop = 0; var nq = ny.getBoundingClientRect(), kq2 = kort.getBoundingClientRect(), nc = getComputedStyle(ny);
         tjek(nq.top >= kq2.top - 0.5 && nq.bottom <= kq2.bottom + 0.5 && nq.bottom <= innerHeight + 0.5 && nq.top >= 0, '»Opret ny aktivitet« kan ikke ses uden at rulle');
         tjek(liste.lastElementChild === ny, '»Opret ny aktivitet« står ikke nederst under listen');
