@@ -56804,6 +56804,8 @@ async function fejlSend(tekst) {
   try { sb.functions.invoke("fejl-meld", { body: { id: r.data[0].id } }).then(function () {}, function () {}); } catch (e) {}   /* mailen til Ida — rapporten er gemt, uanset om mailen når frem */
   return "Sendt til Ida";
 }
+/* en hel tabels bjælker væk (Le Chef 18/12, Idas »super kritisk at jeg får kvitteringer jeg ikke kan stole på«): når Udgiv er læst tilbage, og når Studio skifter lektion */
+function syncFejlAfblaesTabel(tabeller) { try { const s = window.__SYNCFEJL_NK || {}; Object.keys(s).forEach(function (k) { if (tabeller.some(function (t) { return k.indexOf(t + ".") === 0; })) syncFejlAfblaes(k); }); } catch (e) {} }
 function syncFejlAfblaes(nk) {
   try { const s = window.__SYNCFEJL_NK; if (!s || !s[nk]) return; delete s[nk]; if (Object.keys(s).length) return; const d = document.getElementById("syncFejl"); if (d) d.remove(); } catch (e) {}
 }
@@ -58687,6 +58689,7 @@ async function kbuTegn() {
   const o = kbuO(); if (!o) return;
   const lekId = klipLekIdFor(o) || null;
   try { ["kbuNavn", "kbBeskr"].forEach(function (i) { const el = document.getElementById(i); if (el) kbuAuto(el); }); } catch (e) {}
+  if (KBU.id != null && String(KBU.id) !== String(o.id)) { try { syncFejlAfblaesTabel(["lektioner", "lektion_oevelser"]); } catch (e) {} }   /* KVITTERING (18/12): en bjælke fra én lektion står aldrig på en anden */
   KBU = { id: o.id, lekId: lekId, pub: null, filPub: [], filKladde: [], slet: [], hentet: false, fejl: false, under: KBU.under && KBU.id === o.id ? KBU.under : null };
   kbuStatusTegn();
   if (!lekId || typeof sb === "undefined" || !sb) { KBU.hentet = true; kbuStatusTegn(); kbuFilerTegn(); return; }
@@ -58933,6 +58936,15 @@ async function kbuUdgiv() {
     try { const d = await sb.storage.from(LEK_LAGER).remove([KBU.lekId + "/" + n]); if (d.error) throw d.error; } catch (e) { mangler.push(n); tilbage.push(n); }
   }
   KBU.slet = tilbage; try { await kbuKladdeGem(); } catch (e) {}
+  /* KVITTERINGER, MAN KAN STOLE PÅ (Ida 18/12 kl. 09.06: »Udgivet kl. 09.06«, »Udgivet. Kunderne ser nu: 3.3 …« og den røde bjælke på samme tid — »super kritisk at jeg får kvitteringer jeg ikke kan stole på«):
+     »Udgivet« kommer kun, når kundens række er LÆST TILBAGE fra basen med det nye navn, den nye beskrivelse og den nye video. Er alt skrevet og læst tilbage, gælder ingen bjælke om lektionerne længere. */
+  if (hosKunden && mangler.indexOf("navn, beskrivelse og video") < 0) {
+    let tilbageOk = false;
+    try { const rb = await sb.from("lektioner").select("titel,beskrivelse,video_link").eq("id", KBU.lekId).limit(1); const x = rb && !rb.error && Array.isArray(rb.data) ? rb.data[0] : null;
+      tilbageOk = !!x && kbuNorm(x.titel) === navn && String(x.beskrivelse || "").trim() === (kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : "") && String(x.video_link || "") === String(kbuNorm(o.video_link) || ""); } catch (e) {}
+    if (!tilbageOk) mangler.push("navn, beskrivelse og video");
+  }
+  if (hosKunden && !mangler.length) { try { syncFejlAfblaesTabel(["lektioner", "lektion_oevelser"]); } catch (e) {} }
   try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) { l.titel = navn; l.beskrivelse = o.beskrivelse || ""; if (o.video_link) l.video = o.video_link; } delete LEK_FILER[KBU.lekId]; } catch (e) {}
   await kbuTegn();
   try { LEK_KLADDE_HENTET = false; await lekKladdeHent(); } catch (e) {}

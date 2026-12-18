@@ -2,7 +2,7 @@
    MÅLT: Studios lektion 4.1 »Shinemanageren« (4-1) har ingen række i kundernes lektioner. Idas ordre (18/12): »det skal da synkronisere?« — Studio er kilden, Udgiv opretter den manglende række.
    A · Udgiv på 4-1 uden række: rækken oprettes én gang i modulets egen tekst og plads (»Modul 3 · Aflæs din konto«, foran 4-2), derefter udgives navn, beskrivelse og video — ingen bjælke
    B · afviser basen oprettelsen: sand besked »Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.«, aldrig om internettet · C · kontrol: en lektion med række udgives som før, intet oprettes
-   D · ingen kunde låses af en ny lektion bagved: har kunden set en lektion længere fremme, er de mellemliggende åbne · E · den røde bjælke går væk, når samme skrivning lykkes (Ida så Shinemanagerens bjælke på 3.2). Basen er en attrap; intet gemmes. */
+   F · »Udgivet« og bjælken står aldrig på samme tid (Ida 09.06 på 3.3) · G · »Udgivet« kun, når rækken er læst tilbage med det nye indhold · D · ingen kunde låses af en ny lektion bagved: har kunden set en lektion længere fremme, er de mellemliggende åbne · E · den røde bjælke går væk, når samme skrivning lykkes (Ida så Shinemanagerens bjælke på 3.2). Basen er en attrap; intet gemmes. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0;
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -10,13 +10,13 @@
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
     try { dagensKortLuk(); } catch (e) {}
     var kv = document.getElementById('kbuKvit'); if (!kv) { kv = document.createElement('div'); kv.id = 'kbuKvit'; document.body.appendChild(kv); }
-    var kald = [], AFVIS = false, RAEKKER = {}, MODUL4 = [{ id: '4-2', modul: 'Modul 3 · Aflæs din konto', sortering: 1 }, { id: '4-3', modul: 'Modul 3 · Aflæs din konto', sortering: 2 }];
+    var kald = [], AFVIS = false, SKRIVER_IKKE = false, RAEKKER = {}, MODUL4 = [{ id: '4-2', modul: 'Modul 3 · Aflæs din konto', sortering: 1 }, { id: '4-3', modul: 'Modul 3 · Aflæs din konto', sortering: 2 }];
     var falsk = function (tabel) {
       var q = { op: 'select', felter: null, id: null };
       var b = {
         select: function () { return b; }, update: function (f) { q.op = 'update'; q.felter = f; return b; }, insert: function (f) { q.op = 'insert'; q.felter = f; return b; },
         eq: function (k, v) { q.id = v; return b; }, like: function (k, v) { q.op = 'like'; q.id = v; return b; }, limit: function () { return b; },
-        then: function (ok, no) { if (tabel === 'lektioner' && q.op === 'insert') { kald.push('lektioner.insert:' + JSON.stringify(q.felter)); if (AFVIS) return Promise.resolve({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } }).then(ok, no); RAEKKER[q.felter.id] = true; return Promise.resolve({ data: [{ id: q.felter.id }], error: null }).then(ok, no); } if (tabel === 'lektioner' && q.op === 'like') { kald.push('lektioner.like:' + q.id); return Promise.resolve({ data: MODUL4, error: null }).then(ok, no); } kald.push(tabel + '.' + q.op + ':' + q.id); var har = tabel === 'lektioner' ? !!RAEKKER[q.id] : true; return Promise.resolve({ data: har ? [{ id: q.id }] : [], error: null }).then(ok, no); }
+        then: function (ok, no) { if (tabel === 'lektioner' && q.op === 'insert') { kald.push('lektioner.insert:' + JSON.stringify(q.felter)); if (AFVIS) return Promise.resolve({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } }).then(ok, no); RAEKKER[q.felter.id] = Object.assign({}, q.felter); return Promise.resolve({ data: [{ id: q.felter.id }], error: null }).then(ok, no); } if (tabel === 'lektioner' && q.op === 'like') { kald.push('lektioner.like:' + q.id); return Promise.resolve({ data: MODUL4, error: null }).then(ok, no); } kald.push(tabel + '.' + q.op + ':' + q.id); if (tabel === 'lektioner') { var rk = RAEKKER[q.id]; if (rk && q.op === 'update' && !SKRIVER_IKKE) Object.assign(rk, q.felter); return Promise.resolve({ data: rk ? [q.op === 'select' ? Object.assign({}, rk) : { id: q.id }] : [], error: null }).then(ok, no); } return Promise.resolve({ data: [{ id: q.id }], error: null }).then(ok, no); }
       }; return b;
     };
     var glFrom = sb.from, glSt = sb.storage;
@@ -27,7 +27,7 @@
     window.kbuKladdeGem = async function () {}; window.kbuTegn = async function () {}; window.lekKladdeHent = async function () {}; window.husKvit = function () {};
     var bjaelke = []; var glV = window.visSyncFejl; window.visSyncFejl = function (h) { bjaelke.push(h); };
     var kør = async function (id, findes) {
-      RAEKKER = {}; if (findes) RAEKKER[id] = true; kald = []; bjaelke = []; kv.textContent = '';
+      RAEKKER = {}; if (findes) RAEKKER[id] = { id: id, titel: 'Gammelt navn', beskrivelse: 'Gammel', video_link: null }; kald = []; bjaelke = []; kv.textContent = '';
       KBU.lekId = id; KBU.filKladde = []; KBU.filPub = []; KBU.slet = [];
       var m = await kbuUdgiv(); await V(50); return { m: m, kvit: String(kv.textContent || '').trim(), upd: kald.filter(function (x) { return /^lektioner\.update/.test(x); }) };
     };
@@ -59,6 +59,15 @@
     try { syncFejlAfblaes('lektioner.update'); } catch (e) {}
     tjek(!document.getElementById('syncFejl'), 'E · bjælken står stadig, efter at lektioner.update er lykkedes (som på 3.2)');
     var gl1 = document.getElementById('syncFejl'); if (gl1) gl1.remove(); window.__SYNCFEJL_NK = {};
+    /* F · Idas tilfælde kl. 09.06: bjælken fra Shinemanageren står, Ida udgiver 3.3 med held → »Udgivet« og bjælken må ALDRIG stå samtidig */
+    visSyncFejl('lektioner.update — 0 rækker skrevet'); var glV2 = window.visSyncFejl; window.visSyncFejl = function (h) { bjaelke.push(h); };
+    var f2 = await kør('4-3', true);
+    tjek(f2.kvit === '' && Array.isArray(f2.m) && !f2.m.length, 'F · udgivelsen af 3.3 lykkedes ikke i prøven (»' + f2.kvit + '«)');
+    tjek(!document.getElementById('syncFejl'), 'F · »Udgivet« og den røde bjælke står på samme tid (bjælken fra en anden lektion blev stående)');
+    window.visSyncFejl = glV2; var gl2 = document.getElementById('syncFejl'); if (gl2) gl2.remove(); window.__SYNCFEJL_NK = {};
+    /* G · basen svarer »1 række«, men har ikke det nye navn: aldrig »Udgivet« */
+    SKRIVER_IKKE = true; var g2 = await kør('4-3', true); SKRIVER_IKKE = false;
+    tjek(Array.isArray(g2.m) && g2.m.length > 0 && /Ikke udgivet/.test(g2.kvit), 'G · Udgiv kvitterede, selv om basen ikke har det nye navn (»' + g2.kvit + '«)');
     sb.from = glFrom; sb.storage = glSt; window.visSyncFejl = glV; Object.keys(gl).forEach(function (k) { window[k] = gl[k]; });
   } catch (e) { fejl.push('scriptfejl: ' + (e && e.message)); }
   console.log('SELE STUDIOUDGIV ' + (fejl.length ? 'FEJL ' + innerWidth + ' (' + n + ' tjek) ' + fejl.join(' ## ') : 'OK ' + innerWidth + ' (' + n + ' tjek)'));

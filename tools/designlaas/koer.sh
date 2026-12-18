@@ -2536,7 +2536,7 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDTOSP:-SELE STUDIOTOSP FEJL $1: ingen maaling}"
   echo "$UDTOSP" | grep -q "SELE STUDIOTOSP OK $1" || HERO_OK=0
 done
-# STUDIOUDGIV (Ida 18/12 kl. 08.45 via Le Chef: »Gemt i kladden«, men rød bjælke »Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«; Idas ordre: »det skal da synkronisere?«): probe-studieudgiv.js paa 390 og 1440 — Udgiv paa en Studio-lektion uden række hos kunderne (4-1 Shinemanageren) opretter rækken i modulets tekst og plads og udgiver; afvist oprettelse giver den sande besked, aldrig internettet; en lektion med række udgives som før; en kunde, der har set en lektion længere fremme, låses aldrig af den nye. Modproevet: faldt paa live 3836, bestaar.
+# STUDIOUDGIV (Ida 18/12 kl. 08.45 via Le Chef: »Gemt i kladden«, men rød bjælke »Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«; Idas ordre: »det skal da synkronisere?«): probe-studieudgiv.js paa 390 og 1440 — Udgiv paa en Studio-lektion uden række hos kunderne (4-1 Shinemanageren) opretter rækken i modulets tekst og plads og udgiver; afvist oprettelse giver den sande besked, aldrig internettet; en lektion med række udgives som før; en kunde, der har set en lektion længere fremme, låses aldrig af den nye. Kvitteringer (Ida 09.06 på 3.3: »Udgivet« og den røde bjælke på samme tid): »Udgivet« kun, når rækken er læst tilbage med det nye; bjælken går, når Udgiv lykkes eller Studio skifter lektion. Modproevet: faldt paa live 3836, bestaar.
 KSUDG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studieudgiv.js")
 for SUDGRB in "390 844" "1440 940"; do
   set -- $SUDGRB
