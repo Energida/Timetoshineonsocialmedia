@@ -2711,6 +2711,15 @@ for RULDRB in "390 844"; do
   echo "${UDRULD:-SELE RULDOED FEJL $1: ingen maaling}"
   echo "$UDRULD" | grep -q "SELE RULDOED OK $1" || HERO_OK=0
 done
+# MODULLISTE (Ida 18/12 via Le Chef: »når jeg vil ret ideen - så er moduloversigten ikke opdateret til den nye rækkefølge??«): probe-modulliste.js — hver modulliste i Backstage og Studio (Ret idéen, Vælg modul, Flyt til, modulvælgeren på en video) viser modulerne som kundens menu. Modproevet: faldt paa live, bestaar.
+KMODU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-modulliste.js")
+for MODURB in "390 844" "1440 940"; do
+  set -- $MODURB
+  RAAMODU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMODU" 2>&1)
+  UDMODU=$(echo "$RAAMODU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MODULLISTE')
+  echo "${UDMODU:-SELE MODULLISTE FEJL $1: ingen maaling}"
+  echo "$UDMODU" | grep -q "SELE MODULLISTE OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

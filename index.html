@@ -57091,7 +57091,7 @@ function printManusProd(id) {
   if (!dele) { printManus(id); return; }
   const krop = manusSektionerHtml(dele);   /* formaalet staar nu FOERST derinde */
   const html = '<article><h2>' + esc(o.titel || "") + '</h2>'
-    + '<div class="meta">' + esc(o.modul || "") + ' &middot; produktionsversion</div>'
+    + '<div class="meta">' + esc(o.modul ? modulKundeEtiket(o.modul) : "") + ' &middot; produktionsversion</div>'
     + (krop || '<div class="tom">Der er ikke skrevet manus til denne lektion endnu.</div>')
     + manusPrintOvelser(o)
     + '</article>';
@@ -57309,6 +57309,22 @@ function modulNavnVis(k) {
   const t = (typeof KURSUS_MODULER !== "undefined" ? (KURSUS_MODULER.find(mm => kNr ? modulNrFor(((mm.lektioner || [])[0] || {}).id) === kNr : String(mm.titel || "").indexOf(k) === 0) || {}).titel : "") || "";
   return t.indexOf("\u00b7") >= 0 ? t.split("\u00b7").slice(1).join("\u00b7").trim() : "";
 }
+/* MODULLISTER SOM KUNDENS MENU (Ida 18/12 via Le Chef: »når jeg vil ret ideen - så er moduloversigten ikke opdateret til den nye rækkefølge??«): »Ret idéen« viste Studios
+   rå modultekst med basens tal (»Modul 1 · Energi · Strategi · Resultat« … »Modul 5 · Fyld din konto«), mens kunden ser »Modul 0 · …« … »Modul 4 · Fyld din konto«. ÉN funktion giver nu
+   modulets navn, som kundens menu viser det (lekModulVisTitel: kundens tal + moduler-tabellens navn); alle modullister og -etiketter i Backstage og Studio læser herfra. Kun visning:
+   værdien, der gemmes (Studios modultekst/nøgle), er uændret. Et produkts eget modul (»TTS · Modul 1«) beholder sit eget navn. Spærre: MODULLISTE. */
+function modulKundeEtiket(raa) {
+  try {
+    const g = klipModulGruppe(raa);
+    if (modulErEgen(g)) { const egen = (MODUL_TITLER && MODUL_TITLER[g]) || ""; return modulVisKort(g) + (egen ? " · " + egen : ""); }
+    const nr = (String(g).match(/^Modul\s*(\d+)$/) || [])[1]; if (!nr) return String(raa || "");
+    const km = (typeof KURSUS_MODULER !== "undefined" ? KURSUS_MODULER : []).find(function (m) { return modulNrFor(((m.lektioner || [])[0] || {}).id) === nr; });
+    let navn = (km && km.titel) || (/·/.test(String(raa || "")) ? String(raa) : "");
+    if (!navn) { const o = (typeof KLIP_OPGAVER !== "undefined" ? KLIP_OPGAVER : []).find(function (x) { return klipModulGruppe(x.modul) === g && /·/.test(String(x.modul || "")); }); navn = o ? String(o.modul) : ""; }
+    const t = lekModulVisTitel(navn, nr + "-1");
+    return /·/.test(t) ? t : "Modul " + modulVisNr(nr);
+  } catch (e) { return String(raa || ""); }
+}
 function modulFuldTitel(k) {
   const n = modulNavnVis(k);
   return n ? k + " \u00b7 " + n : k;
@@ -57319,7 +57335,7 @@ function modulFuldTitel(k) {
 function modulAlleNoegler() {
   const saet = {};
   (KLIP_OPGAVER || []).forEach(o => { const k = klipModulGruppe(o.modul); if (k) saet[k] = true; });
-  (typeof KURSUS_MODULER !== "undefined" ? KURSUS_MODULER : []).forEach(m => { const k = klipModulGruppe(m.titel); if (k) saet[k] = true; });
+  (typeof KURSUS_MODULER !== "undefined" ? KURSUS_MODULER : []).forEach(m => { const nr = modulNrFor(((m.lektioner || [])[0] || {}).id); const k = nr ? "Modul " + parseInt(nr, 10) : klipModulGruppe(m.titel); if (k) saet[k] = true; });   /* MODULLISTE (18/12): lektionstabellens tekst bærer kundens tal (»Modul 0 · …«) — nøglen tages af id'et (basens tal), ellers stod et falsk »Modul 0« i vælgeren */
   (MODUL_EKSTRA || []).forEach(k => { if (k) saet[k] = true; });
   return Object.keys(saet).sort((x, y) => {
     const a = klipModulSortNr(x), b = klipModulSortNr(y);
@@ -57769,7 +57785,7 @@ function klipFliseMenu(id) {
   (KLIP_OPGAVER || []).forEach(function (x) { const k = klipModulGruppe(x.modul); if (k !== nu && !set[k]) { set[k] = String(x.modul || ""); moduler.push(k); } });
   moduler.sort(function (a, b) { return klipModulSortNr(a) - klipModulSortNr(b) || a.localeCompare(b, "da"); });
   const chips = moduler.length ? '<div class="bs-sek" style="margin:0 2px 8px;">Flyt til</div><div class="ark-chips i-fladen" style="margin:0 0 14px;">' + moduler.map(function (k) {
-    return '<button type="button" class="ark-chip" onclick="klipFlytTilModul(\'' + sid + '\',\'' + esc(set[k]).replace(/'/g, "\\'") + '\')">' + esc(k) + '</button>'; }).join("") + '</div>' : '';
+    return '<button type="button" class="ark-chip" onclick="klipFlytTilModul(\'' + sid + '\',\'' + esc(set[k]).replace(/'/g, "\\'") + '\')">' + esc(modulKundeEtiket(set[k] || k)) + '</button>'; }).join("") + '</div>' : '';
   m.innerHTML = '<div class="bs-flyt-ark"><div class="bs-sek" style="margin:0 2px 10px;">' + esc(o.titel ? studieTitelVis(o) : "Videoen") + '</div>'
     + chips
     + '<div class="bs-sek" style="margin:0 2px 2px;">Videoen</div>'
@@ -58553,7 +58569,7 @@ function brollAaben() {   // samler ALLE B-roll-noter fra manusserne ét sted �
     const linjer = String(o.manus_tekst||"").split(/\r?\n/).map(x=>x.trim()).filter(x=>/b\s*-?\s*roll/i.test(x));
     if (!linjer.length) return;
     total += linjer.length;
-    sek += '<div style="margin-top:18px;"><div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:2px;">Modul '+esc(o.modul!=null&&o.modul!==""?o.modul:"—")+' &middot; '+esc(o.titel||"(uden titel)")+'</div>'
+    sek += '<div style="margin-top:18px;"><div style="font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray3);margin-bottom:2px;">Modul '+esc(o.modul!=null&&o.modul!==""?modulKundeEtiket(o.modul).replace(/^Modul\s*/,""):"—")+' &middot; '+esc(o.titel||"(uden titel)")+'</div>'
       + linjer.map(l => '<div style="display:flex;gap:9px;align-items:flex-start;border-top:1px solid var(--border);padding:9px 0;font-size:12.5px;line-height:1.55;"><span style="width:5px;height:5px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:7px;"></span><span style="flex:1;min-width:0;">'+esc(l)+'</span></div>').join("")
       + '</div>';
   });
@@ -61310,7 +61326,7 @@ function rowsHtml(o, ix, antal, kol) {
                     + '<div style="flex:1;min-width:0;font-size:12.5px;line-height:1.4;overflow-wrap:break-word;' + (kraever ? 'color:var(--red);' : '') + '">' + esc(o.titel || "Uden titel") + '</div>'
                     + (ver ? '<span style="flex-shrink:0;font-size:10px;color:var(--gray3);border:1px solid var(--border);border-radius:20px;padding:2px 7px;background:#fff;">v' + ver + '</span>' : '')
                   + '</div>'
-                  + (o.modul && !iModulGruppe ? '<div style="font-size:10px;color:var(--gray3);margin-top:2px;">' + esc(o.modul) + '</div>' : '')
+                  + (o.modul && !iModulGruppe ? '<div style="font-size:10px;color:var(--gray3);margin-top:2px;">' + esc(modulKundeEtiket(o.modul)) + '</div>' : '')
                   /* Prikken er afloest af "Status:" i roedt + en chip med den aktuelle status
                      (Ida 30/7). Chippen udelades i spor, der kun daekker een status — dér
                      gentager den bare kolonnehovedet (Ida 31/7). */
@@ -61518,7 +61534,7 @@ function klipKort(o) {
             + '<select id="klip_r_modul" class="select-nice" style="width:100%;margin-bottom:8px;">'
             + noegler.map(k => {
                 const fuld = modulFuldTitel(k);
-                return '<option value="' + iv(fuld) + '"' + (k === nu ? ' selected' : '') + '>' + esc(fuld) + '</option>';
+                return '<option value="' + iv(fuld) + '"' + (k === nu ? ' selected' : '') + '>' + esc(modulKundeEtiket(fuld)) + '</option>';   /* MODULLISTE: værdien er uændret */
               }).join("")
             + '</select>';
         })()
@@ -61559,7 +61575,7 @@ function klipKort(o) {
     + '<div style="display:flex;gap:10px;align-items:flex-start;">'
     + '<div style="flex:1;min-width:0;">'
     + '<div style="font-size:14px;font-weight:400;">' + esc(o.titel || "") + '</div>'
-    + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;">' + (o.modul ? '<span style="font-size:11px;color:var(--gray3);">' + esc(o.modul) + '</span>' : '') + '</div>'
+    + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px;">' + (o.modul ? '<span style="font-size:11px;color:var(--gray3);">' + esc(modulKundeEtiket(o.modul)) + '</span>' : '') + '</div>'
     + '</div>'
     + '<div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">' + piler + styr + '</div>'
     + '</div>'
@@ -63638,7 +63654,7 @@ function klipUploads(arr) {
     + '<div style="padding:13px 18px;border-bottom:1px solid var(--border);font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--red);">Filmapperne</div>'
     + med.map(function(o) {
         return '<div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #F8F8F8;">'
-          + '<span style="flex:1;min-width:0;font-size:12.5px;line-height:1.5;">' + esc(o.titel || "") + (o.modul ? '<div style="font-size:11px;color:var(--gray3);margin-top:2px;">' + esc(o.modul) + '</div>' : '') + '</span>'
+          + '<span style="flex:1;min-width:0;font-size:12.5px;line-height:1.5;">' + esc(o.titel || "") + (o.modul ? '<div style="font-size:11px;color:var(--gray3);margin-top:2px;">' + esc(modulKundeEtiket(o.modul)) + '</div>' : '') + '</span>'
           + '<a href="' + esc(o.raafiler_link) + '" target="_blank" rel="noopener" style="flex-shrink:0;font-size:11.5px;color:var(--red);white-space:nowrap;">Åbn filerne</a>'
           + '</div>';
       }).join("")
@@ -92000,7 +92016,7 @@ function miModulListe(pid) {
     const m = String(o.modul || "").trim(); if (m && (!tilladt || tilladt.has(klipModulGruppe(m)))) set[m] = 1;
   });
   const nr = function (m) { const x = String(m).match(/(\d+)/); return x ? parseInt(x[1], 10) : 999; };
-  return Object.keys(set).sort(function (a, b) { return nr(a) - nr(b) || a.localeCompare(b, "da"); }).map(function (m) { return { k: m, n: m }; });
+  return Object.keys(set).sort(function (a, b) { return nr(a) - nr(b) || a.localeCompare(b, "da"); }).map(function (m) { return { k: m, n: modulKundeEtiket(m) }; });   /* MODULLISTE (18/12): som kundens menu */
 }
 function miLekListe(modul) {
   return (typeof KLIP_OPGAVER !== "undefined" ? KLIP_OPGAVER : [])
@@ -107197,7 +107213,7 @@ let MI_MODULVALG_TIL = true;   /* TÆNDT (Ida 15/12 via Le Chef, ordret: »kan d
    samme funktioner. Navnet = Studios eget (moduler-tabellen via modulInfoFor, Idas egne modulnavne i modul_titler, nummeret som kunden ser det); modulerne = Studios grupper af opgaverne + Idas egne moduler,
    kun produktets egne (bf3ProdModuler). Valget gemmes med modulets nøgle (klipModulGruppe), som Studio læser idéer pr. modul fra. */
 function studioModulNavn (k) { let t = ""; try { if (/^[A-ZÆØÅ0-9_-]+ · Modul\s*\d/.test(String(k))) return (MODUL_TITLER && MODUL_TITLER[k]) || modulVisKort(k);   /* et produkts eget modul: sit eget navn (11/10) */ const nr = (String(k).match(/(\d+)/) || [])[1]; if (nr === "1") { const inf1 = modulInfoFor("1"); return modulVisNavn("1", inf1 && inf1.titel); }   /* Modul 0 kan omdøbes i admin (Ida 3/11) */ const inf = nr != null ? modulInfoFor(nr) : null; t = (inf && inf.titel) || modulNavnVis(k) || ""; } catch (e) {} return t || k; }
-function studioModulEtiket(k) { const nr = (String(k).match(/(\d+)/) || [])[1]; return (nr ? modulEtiket(k) + " · " : "") + studioModulNavn(k); }   /* som Studios overskrift over modulet */
+function studioModulEtiket(k) { if (/^Modul\s*\d+$/.test(String(k))) return modulKundeEtiket(k);   /* MODULLISTE (18/12): som kundens menu */ const nr = (String(k).match(/(\d+)/) || [])[1]; return (nr ? modulEtiket(k) + " · " : "") + studioModulNavn(k); }   /* som Studios overskrift over modulet */
 function studioModulListe(pid) {
   const set = {}; (typeof KLIP_OPGAVER !== "undefined" ? KLIP_OPGAVER : []).forEach(function (o) { set[klipModulGruppe(o.modul)] = 1; }); (MODUL_EKSTRA || []).forEach(function (k) { if (k) set[k] = 1; });
   const tilladt = pid ? bf3ProdModuler(pid) : null;
