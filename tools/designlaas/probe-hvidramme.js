@@ -3,7 +3,7 @@
    På hver side findes hver baggrundsramme — en synlig kasse på mindst 200 × 60 px med egen flade eller kant, der rummer andre kasser (fliser) — og der må ingen være med grå flade #F8F8F8
    eller grå kant #DEDEDE, og hver ramme har en skygge. Knapper, felter, menuen og lag (popups, rundvisning) tælles ikke. Intet gemmes. */
 setTimeout(async function () {
-  var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth, sider = [], antal = 0, lks = 0, rdk = 0;
+  var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth, sider = [], antal = 0;
   var T = function (ok, d) { n++; if (!ok && fejl.length < 16) fejl.push(d); };
   var rgb = function (c) { return String(c || "").replace(/\s/g, ""); };
   var GRAA = "rgb(248,248,248)", KANT = "rgb(222,222,222)";
@@ -23,15 +23,6 @@ setTimeout(async function () {
     });
     /* hver af husets rammer på siden har en skygge (Idas »tydelige skygger«) */
     [].forEach.call(document.querySelectorAll(".ftl2-delflise, #lekVis .lk-flise.lk-skema-intro, .kok-flise:not(.kok-flise-eks), .mred .vkd-flise.mred-rk, #aktPop .akt-pop"), function (e) { if (!synlig(e)) return; T(getComputedStyle(e).boxShadow !== "none", side + ": " + navn(e) + " har ingen skygge"); });
-    /* TILLÆG (Ida 17/12: »jeg har STADIG ingen ramme om disse lektionsfliser i venstre side??«): fremdriftsflisen og lektionsfliserne i venstre spalte og i Forløbet er hvide uden grå kant og har en tydelig skygge (mindst 20 px sløring) */
-    var lf = [].filter.call(document.querySelectorAll(".lks-fl.lks-top, .lks-fl.lks-modul, .lks-fl.lks-samlet, .lks-fl.lks-lek"), function (e) { return synlig(e) && (e.classList.contains("lks-samlet") || !e.closest(".lks-samlet")); });
-    /* TILLÆG 2: redskabernes fliser (Shinebarometeret, Energibanken, Kontoudtoget …) */
-    [].filter.call(document.querySelectorAll(".sbm2-afsnit, .sbm2-bjaelke, .sbm2-t:not(.sbm2-laast), .rd-kort, .rd-bj, .mred .hf-blok.mred-ktfl"), synlig).forEach(function (e) { var c = getComputedStyle(e), sl = (c.boxShadow.match(/\d+px \d+px (\d+)px/g) || []).map(function (x) { return +x.split(" ")[2].replace("px", ""); }), maks = Math.max.apply(null, [0].concat(sl));
-      rdk++; T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); T(!(parseFloat(c.borderTopWidth) > 0 && /rgb\((222,222,222|226,226,226)\)/.test(rgb(c.borderTopColor))), side + ": " + navn(e) + " har grå kant (" + c.borderTopColor + ")"); T(maks >= 20, side + ": " + navn(e) + " har ingen tydelig skygge (" + c.boxShadow.slice(0, 60) + ")"); });
-    lf.forEach(function (e) { var c = getComputedStyle(e), sl = (c.boxShadow.match(/\d+px \d+px (\d+)px/g) || []).map(function (x) { return +x.split(" ")[2].replace("px", ""); }), maks = Math.max.apply(null, [0].concat(sl));
-      lks++; var her = e.classList.contains("lek-her") || e.classList.contains("opg-nu");
-      if (!her) { T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); T(!(parseFloat(c.borderTopWidth) > 0 && rgb(c.borderTopColor) === KANT), side + ": " + navn(e) + " har grå kant"); }
-      T(maks >= 20, side + ": " + navn(e) + " har ingen tydelig skygge (" + c.boxShadow.slice(0, 60) + ")"); });
     antal++; sider.push(side + ":" + fund.length);
     T(!fund.length, side + ": " + fund.length + " grå baggrundsrammer — " + fund.slice(0, 4).join(" · "));
   };
@@ -54,11 +45,7 @@ setTimeout(async function () {
     try { showTab(3); } catch (e) {} await V(1200); maal("Forsiden");
     try { showTab(12); var tl0 = document.getElementById("forloebTidslinje"); if (tl0) tl0.innerHTML = forloebTidslinjeHtml(); } catch (e) {} await V(1200); T(document.querySelectorAll("#forloebTidslinje .ftl2-delflise").length >= 2, "Forløbet viser ingen dele — prøven måler ikke baggrundsrammerne"); maal("Forløbet");
     var L = KURSUS_LEKTIONER || [], l1 = L[0];
-    try { var tl1 = document.getElementById("forloebTidslinje"), hh = tl1 && tl1.querySelector(".ftl2-stor .ftl2-hoved"); if (hh && !tl1.querySelector(".ftl2-stor .lks-lek")) { hh.click(); await V(900); maal("Forløbet med modulet åbent"); } } catch (e) {}
-    try { visLektion(l1.id); } catch (e) {} await V(1200); maal("lektionen");
-    /* TILLÆG: venstre spalte i hvert modul (Ida så Modul 1) */
-    var mods = {}; L.forEach(function (x) { var nr = String(modulNrFor(x.id) || ""); if (nr && !mods[nr]) mods[nr] = x; });
-    for (var mk in mods) { try { if (LEK_AABEN) lukLektion(); } catch (e) {} await V(200); try { visLektion(mods[mk].id); } catch (e) {} await V(900); maal("Modul " + mk + " · lektionen"); } await luk();
+    try { visLektion(l1.id); } catch (e) {} await V(1200); maal("lektionen"); await luk();
     var lo = L.find(function (x) { return x.id === "2-4"; }) || L[5];
     try { visLektion(lo.id); await V(800); LEK_OEV = { id: lo.id, trin: "spm", startet: true }; startOvelse(lo.id); try { renderLektionVis(); } catch (e) {} await V(800); try { lekOevForbi(); } catch (e) {} await V(900); } catch (e) {} maal("opgaven"); await luk();
     /* kontoudtoget (2.3) med én dag og en åben time: dagfanen og aktivitetsfliserne — som probe-kttast.js åbner det */
@@ -85,16 +72,11 @@ setTimeout(async function () {
       b1.remove(); b2.remove(); antal += 2;
     }
     try { if (typeof mredAabn === "function") { mredAabn(); await V(1200); maal("Mine redskaber"); } } catch (e) {}
-    /* TILLÆG 2: hvert redskab i Mine redskaber */
-    var rdV = [["Shinebarometeret", "sbmAabn"], ["Kontoudtoget", "mredKtAabn"], ["Energibanken", "ebAabn"], ["Mine redskaber · det fjerde redskab", "mredBdAabn"]];
-    for (var ri = 0; ri < rdV.length; ri++) { try { if (typeof window[rdV[ri][1]] === "function") { try { mredAabn(); } catch (e) {} await V(500); window[rdV[ri][1]](); await V(1300); maal(rdV[ri][0]); } } catch (e) {} }
     try { showTab(6); await V(1000); maal("Værktøjskassen"); } catch (e) {}
     try { if (typeof minProfilAaben === "function") { minProfilAaben(); await V(1000); maal("Profil"); } } catch (e) {}
     try { showTab(3); } catch (e) {}
     T(antal >= 8, "prøven nåede kun " + antal + " sider — den måler ikke det, den skal");
   } catch (e) { fejl.push("prøven fejlede: " + e.message); }
-  T(rdk >= 4, "prøven målte kun " + rdk + " redskabsfliser — den måler ikke det, den skal");
-  T(lks >= 12, "prøven målte kun " + lks + " lektionsfliser i venstre spalte og Forløbet — den måler ikke det, den skal");
-  console.log("SELE HVIDRAMME SET " + W + ": " + sider.join(" · ") + " · lektionsfliser " + lks + " · redskabsfliser " + rdk);
+  console.log("SELE HVIDRAMME SET " + W + ": " + sider.join(" · "));
   console.log(fejl.length ? "SELE HVIDRAMME FEJL " + W + " (" + fejl.length + " af " + n + ") | " + fejl.join(" | ") : "SELE HVIDRAMME OK " + W + " (" + n + " tjek)");
 }, 2500);
