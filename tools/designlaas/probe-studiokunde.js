@@ -32,11 +32,14 @@
         if (t === 1) tjek(!!(st && st.querySelector('.lsi-hvem[onclick*="kbuOpgIdaSaet"]')), '»Kun dig« kan ikke skiftes i hjørnet på side 2 i Studio');
         var oK = { i: 0, svar: {} }; if (t === NK) oK.svar[ovNoegle(l, 0)] = JSON.stringify({ dage: [rdPlus(rdIdag(), -1)], p: [] });
         KT_TRIN = {}; KT_TRIN[String(l.id)] = t; KURSUS_SVAR = {};
-        var r = ktOpgaveFlise(l, oK, Object.assign({}, it), 'Opgave', ''), ku = document.createElement('div'); ku.innerHTML = '<div class="lk-flise">' + r.ind + '</div><div class="kn">' + (typeof ovGemIndsaet === 'function' ? ovGemIndsaet(r.kn, r.ind) : r.kn) + '</div>';   /* knaprækken, som kunden ser den: med »Gem ændringer«, hvor kunden kan skrive (KBUKNAP 15/12) */
+        var r = ktOpgaveFlise(l, oK, Object.assign({}, it), 'Opgave', ''), muK = (typeof opgMatUd === 'function') ? opgMatUd(r.ind) : { ind: r.ind, mat: '' }, ku = document.createElement('div'); ku.innerHTML = '<div class="lk-flise">' + muK.ind + '</div><div class="kn">' + (typeof ovGemIndsaet === 'function' ? ovGemIndsaet(r.kn, r.ind) : r.kn) + '</div><div class="mat">' + muK.mat + '</div>';   /* MATERIALERNED (17/12): kunden får »Materialer« flyttet ud af flisen og ned under knaprækken (opgMatUd) — prøvens kunde følger samme vej */   /* knaprækken, som kunden ser den: med »Gem ændringer«, hvor kunden kan skrive (KBUKNAP 15/12) */
         KT_TRIN = glTr; KURSUS_SVAR = glSv;
         var a = ren(st), b = ren(ku.firstChild);
+        var stMat = el.querySelector('.kw-kundeside .opg-mat-ned'), kuMat = ku.querySelector('.mat');
+        tjek(ren(stMat) === ren(kuMat), 'side ' + t + ': »Materialer« under knaprækken er ikke ens i Studio og hos kunden (Studio »' + ren(stMat).slice(0, 60) + '« · kunden »' + ren(kuMat).slice(0, 60) + '«)');
+        if (kuMat && ren(kuMat)) { var stKnR = stKn && stKn.getBoundingClientRect(), stMatR = stMat && stMat.getBoundingClientRect(); tjek(!!(stKnR && stMatR && stMatR.top >= stKnR.bottom - 1), 'side ' + t + ': »Materialer« står ikke under knaprækken i Studio (MATERIALERNED)'); }
         tjek(!!st && a === b, 'side ' + t + ': Studios tekst er ikke kundens' + (st ? (function () { var i = 0; while (i < a.length && a[i] === b[i]) i++; return ' (fra tegn ' + i + ': Studio »' + a.slice(Math.max(0, i - 20), i + 50) + '« · kunden »' + b.slice(Math.max(0, i - 20), i + 50) + '«)'; })() : ' (ingen kundeflise i Studio)'));
-        tjek(knp(stKn) === knp(ku.lastChild), 'side ' + t + ': Studios knapper er ikke kundens (' + knp(stKn) + ' · ' + knp(ku.lastChild) + ')');
+        tjek(knp(stKn) === knp(ku.querySelector('.kn')), 'side ' + t + ': Studios knapper er ikke kundens (' + knp(stKn) + ' · ' + knp(ku.querySelector('.kn')) + ')');
         tjek(!el.querySelector('.kw-kunde'), 'side ' + t + ': Studio viser stadig de opdigtede knapper');
         if (t === NK) tjek(!!el.querySelector('.kw-kundeside .kok-kal .kok-dag[data-d="' + rdPlus(rdIdag(), -1) + '"]'), 'Studios sidste side i 2.3 viser ikke kalenderen med dagen (FEJL 14/12: med KT_VEJL2 stod vejledningen der)');
         tjek(!el.querySelector('.kw-hd'), 'side ' + (t + 1) + ': Studio har stadig sin egen række over forhåndsvisningen');
