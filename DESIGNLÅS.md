@@ -9,6 +9,13 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 18. december · SET ÉN GANG = ALTID SET (Ida 18/12 via Le Chef, ordret: »Så hvis kunden har set den en gang er det vigtigt de ser den forsat som set«)
+- En lektion, kunden har set én gang, står **altid** som set hos kunden: fluebenet i lektionslisten, fremdriften (antal sete lektioner) og adgangen til næste lektion.
+- Det gælder, uanset om Ida udgiver lektionen igen med ny video, ny tekst, ny beskrivelse eller en ny udgivelse i Studio. Intet ved en ny udgivelse må nulstille, skjule eller låse noget, kunden allerede har set.
+- »Set« hænger på lektionen (lektionens id), aldrig på videoen, video_link, udgivelsestidspunktet eller versionen.
+- Studios »set af N« tæller de kunder, der er færdige med lektionen (rækken lektion_set_<id>). Tallet følger lektionen og må heller ikke ændre sig ved en ny udgivelse.
+- **Spærre:** SETFAST (`tools/designlaas/probe-setfast.js`) udgiver en set lektion igen med ny video, beskrivelse og manus i kundens visning på 390 og 1440 og kræver, at flueben, fremdrift og næste lektions adgang er uændrede. Modprøvet: falder, når genopbygningen glemmer »set« ved ny video; består på 3835.
+
 ## LÅST · 17. december · »HVAD LAVEDE DU HER?« HAR SLØR BAG SIG · VÆLTER LE CHEFS VALG B FRA 14/12 (HÅRD, Ida 17/12 via Le Chef, ordret om skærmbilledet af kortet: »havde vi ikke aftalt at når der var pop up skulle baggrunden blive mørkere?«)
 - **Kortet »Hvad lavede du her?« (kontoudtoget i 2.3 og Mine redskaber) har husets slør bag sig, som de andre pop-ups:** `rgba(17,17,17,.30)` over skemaet. Kortet selv har hvid ramme og husets dybe skygge (HVIDRAMME 17/12).
 - **Væltet:** Le Chefs valg b 14/12 (»skemaet skal stå i sine egne farver«, ingen hinde bag kortet). Den seneste lås vinder. Det, valg b ellers sikrede, gælder stadig: skemaets farver og den markerede tid skal kunne ses og nås gennem sløret, og kortet dækker aldrig markeringen.
