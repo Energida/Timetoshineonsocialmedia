@@ -2626,6 +2626,15 @@ for KVBRB in "390 844" "1440 940"; do
   echo "${UDKVB:-SELE KVITBEVIS FEJL $1: ingen maaling}"
   echo "$UDKVB" | grep -q "SELE KVITBEVIS OK $1" || HERO_OK=0
 done
+# DROPNED (Ida 18/12: »jeg kan ikke se alle valg her - ej heller scrolle?«): probe-dropned.js paa 390, 1440x940 og 1440x700 — husets rullemenu i popups åbner nedad, står inden for skærmen og ruller, første og sidste valg kan nås; »Quotekalenderen · Quotekalenderen« står ikke som valg. Modproevet: faldt paa live, bestaar.
+KDRN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-dropned.js")
+for DRNRB in "390 844" "1440 940" "1440 700"; do
+  set -- $DRNRB
+  RAADRN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KDRN" 2>&1)
+  UDDRN=$(echo "$RAADRN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE DROPNED')
+  echo "${UDDRN:-SELE DROPNED FEJL $1: ingen maaling}"
+  echo "$UDDRN" | grep -q "SELE DROPNED OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

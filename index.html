@@ -102587,7 +102587,8 @@ async function leadProdukterHent() {
   };
   navne.forEach(function (n) { const k = n.toLowerCase(); if (!n || set[k] || LEAD_PRODUKT_SKJULT.indexOf(k) >= 0 || erDetailNavn(n)) return; set[k] = 1; LEAD_PRODUKTER.push(n);
     if (kurser[k]) return;
-    under(n).forEach(function (u) { const nu = n + " · " + u, ku = nu.toLowerCase(); if (set[ku]) return; set[ku] = 1; LEAD_PRODUKTER.push(nu); }); });
+    under(n).forEach(function (u) { if (String(u).trim().toLowerCase() === k) return;   /* DROPNED: »Quotekalenderen · Quotekalenderen« — et rum med produktets eget navn er produktet selv */
+      const nu = n + " · " + u, ku = nu.toLowerCase(); if (set[ku]) return; set[ku] = 1; LEAD_PRODUKTER.push(nu); }); });
   return LEAD_PRODUKTER;
 }
 function bf3LeadRkHtml(valgt) { return '<div id="bf3LeadRk" class="bs3-ark-drop" style="margin-top:8px;' + (valgt === "lead" ? '' : 'display:none;') + '">' + bf3DropHtml("nyLeadProdukt", "Hvilket produkt?", (LEAD_PRODUKTER || []).map(function (p) { return { k: p, n: p }; }), (window.BF3_DROP_VALG || {}).nyLeadProdukt || "") + '</div>'; }
@@ -102703,15 +102704,23 @@ function bf3DropSkift(id) {
      ruller arket selv og klipper listen. Saa staar listen fast paa skaermen lige under knappen, i knappens bredde, og kan rulle selv. */
   try {
     if (aabn && w.closest(".ark, .bs-flyt-ark, .modal")) {
-      const r = w.querySelector(".bs3-drop").getBoundingClientRect();
-      const plads = window.innerHeight - r.bottom - 16, oppe = r.top - 16;
-      const op = plads < 200 && oppe > plads;
+      /* DROPNED (Ida 18/12: »jeg kan ikke se alle valg her - ej heller scrolle?« — CRM › Nyt lead › »Hvilket produkt?«): listen foldede sig OPAD og blev skåret af over popuppens top.
+         Nu åbner listen ALTID nedad: står knappen for langt nede, ruller popuppen først knappen op; listen holder sig inden for skærmen og ruller selv, så alle valg kan nås. Spærre DROPNED. */
+      const rul = w.closest(".ark, .bs-flyt-ark, .modal"), knap = w.querySelector(".bs3-drop"), MIN = 240;
+      let r = knap.getBoundingClientRect();
+      if (window.innerHeight - r.bottom - 16 < MIN) {
+        const mangler = MIN - (window.innerHeight - r.bottom - 16);
+        [rul, rul.parentElement].forEach(function (c) { try { if (c && c.scrollHeight > c.clientHeight + 1 && (window.innerHeight - knap.getBoundingClientRect().bottom - 16) < MIN) c.scrollTop += mangler; } catch (e) {} });
+        r = knap.getBoundingClientRect();
+      }
+      const plads = Math.max(120, window.innerHeight - r.bottom - 22);
       l.style.position = "fixed"; l.style.left = Math.round(r.left) + "px"; l.style.width = Math.round(r.width) + "px"; l.style.zIndex = "10050";
-      l.style.maxHeight = Math.max(160, Math.round(op ? oppe : plads)) + "px"; l.style.overflowY = "auto";
-      if (op) { l.style.top = "auto"; l.style.bottom = Math.round(window.innerHeight - r.top + 6) + "px"; } else { l.style.bottom = "auto"; l.style.top = Math.round(r.bottom + 6) + "px"; }
-      /* ruller arket, lukker listen — ellers ville den faste liste sejle fra knappen */
-      const rul = w.closest(".ark, .bs-flyt-ark, .modal"); const luk = function () { l.style.display = "none"; rul.removeEventListener("scroll", luk); };
-      rul.addEventListener("scroll", luk);
+      l.style.maxHeight = Math.round(plads) + "px"; l.style.overflowY = "auto"; l.style.bottom = "auto"; l.style.top = Math.round(r.bottom + 6) + "px";
+      /* står popuppen selv med transform, regnes »fixed« fra popuppen og ikke fra skærmen: listen rettes ind, så den står lige under knappen */
+      try { const lr = l.getBoundingClientRect(), dy = Math.round(lr.top - (r.bottom + 6)), dx = Math.round(lr.left - r.left); if (dy) l.style.top = Math.round(r.bottom + 6 - dy) + "px"; if (dx) l.style.left = Math.round(r.left - dx) + "px"; } catch (e) {}
+      /* ruller arket, lukker listen — ellers ville den faste liste sejle fra knappen (lytteren kommer først, når vores egen rulning er færdig) */
+      const luk = function () { l.style.display = "none"; rul.removeEventListener("scroll", luk); };
+      setTimeout(function () { if (l.style.display !== "none") rul.addEventListener("scroll", luk); }, 160);
     }
   } catch (e) {}
 }
