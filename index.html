@@ -58895,11 +58895,13 @@ async function kbuUdgiv() {
   /* STUDIOUDGIV (Ida 18/12 kl. 08.45: »Din seneste ændring er ikke gemt. Tjek internetforbindelsen … lektioner.update — 0 rækker skrevet«): MÅLT — Studios lektion 4.1 »Shinemanageren«
      (4-1) har aldrig fået en række i kundernes lektioner; opdateringen ramte 0 rækker, og vagten gav en forkert besked om internettet, selv om opgaven var gemt i basen.
      Findes rækken ikke, røres lektioner ikke; opgaven, skemaet og filerne gemmes som før, og beskeden siger det, der er sandt. Spærre STUDIOUDGIV. */
-  let hosKunden = true; try { const fr = await sb.from("lektioner").select("id").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data) && !fr.data.length) hosKunden = false; } catch (e) {}
+  /* VIDEOEN HOS KUNDEN BEHOLDES (Ida 18/12 via Le Chef: »Udgiv må aldrig tømme en video, der allerede ligger hos kunderne«): er Studios video tom, og har kundens lektion en video, skrives den ikke over med intet — lektioner uden video vises ikke hos kunden. Spærre VIDEOBEVAR. */
+  let hosKunden = true, kundeVideo = ""; try { const fr = await sb.from("lektioner").select("id,video_link").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data)) { if (!fr.data.length) hosKunden = false; else kundeVideo = String(fr.data[0].video_link || "").trim(); } } catch (e) {}
+  const studieVideo = kbuNorm(o.video_link) || "", nyVideo = studieVideo || kundeVideo || null; KBU.videoBeholdt = !studieVideo && !!kundeVideo;
   if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn)) hosKunden = true; } catch (e) {} }
   KBU.ikkeHosKunden = !hosKunden;
   if (hosKunden) try {
-    const r = await sb.from("lektioner").update({ titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: kbuNorm(o.video_link) || null }).eq("id", KBU.lekId).select("id");
+    const r = await sb.from("lektioner").update({ titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: nyVideo }).eq("id", KBU.lekId).select("id");
     if (r.error || !(r.data && r.data.length)) mangler.push("navn, beskrivelse og video");
   } catch (e) { mangler.push("navn, beskrivelse og video"); }
   if (kbuOpgAendret()) {
@@ -58942,16 +58944,16 @@ async function kbuUdgiv() {
   if (hosKunden && mangler.indexOf("navn, beskrivelse og video") < 0) {
     let tilbageOk = false;
     try { const rb = await sb.from("lektioner").select("titel,beskrivelse,video_link").eq("id", KBU.lekId).limit(1); const x = rb && !rb.error && Array.isArray(rb.data) ? rb.data[0] : null;
-      tilbageOk = !!x && kbuNorm(x.titel) === navn && String(x.beskrivelse || "").trim() === (kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : "") && String(x.video_link || "") === String(kbuNorm(o.video_link) || ""); } catch (e) {}
+      tilbageOk = !!x && kbuNorm(x.titel) === navn && String(x.beskrivelse || "").trim() === (kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : "") && String(x.video_link || "") === String(nyVideo || ""); } catch (e) {}
     if (!tilbageOk) mangler.push("navn, beskrivelse og video");
   }
   if (hosKunden && !mangler.length) { try { syncFejlAfblaesTabel(["lektioner", "lektion_oevelser"]); } catch (e) {} }
-  try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) { l.titel = navn; l.beskrivelse = o.beskrivelse || ""; if (o.video_link) l.video = o.video_link; } delete LEK_FILER[KBU.lekId]; } catch (e) {}
+  try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) { l.titel = navn; l.beskrivelse = o.beskrivelse || ""; if (nyVideo) l.video = nyVideo; } delete LEK_FILER[KBU.lekId]; } catch (e) {}
   await kbuTegn();
   try { LEK_KLADDE_HENTET = false; await lekKladdeHent(); } catch (e) {}
   if (!hosKunden) kbuKvit(mangler.length ? "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen." : STUDIO_IKKE_HOS_KUNDEN, true);
   else if (mangler.length) kbuKvit("Ikke udgivet: " + mangler.join(", ") + ". Prøv igen.", true);
-  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn); } catch (e) {} } }
+  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "")); } catch (e) {} } }
   return mangler;   /* tom liste = alt er skrevet (navn, beskrivelse, video, øvelse, popup, filer) */
 }
 /* ===== OPGAVER OG REFLEKSIONSØVELSER PÅ FANEN INDHOLD (Idas klik 14/11, trin b; låst bud 4/computer bud 2) =====
@@ -106725,7 +106727,7 @@ async function bf3LekUdgiv(oid, stille) {
     const altSkrevet = Array.isArray(mangler) && !mangler.length;
     try { renderKlipperum(); } catch (e) {}
     if (KBU.ikkeHosKunden) { if (!stille) { try { husKvit(altSkrevet ? STUDIO_IKKE_HOS_KUNDEN : "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen."); } catch (e) {} } return false; }   /* STUDIOUDGIV: aldrig »Basen har ikke det nye navn« om en lektion, kunderne ikke har */
-    if (!stille) { try { husKvit(ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
+    if (!stille) { try { husKvit(ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "") : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
     return ok && altSkrevet;
   } finally { window.__BF3_UDGIVER = false; }
 }
