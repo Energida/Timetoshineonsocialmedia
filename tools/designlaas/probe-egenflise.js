@@ -36,10 +36,10 @@ setTimeout(async function () {
     try { IB3_TAENDT = true; IB2_TAENDT = true; } catch (e) {}
     window.sb = { from: fake, storage: { from: function () { return {}; } } }; try { sb = window.sb; } catch (e) {}
     var stub = function (nv, f) { window[nv] = f; try { eval(nv + " = window['" + nv + "']"); } catch (e) {} };
-    stub("rodebutikHent", async function () {}); stub("rodebutikGem", function () {}); stub("bf3ProdSikr", async function () {}); stub("miSikrHentet", async function () {});
+    stub("rodebutikHent", async function () {}); stub("rodebutikGem", function () { return Promise.resolve(true); }); stub("bf3ProdSikr", async function () {}); stub("miSikrHentet", async function () {});
     stub("bf3SlHent", async function () {}); stub("dtHent", async function () {});
     stub("vaneRow", async function (k) { return k === "dagens_tjek" ? JSON.parse(JSON.stringify(log)) : null; });
-    stub("vaneGemRow", async function (k, v) { if (k === "dagens_tjek") log = JSON.parse(JSON.stringify(v)); return true; });
+    stub("vaneGemRow", async function (k, v) { if (k === "dagens_tjek") log = JSON.parse(JSON.stringify(v)); var r = DB.skema_svar.find(function (x) { return x.kode === "ENERGIDA" && x.navn === "Ida" && x.skema === k; }); if (!r) { r = { kode: "ENERGIDA", navn: "Ida", skema: k }; DB.skema_svar.push(r); } r.svar = JSON.parse(JSON.stringify(v)); return true; });   /* KVITBEVIS (18/12): attrappen gemmer i sin egen base, så appens tilbagelæsning kan bekræfte det */
     stub("bf3UdenProdListe", function () { return window.__ib3Uden || []; });
     window.__ib3Uden = [{ type: "ideer", et: "Idé", r: { id: "prv-ide1", t: "PRØVE idé uden placering", dato: "2026-12-12" } }];
     stub("arkSpoerg", function (o) { try { o.ja(); } catch (e) {} });
@@ -106,7 +106,7 @@ setTimeout(async function () {
     try { HJ_NY_TIL = true; } catch (e) {}
     DB.mr_rum = [{ id: "prv-udv", navn: "Udvikling", aktiv: true, felter: { hjem: { tid: "2026-12-12T08:00:00Z" } } }];
     DB.mr_rum_noter = ["PRØVE Facebook", "PRØVE Medlemsportalen", "PRØVE Nyhedsbreve"].map(function (x, i) { return { id: "prv-g" + i, rum_id: "prv-udv", tekst: x, slags: "tjekliste", klaret: false, oprettet: "2026-12-12T08:0" + i + ":00Z" }; });
-    stub("mrRumHent", async function () {}); stub("mrNoterHent", async function () { MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter)); }); stub("haengHent", async function () {}); stub("haengGemAlle", function () {}); stub("papirkurvLaeg", async function () {});
+    stub("mrRumHent", async function () {}); stub("mrNoterHent", async function () { MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter)); }); stub("haengHent", async function () {}); stub("haengGemAlle", function () { return Promise.resolve(true); });   /* KVITBEVIS (18/12): appens haengGemAlle svarer nu, om listen er gemt — attrappen svarer »gemt« */ stub("papirkurvLaeg", async function () {});
     try { MR_FELTER_KLAR = true; } catch (e) {} MR_RUM = JSON.parse(JSON.stringify(DB.mr_rum)); MR_NOTER = JSON.parse(JSON.stringify(DB.mr_rum_noter));
     var isoH = function (d) { var x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
     HAENG = [{ id: "prv-t1", t: "PRØVE ring til revisor", dato: isoH(0), sfaere: "energida" }, { id: "prv-t2", t: "PRØVE send faktura", dato: isoH(0), sfaere: "energida" }, { id: "prv-t3", t: "PRØVE bestil papir", dato: isoH(-1), sfaere: "energida" }]; window.__HAENG_HENTET = true;

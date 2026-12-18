@@ -58925,6 +58925,8 @@ async function skrivBevist(tabel, noegler, felter, kanOprette) {
   } catch (e) { return false; }
 }
 async function vaneGemBevist(skema, svar) { let ok = false; try { ok = !!(await vaneGemRow(skema, svar)); } catch (e) { ok = false; } if (!ok) return false; return await laesTilbageEns("skema_svar", { kode: "ENERGIDA", navn: "Ida", skema: skema }, { svar: svar }); }
+function sletFejlSiges(lovet, fejlTekst, gendan) { return kvitBevist(lovet, function (t, fejl) { if (!fejl) return; try { if (gendan) gendan(); } catch (e) {} try { husBesked(t); } catch (e) {} }, "", fejlTekst); }
+async function sletBevist(tabel, id) { try { const r = await sb.from(tabel).delete().eq("id", id).select("id"); if (!r || r.error || !(r.data && r.data.length)) return false; const t = await sb.from(tabel).select("id").eq("id", id).limit(1); return !!(t && !t.error && Array.isArray(t.data) && !t.data.length); } catch (e) { return false; } }
 async function kvitBevist(lovet, vis, okTekst, fejlTekst) { let b = false; try { b = !!(await lovet); } catch (e) { b = false; } try { vis(b ? okTekst : fejlTekst, !b); } catch (e) {} return b; }
 const STUDIO_IKKE_HOS_KUNDEN = "Lektionen findes ikke hos kunderne endnu. Opgaven er gemt.";
 /* STUDIOOPRET (Le Chef 18/12, efter STUDIOUDGIV): SLUKKET, til Ida har klikket ja ved kundeporten. Tændt opretter Udgiv den manglende række i kundernes lektioner
@@ -69736,7 +69738,7 @@ function ahRetArk(m, i) {
     ekstraAf: function () { return ahDatoFelter(m, x); }, knap: { slet: true, tekst: "Slet", klik: "ahSlet(" + m + "," + i + ")" },   /* Slet under Annullér (24/9) */
     gem: async function (t) { const v = String(t || "").trim(); const d = ahData(); if (!d) return false; const ny = ahMaaned(m).slice(); if (v) ny[i] = Object.assign({}, ny[i], { t: v, fra: undefined, til: undefined }, ahDatoLaes()); else ny.splice(i, 1); ny.forEach(function (y) { if (y.fra === undefined) delete y.fra; if (y.til === undefined) delete y.til; }); d.m[String(m)] = ahSorter(ny); const ok = await maalsGem(); ahTegn(); return ok === false ? false : "Gemt."; } });
 }
-async function ahSlet(m, i) { const d = ahData(); if (!d) return; const ny = ahMaaned(m).slice(); ny.splice(i, 1); d.m[String(m)] = ny; try { arkLuk(true); } catch (e) {} await maalsGem(); ahTegn(); try { husKvit("Slettet fra årshjulet."); } catch (e) {} }
+async function ahSlet(m, i) { const d = ahData(); if (!d) return; const ny = ahMaaned(m).slice(); ny.splice(i, 1); d.m[String(m)] = ny; try { arkLuk(true); } catch (e) {} await kvitBevist(maalsGem().then(function (ok) { return ok && laesTilbageEns("skema_svar", { kode: currentKode, navn: "config", skema: "maalsaetninger" }, { svar: MAALS }); }), function (t, fejl) { try { if (fejl) husBesked(t); else husKvit(t); } catch (e) {} }, "Slettet fra årshjulet.", "Det blev ikke slettet fra årshjulet. Prøv igen."); ahTegn(); }   /* KVITBEVIS */
 function ahTrinHtml() {
   const t = AH_TRIN, m = ((t.start - 1 + t.i) % 12) + 1, navn = AH_MAANED[m - 1];
   const valgte = ahMaaned(m).map(function (x) { return x.t; });
@@ -75766,7 +75768,7 @@ async function bsPlacerNu(id, k) {
   husBesked(typeof svar === "string" ? svar : "Placeret.");
   try { indbakkeTegn(); } catch (e) {}
 }
-function bsRodeSlet(id) { RODEBUTIK = RODEBUTIK.filter(function (x) { return String(x.id) !== String(id); }); rodebutikGem(); try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} }
+function bsRodeSlet(id) { RODEBUTIK = RODEBUTIK.filter(function (x) { return String(x.id) !== String(id); }); const g = rodebutikGem(); try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} return g; }
 /* ÉT TAL PÅ INDBAKKEN (Ida 17/12 via Le Chef: »hvorfor er det at jeg nogle gange ser 81 i min indbakke og nogle gange 63?« — hun så også 68).
    Årsag: tallet lagde tre lister sammen, som hentes på hver sit tidspunkt (noterne straks, »Venter på dig« først når Forsiden eller Indbakken var åbnet, kundernes beskeder først når de var hentet — og de blev nulstillet ved hvert send og slet),
    og det talte også to-dos, »Godkend« og det, Ida havde sat til side på denne enhed, som Indbakken ikke viser. NU: tallet = det, Indbakken viser og venter på Ida: »Opgaver fra kunder« (samme filter som Indbakken)
@@ -79650,11 +79652,11 @@ async function ibSletFlise(id) {
   const it = (IDEER || []).find(function (x) { return String(x.id) === String(id); }); if (!it) return;
   const navn = storStart(titelVis(it.titel || ideNote(it).split(/\n/)[0] || "Uden titel"));
   arkSpoerg({ titel: "Er du sikker?", tekst: "“" + esc(navn) + "” ryger i Arkivet.", jaTekst: "Slet", nejTekst: "Annullér", ja: async function () {
-    it.status = "Arkiveret";
-    try { await ideUpdate(it.id, { status: "Arkiveret" }); } catch (e) {}
+    const glStatus = it.status; it.status = "Arkiveret";
+    const ok = await kvitBevist(ideUpdate(it.id, { status: "Arkiveret" }), function (t, fejl) { if (fejl) { it.status = glStatus; try { husBesked(t); } catch (e) {} } }, "", "Den blev ikke slettet. Prøv igen.");   /* KVITBEVIS */
     try { kalOpfrisk(); } catch (e) {}
     try { indbakkenAaben(); } catch (e) {} try { renderHome(); } catch (e) {}   /* RÆKKEN FORSVINDER MED DET SAMME (Ida 11/12: »når jeg klikker på slet her i indbakken, så bliver den ikke slettet automatisk - så skal jeg opdatere hele siden før den gør det«): Indbakken tegnes om som efter »Ja, postet« */
-    try { husKvit("Slettet. Den ligger i Arkivet."); } catch (e) {}
+    if (ok) { try { husKvit("Slettet. Den ligger i Arkivet."); } catch (e) {} }
   } });
 }
 /* LANGT TRYK PAA EN IDÉFLISE = HUSETS ENE MENU (CLAUDE.md §3, Ida 12/9: »gælder alle fliser, admin og b2b«; Ida/natten 7/10, revision fund 28 + 31):
@@ -89228,15 +89230,18 @@ async function mrTjekSkift(id) {
 
 async function mrNoteFjern(id) {
   MR_NOTE_FJERN = null;
-  if (!sb) return;
+  if (!sb) return false;
+  let ok = false;
   try {
     const r = await sb.from("mr_rum_noter").delete().eq("id", id).select();
     if (r.error) throw r.error;
     if (!r.data || !r.data.length) throw new Error("Sletningen ramte 0 raekker");
     try { papirkurvLaeg([{ slags: "note", punkt: r.data[0] }]).catch(function () {}); } catch (e) {}   /* papirkurven (25/9) */
+    ok = true;
     await mrNoterHent(true);
   } catch (e) { mrNoteBesked("Kunne ikke fjerne: " + esc(String((e && e.message) || e))); }
   mrRumSideTegn();
+  return ok;
 }
 
 /* ===== ET TOMT RUM ER TOMT, OG DET DER TILFOEJES, TILFOEJES I ARKET =====
@@ -92299,7 +92304,7 @@ async function rodebutikHent() {
   RODEBUTIK = Array.isArray(svar) ? svar : [];
   window.__RODE_HENTET = true;   /* IBTAL */
 }
-function rodebutikGem() { vaneGemRow("rodebutikken", RODEBUTIK); }
+function rodebutikGem() { return vaneGemBevist("rodebutikken", RODEBUTIK); }   /* KVITBEVIS */
 function rodebutikSlet(id) { RODEBUTIK = RODEBUTIK.filter(x => x.id !== id); rodebutikGem(); tomOversigt(); }
 async function haengHent() {
   const fraBase = await vaneRow("haengepartier");
@@ -92322,7 +92327,7 @@ async function haengHent() {
   /* HJEMS TO-DO TEGNES, NÅR LISTEN ER HENTET (Ida 10/12 kl. 06.53: »WTF!!! alle mine to-dos er sletteT????« — de 27 lå i basen; Hjem var tegnet, før listen var hentet, og blev aldrig tegnet igen) */
   try { if (typeof hjTodoTegn === "function") hjTodoTegn(false); } catch (e) {}
 }
-function haengGemAlle() { vaneGemRow("haengepartier", HAENG); renderHaeng(); }
+function haengGemAlle() { const g = vaneGemBevist("haengepartier", HAENG); try { renderHaeng(); } catch (e) {} return g; }   /* KVITBEVIS: svarer, om listen er gemt og læst tilbage */
 let HAENG_KLADDE = null, HAENG_SFAERE = null;
 /* Chippen OPRETTER kun (Ida 22/7): tekst -> privat/Energida -> hvornaar. Oversigten bor i "Gaa til oversigten". */
 function haengModal() {
@@ -103635,7 +103640,9 @@ function hjSletTegn(art, rid) { try { if (art === "todo") hjTodoTegn(false); els
 function hjSlet(art, rid, id) {
   const k = art + ":" + id; if (HJ_SKJULT[k]) return;
   HJ_SKJULT[k] = setTimeout(async function () {
-    try { if (art === "todo") { HAENG = HAENG.filter(function (y) { return String(y.id) !== String(id); }); haengGemAlle(); } else { await mrNoteFjern(id); } } catch (e) {}
+    let gl = null; try { if (art === "todo") gl = HAENG.slice(); } catch (e) {}
+    let lovet = Promise.resolve(false); try { if (art === "todo") { HAENG = HAENG.filter(function (y) { return String(y.id) !== String(id); }); lovet = haengGemAlle(); } else { lovet = mrNoteFjern(id); } } catch (e) {}
+    await sletFejlSiges(lovet, "Det blev ikke slettet. Prøv igen.", function () { if (gl) { HAENG = gl; try { renderHaeng(); } catch (e) {} } });   /* KVITBEVIS: »Slettet« + Fortryd står straks; slår sletningen fejl, siges det, og punktet kommer tilbage */
     delete HJ_SKJULT[k]; hjSletTegn(art, rid);
   }, 5200);
   try { husKvit("Slettet", function () { clearTimeout(HJ_SKJULT[k]); delete HJ_SKJULT[k]; hjSletTegn(art, rid); }); } catch (e) {}
@@ -103775,7 +103782,7 @@ async function ib2BeskedSletNu(kode, id, stille) {
       else { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").select(); ok = !!(u.data && u.data.length); }
     }
   } catch (e) { ok = false; }
-  if (!ok) { try { husBesked("Beskeden kunne ikke slettes. Prøv igen."); } catch (e) {} return; }
+  if (!ok) { try { husBesked("Beskeden kunne ikke slettes. Prøv igen."); } catch (e) {} return null; }
   BF3_BESKEDER = null; if (!stille) husKvit("Slettet"); try { await indbakkeTegn(); } catch (e) {}
 }
 function ib2BeskedSlet(kode, id) {
@@ -103801,7 +103808,7 @@ async function ib2Vent(i, ja) {
 function ib2NoteSlet(id) {
   const ix = (RODEBUTIK || []).findIndex(function (x) { return String(x.id) === String(id); }); if (ix < 0) return;
   const r = RODEBUTIK[ix];
-  bsRodeSlet(id);
+  sletFejlSiges(bsRodeSlet(id), "Noten blev ikke slettet. Prøv igen.", function () { try { if (!RODEBUTIK.some(function (x) { return String(x.id) === String(id); })) RODEBUTIK.splice(Math.min(ix, RODEBUTIK.length), 0, r); indbakkeTegn(); } catch (e) {} });   /* KVITBEVIS */
   husKvit("Slettet", function () { try { RODEBUTIK.splice(Math.min(ix, RODEBUTIK.length), 0, r); rodebutikGem(); indbakkeTegn(); } catch (e) {} });
 }
 /* BESKEDEN SKRIVES I INDBAKKEN: modtageren vælges i husets rullemenu (en kunde eller en gruppe), teksten i husets sendefelt */
@@ -104003,16 +104010,17 @@ function ib3SletAttr(art, a, b) { return bf3Tlf() ? ' data-slet="ib3Slet(\'' + a
 function ib3SletKnap(art, a, b) { return bf3Tlf() ? '' : '<button type="button" class="bs3-lil mq-tap ib3-knap ib3-slet" onclick="event.stopPropagation();ib3Slet(\'' + art + '\',\'' + ib3Kq(a) + '\',\'' + ib3Kq(b) + '\')">Slet</button>'; }
 function ib3Slet(art, a, b) {
   const k = ib3Noegle(art, a, b); if (IB3_SKJULT[k]) return;
-  IB3_SKJULT[k] = setTimeout(function () { Promise.resolve(ib3SletNu(art, a, b)).catch(function () {}).then(function () { delete IB3_SKJULT[k]; try { indbakkeTegn(); } catch (e) {} }); }, 5200);
+  IB3_SKJULT[k] = setTimeout(function () { sletFejlSiges(ib3SletNu(art, a, b), "Det blev ikke slettet. Prøv igen.", null).then(function () { delete IB3_SKJULT[k]; try { indbakkeTegn(); } catch (e) {} }); }, 5200);   /* KVITBEVIS: slår sletningen fejl, siges det, og rækken står der igen */
   husKvit("Slettet", function () { clearTimeout(IB3_SKJULT[k]); delete IB3_SKJULT[k]; try { indbakkeTegn(); } catch (e) {} });
   try { indbakkeTegn(); } catch (e) {}
 }
 async function ib3SletNu(art, a, b) {
-  if (art === "besked") return ib2BeskedSletNu(a, b, true);
-  if (art === "samtale") return ib3SamtaleSletNu(a, true);
-  if (art === "fb") { let ok = false; try { ok = await dtLogGem(function (l) { l.set[a] = new Date().toISOString(); }); } catch (e) { ok = false; } if (!ok) { try { husBesked("Kunne ikke slette. Prøv igen."); } catch (e) {} } return; }
-  if (art === "note") { RODEBUTIK = (RODEBUTIK || []).filter(function (x) { return String(x.id) !== String(a); }); rodebutikGem(); try { hjFormaalTegn(); } catch (e) {} return; }
-  if (art === "placering") { if (a === "ideer") { try { manusIdeSlet(b); } catch (e) {} } else { try { await bf3SlSletNu(a, b); } catch (e) {} } return; }
+  if (art === "besked") return (await ib2BeskedSletNu(a, b, true)) !== false;
+  if (art === "samtale") return (await ib3SamtaleSletNu(a, true)) !== false;
+  if (art === "fb") { let ok = false; try { ok = await dtLogGem(function (l) { l.set[a] = new Date().toISOString(); }); } catch (e) { ok = false; } return ok; }
+  if (art === "note") { RODEBUTIK = (RODEBUTIK || []).filter(function (x) { return String(x.id) !== String(a); }); const ok = await rodebutikGem(); try { hjFormaalTegn(); } catch (e) {} return ok; }
+  if (art === "placering") { if (a === "ideer") { try { manusIdeSlet(b); } catch (e) {} return true; } else { try { return (await bf3SlSletNu(a, b)) !== false; } catch (e) { return false; }   /* bf3SlSletNu siger selv fejlen (null) */ } }
+  return false;
 }
 function ib3Ramme(id, titel, n, indhold) { return '<section class="ib2-ramme ib3-ramme" id="' + id + '"><h2 class="ib2-ovs"><span>' + esc(titel) + '</span>' + (n ? '<span class="ib2-antal">' + n + '</span>' : '') + '</h2>' + indhold + '</section>'; }
 function ib3IdTal(b) { const m = String((b && b.id) || "").match(/\d+/); return m ? Number(m[0].slice(0, 15)) : 0; }
@@ -104072,7 +104080,7 @@ async function ib3SamtaleSletNu(kode, stille) {
       else { const u = await sb.from("skema_svar").update({ svar: { liste: liste } }).eq("kode", kode).eq("navn", "config").eq("skema", "beskeder").select(); ok = !!(u.data && u.data.length); }
     }
   } catch (e) { ok = false; }
-  if (!ok) { try { husBesked("Samtalen kunne ikke slettes. Prøv igen."); } catch (e) {} return; }
+  if (!ok) { try { husBesked("Samtalen kunne ikke slettes. Prøv igen."); } catch (e) {} return null; }
   if (String(IB3_TRAAD) === String(kode)) { IB3_TRAAD = ""; BF3_DROP_VALG.ib2Kunde = ""; }
   BF3_BESKEDER = null; if (!stille) husKvit("Slettet"); try { await indbakkeTegn(); } catch (e) {}
 }
@@ -107213,7 +107221,8 @@ function bf3SlNyArk(k, pid) {
 async function bf3SlSletNu(k, id) {
   const liste = BF3_SL[k] || []; const i = liste.findIndex(function (r) { return String(r.id) === String(id); }); if (i < 0) return;
   const gl = liste.splice(i, 1)[0]; bf3SlTegnIgen(k); try { bsIndbakkeBadge(); } catch (e) {}
-  const ok = await bf3SlGem(k); if (!ok) { liste.splice(i, 0, gl); bf3SlTegnIgen(k); husBesked("Kunne ikke slette. Prøv igen."); }
+  const ok = await bf3SlGem(k); if (!ok) { liste.splice(i, 0, gl); bf3SlTegnIgen(k); husBesked("Kunne ikke slette. Prøv igen."); return null; }
+  return true;
 }
 function bf3SlSlet(k, id) {
   const d = BF3_STUDIE_LISTER[k]; if (!d) return;
@@ -108428,7 +108437,7 @@ function dtGrundOrd(r) { return !r.login ? "har ikke logget ind" : (!r.set ? "ha
 async function dtLogHent() { const v = await vaneRow("dagens_tjek"); DT.log = (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; DT.log.skub = DT.log.skub || {}; DT.log.set = DT.log.set || {}; DT.log.tekster = DT.log.tekster || {}; return DT.log; }
 async function dtLogGem(aendr) {
   /* frisk læsning før gem: en anden fane eller telefonen kan have skubbet imens — begge dele bevares */
-  const frisk = await dtLogHent(); aendr(frisk); const ok = await vaneGemRow("dagens_tjek", frisk); if (ok) DT.log = frisk; return ok;
+  const frisk = await dtLogHent(); aendr(frisk); const ok = await vaneGemBevist("dagens_tjek", frisk); if (ok) DT.log = frisk; return ok;   /* KVITBEVIS: læst tilbage */
 }
 function dtYgtKoder() {
   const ud = {};
@@ -108797,9 +108806,10 @@ async function dtSkubSend(k, knap) {
     sig(d && d.fejl ? d.fejl : sp.afmeldt ? "Kunden har afmeldt mails. Ring i stedet." : sp.alleredeSendt ? "Den mail er allerede sendt til kunden i dag." : sp.ikkeJa ? "Kunden har ikke sagt ja til mails." : "Mailen blev ikke sendt. Prøv igen.");
     return;
   }
-  await dtLogGem(function (l) { l.skub[k] = new Date().toISOString(); });
-  r.skubbet = DT.log.skub[k];
-  bsFlytLuk(); try { husKvit("Sendt til " + (personNavn(r.navn) || r.firma) + ". Hun står ikke i Dagens tjek de næste " + DT_SKUB_DAGE + " dage."); } catch (e) {}
+  const hvem = personNavn(r.navn) || r.firma;
+  const ok = await kvitBevist(dtLogGem(function (l) { l.skub[k] = new Date().toISOString(); }), function () {}, "", "");   /* KVITBEVIS */
+  if (ok) r.skubbet = DT.log.skub[k];
+  bsFlytLuk(); try { if (ok) husKvit("Sendt til " + hvem + ". Hun står ikke i Dagens tjek de næste " + DT_SKUB_DAGE + " dage."); else husBesked("Sendt til " + hvem + ", men hun blev ikke flyttet ud af Dagens tjek. Prøv igen."); } catch (e) {}
   dtTegn();
 }
 
@@ -111039,12 +111049,11 @@ async function b2SletNode(id) {
   try {
     for (let i = 0; i < ting.length; i++) { const t = ting[i]; const emner = (t.emner || []).filter(function (x) { return ids.indexOf(x) < 0; }); if (emner.indexOf(ik.id) < 0) emner.push(ik.id); if (!(await b2Struktur("bib_ting", t, { emner: emner, afsnit: t.afsnit || "Noter fra hovedet" }))) throw new Error("x"); }
     for (let i = 0; i < beskr.length; i++) await b2NyTing(ik.id, "Noter fra hovedet", beskr[i].navn, { tekst: beskr[i].beskrivelse, hvad: "note", kilde: "Slettet emne" });
-    const r = await sb.from("bib_emne").delete().eq("id", id).select("id");
-    if (r.error) throw r.error;
+    if (!(await sletBevist("bib_emne", id))) throw new Error("emnet blev ikke slettet");   /* KVITBEVIS: 0 rækker talte før som slettet */
     BIB2.emner = BIB2.emner.filter(function (x) { return ids.indexOf(x.id) < 0 && ids.indexOf(x.alias_af) < 0; });
     b2Selects.c = null; const v = BIB2.vis; if (ids.indexOf(v.emne) > -1) v.emne = null; if (ids.indexOf(v.dor) > -1) v.dor = null;
-    b2Status("gemt"); b2Tegn(); try { husKvit(ting.length ? "Slettet. Indholdet ligger i Ikke placeret endnu" : "Slettet"); } catch (e) {}
-  } catch (x) { b2Status("fejl", (x && x.message) || "ingen forbindelse"); }
+    b2Status("gemt"); b2Tegn(); await kvitBevist(true, function (t) { try { husKvit(t); } catch (e) {} }, ting.length ? "Slettet. Indholdet ligger i Ikke placeret endnu" : "Slettet", "");
+  } catch (x) { b2Status("fejl", (x && x.message) || "ingen forbindelse"); try { husBesked("Emnet blev ikke slettet. Prøv igen."); } catch (e) {} }
 }
 async function b2SletSek(navn) {
   const e = b2Emne(BIB2.vis.emne); if (!e) return; const ik = await b2SikrIkkePlaceret();
