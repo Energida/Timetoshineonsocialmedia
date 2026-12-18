@@ -2554,6 +2554,15 @@ for VBVRB in "390 844" "1440 940"; do
   echo "${UDVBV:-SELE VIDEOBEVAR FEJL $1: ingen maaling}"
   echo "$UDVBV" | grep -q "SELE VIDEOBEVAR OK $1" || HERO_OK=0
 done
+# LEKLISTE (Ida 18/12: »vil du sørge for at alle dem der burde kunne se modul 3 nu også kan se den?!«): probe-lekliste.js paa 390 og 1440 — en ny lektion i et modul, kunden har adgang til via sin lektionsliste, følger med; fravalgte lektioner og moduler uden adgang gør ikke; lister husker, hvilke lektioner der fandtes. Modproevet: faldt paa 3839-graenen, bestaar.
+KLKL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-lekliste.js")
+for LKLRB in "390 844" "1440 940"; do
+  set -- $LKLRB
+  RAALKL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KLKL" 2>&1)
+  UDLKL=$(echo "$RAALKL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKLISTE')
+  echo "${UDLKL:-SELE LEKLISTE FEJL $1: ingen maaling}"
+  echo "$UDLKL" | grep -q "SELE LEKLISTE OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

@@ -51198,10 +51198,29 @@ async function ygtMailchimpMeld() {
 function ygtLaasArk(titel) {
   arkAabn({ lille: true, titel: titel, ingenTekst: true, udenMik: true, chips: [], send: "OK", gem: function () { return ""; } });
 }
-function kursusAdgang() {
-  const a = CURRENT_DEF && CURRENT_DEF.lektion_adgang;
-  return (Array.isArray(a) && a.length) ? new Set(a) : null;
+function kursusAdgang() { return lekAdgangFor(typeof CURRENT_DEF !== "undefined" ? CURRENT_DEF : null); }
+/* NYE LEKTIONER FØLGER MODULET (Ida 18/12: »vil du sørge for at alle dem der burde kunne se modul 3 nu også kan se den?!«; Le Chef: har kunden adgang til et modul via en lektionsliste,
+   kommer en ny lektion i det modul automatisk med — lektioner, kunden ikke har adgang til, kommer ikke med). Spærre LEKLISTE.
+   · Lister gemt fra nu af husker, hvilke lektioner der fandtes (lektion_adgang_kendte): en lektion, der ikke fandtes dengang, i et modul, kunden har lektioner i, er ny og følger med. Fravalgte lektioner bliver fravalgt.
+   · Ældre lister uden den hukommelse: en lektion følger med, når kunden har alle modulets andre synlige lektioner (hele modulet var valgt). Er noget i modulet fravalgt, kommer intet nyt med. */
+function lekAdgangFor(def) {
+  const a = def && def.lektion_adgang;
+  if (!(Array.isArray(a) && a.length)) return null;
+  const orig = new Set(a.map(String)), ud = new Set(orig);
+  try {
+    const kendt = Array.isArray(def.lektion_adgang_kendte) && def.lektion_adgang_kendte.length ? new Set(def.lektion_adgang_kendte.map(String)) : null;
+    const mods = {}; orig.forEach(function (id) { mods[modulNrFor(id)] = 1; });
+    const synlig = function (x) { try { return !LEK_SKJULT_KUNDE[x.id] && lekHarVideo(x); } catch (e) { return false; } };
+    (KURSUS_MODULER || []).forEach(function (m) { (m.lektioner || []).forEach(function (l) {
+      if (!l || !l.id || orig.has(String(l.id)) || !mods[modulNrFor(l.id)]) return;
+      if (kendt) { if (!kendt.has(String(l.id))) ud.add(String(l.id)); return; }
+      const andre = []; (KURSUS_MODULER || []).forEach(function (m2) { (m2.lektioner || []).forEach(function (x) { if (x && x.id !== l.id && modulNrFor(x.id) === modulNrFor(l.id) && synlig(x)) andre.push(x); }); });
+      if (andre.length && andre.every(function (x) { return orig.has(String(x.id)); })) ud.add(String(l.id));
+    }); });
+  } catch (e) {}
+  return ud;
 }
+function lekAdgangListe(def) { const s = lekAdgangFor(def); return s ? Array.from(s) : null; }   /* Backstage viser det, kunden faktisk har adgang til */
 /* EN LEKTION UDEN VIDEO VISES IKKE (Ida 5/8: "lektionerne skal skjules indtil jeg har
    videoerne klar"). Annette stod i en lektion, der kun sagde "Videoen er på vej" — en
    kunde skal ikke betale for at kigge paa en tom plads.
@@ -95657,6 +95676,7 @@ function lekValgEnkelt(cb) {
   const antal = alle.filter(x => x.checked).length;
   if (mcb) { mcb.checked = antal > 0; mcb.indeterminate = antal > 0 && antal < alle.length; }
 }
+function lekAlleIds() { const ud = []; try { (KURSUS_MODULER || []).forEach(function (m) { (m.lektioner || []).forEach(function (l) { if (l && l.id) ud.push(String(l.id)); }); }); } catch (e) {} return ud; }
 function hentLekValg(elId) {   // null = alle lektioner (gemmes ikke på koden) · [] = ingenting valgt (fejl)
   const el = document.getElementById(elId); if (!el) return null;
   const alle = Array.from(el.querySelectorAll("input[data-imodul]"));
@@ -95880,6 +95900,7 @@ async function opretKunde() {
     virksomhed: navn, oprettet: datoDK(), forloeb: pakkeNavn, pakke: pakke, type: valgtType || udenType || (pakke === "igotyou" ? "forloeb" : (pakke === "ldit" || pakke === "contentstudio") ? "contentplanner" : "kursus"), ental: ental, skema: pakke === "igotyou",
     login_klar: adgang === "login" || undefined,
     lektion_adgang: lekAdg || undefined,               // udeladt = alle lektioner
+    lektion_adgang_kendte: lekAdg ? lekAlleIds() : undefined,   // LEKLISTE: hvilke lektioner fandtes, da listen blev lavet
     forloeb_plan: pakke === "igotyou" ? IGY_PLAN : undefined,
     forretningstype: valgtForretning || undefined,   // styrer søjlenavne og CTA-forslag i briefen og Drejebogen
     maal: { tekst: "Målsætningen sætter vi sammen på workshoppen — den lander her.", opslag_uge: 3 },
@@ -96427,7 +96448,7 @@ function renderKundeKort() {
       '<button class="modal-close" onclick="lukKundeKort()">&times;</button>'
       + hoved + (visKnap ? '<div style="margin:4px 0 14px;">' + visKnap + '</div>' : '') + infoSek + loginSek + adgangSek + (erIgyKunde ? fokusSek : '') + (erForloebKunde ? moedeSek + forloebSek : '') + (erKursusKunde ? aktSek : kkOpgaveSektion(k.kode) + kkAftaleSektion(k.kode)) + vkSek + stratSek;
   }
-  try { renderLekValg("kkLekValg", (VIRKSOMHEDSKODER[k.kode] || {}).lektion_adgang || null); } catch(e) {}
+  try { renderLekValg("kkLekValg", lekAdgangListe(VIRKSOMHEDSKODER[k.kode] || {})); } catch(e) {}
   try { renderFunkValg("kkFunkValg", (VIRKSOMHEDSKODER[k.kode] || {}).funktioner || null); } catch(e) {}
   ugensFokusHent(k.kode);
   try { kkPersonerHent(k.kode); } catch(e) {}
@@ -96623,7 +96644,7 @@ async function kkAktivitetHent() {
       b.brug = r.svar || {};
     });
     const def2 = VIRKSOMHEDSKODER[kode] || {};
-    const adgang = def2.lektion_adgang ? new Set(def2.lektion_adgang) : null;
+    const adgang = lekAdgangFor(def2);
     const alle = [];
     KURSUS_MODULER.forEach(mod => mod.lektioner.forEach(l => { if (!adgang || adgang.has(l.id)) alle.push(l.id); }));
     const navne = Object.keys(brugere);
@@ -97645,7 +97666,7 @@ async function kkLekGem() {
   const valgte = hentLekValg("kkLekValg");
   if (valgte && !valgte.length) { if (msg) { msg.textContent = "Vælg mindst én lektion — eller lad alle være valgt."; msg.style.color = "var(--red)"; } return; }
   const d = kkDefLoeft(KUNDEKORT.kode); if (!d) return;
-  if (valgte) d.lektion_adgang = valgte; else delete d.lektion_adgang;
+  if (valgte) { d.lektion_adgang = valgte; d.lektion_adgang_kendte = lekAlleIds(); } else { delete d.lektion_adgang; delete d.lektion_adgang_kendte; }   /* LEKLISTE: listen husker, hvilke lektioner der fandtes */
   VIRKSOMHEDSKODER[KUNDEKORT.kode] = d;
   await kkDefPersist(KUNDEKORT.kode);
   if (msg) { msg.textContent = valgte ? "Gemt \u2713 \u2014 " + valgte.length + " lektioner valgt." : "Gemt \u2713 \u2014 alle lektioner."; msg.style.color = "var(--gray3)"; }
@@ -105701,7 +105722,7 @@ async function ksYgtHent(k) {
      Kender basen ikke video_link (ældre base), tælles som før. */
   const lekRk = (tr && tr.data) || []; const videoKendt = lekRk.some(function (l) { return l && ("video_link" in l); });
   const harVideo = {}; lekRk.forEach(function (l) { if (String(l.video_link || "").trim()) harVideo[String(l.id)] = 1; });
-  const adgL = (function () { try { const a = ((VIRKSOMHEDSKODER || {})[K] || {}).lektion_adgang; return (Array.isArray(a) && a.length) ? a.map(String) : null; } catch (e) { return null; } })();
+  const adgL = (function () { try { return lekAdgangListe((VIRKSOMHEDSKODER || {})[K] || {}); } catch (e) { return null; } })();
   const kanAabne = function (id) { return !skjult[id] && (!videoKendt || !!harVideo[String(id)]) && (!adgL || adgL.indexOf(String(id)) > -1); };
   let sidst = ""; Object.keys(pers).forEach(function (n) { if ((pers[n].sidst || "") > sidst) sidst = pers[n].sidst; });
   if (sidsteLek.slice(0, 10) > sidst) sidst = sidsteLek.slice(0, 10);
@@ -106284,7 +106305,7 @@ async function ksSelvopretSaet(v) {
 /* LEKTIONSADGANG I DET LILLE ARK: kortets egen lektionsvælger (#kkLekValg) flyttes ind i arket og hjem igen — samme gem (kkLekGem) som kortet (samme greb som kkNyArk) */
 function ksLekArk() {
   const node = document.getElementById("kkLekValg"); if (!node || typeof KUNDEKORT === "undefined" || !KUNDEKORT) return;
-  try { renderLekValg("kkLekValg", (VIRKSOMHEDSKODER[KUNDEKORT.kode] || {}).lektion_adgang || null); } catch (e) {}
+  try { renderLekValg("kkLekValg", lekAdgangListe(VIRKSOMHEDSKODER[KUNDEKORT.kode] || {})); } catch (e) {}
   let m = document.getElementById("bsFlytMenu"); if (!m) { m = document.createElement("div"); m.id = "bsFlytMenu"; document.body.appendChild(m); }
   const hjem = node.parentElement, efter = node.nextSibling;
   m.innerHTML = '<div class="bs-flyt-ark ks-lek-ark"><div class="ark-t">Lektionsadgang</div><div id="ksLekHost"></div><div class="ks-lek-fejl" id="ksLekFejl" aria-live="polite"></div>'
