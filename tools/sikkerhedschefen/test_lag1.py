@@ -541,6 +541,36 @@ class TestUdrulning(unittest.TestCase):
         def hent(f): raise OSError("net")
         self.assertEqual(koer(self._repo(), hent=hent)[0].tilstand, IKKE_TESTET)
 
+# 19/12 (Idas fire betingelser): tjekket skal fange en landingsside, der gemmer samtykket uden kryds, og en betingelse, der forsvinder fra koden
+class TestAfklaring(unittest.TestCase):
+    GOD = """<script id="eg-meta-afklaring-v1">box.innerHTML='<input type="checkbox">';input.checked=false;if(!input.checked)return;send({op:'create'});send({op:'revoke'});'#cookie_action_close_header_reject'</script>"""
+    def test_landingssiden_i_orden(self):
+        from sikkerhedschefen.tjek_afklaring import landingssiden
+        self.assertEqual(landingssiden(self.GOD), [])
+    def test_samtykke_uden_kryds_fanges(self):
+        from sikkerhedschefen.tjek_afklaring import landingssiden
+        self.assertTrue(landingssiden(self.GOD.replace("if(!input.checked)return;", "")))
+        self.assertTrue(landingssiden(self.GOD.replace("input.checked=false", "input.checked=true")))
+    def test_signal_uden_for_scriptet_fanges(self):
+        from sikkerhedschefen.tjek_afklaring import landingssiden
+        self.assertTrue(landingssiden('<script>fetch("/functions/v1/afklaring-signal")</script>'))
+    def test_betingelse_der_forsvinder_fejler(self):
+        from sikkerhedschefen.tjek_afklaring import koer
+        r = koer(".", prove=lambda repo: {"B1": ["booking godtog en session med payment_status ikke paid"], "B2": [], "B3": [], "B4": []}, side=lambda: self.GOD)
+        self.assertEqual([x.tilstand for x in r], [FEJLET, BESTAAET, BESTAAET, BESTAAET])
+    def test_alle_fire_bestaaet(self):
+        from sikkerhedschefen.tjek_afklaring import koer
+        r = koer(".", prove=lambda repo: {"B1": [], "B2": [], "B3": [], "B4": []}, side=lambda: self.GOD)
+        self.assertEqual([x.tilstand for x in r], [BESTAAET] * 4)
+    def test_rigtig_prove_paa_repoet(self):
+        # kører prove_afklaring.mjs på repoets egne kilder: B1–B3 skal bestå; B4 består først, når loftet er lagt op og flettet ind
+        import subprocess
+        if subprocess.run(["node", "-e", "process.exit(typeof require('module').stripTypeScriptTypes==='function'?0:1)"], capture_output=True).returncode != 0:
+            self.skipTest("Node uden stripTypeScriptTypes (under 22.13, fx GitHubs designlås-kørsel på Node 20) — måles på Macen og i morgentjekket")
+        from sikkerhedschefen.tjek_afklaring import koer_prove
+        d = koer_prove(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+        self.assertEqual((d["B1"], d["B2"], d["B3"]), ([], [], []))
+
 # LÆKKEN 18/12 (Le Chef: 1.240 tmp*.js à 6,6 MB i TMPDIR fyldte Idas Mac): syntakstjekket må aldrig efterlade sine midlertidige filer
 class TestSyntaksRydder(unittest.TestCase):
     def test_ingen_tmp_tilbage(self):
