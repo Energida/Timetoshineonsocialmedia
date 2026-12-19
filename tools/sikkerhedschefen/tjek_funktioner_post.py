@@ -14,6 +14,9 @@ AABNE = {
     "mail-afmeld": ({401}, "afmeldingslinket — kræver underskrift"),
     "stripe-koeb": ({401}, "Stripes besked — kræver Stripe-underskrift"),
     "mailchimp-webhook": ({401}, "Mailchimps besked — kræver token"),
+    # 19/12 (Le Chef, løfte 18): Codex' to afklaringsfunktioner fra 18/12 er bevidst offentlige — et anonymt POST skal afvises med 403.
+    "afklaring-booking": ({403}, "Stripes tilbagesendelse efter betaling — kun GET med en betalt live-session"),
+    "afklaring-signal": ({403}, "samtykket fra landingssiden (som en pixel) — kun Origin energida.dk, formatet tjekkes"),
 }
 REF = "eikcvvppuphnananxcvp"
 

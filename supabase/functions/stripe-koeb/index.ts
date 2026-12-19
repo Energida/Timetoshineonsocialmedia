@@ -33,7 +33,13 @@
 //    reserve (resetPasswordForEmail), så kunden aldrig står uden mail.
 // 24/11 RAPPORTER (Ida: »Ja, byg det«): købsmailen til Ida kan slås fra (lektion_oevelser »ida:rapporter«.koeb = false), skrives i
 //    mail_log (mail_id »koeb:<session>«) og gemmes som senest sendte i skema_svar ENERGIDA/Ida/rapport_sidst_koeb (kun admin kan læse).
-// 6. OMKOSTNING: ingen direkte. Ingen AI-kald. Der sendes én invitationsmail
+//    18/12 TILFOEJET AF CODEX (lagt op ca. 19.30, fundet af morgentjekket 19/12, skrevet ind i repoet af fejltraaden): koeb paa
+//    PERSONLIG AFKLARING (betalingslinket plink_1UnyIBAgaTm6lsOTwjOygL6r) opretter INGEN kunde og intet Studio. I stedet kalder
+//    routeSignal: Stripes API (kun LAESNING, STRIPE_LAES_NOEGLE) · RPC afklaring_signal_v1 (claim/done/revoke/retry paa samtykket,
+//    som afklaring-signal gemte) · Meta Conversions API (graph.facebook.com, pixel 2063039187694501, secret META_AFKLARING_CAPI)
+//    med ét Purchase-signal (fbc + browserens user agent, ingen navn eller mail) — KUN ved betalt live-koeb med samtykke. Fejler
+//    det, svarer funktionen 503, saa Stripe proever igen; kunden roeres ikke.
+// 6. OMKOSTNING: ingen direkte. Ingen AI-kald. 18/12: ét Stripe-opslag og hoejst ét Meta-kald pr. betalt afklaring (gratis). Der sendes én invitationsmail
 //    pr. koeb via Supabase, og 6/11 én koebsmail til Ida via Brevo (Free, delt
 //    300 mails/dag). Modtageren er FAST (Kontakt@energida.dk) — kalderen kan ikke
 //    vaelge den. Mailen er best-effort: fejler den, roeres koebet ikke.
@@ -488,6 +494,12 @@ Deno.serve(async (req) => {
   }
 
   const s = haendelse?.data?.object ?? {};
+  // Personlig afklaring has its own paid-session booking flow. No Studio provisioning.
+  if ((typeof s.payment_link === "string" ? s.payment_link : s.payment_link?.id) === "plink_1UnyIBAgaTm6lsOTwjOygL6r") {
+    try { await routeSignal(haendelse,admin) }
+    catch { return svar({ok:false, retry:true},503) }
+    return svar({ ok: true, sprunget_over: "afklaring-booking" }, 200);
+  }
   const felter: Record<string, string> = {};
   (s.custom_fields ?? []).forEach((f: any) => {
     const v = f?.text?.value ?? f?.dropdown?.value ?? f?.numeric?.value ?? "";
@@ -773,3 +785,47 @@ Deno.serve(async (req) => {
   // kunden hedder nu det samme som personen. Det skal ses, ikke opdages senere.
   return svar({ ok: true, oprettet: true, kartotek: kartotekOk, kode, produkt: erYGT ? "yougotthis" : "contentstudio", virksomhed_id: virksomhedId, laast: !!nyId, test: !!erTest, kontakt: kontaktOk, virk_kilde: virkKilde, koebsmail: mailSendt, loginmail }, 200);
 });
+async function purchaseId(pi){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('purchase:'+pi))),b=>b.toString(16).padStart(2,'0')).join('')}
+export async function purchase(event, checkout, consent, delivery){
+ if(!['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)||event.livemode!==true||event.data?.object?.id!==checkout?.id)return false
+ const s=checkout,p=s?.payment_intent,c=p?.latest_charge
+ if(!s?.id||s.payment_link!=='plink_1UnyIBAgaTm6lsOTwjOygL6r'||s.livemode!==true||s.status!=='complete'||s.payment_status!=='paid'||s.mode!=='payment'||s.currency!=='dkk'||s.amount_total!==349500||!p?.id||p.status!=='succeeded'||p.currency!=='dkk'||p.amount_received!==349500||c?.paid!==true||c.disputed!==false||c.refunded!==false||c.amount_refunded!==0)return false
+ if(!consent?.ref||s.client_reference_id!==consent.ref||consent.marketing!==true||consent.revoked!==false||!consent.fbc||!consent.ua||!Number.isSafeInteger(event.created))return false
+ const id=await purchaseId(p.id)
+ return delivery.once(id,{event_name:'Purchase',event_id:id,event_time:event.created,action_source:'website',event_source_url:'https://energida.dk/',user_data:{fbc:consent.fbc,client_user_agent:consent.ua},custom_data:{value:s.amount_total/100,currency:s.currency.toUpperCase()}})
+}
+export async function sendMeta(event,token,code){
+ if(!token || (code!==undefined&&!/^TEST[0-9]+$/.test(code)))throw Error('config')
+ const r=await fetch('https://graph.facebook.com/v25.0/2063039187694501/events',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({data:[event],test_event_code:code}),signal:AbortSignal.timeout(6000)})
+ const x=await r.json()
+ return {ok:r.ok&&x.events_received===1,received:x.events_received??0,status:r.status,error:x.error?.code,subcode:x.error?.error_subcode,warnings:x.messages?.length}
+}
+async function routeSignal(event,admin) {
+ const obj=event.data.object, ref=obj.client_reference_id
+ if(!event.livemode||!/^cs_live_[a-zA-Z0-9]{20,150}$/.test(obj.id)||!/^eg1_[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(ref))return
+ const k=ref.slice(4)
+ const resp=await fetch('https://api.stripe.com/v1/checkout/sessions/'+obj.id+'?expand[]=payment_intent.latest_charge',{headers:{authorization:'Bearer '+Deno.env.get('STRIPE_LAES_NOEGLE')},signal:AbortSignal.timeout(6000),redirect:'error'})
+ if(!resp.ok)throw Error('stripe')
+ const session=await resp.json()
+ if(session.client_reference_id!==ref||session.id!==obj.id||session.payment_link!=='plink_1UnyIBAgaTm6lsOTwjOygL6r')return
+ if(session.status==='complete'&&session.payment_status==='unpaid'&&Date.now()/1000-event.created<86400)throw Error('pending payment')
+ if(session.payment_status!=='paid'||!session.payment_intent?.id)return
+ const pay=await purchaseId(session.payment_intent.id)
+ const rpc=async op=>{
+   const {data,error}=await admin.rpc('afklaring_signal_v1',{op,k,pay})
+   if(error)throw Error('state')
+   return data
+ }
+ const consent=await rpc('claim')
+ if(!consent)return
+ if(consent==='busy')throw Error('retry')
+ try{
+  const sent=await purchase(event,session,{...consent,ref:'eg1_'+consent.ref},{once:async(id,payload)=>{
+    if(id!==pay)throw Error('mismatch')
+    const result=await sendMeta(payload,Deno.env.get('META_AFKLARING_CAPI'))
+    if(!result.ok)throw Error('delivery')
+    return true
+  }})
+  await rpc(sent?'done':'revoke')
+ }catch{await rpc('retry');throw Error('retry')}
+}
