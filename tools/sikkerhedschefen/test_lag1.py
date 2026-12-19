@@ -517,6 +517,25 @@ class TestUdrulning(unittest.TestCase):
         anden = "function h() { return '<ul style=\"\"margin:0'; }\n" + self.REPO
         r = koer(self._repo(), hent=lambda f: self._kort(anden), liste=lambda: ["ai-kollega"])[0]
         self.assertEqual(r.tilstand, FEJLET); self.assertIn("ai-kollega", r.detalje)
+    # 19/12 (Le Chef): instagram-maaling er en valgt, kendt forskel — men kun så længe serveren kører præcis den gemte udgave
+    def _kendt_repo(self, kendt_kode):
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "supabase", "functions", "instagram-maaling")); os.makedirs(os.path.join(d, "tools", "sikkerhedschefen", "kendte_forskelle"))
+        open(os.path.join(d, "supabase", "functions", "instagram-maaling", "index.ts"), "w").write(self.REPO)
+        open(os.path.join(d, "tools", "sikkerhedschefen", "kendte_forskelle", "instagram-maaling.ts"), "w").write(kendt_kode); return d
+    def test_kendt_forskel_er_bestaaet_med_navn(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        gammel = '// hoved\nDeno.serve(async (req) => {\n  let krop = {};\n  return new Response(JSON.stringify(krop), { status: 200 });\n});\n'
+        r = koer(self._kendt_repo(gammel), hent=lambda f: self._kort(gammel), liste=lambda: ["instagram-maaling"])[0]
+        self.assertEqual(r.tilstand, BESTAAET); self.assertIn("kendt forskel: instagram-maaling", r.detalje)
+    def test_kendt_forskel_fejler_naar_serveren_aendrer_sig(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        gammel = '// hoved\nDeno.serve(async (req) => {\n  let krop = {};\n  return new Response(JSON.stringify(krop), { status: 200 });\n});\n'
+        r = koer(self._kendt_repo(gammel), hent=lambda f: self._kort(gammel.replace("200", "201")), liste=lambda: ["instagram-maaling"])[0]
+        self.assertEqual(r.tilstand, FEJLET); self.assertIn("instagram-maaling", r.detalje)
+    def test_kendt_forskel_gaelder_kun_den_navngivne(self):
+        from sikkerhedschefen.tjek_udrulning import koer
+        r = koer(self._repo(), hent=lambda f: self.SERVER_GAMMEL)[0]
+        self.assertEqual(r.tilstand, FEJLET)
     def test_server_kan_ikke_naas_er_ikke_testet(self):
         from sikkerhedschefen.tjek_udrulning import koer
         def hent(f): raise OSError("net")

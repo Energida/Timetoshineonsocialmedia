@@ -69,6 +69,16 @@ def liste_server(token):
     req = urllib.request.Request(f"https://api.supabase.com/v1/projects/{REF}/functions", headers={"Authorization": "Bearer " + token, "User-Agent": "Energida sikkerhedschefen"})
     with urllib.request.urlopen(req, timeout=60) as r: return [f["slug"] for f in json.loads(r.read())]
 
+# KENDTE FORSKELLE (Le Chef 19/12, løfte 18): en funktion, hvor det er valgt, at serveren kører en anden udgave end repoet. Den er kun
+# kendt, så længe serveren kører PRÆCIS den gemte udgave i tools/sikkerhedschefen/kendte_forskelle/<navn>.ts — ændrer serveren sig, fejler den igen.
+KENDTE = {"instagram-maaling": "repoets rettelse 12/12 er ikke lagt op; serveren har Verify JWT TIL og afviser kald uden login (Le Chef 19/12)"}
+
+def _kendt(repo, f, server_kode, hel):
+    q = os.path.join(repo, "tools", "sikkerhedschefen", "kendte_forskelle", f + ".ts")
+    if f not in KENDTE or not os.path.exists(q) or server_kode is None: return False
+    k = open(q, encoding="utf-8").read()
+    return hele_ens(k, server_kode) if hel else ens(k, server_kode)
+
 def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token"), liste=None):
     """Begge veje (12/12): hver funktion i repoet skal køre på serveren i samme udgave, OG hver funktion på serveren skal ligge i repoet
     (10 funktioner kørte kun på serveren; to af dem var slettet fra repoet ved en overskrivning 26/11)."""
@@ -78,7 +88,7 @@ def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token
         if not os.path.exists(token_fil): return [Resultat(18, NAVN, IKKE_TESTET, "Idas login-fil til Management API mangler")]
         tok = open(token_fil).read().strip(); hent = lambda slug: hent_server(slug, tok)
         if liste is None: liste = lambda: liste_server(tok)
-    afviger, ikke, ok = [], [], []
+    afviger, ikke, ok, kendt = [], [], [], []
     i_repo = {f for f in os.listdir(mappe) if not f.startswith("_") and os.path.exists(os.path.join(mappe, f, "index.ts"))}
     kun_server = []
     if liste is not None:
@@ -99,16 +109,19 @@ def koer(repo, hent=None, token_fil=os.path.expanduser("~/.supabase/access-token
                 if rel == "index.ts": continue
                 q = os.path.normpath(os.path.join(mappe, f, rel))
                 if not os.path.exists(q) or not hele_ens(open(q, encoding="utf-8").read(), kode): forskel.append(rel)
+            if forskel == ["index.ts"] and _kendt(repo, f, kort["index.ts"], True): kendt.append(f); continue
             (afviger.append(f + (" (" + ", ".join(forskel) + ")" if forskel != ["index.ts"] else "")) if forskel else ok.append(f)); continue
         sk = kilde_fra_server(raa)
         if sk is None: ikke.append(f"{f}: serverens kode kunne ikke læses"); continue
-        (ok if ens(open(p, encoding="utf-8").read(), sk) else afviger).append(f)
+        if ens(open(p, encoding="utf-8").read(), sk): ok.append(f)
+        elif _kendt(repo, f, sk, False): kendt.append(f)
+        else: afviger.append(f)
     fejl = []
     if afviger: fejl.append("serveren kører en anden udgave end repoet: " + ", ".join(afviger))
     if kun_server: fejl.append("kører kun på serveren, ikke i repoet: " + ", ".join(kun_server))
     if fejl: return [Resultat(18, NAVN, FEJLET, " · ".join(fejl))]
     if ikke: return [Resultat(18, NAVN, IKKE_TESTET, " · ".join(ikke)[:500])]
-    return [Resultat(18, NAVN, BESTAAET, f"{len(ok)} funktioner ens")]
+    return [Resultat(18, NAVN, BESTAAET, f"{len(ok)} funktioner ens" + "".join(f" · kendt forskel: {x} ({KENDTE[x]})" for x in kendt))]
 
 if __name__ == "__main__":
     import sys
