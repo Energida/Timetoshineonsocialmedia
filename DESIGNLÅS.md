@@ -9,6 +9,16 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 19. december · EN OPGAVE I FLERE DELE HEDDER »OPGAVE 16 · DEL 1 AF 3« PÅ HVER FLISE (Idas »Ja, læg det ud« 19/12 via Le Chef på spørgsmålet: »Må kunderne se »Opgave 16 · Del 1 af 3« ved opgaver med flere dele i alle moduler, som på siden ved siden af?«)
+
+Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er blevet splittet ud på flere forskellige opgavenumre?« Det var én opgave med tre sider. Låsen fra 20/11 giver én flise pr. side, og nummeret fra 14/12 stod på hver flise, så det lignede tre opgaver.
+
+- Låsen fra 20/11 står uændret: under lektionen står én flise pr. side i opgaven, med cirkel og titel som før.
+- Har opgaven flere sider, står der på hver flise »Opgave N · Del k af n«, for eksempel »Opgave 16 · Del 1 af 3«, »Opgave 16 · Del 2 af 3« og »Opgave 16 · Del 3 af 3«. Samme N på alle dele.
+- Har opgaven én side, står der kun »Opgave N« uden del.
+- Det gælder alle moduler. Nummeret er det samme som før (`opgNr`, fortløbende gennem hele forløbet), og opgavens forside og andre steder med `opgEtiket` er uændrede.
+- I koden: `lksOevHtml` med kontakten `OPG_DEL_TAENDT` (tændt). Spærre: OPGDEL (live-forløbets data, 390 og 1440). OPGNR godtager »· Del k af n« kun på opgaver med flere sider, med den rigtige k og n.
+
 ## LÅST · 18. december · SET ÉN GANG = ALTID SET (Ida 18/12 via Le Chef, ordret: »Så hvis kunden har set den en gang er det vigtigt de ser den forsat som set«)
 - En lektion, kunden har set én gang, står **altid** som set hos kunden: fluebenet i lektionslisten, fremdriften (antal sete lektioner) og adgangen til næste lektion.
 - Det gælder, uanset om Ida udgiver lektionen igen med ny video, ny tekst, ny beskrivelse eller en ny udgivelse i Studio. Intet ved en ny udgivelse må nulstille, skjule eller låse noget, kunden allerede har set.

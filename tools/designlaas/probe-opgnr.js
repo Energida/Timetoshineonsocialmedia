@@ -13,7 +13,9 @@
     visLektion(l.id); await V(1300);
     var fl = [].filter.call(document.querySelectorAll('.lks-opg .lks-oe'), function (e) { return e.getBoundingClientRect().height > 0; });
     tjek(fl.length > 0, 'ingen opgaveflise i menuen');
-    fl.forEach(function (e) { var t = e.textContent.trim(); tjek(/^Opgave \d+$/.test(t), 'opgaveflisen viser »' + t + '« (skal være »Opgave N« uden punktum, Ida 14/12)'); });
+    /* OPGDEL (Idas »Ja, læg det ud« 19/12 via Le Chef): en opgave med flere sider bærer »Opgave N · Del k af n« på hver flise — kun dér, med den rigtige k og n; én side er stadig præcis »Opgave N« */
+    fl.forEach(function (e) { var t = e.textContent.trim(), f0 = e.closest('.lks-opg'), id = f0 && f0.getAttribute('data-opg-id'), lx = id && KURSUS_LEKTIONER.find(function (y) { return String(y.id) === id; }), S = lx ? ovSider(lx).length : 1, alle = [].filter.call(document.querySelectorAll('.lks-opg[data-opg-id="' + id + '"]'), function (y) { return y.getBoundingClientRect().height > 0; }), k = alle.indexOf(f0) + 1;
+      tjek(S > 1 ? new RegExp('^Opgave \\d+ · Del ' + k + ' af ' + S + '$').test(t) : /^Opgave \d+$/.test(t), 'opgaveflisen viser »' + t + '« (skal være »Opgave N' + (S > 1 ? ' · Del ' + k + ' af ' + S : '') + '« uden punktum, Ida 14/12 + 19/12)'); });
     /* FORTLØBENDE (Ida 14/12: »Opgave 1 er jo Hvem er du? så tallene skal følge!!!«): forventningen regnes her i prøven, gennem hele forløbet i kursets rækkefølge */
     var FNR = {}, FI = 0; KURSUS_MODULER.forEach(function (mx) { (mx.lektioner || []).forEach(function (x) { if (!(Array.isArray(x.ovelse) && x.ovelse.length) || String(x.id) === '0-1' || mgErGentagelig(x.id)) return; FI++; FNR[x.id] = String(FI); }); });
     var hv = KURSUS_LEKTIONER.find(function (x) { return /^Hvem er du\?$/.test(String(x.titel || '').trim()); }); tjek(!!hv && FNR[hv.id] === '1', '»Hvem er du?« er ikke Opgave 1');
