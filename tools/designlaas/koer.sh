@@ -39,6 +39,9 @@ UDMC=$(python3 "$ROD/tools/designlaas/maale-chrome-vagt.py" "$ROD"); echo "$UDMC
 # SET-U I KILDEN (Le Chef 15/12: udgave A, 3731, blev rød hos GitHub — »CHROME_EKTE: unbound variable« i koer.sh:69; måle-Chrome-serien var kun prøvet på Mac, hvor variablen tilfældigvis var sat):
 # set-u-kilde.py læser hvert værktøjs-sh med set -u og kører koer.sh' start med bash -u i et tomt miljø som GitHubs. En variabel brugt uden ${X:-}, før den er sat, stopper porten. Ingen Chrome.
 UDSU=$(python3 "$ROD/tools/designlaas/set-u-kilde.py" "$ROD"); echo "$UDSU"; echo "$UDSU" | grep -q "SELE SETU OK" || { echo "SELE LAAS FEJL: en variabel bruges under set -u, før den er sat (GitHub har den ikke)"; exit 1; }
+# PROXYEN PÅ EGET DOMÆNE (Ida 19/12 via Le Chef: »kunden må på ingen måde kunne se det ikke er en outlook mail«): repoets første Cloudflare Pages Function, functions/l/[[sti]].js.
+# proxy-l-kilde.mjs kører den med opdigtede svar: kun /l/k og /l/o når mail-spor, aldrig Supabases fejltekst til modtageren, kun /l/* kører kode. Ingen Chrome, intet net.
+UDPX=$(node "$ROD/tools/designlaas/proxy-l-kilde.mjs" "$ROD" 2>&1); echo "$UDPX"; echo "$UDPX" | grep -q "SELE PROXYL OK" || { echo "SELE LAAS FEJL: proxyen /l/ på b2b sender mere videre end klik og åbninger"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
