@@ -42,8 +42,10 @@
       }
     }
     /* E · MIKROFONERNE, DER STÅR INDE I FELTET, BLIVER DÉR (skub-tjekket 19/12: en bredere position:relative tog felt- og food-mikrofonen ud af feltet): husets egne klasser */
-    var hv = document.createElement('div'); hv.style.cssText = 'position:fixed;left:0;top:0;width:300px'; hv.innerHTML = '<div class="ark-mik-vaert"><textarea></textarea><button type="button" class="ark-rund ark-mik ark-mik-felt" data-e="felt-mikrofonen (stjernekortet, arkenes ekstra felter)"></button></div><div class="food-ny"><button type="button" class="ark-rund ark-mik food-mik" data-e="food-arkets mikrofon"></button></div>';
-    document.body.appendChild(hv); [].forEach.call(hv.querySelectorAll('[data-e]'), function (b) { T(getComputedStyle(b).position === 'absolute', 'E · ' + b.getAttribute('data-e') + ' står ikke længere inde i feltet (position ' + getComputedStyle(b).position + ')'); }); hv.remove();
+    var hv = document.createElement('div'); hv.style.cssText = 'position:fixed;left:0;top:0;width:300px'; hv.innerHTML = '<div class="ark-mik-vaert"><textarea></textarea><button type="button" class="ark-rund ark-mik ark-mik-felt" data-e="felt-mikrofonen (stjernekortet, arkenes ekstra felter)"></button></div><div class="food-ny"><button type="button" class="ark-rund ark-mik food-mik" data-e="food-arkets mikrofon"></button></div><div class="mailout-ark"><div class="mailout-soeg-vaert"><input type="text"><button type="button" class="ark-rund ark-mik mailout-soeg-mik" data-e="søgefeltets mikrofon i Mails via Outlook"></button></div></div>';
+    document.body.appendChild(hv); [].forEach.call(hv.querySelectorAll('[data-e]'), function (b) { T(getComputedStyle(b).position === 'absolute', 'E · ' + b.getAttribute('data-e') + ' står ikke længere inde i feltet (position ' + getComputedStyle(b).position + ')'); }); /* F · INGEN ANDEN .ark-mik FÅR ET USYNLIGT TRYKFELT: et ::before på en knap uden position ville dække hele forælderen */
+    [].forEach.call(document.querySelectorAll('.ark-mik'), function (b) { var cb = getComputedStyle(b, '::before'); if (cb.content && cb.content !== 'none' && cb.content !== 'normal' && cb.position === 'absolute') T(getComputedStyle(b).position !== 'static', 'F · ' + (b.id || b.className) + ' har et trykfelt uden at stå fast (position static)'); });
+    hv.remove();
     T(maalt.length >= 6, 'kun ' + maalt.length + ' mikrofoner målt — prøven måler ikke det, den skal');
     luk();
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
