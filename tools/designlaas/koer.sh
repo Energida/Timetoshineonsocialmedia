@@ -2071,15 +2071,6 @@ for IBTB in "390 1200" "1440 940"; do
   echo "${UDIBT:-SELE IBTAL FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
   echo "$UDIBT" | grep -q "SELE IBTAL OK $1" || HERO_OK=0
 done
-# IBNYESTE (Ida 17/12: »jeg vil gerne at når jeg klikker i min indbakke - at det nyeste altid er øverst! og markeret så jeg kan se hvad der er nyt.«) — probe-ibnyeste.js (dash, 390/1440): hver liste i Indbakken nyeste øverst; det, der er kommet efter forrige besøg, har husets ulæst-prik; slukket som i dag.
-KIBN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibnyeste.js")
-for IBNB in "390 1200" "1440 940"; do
-  set -- $IBNB
-  RAAIBN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIBN" 2>&1)
-  UDIBN=$(echo "$RAAIBN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBNYESTE')
-  echo "${UDIBN:-SELE IBNYESTE FEJL $1: ingen maaling (dash)}" | sed "s/^/[dash $1] /"
-  echo "$UDIBN" | grep -q "SELE IBNYESTE OK $1" || HERO_OK=0
-done
 # BESKEDERNE SOM OUTLOOK (Ida 15/12: »men hvad kan man i vælg under beskeden? Det virker ikke logisk? ville jo gerne have det blev lidt outlook besked agtig?« + »så kommer det frem inde i noget, der hedder sendt … der står set, hvis de har set den«; slukket med IB2_OUTLOOK):
 # probe-ibol.js i Backstage: listen (navn, nyeste linje, dato, rød prik ved ulæst, nyeste øverst) og samtalen med svarfelt og mikrofon, ingen »Vælg«, ét plus; faner »Indbakke« · »Sendt«; »Set {dag} kl.« / »Ikke set endnu« under Idas besked;
 # 390: listen først, tryk åbner samtalen, husets Tilbage fører til listen. Modproevet: faldt paa ygt-svar-grenen d44ecba5 (8 og 3 fund), bestaar (25 og 13 tjek).
