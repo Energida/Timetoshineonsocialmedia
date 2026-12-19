@@ -157,10 +157,12 @@ setTimeout(async function () {
     /* klokkens tal med A tændt: én ulæst besked fra Ida = 1; åbnet = intet tal (Hurtigsporets ibBadgeTegn) */
     if (typeof ibBadgeTegn === "function") { IBK_FORSLAG = "a"; try { localStorage.removeItem(nsKey("ib_set")); } catch (e) {} for (var k3 in IBK_SET_LOKAL) delete IBK_SET_LOKAL[k3]; window.ibkSetGem = glSet;
       var glSG = window.kundeBeskedSetGem; window.kundeBeskedSetGem = async function () { return 0; };
-      KUNDE_BESKEDER = DATA(); try { showTab(3); } catch (e) {} await V(400); try { ibBadgeTegn(); } catch (e) {} await V(200);
+      /* IBKSTILLE (Le Chef 19/12: IBK faldt én gang ud af tre på 390 — tidsfølsom): klokken læses først, når siden står stille (ingen ændringer i 300 ms, højst 4 sek.), ikke efter en fast pause. Kravet er det samme. */
+      var stille = function () { return new Promise(function (ok) { var t0 = Date.now(), sidst = Date.now(), mo = new MutationObserver(function () { sidst = Date.now(); }); mo.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true }); (function se() { if (Date.now() - sidst >= 300 || Date.now() - t0 > 4000) { mo.disconnect(); ok(); } else setTimeout(se, 50); })(); }); };
+      KUNDE_BESKEDER = DATA(); try { showTab(3); } catch (e) {} await stille(); try { ibBadgeTegn(); } catch (e) {} await stille();
       var tal = function () { var t = [].find.call(document.querySelectorAll(".ib-klokke-tal"), function (e) { return synlig(e); }); return t ? t.textContent.trim() : ""; };
       tjek(tal() === "1", "klokken viser ikke 1 ved én ulæst besked med A tændt (" + tal() + ")");
-      indbakkenAaben(); await V(300); ibkAabn("bIbkIda2"); await V(300); try { showTab(3); } catch (e) {} await V(300); try { ibBadgeTegn(); } catch (e) {} await V(200);
+      indbakkenAaben(); await stille(); ibkAabn("bIbkIda2"); await stille(); try { showTab(3); } catch (e) {} await stille(); try { ibBadgeTegn(); } catch (e) {} await stille();
       tjek(tal() === "" || tal() === "0", "klokken tæller stadig beskeden, efter at kunden har åbnet den i A (" + tal() + ")");
       window.kundeBeskedSetGem = glSG; }
     /* klokken: åbner Indbakken med forslaget */
