@@ -19,6 +19,16 @@ Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er 
 - Det gælder alle moduler. Nummeret er det samme som før (`opgNr`, fortløbende gennem hele forløbet), og opgavens forside og andre steder med `opgEtiket` er uændrede.
 - I koden: `lksOevHtml` med kontakten `OPG_DEL_TAENDT` (tændt). Spærre: OPGDEL (live-forløbets data, 390 og 1440). OPGNR godtager »· Del k af n« kun på opgaver med flere sider, med den rigtige k og n.
 
+## LÅST · 19. december · SPØRGSMÅLSBOBLEN ER EN CHAT MED VIDEO, KUN HOS ACORNS (Idas »Ja, læg det ud« 19/12 via Le Chef, efter billederne og videoen; hendes spørgsmål 19/12: »hvordan er status egentlig for vores bobbel skabelon for acorns?«)
+- **Kun ACORNS2026** (`SBB_KODER`) ser døren »Spørgsmålsboblen« og kan åbne side 34. Alle andre koder får en tom side og ingen dør. Sådan var det før, og sådan bliver det.
+- Siden har seks fliser med overskriften over flisen, i denne rækkefølge: **Sådan ser den ud · Spørgsmålet · Svaret · Frie tekster · Animation · Baggrund**.
+- »Sådan ser den ud«: lærredet i 9:16 (1080 × 1920), husets **hvide** runde afspilknap med skygge og grå trekant, tidslinjen (et spor pr. boble; prikkerne kan flyttes og trækkes længere) og **»Hent video«, sidens eneste røde knap**.
+- Forløbet er Acorns-filens: prikker → spørgsmålet skrives → svarets prikker → svaret. Standard er **Skrivemaskine**, 6 sek.
+- Farverne er husets: baggrund **#F8F8F8**, spørgsmålet en hvid boble med tydelig skygge, svaret en rød boble #FC2404 med hvid tekst. Acorns-filens blå og den sandfarvede baggrund bruges ikke.
+- Mikrofonen står i hvert skrivefelt. Kundens eget baggrundsbillede bliver i browseren. Intet gemmes, intet sendes.
+- **Afløser** de fire fliser fra 19/11 (Afsender · Initialer i cirklen · Spørgsmål · Sådan ser den ud, PNG).
+- Spærre: probe-sbbchat.js (SBBCHAT), 390 og 1440.
+
 ## LÅST · 18. december · SET ÉN GANG = ALTID SET (Ida 18/12 via Le Chef, ordret: »Så hvis kunden har set den en gang er det vigtigt de ser den forsat som set«)
 - En lektion, kunden har set én gang, står **altid** som set hos kunden: fluebenet i lektionslisten, fremdriften (antal sete lektioner) og adgangen til næste lektion.
 - Det gælder, uanset om Ida udgiver lektionen igen med ny video, ny tekst, ny beskrivelse eller en ny udgivelse i Studio. Intet ved en ny udgivelse må nulstille, skjule eller låse noget, kunden allerede har set.
@@ -1522,6 +1532,7 @@ Idas ord: »det er jo hjernedødt ulogisk« (de seks kasser) · »er det en joke
 - Ordene »Nyt lead« og »Tags« bliver (Idas egne ord). Rækkefølgen bliver (Butik øverst, 7/11).
 
 ## 19. november · SPØRGSMÅLSBOBLEN I VÆRKTØJSKASSEN, KUN HOS ACORNS (Ida 19/11: »fucking genialt - skal vi lægge den i værktøjskassen« · klik »Kun Acorns« · »byg den ind i værktøjskassen nu«) · bygget, ikke lagt ud
+> **AFLØST 19. december af låsen SBBCHAT øverst: siden er nu en chat med video (seks fliser). Kun-ACORNS2026 gælder uændret.**
 - **Døren »Spørgsmålsboblen«** (husets dør, kun navnet) står i Værktøjskassen efter Indholdsmappen — kun når koden er ACORNS2026 (`SBB_KODER`). Andre kunder ser den ikke.
 - **Siden (screen 34):** fire fliser med overskriften over flisen: »Afsender« (tekstfelt), »Initialer i cirklen« (højst to tegn; tomt = afsenderens forbogstav, Ida 19/11: »man skal også kunne ændre initialerne i cirklen«), »Spørgsmål« (tekstfelt) og »Sådan ser den ud« (chips Reel · Rosa slide · Uden baggrund, valgt = rød; boblen vist i telefonstørrelse; »Blød skygge under boblen«; husets grå knap »Hent som PNG«).
 - **Boblen = bud 12.3** (claude.ai/artifact/HE77uJWW6AgNStMBko4ryh): hvid boble, hjørner 4 cqw, hale nede til venstre; rundt symbol i lys rosa #FCE7E6 med kant #F0D1CE og sort Didot-forbogstav; afsender Poppins 2,9 cqw, spørgsmål Poppins 4,4 cqw. PNG'en har gennemsigtig baggrund og tegnes på canvas, så den er præcis det, man ser. På telefonen åbner delingsarket (»Gem billede«), på computeren hentes filen.
