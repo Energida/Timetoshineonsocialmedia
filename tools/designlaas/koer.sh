@@ -2836,6 +2836,15 @@ for ARKMRB in "390 844" "1440 940"; do
   echo "${UDARKM:-SELE ARKMIK FEJL $1: ingen maaling}"
   echo "$UDARKM" | grep -q "SELE ARKMIK OK $1" || HERO_OK=0
 done
+# TALESERVER server-tale på hjemmeskærmen bag kontakten (Fejltråden 19/12, Le Chefs vej 2)
+KTALE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-taleserver.js")
+for TALERB in "390 844" "1440 940"; do
+  set -- $TALERB
+  RAATALE=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KTALE" 2>&1)
+  UDTALE=$(echo "$RAATALE" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TALESERVER')
+  echo "${UDTALE:-SELE TALESERVER FEJL $1: ingen maaling}"
+  echo "$UDTALE" | grep -q "SELE TALESERVER OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

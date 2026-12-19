@@ -40,6 +40,7 @@ Fuld compliance kræver også disse handlinger fra dig som **dataansvarlig**:
   - [ ] Supabase (findes under deres Legal/DPA — kan accepteres online)
   - [ ] Anthropic (AI-strategien sendes til deres API)
   - [ ] Crisp (chat-widgeten i appen)
+  - [ ] OpenAI (tale til tekst, Edge Function `tale-tekst`, 19/12): lyden fra mikrofonen på iPhonens hjemmeskærm sendes via Supabase (EU) til OpenAI (USA), som skriver teksten. Intet gemmes hos os, hverken lyd eller tekst. Kun når kontakten `TALESERVER_TAENDT` er tændt. Overførsel til tredjeland: OpenAI's DPA + Data Privacy Framework.
 - [ ] **Databehandling i EU**: bekræft at Supabase-projektet er oprettet i EU-region.
 - [ ] **Privatlivspolitik** tilgængelig i appen (hvad gemmes, hvorfor, hvor længe, rettigheder).
 - [ ] **Samtykke** før en profil indsendes (afkrydsningsfelt + link til privatlivspolitik).

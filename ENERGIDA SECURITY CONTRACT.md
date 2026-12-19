@@ -44,6 +44,8 @@ Hver funktion skal have disse seks linjer dokumenteret, i funktionens hoved og i
 
 **Og husk:** Verify JWT med anon-nøglen er ikke adgangskontrol. Supabase skriver det selv: *„The `anon` key satisfies this."* Den nøgle ligger i klartekst i sidens kildekode.
 
+**Data, der forlader telefonen til en tredjepart (19/12, `tale-tekst`).** Sender en funktion kundens data videre til en ekstern tjeneste, gælder tre ting ud over de seks linjer: tjenesten står på databehandlerlisten i `OPSAETNING-og-GDPR.md`, før funktionen lægges op; funktionen gemmer intet af det sendte (hverken i basen, storage eller loggen); og kun et rigtigt login må kalde den, med loft pr. bruger. `tale-tekst` sender lyd fra mikrofonen til OpenAI (USA) og får tekst tilbage. Lyden gemmes ingen steder, og loftet er 30 kald i timen, 150 i døgnet og højst 4 MB pr. optagelse.
+
 ## 4 · Service role
 
 **Aldrig i klientkode.** Ikke i `index.html`, ikke i en variabel, ikke i en kommentar.

@@ -93014,6 +93014,70 @@ function taleTastatur(feltId) {   /* tastaturets egen diktering: feltet får fok
   /* INGEN GRÅ LINJE (Ida 12/12 kl. 11.23: »den der tekst skal ikke komme op«): før kom »Tryk i feltet, og tryk så på mikrofonen på tastaturet.« over feltet.
      Nu får feltet kun fokus, så tastaturet og dets egen mikrofon står klar. Spærre: HJEMMIK. */
 }
+/* TALE TIL TEKST PÅ SERVEREN (Ida 19/12 via Le Chef, vej 2: »Mic virker ik« fra hjemmeskærmen). iOS giver ingen talegenkendelse til appen på hjemmeskærmen,
+   og tastaturets diktering kræver, at kunden selv finder mikrofonen på tastaturet. Nu optager husets mikrofon selv lyden (MediaRecorder): mikrofonen bliver rød,
+   et tryk mere stopper, og teksten fra Edge Function »tale-tekst« sættes ind ved markøren. KUN på iPhone/iPad, når iOS ikke kan lytte (hjemmeskærmen, ingen
+   talegenkendelse, eller iOS siger nej/intet på 6 sekunder). Alle andre steder står husets talegenkendelse uændret. Går serveren galt, falder vi tilbage til
+   tastaturet som før. Ingen tekstlinje over feltet (HJEMMIK). Lyden forlader telefonen: se Sikkerhedskontrakten og databehandlerlisten. Spærre: TALESERVER. */
+let TALESERVER_TAENDT = false;
+let TALE_SRV = null;
+const TALE_SRV_MAKS_MS = 120000;
+function taleServerKan() { try { return !!(TALESERVER_TAENDT && taleErIos() && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } catch (e) { return false; } }
+function taleServerBrug(SR) { return taleServerKan() && (!SR || taleErHjemmeskaerm()); }
+function taleServerType() { try { if (MediaRecorder.isTypeSupported) { if (MediaRecorder.isTypeSupported("audio/mp4")) return "audio/mp4"; if (MediaRecorder.isTypeSupported("audio/webm")) return "audio/webm"; } } catch (e) {} return ""; }
+function taleServerIndsaet(feltId, tekst, fra, til) {
+  const f = document.getElementById(feltId); if (!f || !tekst) return;
+  const v = String(f.value || ""); fra = Math.max(0, Math.min(fra, v.length)); til = Math.max(fra, Math.min(til, v.length));
+  const foer = v.slice(0, fra), efter = v.slice(til);
+  const t = (foer && !/\s$/.test(foer) ? " " : "") + tekst + (efter && !/^\s/.test(efter) ? " " : "");
+  f.value = foer + t + efter;
+  try { const m = (foer + t).length; f.focus(); f.setSelectionRange(m, m); } catch (e) {}
+  try { f.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+}
+async function taleServerSend(o) {
+  const blob = new Blob(o.bidder, { type: o.type || "audio/mp4" });
+  if (!blob.size) return;
+  try {
+    const res = await fetch(window.SUPABASE_URL + "/functions/v1/tale-tekst", { method: "POST", headers: { "Content-Type": (o.type || "audio/mp4").split(";")[0], "apikey": window.SUPABASE_ANON_KEY, "Authorization": "Bearer " + (await aiLoginToken()) }, body: blob });
+    const d = await res.json().catch(function () { return null; });
+    if (!res.ok || !d || typeof d.tekst !== "string") throw new Error((d && d.fejl) || res.status);
+    taleServerIndsaet(o.feltId, d.tekst.trim(), o.fra, o.til);
+  } catch (e) { window.__TALE_SRV_FEJL = String((e && e.message) || e); taleTastatur(o.feltId); }
+}
+function taleServerStop() {
+  const o = TALE_SRV; if (!o) return; TALE_SRV = null;
+  try { clearTimeout(o.timer); } catch (e) {}
+  try { if (o.rec && o.rec.state !== "inactive") o.rec.stop(); else taleServerSlut(o); } catch (e) { taleServerSlut(o); }
+}
+function taleServerSlut(o) {
+  if (o.slut) return; o.slut = true;
+  try { o.strm.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+  taleKnapVis(o.feltId, false);
+  taleServerSend(o);
+}
+function taleServerToggle(feltId) {
+  if (TALE_SRV) { const forrigeFelt = TALE_SRV.feltId; taleServerStop(); if (forrigeFelt === feltId) return; }
+  const felt = document.getElementById(feltId); if (!felt) return;
+  const v = String(felt.value || "");
+  let fra = v.length, til = v.length;
+  try { if (document.activeElement === felt && typeof felt.selectionStart === "number") { fra = felt.selectionStart; til = felt.selectionEnd; } } catch (e) {}
+  const o = { feltId: feltId, bidder: [], fra: fra, til: til, type: taleServerType() };
+  TALE_SRV = o;
+  taleKnapVis(feltId, true);   /* rød med det samme — klikket ses altid */
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (strm) {
+    if (TALE_SRV !== o) { try { strm.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} return; }
+    o.strm = strm;
+    const rec = new MediaRecorder(strm, o.type ? { mimeType: o.type } : undefined);
+    o.rec = rec; o.type = rec.mimeType || o.type;
+    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) o.bidder.push(ev.data); };
+    rec.onstop = function () { taleServerSlut(o); };
+    rec.start();
+    o.timer = setTimeout(function () { if (TALE_SRV === o) taleServerStop(); }, TALE_SRV_MAKS_MS);
+  }).catch(function () {
+    if (TALE_SRV === o) TALE_SRV = null;
+    taleKnapVis(feltId, false); window.__TALE_FEJL = "not-allowed"; taleFejlVis(feltId);
+  });
+}
 function taleToggle(feltId) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   /* MIKROFONEN LYTTER SELV FOERST — OGSAA PAA HJEMMESKAERMEN (Ida 30/9 kl. 09.35: »Det er ikke en ny funktion! Det skal være samme funktion der har virket
@@ -93023,6 +93087,7 @@ function taleToggle(feltId) {
   /* HJEMMESKÆRMEN FÅR INGEN TALEGENKENDELSE AF IOS (Ida 12/12 kl. 11.23 fra appen på hjemmeskærmen: »så skriver den ingenting … give den tilladelse … hver gang«;
      WebKit 225298: talegenkendelsen er »not available in … web apps added to Home Screen«). Appen startede den alligevel: iOS spurgte om lov, mikrofonen blev rød,
      og der kom intet. Nu går et tryk på hjemmeskærmen straks til tastaturets egen mikrofon — ingen tilladelse at spørge om. I Safari prøves husets mikrofon stadig først. Spærre: HJEMMIK. */
+  if (taleServerBrug(SR) || (TALE_SRV && TALE_SRV.feltId === feltId)) { taleServerToggle(feltId); return; }   /* TALESERVER (19/12): kun bag kontakten */
   if (taleErIos() && (!SR || taleErHjemmeskaerm())) { taleTastatur(feltId); return; }
   if (!SR) return;
   if (TALE_REC) { try { TALE_REC.stop(); } catch(e) {} return; }
@@ -93054,7 +93119,7 @@ function taleToggle(feltId) {
     window.__TALE_SLUT = { felt: TALE_FELT, v: f.value, t: Date.now() };
     try { f.dispatchEvent(new Event("input", { bubbles: true })); } catch(e) {}
   };
-  rec.onend = () => { TALE_REC = null; try { if (TALE_LYT) TALE_LYT.el.removeEventListener("input", TALE_LYT.fn); TALE_LYT = null; } catch (e) {} try { taleNiveauStop(); } catch (e) {} taleKnapVis(feltId, false); if (window.__TALE_TAST === feltId) { window.__TALE_TAST = ""; taleTastatur(feltId, true); return; } taleFejlVis(feltId); };
+  rec.onend = () => { TALE_REC = null; try { if (TALE_LYT) TALE_LYT.el.removeEventListener("input", TALE_LYT.fn); TALE_LYT = null; } catch (e) {} try { taleNiveauStop(); } catch (e) {} taleKnapVis(feltId, false); if (window.__TALE_TAST === feltId) { window.__TALE_TAST = ""; if (taleServerKan()) { taleServerToggle(feltId); return; } taleTastatur(feltId, true); return; } taleFejlVis(feltId); };
   rec.onerror = ev => { window.__TALE_FEJL = (ev && ev.error) || "fejl"; if (taleErIos() && window.__TALE_FEJL !== "aborted") { window.__TALE_FEJL = ""; window.__TALE_TAST = feltId; } try { rec.stop(); } catch(e) {} };
   /* iPhone i Safari: intet paa 6 sekunder = tastaturets diktering */
   if (taleErIos()) setTimeout(function () { if (TALE_REC === rec && !TALE_ANTAL) { window.__TALE_TAST = feltId; try { rec.stop(); } catch (e) {} } }, 6000);
