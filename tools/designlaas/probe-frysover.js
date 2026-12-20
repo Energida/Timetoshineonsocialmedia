@@ -11,6 +11,11 @@ setTimeout(async function () {
     /* ALLE UGEDAGE LIGE STRENGT (byggetråden 20/12: 3888 rød om søndagen — telefonens kalender starter ved i dag (Ida 12/12), så søndag stod kun ét dagkort, og siden kunne ikke rulles,
        så båndet kom over kanten med et dagkort i vinduet). Kunden trykker på ugens mandag i datorækken: så står alle syv dage, uanset hvilken dag prøven kører. */
     var kal = document.getElementById("kalUgeTlf");
+    /* KALDAGTOP tændt (Idas ja 20/12: »tomme dage skal ikke komme frem«): en tom dag vises ikke, så prøven lægger ét opslag på hver ugedag — kun i browserens hukommelse — så der stadig er syv dagkort at rulle forbi. Kravet (≥ 7 dagkort) er uændret. */
+    if (kal && typeof KAL_DAGTOP_UD_TAENDT !== "undefined" && KAL_DAGTOP_UD_TAENDT && typeof hfMandag === "function") {
+      var m0 = hfMandag(); for (var di = 0; di < 7; di++) { var dd = new Date(m0); dd.setDate(dd.getDate() + di); IDEER.push({ id: "frys-" + di, titel: "Frysprøve " + (di + 1), type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: huIso(dd) }); }
+      try { kalNyOmtegn(); } catch (e) {} await V(700); kal = document.getElementById("kalUgeTlf");
+    }
     if (kal && typeof kalNyDag === "function" && typeof hfMandag === "function") { kalNyDag(huIso(hfMandag())); await V(900); }
     tjek(!kal || kal.querySelectorAll("[id^='kd-']").length >= 7, "telefonens kalender viser ikke hele ugen efter tryk på mandag (" + (kal ? kal.querySelectorAll("[id^='kd-']").length : 0) + " dagkort)");
     var cnt = document.querySelector(".content"); if (cnt) cnt.scrollTop = 500; await V(700);
