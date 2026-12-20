@@ -8,6 +8,11 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     showTab(8); await V(2400);
+    /* ALLE UGEDAGE LIGE STRENGT (byggetråden 20/12: 3888 rød om søndagen — telefonens kalender starter ved i dag (Ida 12/12), så søndag stod kun ét dagkort, og siden kunne ikke rulles,
+       så båndet kom over kanten med et dagkort i vinduet). Kunden trykker på ugens mandag i datorækken: så står alle syv dage, uanset hvilken dag prøven kører. */
+    var kal = document.getElementById("kalUgeTlf");
+    if (kal && typeof kalNyDag === "function" && typeof hfMandag === "function") { kalNyDag(huIso(hfMandag())); await V(900); }
+    tjek(!kal || kal.querySelectorAll("[id^='kd-']").length >= 7, "telefonens kalender viser ikke hele ugen efter tryk på mandag (" + (kal ? kal.querySelectorAll("[id^='kd-']").length : 0) + " dagkort)");
     var cnt = document.querySelector(".content"); if (cnt) cnt.scrollTop = 500; await V(700);
     var bd = document.querySelector("#screen8 > .mb-baand"), bb = bd && bd.getBoundingClientRect();
     tjek(cnt && cnt.scrollTop >= 200, "kalenderen kan ikke rulles 200 px ned");
