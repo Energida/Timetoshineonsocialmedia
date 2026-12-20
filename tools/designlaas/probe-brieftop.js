@@ -1,6 +1,14 @@
 /* v3447 · ET TRYK RAMMER DEN KNAP, MAN TRYKKER PÅ (Ida 23/11, fundet i gennemtjekket af kundens profil: på telefon reagerede briefens top ikke — »Tilbage«s usynlige trykfelt lå hen over
    Skriv/Optag/Post, statusvælgeren, de tre prikker og blyanten). Portens andre målinger klikker med .click() og ser ikke en dækket knap. Her spørges browseren, hvad der ligger i knappens midte
    (elementFromPoint): det skal være knappen selv eller noget inde i den. Køres af koer.sh som kunde på 390 og 1440 i en åben brief. */
+/* KALDAGTOP (Idas ja 20/12): på computeren spørger »+ Ny« først »Hvornår skal det postes?«. Prøven vælger en dag som en kunde (i dag + 3) og går videre; derefter måles som før. */
+var hvornaarVidere = async function (V) { var vis = function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; var dt = [].find.call(document.querySelectorAll("#bsFlytMenu .ftf-dt"), vis); if (!dt) return false;
+  var md = new Date(); md.setDate(md.getDate() + 3); var iso = md.getFullYear() + "-" + String(md.getMonth() + 1).padStart(2, "0") + "-" + String(md.getDate()).padStart(2, "0");
+  var pl = [].find.call(dt.querySelectorAll("button, [onclick]"), vis); if (pl) { pl.click(); await V(1200); }
+  var dg = [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && (x.getAttribute("onclick") || "").indexOf("datoArkVaelg('" + iso + "')") > -1; }); if (dg) { dg.click(); await V(1500); }
+  var nx = [].find.call(document.querySelectorAll("#bsFlytMenu button"), function (b) { return vis(b) && /^Næste$/.test((b.innerText || "").trim()); }); if (nx) { nx.click(); await V(1800); }
+  return true; };
+
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0;
   try {
@@ -20,7 +28,7 @@
       if (n < 5) fejl.push("kun " + n + " knapper fundet i briefens top (skal mindst 5)");
     }
     /* v3449 · ARKET FRA IDAS BILLEDE (23/11): i »Nyt opslag« står »Tilbage« under »Næste«/»Gem« med 12 imellem (var 0 på computeren). Arkene i probe-regler2.js måles kun på deres første trin, så dette trin måles her. */
-    if (innerWidth >= 900) { try { closeBrief(); } catch (e) {} try { showTab(3); } catch (e) {} await V(900); plusArk(); await V(800); var po = document.querySelector('.plus-ark [data-k="opslag"]'); if (!po) fejl.push("plusset har intet »Opslag«"); else { po.click(); await V(1200);
+    if (innerWidth >= 900) { try { closeBrief(); } catch (e) {} try { showTab(3); } catch (e) {} await V(900); plusArk(); await V(800); var po = document.querySelector('.plus-ark [data-k="opslag"]'); if (!po) fejl.push("plusset har intet »Opslag«"); else { po.click(); await V(1200); await hvornaarVidere(V);
       var reel = [].filter.call(document.querySelectorAll("#bsFlytMenu button"), function (b) { return /^Reel$/.test((b.innerText || "").trim()); })[0]; if (reel) { reel.click(); await V(600); }
       var set = false; for (var i2 = 0; i2 < 6 && !set; i2++) { var kn = [].filter.call(document.querySelectorAll("#bsFlytMenu .ark-knap"), function (b) { return b.getClientRects().length; }); var tb = kn.filter(function (b) { return /^Tilbage$/.test((b.innerText || "").trim()); })[0], over = tb && tb.previousElementSibling;
         if (tb && over && over.matches(".ark-knap")) { set = true; n++; var g = Math.round((tb.getBoundingClientRect().top - over.getBoundingClientRect().bottom) * 10) / 10; if (Math.abs(g - 12) > 0.5) fejl.push("»Nyt opslag«: »" + (over.innerText || "").trim() + "« → »Tilbage« " + g + " px (skal 12)"); break; }
