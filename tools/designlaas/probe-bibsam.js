@@ -1,5 +1,5 @@
 /* BIBSAM (Le Chef 20/12 for Ida: »ingen sammenhæng i mit bibliotek … jeg kan ikke oprette noget«). Backstage, Biblioteket, falsk database formet som Idas (intet sendes). Tænder selv BIB_SAM_TIL.
-   A · kontakten findes og står tændt (Ida 20/12); slukket giver plusset det gamle · B · forsiden: plusset »Ny dør · Ny sektion · Ny note«, »Ny dør i <sektion>« opretter døren i den sektion, »Ny sektion« opretter en sektion ·
+   A · kontakten findes og står slukket; slukket giver plusset det gamle · B · forsiden: plusset »Ny dør · Ny sektion · Ny note«, »Ny dør i <sektion>« opretter døren i den sektion, »Ny sektion« opretter en sektion ·
    C · en dør: plusset »Nyt emne · Ny gruppe«, »Ny gruppe« og »Nyt emne i <gruppe>« opretter dér · D · et emne: hver note har et synligt ⋯ med kun Omdøb · Flyt · Slet; Flyt kan sende noten ind i den tomme dør Energibanken. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, T = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -37,8 +37,8 @@
     /* A */
     T(typeof BIB_SAM_TIL !== 'undefined', 'A · kontakten BIB_SAM_TIL findes ikke — plusset tilbyder stadig »Nyt underemne« (en dør) på forsiden, og grupper og sektioner kan ikke oprettes');
     if (typeof BIB_SAM_TIL === 'undefined') throw new Error('ingen kontakt');
-    T(BIB_SAM_TIL === true, 'A · kontakten står ikke tændt (Ida 20/12: »Ja, læg det ud«)');
-    BIB_SAM_TIL = false; bib2Gaa('forside'); await V(500); await plus(); T(ord().join(' · ') === 'Nyt underemne · Note', 'A · slukket: plusset på forsiden er ikke som før (' + ord().join(' · ') + ')');
+    T(BIB_SAM_TIL === false, 'A · kontakten står ikke slukket');
+    bib2Gaa('forside'); await V(500); await plus(); T(ord().join(' · ') === 'Nyt underemne · Note', 'A · slukket: plusset på forsiden er ikke som før (' + ord().join(' · ') + ')');
     BIB_SAM_TIL = true;
     var ingenRk = function (sted) { T(!b2Lag().querySelector('.se-nyrk'), sted + ': der står plus-rækker i listen (kun plusset er vejen ind, Ida 20/12)'); };
     /* B · forsiden */
@@ -91,7 +91,7 @@
     bib2Gaa('forside'); await V(500); ark = null; var d = b2Lag().querySelector('[data-dor="dE"]'); if (d) { d.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await V(300); }
     T(ord().join(' · ') === 'Omdøb · Flyt · Slet', 'E · dørens menu tilbyder »' + ord().join(' · ') + '«');
   } catch (e) { if (e.message !== 'ingen kontakt') fejl.push('prøven fejlede: ' + (e && e.message)); }
-  try { BIB_SAM_TIL = true; } catch (e) {}
+  try { BIB_SAM_TIL = false; } catch (e) {}
   fejl.forEach(function (f) { console.log('SELE BIBSAM FEJL ' + innerWidth + ': ' + f); });
   console.log(fejl.length ? 'SELE BIBSAM FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE BIBSAM OK ' + innerWidth + ': Biblioteket hænger sammen — plusset tilbyder sidens egne ting, opret direkte på siden, notens ⋯ har Omdøb · Flyt · Slet (' + n + ' tjek)');
 })();

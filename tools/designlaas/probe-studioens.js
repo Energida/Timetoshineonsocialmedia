@@ -60,7 +60,7 @@ window.SE_TAEL = function () {
     var svgPlus = !!e.querySelector("svg path[d*='M12 5v14'], svg path[d*='M12 5V19'], svg path[d*='M5 12h14']") || /M12 5v14/.test(c.backgroundImage);
     var erPlus = t === "+" || f === "+" || /^\+\s?\S/.test(t) || (svgPlus && !/^(søg|luk)/i.test(a)) || /^(tilføj|ny |nyt |opret)/i.test(t) || (!t && /^(tilføj|ny |nyt )/i.test(a));
     var erPrik = /^(···|⋯|…|\.\.\.)$/.test(t) || /^(menu|mere|flere valg)$/i.test(a);
-    var info = { note: e.classList.contains('bsam-prik'), hvad: navn(e), tekst: (t + (a && a !== t ? " [" + a + "]" : "")).slice(0, 50), x: Math.round(q.left), y: Math.round(q.top + scrollY), b: Math.round(q.width), h: Math.round(q.height), rund: c.borderRadius, flade: c.backgroundColor, iCover: bb > 0 && q.top + scrollY < bb + scrollY - 2 && q.bottom > 0, paaStreg: bb > 0 && Math.abs(q.top + q.height / 2 - bb) < 30 };
+    var info = { hvad: navn(e), tekst: (t + (a && a !== t ? " [" + a + "]" : "")).slice(0, 50), x: Math.round(q.left), y: Math.round(q.top + scrollY), b: Math.round(q.width), h: Math.round(q.height), rund: c.borderRadius, flade: c.backgroundColor, iCover: bb > 0 && q.top + scrollY < bb + scrollY - 2 && q.bottom > 0, paaStreg: bb > 0 && Math.abs(q.top + q.height / 2 - bb) < 30 };
     if (erPlus) ud.plus.push(info); else if (erPrik) ud.prik.push(info);
   });
   var rod = dm; [].forEach.call(dm.children, function (d) { if (d.id && d.id.indexOf("dside-") === 0 && d.getClientRects().length) rod = d; });
@@ -98,9 +98,7 @@ window.SE_TAEL = function () {
     ok(antal === 1, navn + ": " + antal + " plus på siden (skal være præcis 1): " + u.plus.map(function (p) { return p.tekst + "@" + p.x + "," + p.y; }).join(" | "));
     if (tlf) ok(side.length === 0, navn + ": plus på siden ud over bundmenuens: " + side.map(function (p) { return p.tekst; }).join(" | "));
     side.forEach(function (p) { ok(!p.iCover && p.y >= u.bb + 12, navn + ": plusset står på coverets skillelinje (y" + p.y + ", coverets kant y" + u.bb + ")"); });
-    /* BIBSAM (Idas lås 20/12): hver note har sit eget ⋯ (Omdøb · Flyt · Slet) — det tælles ikke som sidens ⋯, men må heller aldrig stå i coveret */
-    u.prik.filter(function (p) { return p.note; }).forEach(function (p) { ok(!p.iCover, navn + ": notens ⋯ står i coveret"); });
-    var prik = u.prik.filter(function (p) { return !/^Mere/.test(p.tekst) && !p.note; });
+    var prik = u.prik.filter(function (p) { return !/^Mere/.test(p.tekst); });
     ok(prik.length <= 1, navn + ": " + prik.length + " ⋯ på siden");
     prik.forEach(function (p) { ok(!p.iCover && p.y >= u.bb + 12, navn + ": ⋯ står i coveret (y" + p.y + ")"); });
     ok(u.fliserFejl.length === 0, navn + ": hvide fliser uden låst skygge og kant: " + u.fliserFejl.slice(0, 3).join(" | "));
@@ -116,24 +114,11 @@ window.SE_TAEL = function () {
         try { bsFlytLuk(); } catch (e) {} try { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); } catch (e) {} await V(300);
       }
     }
-    /* Notion-rækken. Idas lås 20/12 (BIBSAM) vælter rækkerne i listen: plusset er eneste vej ind, og valget åbner rækken dér, hvor det nye står */
-    var sam = typeof BIB_SAM_TIL !== "undefined" && BIB_SAM_TIL === true;
-    if (sam && /^bib-/.test(navn) && navn !== "bib-underrum") ok(!document.querySelector('#mrRumSideHost .se-nyrk'), navn + ": der står plus-rækker i listen (lås 20/12: kun plusset)");
-    if (sam && navn === "bib-doer") { bsamNyHer("emneI", "d1"); await V(300); var r0 = document.querySelector('.se-nyrk[data-se-ny="emneI"] input'); if (r0) r0.closest(".se-nyrk").dataset.seNy = "emneI"; }
-    if (sam && navn === "bib-doer") {
-      var inp2 = document.querySelector('.se-nyrk[data-se-ny="emneI"] input'); ok(!!inp2 && document.activeElement === inp2, "bib-doer: plussets »Nyt emne« åbner ingen række med fokus");
-      if (inp2) { inp2.value = "Prøveemne"; inp2.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await V(800);
-        var fl2 = [].find.call(document.querySelectorAll(".bb-doer"), function (x) { return x.textContent.trim() === "Prøveemne"; });
-        ok(!!fl2, "bib-doer: Enter i rækken oprettede ikke emnet på siden");
-        ok(!!(BIB2.vis.dor === "d1" && !BIB2.vis.emne), "bib-doer: siden skiftede efter Enter (man skal blive og kunne gå ind i det)");
-        var ny2 = document.querySelector('.se-nyrk[data-se-ny="emneI"] input'); ok(!!ny2 && ny2.value === "", "bib-doer: rækken er ikke tom og klar igen");
-        if (fl2) { fl2.click(); await V(500); ok(!!(BIB2.vis.emne && b2Emne(BIB2.vis.emne) && b2Emne(BIB2.vis.emne).navn === "Prøveemne"), "bib-doer: det nye emne kan ikke åbnes"); bib2Gaa("dor", "d1"); await V(400); }
-      }
-    }
-    if (!sam && /^bib-(forside|doer)$/.test(navn)) ok(!!document.querySelector('.se-nyrk[data-se-ny="emne"] input[placeholder="Nyt underemne"]'), navn + ": rækken »Nyt underemne« mangler nederst");
-    if (!sam && /^bib-(emne|raekke-aaben|tomt-emne)$/.test(navn)) ok(!!document.querySelector('.se-nyrk[data-se-ny="dropdown"]'), navn + ": rækken »Ny dropdown« mangler");
-    if (!sam && navn === "bib-emne") ok(!!document.querySelector('.se-nyrk[data-se-ny="note"]'), navn + ": rækken »Ny note« mangler i dropdownen");
-    if (!sam && navn === "bib-doer") {
+    /* Notion-rækken */
+    if (/^bib-(forside|doer)$/.test(navn)) ok(!!document.querySelector('.se-nyrk[data-se-ny="emne"] input[placeholder="Nyt underemne"]'), navn + ": rækken »Nyt underemne« mangler nederst");
+    if (/^bib-(emne|raekke-aaben|tomt-emne)$/.test(navn)) ok(!!document.querySelector('.se-nyrk[data-se-ny="dropdown"]'), navn + ": rækken »Ny dropdown« mangler");
+    if (navn === "bib-emne") ok(!!document.querySelector('.se-nyrk[data-se-ny="note"]'), navn + ": rækken »Ny note« mangler i dropdownen");
+    if (navn === "bib-doer") {
       var inp = document.querySelector('.se-nyrk[data-se-ny="emne"] input');
       if (inp) { inp.focus(); inp.value = "Prøveemne"; inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await V(700);
         var fl = [].find.call(document.querySelectorAll(".bb-doer"), function (x) { return x.textContent.trim() === "Prøveemne"; });
