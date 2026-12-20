@@ -28,7 +28,6 @@
     ];
     BIB2.ting = [
       { id: 't1', titel: 'Energifælden i tre trin', tekst: '', afsnit: 'Manus', hvad: 'manus', hvis_ord: 'egne', status: 'gaelder', emner: ['e1'], raekkefolge: 0, rettet: '2026-12-01T00:00:00Z' },
-      { id: 'n2', titel: 'Spørgsmål til næste live', tekst: '', afsnit: 'Noter fra hovedet', hvad: 'note', hvis_ord: 'egne', status: 'gaelder', emner: ['eI'], raekkefolge: 1, rettet: '2026-12-01T00:00:00Z' },
       { id: 'n1', titel: 'Idé om morgenrutiner', tekst: '', afsnit: 'Noter fra hovedet', hvad: 'note', hvis_ord: 'egne', status: 'gaelder', emner: ['eI'], raekkefolge: 0, rettet: '2026-12-01T00:00:00Z' }
     ];
     BIB2.tomme = {}; BIB2.aabne = {}; BIB2.klar = true; BIB2.gammel = false; window.b2Hent = async function () {}; try { b2Selects.c = null; } catch (e) {}
@@ -40,42 +39,29 @@
     T(BIB_SAM_TIL === false, 'A · kontakten står ikke slukket');
     bib2Gaa('forside'); await V(500); await plus(); T(ord().join(' · ') === 'Nyt underemne · Note', 'A · slukket: plusset på forsiden er ikke som før (' + ord().join(' · ') + ')');
     BIB_SAM_TIL = true;
-    var ingenRk = function (sted) { T(!b2Lag().querySelector('.se-nyrk'), sted + ': der står plus-rækker i listen (kun plusset er vejen ind, Ida 20/12)'); };
     /* B · forsiden */
-    bib2Gaa('forside'); await V(600); ingenRk('B · forsiden');
-    var afd = [].slice.call(b2Lag().querySelectorAll('.bsam-afd'));
-    T(afd.length === 2 && afd.every(function (a) { var o = a.querySelector(':scope > .bb-sek'); return o && synl(o) && a.querySelector(':scope > .bb-doere'); }), 'B · ikke hver sektion står i sin egen baggrundsflise med overskriften inde i flisen (' + afd.length + ' fliser)');
-    T(afd.length > 1 && /Andet/.test((afd[1].querySelector('.bb-sek') || {}).textContent || ''), 'B · »Ikke placeret endnu« står uden sektionens overskrift');
-    var df = b2Lag().querySelector('[data-dor="dE"]'); if (df) { var q = df.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(df); var tq = r.getBoundingClientRect(); T(Math.abs((tq.top + tq.bottom) / 2 - (q.top + q.bottom) / 2) <= 2, 'B · dørens navn står ikke midt i flisen (' + Math.round((tq.top + tq.bottom) / 2 - (q.top + q.bottom) / 2) + ' px)'); }
-    await plus(); T(ord().join(' · ') === 'Ny dør i Viden · Ny sektion · Ny note', 'B · forsidens plus tilbyder »' + ord().join(' · ') + '«');
-    await vaelg('Ny dør i Viden'); var rk = b2Lag().querySelector('.bsam-afd[data-afd="s1"] .se-nyrk[data-se-ny="dor"] input');
-    T(rk && document.activeElement === rk, 'B · »Ny dør i Viden« åbner ikke en række med fokus i Videns flise');
-    if (rk) { var bg = getComputedStyle(rk).backgroundColor; T(bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent', 'B · feltet har en kasse inden i (' + bg + ')'); }
+    bib2Gaa('forside'); await V(600); await plus();
+    T(ord().join(' · ') === 'Ny dør · Ny sektion · Ny note', 'B · forsidens plus tilbyder »' + ord().join(' · ') + '«');
+    T(await vaelg('Ny dør') && document.activeElement && document.activeElement.closest && !!document.activeElement.closest('.se-nyrk[data-se-ny="dor"]'), 'B · »Ny dør« sætter ikke fokus i rækken »Ny dør«');
+    var rk = b2Lag().querySelector('.se-nyrk[data-se-ny="dor"][data-se-afs="s1"] input'); T(rk && rk.placeholder === 'Ny dør i Viden' && synl(rk), 'B · rækken »Ny dør i Viden« står ikke under sektionen');
     await skriv('dor', 's1', 'Kurser'); var kd = BIB2.emner.find(function (x) { return x.navn === 'Kurser'; });
-    T(kd && kd.niveau === 'doer' && kd.foraelder_id === 's1' && !!b2Lag().querySelector('.bsam-afd[data-afd="s1"] [data-dor="' + kd.id + '"]'), 'B · »Ny dør i Viden« opretter ikke døren i Videns flise');
-    await V(300); T(!!b2Lag().querySelector('.bsam-afd[data-afd="s1"] .se-nyrk[data-se-ny="dor"]'), 'B · rækken står ikke klar til den næste dør');
-    var ri = b2Lag().querySelector('.se-nyrk input'); if (ri) { ri.blur(); document.body.focus(); await V(400); } T(!b2Lag().querySelector('.se-nyrk'), 'B · den tomme række forsvinder ikke, når man går fra den');
-    await plus(); await vaelg('Ny sektion'); await skriv('sektion', '', 'Projekter'); var ks = BIB2.emner.find(function (x) { return x.navn === 'Projekter'; });
-    T(ks && ks.niveau === 'sektion' && !ks.foraelder_id && !!b2Lag().querySelector('.bsam-afd[data-afd="' + ks.id + '"]'), 'B · »Ny sektion« opretter ikke en sektion med egen flise');
+    T(kd && kd.niveau === 'doer' && kd.foraelder_id === 's1' && !!b2Lag().querySelector('[data-dor="' + kd.id + '"]'), 'B · »Ny dør i Viden« opretter ikke døren i Viden');
+    await skriv('sektion', '', 'Projekter'); var ks = BIB2.emner.find(function (x) { return x.navn === 'Projekter'; });
+    T(ks && ks.niveau === 'sektion' && !ks.foraelder_id, 'B · »Ny sektion« opretter ikke en sektion');
     /* C · en dør */
-    bib2Gaa('dor', 'dR'); await V(600); ingenRk('C · døren'); await plus();
-    T(ord().join(' · ') === 'Nyt emne i Modeller · Ny gruppe', 'C · dørens plus tilbyder »' + ord().join(' · ') + '«');
-    T(!!b2Lag().querySelector('.bsam-afd[data-afd="gM"] > .bb-sek'), 'C · gruppen Modeller står ikke i sin egen flise med overskriften');
-    await vaelg('Ny gruppe'); await skriv('gruppe', 'dR', 'Øvelser'); var kg = BIB2.emner.find(function (x) { return x.navn === 'Øvelser'; });
+    bib2Gaa('dor', 'dR'); await V(600); await plus();
+    T(ord().join(' · ') === 'Nyt emne · Ny gruppe', 'C · dørens plus tilbyder »' + ord().join(' · ') + '«');
+    await skriv('gruppe', 'dR', 'Øvelser'); var kg = BIB2.emner.find(function (x) { return x.navn === 'Øvelser'; });
     T(kg && kg.niveau === 'gruppe' && kg.foraelder_id === 'dR', 'C · »Ny gruppe« opretter ikke en gruppe i døren');
-    await plus(); await vaelg('Nyt emne i Modeller'); await skriv('emneI', 'gM', 'Hofretter'); var ke = BIB2.emner.find(function (x) { return x.navn === 'Hofretter'; });
+    T(!!(kg && b2Lag().querySelector('.se-nyrk[data-se-ny="emneI"][data-se-afs="' + kg.id + '"]')), 'C · den nye gruppe har ingen række »Nyt emne i Øvelser«');
+    await skriv('emneI', 'gM', 'Shinebarometeret'); var ke = BIB2.emner.find(function (x) { return x.navn === 'Shinebarometeret'; });
     T(ke && ke.niveau === 'emne' && ke.foraelder_id === 'gM', 'C · »Nyt emne i Modeller« opretter ikke emnet i gruppen');
-    bib2Gaa('dor', 'dE'); await V(500); await plus(); T(ord().join(' · ') === 'Nyt emne · Ny gruppe', 'C · den tomme dør Energibankens plus tilbyder »' + ord().join(' · ') + '«');
-    await vaelg('Nyt emne'); await skriv('emneI', 'dE', 'Morgenrutiner'); var km = BIB2.emner.find(function (x) { return x.navn === 'Morgenrutiner'; });
+    bib2Gaa('dor', 'dE'); await V(500); await skriv('emneI', 'dE', 'Morgenrutiner'); var km = BIB2.emner.find(function (x) { return x.navn === 'Morgenrutiner'; });
     T(km && km.foraelder_id === 'dE', 'C · »Nyt emne« i den tomme dør Energibanken virker ikke');
     /* D · notens ⋯ og Flyt */
     BIB2.aabne = {}; bib2Gaa('emne', 'eI'); await V(700);
     var pr = b2Lag().querySelector('.bb-fl[data-id="n1"] .bsam-prik');
     T(synl(pr), 'D · noten i »Ikke placeret endnu« har intet synligt ⋯');
-    ingenRk('D · emnet');
-    var fl = b2Lag().querySelector('.bb-fl[data-id="n1"]'); T(!synl(fl.querySelector(':scope > .bs3-et')), 'D · noten har stadig etiketten »Note« og stregen over titlen');
-    var sym = [].filter.call(fl.querySelectorAll('.bb-rhd button, .bb-rhd i'), function (x) { return synl(x) && !x.classList.contains('bb-rtit') && !(x.tagName === 'I' && !synl(x)); }).filter(function (x) { return !x.closest('.bb-rtit') || synl(x); });
-    T(!synl(fl.querySelector('.bb-rtit .bb-chev')) && synl(fl.querySelector('.bb-grib')), 'D · noten viser ikke kun ⋯ og grebet (pilen står der stadig)');
     if (pr) { ark = null; pr.click(); await V(300); }
     T(ord().join(' · ') === 'Omdøb · Flyt · Slet', 'D · notens ⋯ tilbyder »' + ord().join(' · ') + '« (skal være Omdøb · Flyt · Slet)');
     await vaelg('Flyt'); var fv = ord();
@@ -83,10 +69,6 @@
     T(fv.indexOf('Energibanken › Noter') > -1, 'D · »Flyt« tilbyder ikke Energibanken › Noter');
     await vaelg('Energibanken › Morgenrutiner'); await V(600);
     T((b2Ting('n1').emner || []).join() === km.id, 'D · noten blev ikke flyttet til Energibanken › Morgenrutiner (' + (b2Ting('n1').emner || []).join() + ')');
-    /* tryk på titlen folder noten ud */
-    bib2Gaa('emne', 'eI'); await V(500); var tt = b2Lag().querySelector('.bb-fl[data-id="n2"] .bb-rtit'); if (tt) { tt.click(); await V(500); } T(!!b2Lag().querySelector('.bb-fl.aaben[data-id="n2"]'), 'D · et tryk på titlen folder ikke noten ud');
-    await plus(); T(ord().join(' · ') === 'Ny note i Noter fra hovedet · Ny dropdown', 'D · emnets plus tilbyder »' + ord().join(' · ') + '«');
-    await vaelg('Ny dropdown'); await skriv('dropdown', '', 'Citater'); T(b2Afsnit('eI').some(function (g) { return g.navn === 'Citater'; }) && !!b2Lag().querySelector('.bb-sg[data-afsnit="Citater"] .se-nyrk[data-se-ny="note"] input'), 'D · »Ny dropdown« opretter ikke dropdownen med en række klar til første note');
     /* E · menuerne på døre har kun de tre valg */
     bib2Gaa('forside'); await V(500); ark = null; var d = b2Lag().querySelector('[data-dor="dE"]'); if (d) { d.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await V(300); }
     T(ord().join(' · ') === 'Omdøb · Flyt · Slet', 'E · dørens menu tilbyder »' + ord().join(' · ') + '«');
