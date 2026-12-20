@@ -1,6 +1,6 @@
 /* KALDAGTOP (DESIGNLÅS 20/12, Ida via Le Chef: »disse poppinsoverskrifter ikke skal stå I flisen go alle plus eller tilføj knapper skal fjernes - for det er det man skal via tilføj nede i bunden«).
    Telefonens kalender med kontakten tændt: ugens mandag vælges i datorækken (så alle 7 dage står, uanset ugedag), og prøven kræver
-   1) 7 dage, 2) hver dags overskrift står uden for flisen og over den, 3) ingen plus- eller tilføj-knap i dagene, 4) intet med »Nyt opslag«/»Tilføj« i en dag. Slukket: appen er urørt (der er en .kn-ny i en tom dag eller en overskrift i flisen). */
+   0) ugerækken: én række med 7 datofliser (DESIGNLÅS 20/12), 1) 7 dage, 2) hver dags overskrift står uden for flisen og over den, 3) ingen plus- eller tilføj-knap i dagene, 4) intet med »Nyt opslag«/»Tilføj« i en dag. Slukket: appen er urørt (der er en .kn-ny i en tom dag eller en overskrift i flisen). */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
   try {
@@ -16,6 +16,11 @@ setTimeout(async function () {
     /* tændt */
     KAL_DAGTOP_UD_TAENDT = true; try { kalNyOmtegn(); } catch (e) {} try { kalNyDag(huIso(hfMandag())); } catch (e) {} await V(900);
     kal = document.getElementById("kalUgeTlf");
+    /* UGERÆKKEN (DESIGNLÅS 20/12: »Det skal kun være 7 dage og layoutet i datofliserne skal være ens med det nuværende«): én række, 7 datofliser på samme linje */
+    var sr = kal ? kal.querySelectorAll(".kn-strib") : [], sd = kal ? [].slice.call(kal.querySelectorAll(".kn-strib .kn-sd")) : [];
+    tjek(sr.length === 1, "ugerækken står " + sr.length + " gange");
+    tjek(sd.length === 7, "ugerækken har " + sd.length + " datofliser, ikke 7");
+    tjek(sd.every(function (x) { return Math.abs(x.getBoundingClientRect().top - sd[0].getBoundingClientRect().top) < 1; }), "datofliserne står i mere end én række");
     var dage = kal ? [].slice.call(kal.querySelectorAll("[id^='kd-']")) : [];
     tjek(dage.length >= 7, "telefonens kalender viser ikke hele ugen (" + dage.length + " dage)");
     dage.forEach(function (d) {
