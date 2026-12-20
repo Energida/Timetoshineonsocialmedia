@@ -30,6 +30,7 @@
     await vidensbankAabn(); await V(1000);
     /* A · ny dropdown overlever, at Biblioteket hentes forfra */
     bib2Gaa('emne', 'e1'); await V(600);
+    if (typeof BIB_SAM_TIL !== 'undefined' && BIB_SAM_TIL === true) { bsamNyHer('dropdown', ''); await V(300); }   /* lås 20/12: rækken åbnes af plussets »Ny dropdown« */
     var i = b2Lag().querySelector('.se-nyrk[data-se-ny="dropdown"] input');
     T(!!i, 'A · rækken »Ny dropdown« findes ikke på emnet');
     if (i) { i.focus(); i.value = 'Citater'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await V(700); }
