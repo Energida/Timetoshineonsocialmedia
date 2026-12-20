@@ -112201,9 +112201,15 @@ function bsamStil() {
     return r0;
   };
   const go = window.seOpret;
+  /* BIBSAM-B (20/12, rød hos GitHub i 3894): går man fra rækken, mens det nye gemmes, må rækken ikke dukke op igen bagefter og tage fokus */
+  let bsamGik = 0;
+  const bsamUde = function (ev) { const t = ev.target; if (t && t.closest && !t.closest(".se-nyrk") && !t.closest("#bf3RumKnap, #bsBundPlus, .bn-plus")) bsamGik = Date.now(); };
+  document.addEventListener("pointerdown", bsamUde, true); document.addEventListener("focusin", bsamUde, true);
+  document.addEventListener("focusout", function (ev) { const t = ev.target; if (t && t.closest && t.closest(".se-nyrk") && !t.disabled && t.isConnected && !(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest(".se-nyrk"))) bsamGik = Date.now(); }, true);
+  window.bsamGikFra = function () { return bsamGik; };
   window.seOpret = async function (art, navn, afs) {
     if (!bsamTil()) return go.apply(this, arguments);
-    const v = BIB2.vis; let ok = false;
+    const v = BIB2.vis; let ok = false; const t0 = Date.now();
     if (art === "note" || art === "dropdown") ok = await go.apply(this, arguments);
     else {
       try {
@@ -112215,7 +112221,8 @@ function bsamStil() {
         b2Selects.c = null; v.holdScroll = true; b2Tegn(); try { husKvit("»" + navn + "« er oprettet"); } catch (x) {} ok = true;
       } catch (x) { return false; }
     }
-    if (ok) setTimeout(function () { if (art === "dropdown") bsamNyHer("note", navn); else if (art === "sektion") { const s = b2Boern(null).find(function (x) { return x.niveau === "sektion" && x.navn === navn; }); if (s) bsamNyHer("dor", s.id); } else if (art === "gruppe") { const g = BIB2.emner.find(function (x) { return x.niveau === "gruppe" && x.navn === navn && x.foraelder_id === (afs || v.dor); }); if (g) bsamNyHer("emneI", g.id); } else bsamNyHer(art, afs); }, 90);   /* rækken står klar til den næste, som i Notion */
+    if (ok) setTimeout(function () { if (bsamGik > t0) return;   /* man er gået fra rækken: ingen ny række, intet fokus */
+      if (art === "dropdown") bsamNyHer("note", navn); else if (art === "sektion") { const s = b2Boern(null).find(function (x) { return x.niveau === "sektion" && x.navn === navn; }); if (s) bsamNyHer("dor", s.id); } else if (art === "gruppe") { const g = BIB2.emner.find(function (x) { return x.niveau === "gruppe" && x.navn === navn && x.foraelder_id === (afs || v.dor); }); if (g) bsamNyHer("emneI", g.id); } else bsamNyHer(art, afs); }, 90);   /* rækken står klar til den næste, som i Notion */
     return ok;
   };
   /* 3 · ⋯ med Omdøb · Flyt · Slet */

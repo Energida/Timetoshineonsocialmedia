@@ -7,6 +7,7 @@
   var ord = function () { return ark ? ark.rk.map(function (r) { return String(r[3] || r[0]).replace(/<[^>]+>/g, ''); }) : []; };
   var vaelg = async function (navn) { var r = ark && ark.rk.find(function (x) { return String(x[3] || x[0]).replace(/<[^>]+>/g, '') === navn; }); ark = null; if (r) { (new Function(r[1]))(); await V(500); } return !!r; };
   var skriv = async function (art, afs, tekst) { var q = '.se-nyrk[data-se-ny="' + art + '"]' + (afs ? '[data-se-afs="' + afs + '"]' : ''); var i = b2Lag().querySelector(q + ' input'); if (!i) return false; i.focus(); i.value = tekst; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await V(800); return true; };
+  var vent = async function (f, ms) { for (var t = 0; t < ms; t += 50) { if (f()) return true; await V(50); } return !!f(); };   /* BIBSAM-B 20/12: venter på tilstanden (højst ms) i stedet for en fast pause — lige så strengt, også på GitHubs langsomme maskine */
   var plus = async function () { ark = null; var p = document.querySelector('#bf3RumKnap button'); if (synl(p)) p.click(); else bsBundPlus(); await V(400); };
   try {
     for (var v = 0; v < 80 && typeof bib2Gaa !== 'function'; v++) await V(150);
@@ -53,8 +54,22 @@
     if (rk) { var bg = getComputedStyle(rk).backgroundColor; T(bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent', 'B · feltet har en kasse inden i (' + bg + ')'); }
     await skriv('dor', 's1', 'Kurser'); var kd = BIB2.emner.find(function (x) { return x.navn === 'Kurser'; });
     T(kd && kd.niveau === 'doer' && kd.foraelder_id === 's1' && !!b2Lag().querySelector('.bsam-afd[data-afd="s1"] [data-dor="' + kd.id + '"]'), 'B · »Ny dør i Viden« opretter ikke døren i Videns flise');
-    await V(300); T(!!b2Lag().querySelector('.bsam-afd[data-afd="s1"] .se-nyrk[data-se-ny="dor"]'), 'B · rækken står ikke klar til den næste dør');
-    var ri = b2Lag().querySelector('.se-nyrk input'); if (ri) { ri.blur(); document.body.focus(); await V(400); } T(!b2Lag().querySelector('.se-nyrk'), 'B · den tomme række forsvinder ikke, når man går fra den');
+    var klar = function () { var i = b2Lag().querySelector('.bsam-afd[data-afd="s1"] .se-nyrk[data-se-ny="dor"] input'); return i && !i.disabled && document.activeElement === i ? i : null; };
+    T(await vent(klar, 5000), 'B · rækken står ikke klar til den næste dør (med fokus)');
+    var ri = klar() || b2Lag().querySelector('.se-nyrk input'); if (ri) { ri.blur(); document.body.focus(); }
+    T(await vent(function () { return !b2Lag().querySelector('.se-nyrk'); }, 2000), 'B · den tomme række forsvinder ikke, når man går fra den');
+    T(!(await vent(function () { return !!b2Lag().querySelector('.se-nyrk'); }, 800)), 'B · den tomme række kommer igen efter, man er gået fra den');
+    /* B2 · langsom gemning (som på GitHubs maskine): går man fra rækken, mens døren gemmes, må rækken ikke dukke op igen og tage fokus */
+    var nyE = b2NyEmne; window.b2NyEmne = async function () { var a = arguments, s2 = this; await V(1500); return nyE.apply(s2, a); };
+    try {
+      await plus(); await vaelg('Ny dør i Viden'); var ri2 = b2Lag().querySelector('.se-nyrk[data-se-ny="dor"] input');
+      if (ri2) { ri2.focus(); ri2.value = 'Langsom dør'; ri2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await V(200);
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); ri2.blur(); document.body.focus(); }
+      T(await vent(function () { return BIB2.emner.some(function (x) { return x.navn === 'Langsom dør'; }); }, 5000), 'B2 · den langsomme dør blev ikke gemt');
+      await V(900);
+      T(!b2Lag().querySelector('.se-nyrk'), 'B2 · rækken dukker op igen, efter man er gået fra den under en langsom gemning');
+      T(!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.se-nyrk')), 'B2 · rækken tager fokus igen, efter man er gået fra den');
+    } finally { window.b2NyEmne = nyE; }
     await plus(); await vaelg('Ny sektion'); await skriv('sektion', '', 'Projekter'); var ks = BIB2.emner.find(function (x) { return x.navn === 'Projekter'; });
     T(ks && ks.niveau === 'sektion' && !ks.foraelder_id && !!b2Lag().querySelector('.bsam-afd[data-afd="' + ks.id + '"]'), 'B · »Ny sektion« opretter ikke en sektion med egen flise');
     /* C · en dør */
