@@ -8715,6 +8715,7 @@ body.mb .kort-plus:hover { background: #F8F8F8; }
 body.mb .mb-versal { font-size: 10px !important; letter-spacing: 1.5px !important; color: #686868 !important; text-transform: uppercase !important; }
 body.mb .mb-versal-hvid { font-size: 10px !important; letter-spacing: 1.5px !important; text-transform: uppercase !important; }
 body.mb .mb-versal-roed { font-size: 11px !important; letter-spacing: 1.3px !important; color: var(--red) !important; text-transform: uppercase !important; }
+@media (max-width:899px) { html body.ibeg-paa #screen2 .ch-row .ch-faner { flex-wrap:wrap !important; overflow:visible !important; row-gap:12px; } }   /* IBEG 20/12: fire faner fylder mere end telefonens bredde; de bryder om i stedet for at blive skåret over ved kanten (OVERKANT) */
 html body #ibFaneEnergida#ibFaneEnergida#ibFaneEnergida#ibFaneEnergida#ibFaneEnergida#ibFaneEnergida#ibFaneEnergida#ibFaneEnergida[data-slukket] { display:none !important; }   /* 7/12: kundens fane »Energidas idébank« er slukket (IB_EG_KUNDE) — telefonens chip-regel herunder må ikke tænde den */
 body.mb .mb-chip { height: 36px !important; min-height: 36px !important; max-height: 36px !important; padding: 0 14px !important; font-size: 12px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px; line-height: 1 !important; box-sizing: border-box; }
 body.mb .mb-chip.mb-graa { background-color: #fff !important; }
@@ -81131,14 +81132,19 @@ function ibnEgHtml(rod, sek, pc) {
 }
 function ibnFaneTegn() {
   const pc = ibnPc();
-  let paa = false; try { paa = ibVaegPaa() && (typeof IB_VISNING === "undefined" || IB_VISNING === "ideer"); } catch (e) {}
+  let paa = false; try { paa = ibVaegPaa(); } catch (e) {}   /* IBEG 20/12: computerens række står også i Inspiration og Arkiv, ligesom telefonens */
+  const vis = typeof IB_VISNING === "undefined" ? "ideer" : (IB_VISNING || "ideer");
   const el = document.getElementById("ibnFaner");
+  try { document.body.classList.toggle("ibeg-paa", !!IB_EG_KUNDE); } catch (e) {}
+  try { if (IB_EG_KUNDE && el) { const ide = document.getElementById("ibIdeDel"); if (ide && el.parentElement === ide) ide.parentElement.insertBefore(el, ide); } } catch (e) {}   /* rækken står uden for idé-delen, så den bliver i Inspiration og Arkiv */
+  try { document.querySelectorAll("#screen2 .ib-insp-doer").forEach(function (d) { if (IB_EG_KUNDE && pc) d.style.setProperty("display", "none", "important"); else d.style.removeProperty("display"); }); } catch (e) {}   /* Inspiration står i rækken: ingen dobbelt dør */
   if (!IB_EG_KUNDE) { if (el && el.style.display !== "none") el.style.display = "none"; const f0 = document.getElementById("ibFaneIdeer"); if (f0) { const ide0 = typeof IB_VISNING !== "undefined" && IB_VISNING === "ideer"; f0.classList.toggle("on", ide0); if (document.body.classList.contains("mb")) f0.classList.toggle("mb-roed", ide0); } return; }
   try { const fe0 = document.getElementById("ibFaneEnergida"), f10 = document.getElementById("ibFaneIdeer"); if (fe0 && fe0.style.display === "none") { fe0.style.display = ""; fe0.removeAttribute("data-slukket"); } if (f10 && f10.textContent !== "Min idébank") f10.textContent = "Min idébank"; } catch (e) {}
   if (el) {
     if (!pc || !paa) { if (el.style.display !== "none") el.style.display = "none"; }
     else {
-      const h = [["min", "Min idébank"], ["energida", "Energidas idébank"]].map(function (c) { const on = IBN_FANE === c[0]; return '<button type="button" class="ibn-chip' + (on ? ' on' : '') + '" data-ibn="fane" data-v="' + c[0] + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + c[1] + '</button>'; }).join("");
+      /* samme række som telefonens: Min idébank · Energidas idébank · Inspiration · Arkiv (Le Chef 20/12) */
+      const h = [["min", "Min idébank"], ["energida", "Energidas idébank"], ["insp", "Inspiration"], ["arkiv", "Arkiv"]].map(function (c) { const fane = c[0] === "min" || c[0] === "energida"; const on = fane ? (vis === "ideer" && IBN_FANE === c[0]) : vis === c[0]; return '<button type="button" class="ibn-chip' + (on ? ' on' : '') + '"' + (fane ? ' data-ibn="fane" data-v="' + c[0] + '"' : ' onclick="ibVis(\'' + c[0] + '\')"') + ' aria-pressed="' + (on ? 'true' : 'false') + '">' + c[1] + '</button>'; }).join("");
       if (el.getAttribute("data-h") !== h) { el.innerHTML = h; el.setAttribute("data-h", h); }
       el.style.display = "";
     }
@@ -81155,7 +81161,7 @@ function ibnFaneVis(f) {
   if (f === "energida") ibEgHent(true);
   try { ibVaegOpfrisk(); } catch (e) {}
   try { ibnFaneTegn(); } catch (e) {}
-  setTimeout(function () { try { const a = document.querySelector("#screen2 .ch-faner .chip-btn.on"), rk = a ? a.parentElement : null; if (a && rk && rk.scrollWidth > rk.clientWidth + 2) { const ar = a.getBoundingClientRect(), rr = rk.getBoundingClientRect(); rk.scrollLeft += (ar.left + ar.width / 2) - (rr.left + rr.width / 2); } } catch (e) {} }, 40);   /* telefonen: den aktive chip scrolles ind i billedet */
+  setTimeout(function () { try { const a = document.querySelector("#screen2 .ch-faner .chip-btn.on"), rk = a ? a.parentElement : null; if (a && rk && rk.scrollWidth > rk.clientWidth + 2) { const ar = a.getBoundingClientRect(), rr = rk.getBoundingClientRect(); if (ar.right > rr.right) rk.scrollLeft += ar.right - rr.right + 16; else if (ar.left < rr.left) rk.scrollLeft -= rr.left - ar.left + 16; } } catch (e) {} }, 40);   /* telefonen: den aktive chip scrolles kun ind, hvis den står uden for billedet; rækken starter ellers inden for kanten (Le Chef 20/12, OVERKANT) */
 }
 /* kundens ark til en Energida-idé (tegningen kunde-ide): etiket, titel, tekst, tags som chips, »Gem i« (forvalgt til idéens indholdssøjle) og rød »Gem« */
 function ibEgArkAabn(id) {
