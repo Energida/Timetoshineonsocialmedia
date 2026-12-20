@@ -2854,6 +2854,15 @@ for BIBRRB in "390 844" "1440 940"; do
   echo "${UDBIBR:-SELE BIBRET FEJL $1: ingen maaling}"
   echo "$UDBIBR" | grep -q "SELE BIBRET OK $1" || HERO_OK=0
 done
+# BIBSAM Biblioteket hænger sammen: plus, Notion-rækker og notens ⋯ (slukket, Le Chef 20/12)
+KBIBS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-bibsam.js")
+for BIBSRB in "390 844" "1440 940"; do
+  set -- $BIBSRB
+  RAABIBS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KBIBS" 2>&1)
+  UDBIBS=$(echo "$RAABIBS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BIBSAM')
+  echo "${UDBIBS:-SELE BIBSAM FEJL $1: ingen maaling}"
+  echo "$UDBIBS" | grep -q "SELE BIBSAM OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
