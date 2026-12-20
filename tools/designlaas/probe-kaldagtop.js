@@ -15,6 +15,26 @@ setTimeout(async function () {
       var pl = [].filter.call(document.querySelectorAll("#screen8 .uge-dag button, #screen8 .uge-dag [onclick]"), function (b) { return /kalOpret|opretOpslag|Opret|Tilføj|Nyt opslag/i.test((b.getAttribute("onclick") || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.textContent || "")) || b.classList.contains("uge-opret"); });
       tjek(pl.length === 0, "computerens dage har " + pl.length + " plus- eller tilføj-knapper");
       tjek(!![].find.call(document.querySelectorAll("#screen8 button"), function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && /opretOpslag\(\)/.test(b.getAttribute("onclick") || ""); }), "»+ Ny« øverst på computerens kalender mangler");
+      /* HELE VEJEN (Le Chef 20/12: »+ Ny« → format → »Hvornår skal det postes« → vælg en dag → opslaget står på den dag): som kunden, med husets datovælger, en kommende dag */
+      var vis = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(x).visibility !== "hidden"; };
+      var knap = function (re) { return [].find.call(document.querySelectorAll("button"), function (x) { return vis(x) && re.test((x.textContent || "").replace(/\s+/g, " ").trim()); }); };
+      var md = new Date(); md.setDate(md.getDate() + 3); var maal = huIso(md), saaHvornaar = false;
+      var ny = [].find.call(document.querySelectorAll("#screen8 button"), function (x) { return vis(x) && /opretOpslag\(\)/.test(x.getAttribute("onclick") || ""); });
+      if (ny) { ny.click(); await V(2500); }
+      for (var s = 0; s < 8; s++) {
+        var F = window.__FTF; if (!F) break; var t = F.trin[F.i], i0 = F.i;
+        if (t === "postes") { saaHvornaar = true; var pl = [].find.call(document.querySelectorAll(".ftf-dt button, .ftf-dt [onclick]"), vis); if (pl) { pl.click(); await V(1200); var dg = [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && (x.getAttribute("onclick") || "").indexOf("datoArkVaelg('" + maal + "')") > -1; }); if (dg) { dg.click(); await V(1500); } } }
+        if (t === "format") { var r = [].find.call(document.querySelectorAll("button"), function (x) { return vis(x) && /briefFtfFormatVaelg\('Reel'\)/.test(x.getAttribute("onclick") || ""); }); if (r) { r.click(); await V(600); } }
+        if (t === "soejle") { var c = [].find.call(document.querySelectorAll(".ark-chip"), vis); if (c) { c.click(); await V(600); } }
+        if (t === "titel") { var inp = [].find.call(document.querySelectorAll("input[type=text], textarea"), vis); if (inp) { inp.value = "KALDAGTOP-måling"; inp.dispatchEvent(new Event("input", { bubbles: true })); } }
+        if (window.__FTF && window.__FTF.i === i0 && window.__FTF.trin[i0] === t) { var nx = knap(/^(Næste|Gem)$/i); if (nx) nx.click(); else break; }
+        await V(1800);
+      }
+      tjek(saaHvornaar, "»+ Ny« spurgte ikke »Hvornår skal det postes«");
+      var op = (IDEER || []).filter(function (x) { return x && x.titel === "KALDAGTOP-måling"; })[0];
+      tjek(!!op && op.dato === maal, "opslaget fra »+ Ny« fik ikke den valgte dag (" + (op ? op.dato : "intet opslag") + ", ikke " + maal + ")");
+      showTab(8); await V(1500);
+      tjek([].some.call(document.querySelectorAll("#screen8 .uge-dag"), function (d) { return /KALDAGTOP-måling/.test(d.innerText || "") && (d.getAttribute("ondrop") || "").indexOf(maal) > -1; }), "opslaget står ikke på " + maal + " i computerens kalender");
       throw { slut: 1 };
     }
     var kal = document.getElementById("kalUgeTlf");
