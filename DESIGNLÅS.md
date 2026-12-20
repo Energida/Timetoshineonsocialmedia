@@ -9,6 +9,14 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 20. december · UGERÆKKEN PÅ TELEFONEN: KUN 7 DAGE I ÉN RÆKKE · DATOFLISERNE SOM PÅ 3889 · KALFREM-LAYOUTET ALDRIG IGEN (Ida 20/12 via Le Chef, med skærmbillede af KALFREM-ugerækken: 14 datofliser i to rækker under »UGE 51–53 · 20. DEC.–2. JAN.«)
+Idas ord ordret: »og jeg vil aldrig se denne layout! Det skal kun være 7 dage og layoutet i datofliserne skal være ens med det nuværende«
+
+- Ugerækken (`.kn-strib` i `#kalUgeTlf`) viser **kun 7 dage i én række**: aldrig 14 dage og aldrig to rækker.
+- Datofliserne har **præcis** det nuværende layout fra live 3889: dag, dato og måned, »I dag« rød, den valgte dag rød flade og prikken under en dag med indhold.
+- KALFREM-layoutet (14 dage og to rækker) må **aldrig** bygges eller vises igen. Det gælder også i bud og billeder.
+- Hører sammen med låsen nedenfor om dagfliserne. Når den bygges, er ugerækken uændret fra 3889.
+
 ## LÅST · 20. december · KALENDERENS DAGFLISER PÅ TELEFONEN: OVERSKRIFTEN STÅR UDEN FOR FLISEN · INGEN PLUS- ELLER TILFØJ-KNAPPER I DAGENE · MAN TILFØJER KUN VIA »TILFØJ« NEDERST (Ida 20/12 via Le Chef, med skærmbillede af dagfliserne »I dag« og »Mandag 21. december«, hver med »+ Nyt opslag« i flisen)
 Idas ord ordret: »vil du ikke sørge for at der i designlåsen står, at disse poppinsoverskrifter ikke skal stå I flisen go alle plus eller tilføj knapper skal fjernes - for det er det man skal via tilføj nede i bunden«
 
