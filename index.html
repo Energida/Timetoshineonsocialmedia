@@ -111050,6 +111050,11 @@ const BIB2 = { emner: [], ting: [], klar: false, henter: null, vis: { dor: null,
 const B2_HVAD = { manus: "Manus", model: "Model", eksempel: "Eksempel", citat: "Citat", oevelse: "Øvelse", skabelon: "Skabelon", research: "Research", formulering: "Formulering", note: "Note" };
 const B2_GRIB = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg>';
 const B2_LS = "bib2_ugemt", B2_VIS = "bib2_vis";
+/* BIBRET (Le Chef 20/12 for Ida: »jeg kan ikke oprette noget«): en ny dropdown uden noter lå kun i hukommelsen (BIB2.tomme) og forsvandt, når siden blev tegnet forfra
+   eller genindlæst. Nu gemmes de tomme dropdowns på enheden (bib2_tomme) ved hver tegning og hentes ind igen ved start. Spærre: BIBRET. */
+const B2_TOMME = "bib2_tomme";
+function b2TommeGem() { try { const ud = {}; Object.keys(BIB2.tomme || {}).forEach(function (k) { if ((BIB2.tomme[k] || []).length) ud[k] = BIB2.tomme[k]; }); if (Object.keys(ud).length) localStorage.setItem(B2_TOMME, JSON.stringify(ud)); else localStorage.removeItem(B2_TOMME); } catch (e) {} }
+function b2TommeHent() { try { const g = JSON.parse(localStorage.getItem(B2_TOMME) || "{}") || {}; Object.keys(g).forEach(function (k) { const l = BIB2.tomme[k] || (BIB2.tomme[k] = []); (g[k] || []).forEach(function (n) { if (l.indexOf(n) < 0) l.push(n); }); }); } catch (e) {} }
 function bib2Aktiv() { try { if (BIB2.gammel) return false; const r = bibRod(); return !!(r && MR_RUM_AABEN && String(MR_RUM_AABEN) === String(r.id)); } catch (e) { return false; } }
 function b2Emne(id) { return BIB2.emner.find(function (e) { return e.id === id; }) || null; }
 function b2Ting(id) { return BIB2.ting.find(function (t) { return t.id === id; }) || null; }
@@ -111173,6 +111178,8 @@ function b2Selects() {
     const grupper = b2Boern(d.id); const lister = [];
     grupper.forEach(function (g) { if (g.niveau === "gruppe") lister.push([g.navn, b2Boern(g.id)]); else if (g.niveau === "emne") lister.push(["", [g]]); });
     lister.forEach(function (l) { const e = l[1].filter(function (x) { return x.niveau === "emne" && !x.alias_af; }); if (!e.length) return; h += '<optgroup label="' + esc(d.navn + (l[0] ? " · " + l[0] : "")) + '">' + e.map(function (x) { return '<option value="' + x.id + '">' + esc(x.navn) + '</option>'; }).join("") + '</optgroup>'; });
+    /* BIBRET: en dør uden emner (fx en ny, tom »Energibanken«) stod ikke i vælgeren, så ingen note kunne flyttes derind. Døren får valget »Noter«, som oprettes ved flytningen. */
+    if (d.niveau === "doer" && String(d.navn).toLowerCase() !== "ikke placeret endnu" && !grupper.some(function (k) { return k.niveau === "emne" && !k.alias_af && String(k.navn).toLowerCase() === "noter"; })) h += '<optgroup label="' + esc(d.navn) + '"><option value="dor:' + d.id + '">Noter</option></optgroup>';
   }); });
   b2Selects.c = h; b2Selects.n = BIB2.emner.length; return h;
 }
@@ -111254,6 +111261,7 @@ function b2PapirHtml() {
 }
 function b2Tegn() {
   const host = b2Lag(); if (!host || !bib2Aktiv()) return;
+  if (!b2Tegn.hentet) { b2Tegn.hentet = true; b2TommeHent(); } b2TommeGem();
   const v = BIB2.vis; let navn = "Biblioteket", ind = "";
   const e = v.emne ? b2Emne(v.emne) : null, d = v.dor ? b2Emne(v.dor) : null;
   if (v.importer) { navn = "Importér til Biblioteket"; ind = b2ImpHtml(); }
@@ -111427,7 +111435,10 @@ async function b2Handl(a, el) {
     if (ok) { BIB2.aabne[e.id + "|" + nyNavn] = true; BIB2.vis.aabenTing = t.id; b2Behold(); } return;
   }
   if (a === "flytemne" && t && e && el.value) {
-    const maal = b2Emne(el.value); if (!maal) return;
+    let maal = null;
+    if (el.value.indexOf("dor:") === 0) { const d = b2Emne(el.value.slice(4)); if (!d) return; maal = b2Boern(d.id).find(function (k) { return k.niveau === "emne" && !k.alias_af && String(k.navn).toLowerCase() === "noter"; }) || null; if (!maal) { try { maal = await b2NyEmne(d.id, "emne", "Noter", b2Boern(d.id).length); } catch (x) { el.value = ""; return; } } }
+    else maal = b2Emne(el.value);
+    if (!maal) return;
     const emner = (t.emner || []).filter(function (x) { return x !== e.id && x !== maal.id; }).concat([maal.id]);
     const ok = await b2Struktur("bib_ting", t, { emner: emner });
     if (ok) { b2Behold(); try { husKvit("Flyttet til " + maal.navn); } catch (x) {} } return;
