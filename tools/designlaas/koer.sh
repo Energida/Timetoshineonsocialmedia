@@ -872,6 +872,15 @@ for CSGM in "390 844" "1440 940"; do
   echo "${UDCSG:-SELE CRMSOEG FEJL $CSGB: ingen maaling}"
   echo "$UDCSG" | grep -q "SELE CRMSOEG OK $CSGB" || HERO_OK=0
 done
+# CRM · skift visning uden at flytte data.
+KCOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmoverblik.js")
+for COVM in "390 844" "1440 940"; do
+  COVB=${COVM% *}; COVH=${COVM#* }
+  RAACOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/crmoverblik-$COVB.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$COVB&hoej=$COVH&kode=$KCOV" 2>&1)
+  UDCOV=$(echo "$RAACOV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMOVERBLIK')
+  echo "${UDCOV:-SELE CRMOVERBLIK FEJL $COVB: ingen maaling}"
+  echo "$UDCOV" | grep -q "SELE CRMOVERBLIK OK $COVB" || HERO_OK=0
+done
 # TILBAGE FRA EN KUNDE VISER SAMME SOEGNING I CRM (Ida 8/12). probe-crmtilbage.js, Backstage 1440.
 KCTB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmtilbage.js")
 RAACTB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtual-time-budget=45000 --enable-logging=stderr --v=0 --screenshot="$MAAL/crmtilbage.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=1440&hoej=940&kode=$KCTB" 2>&1)

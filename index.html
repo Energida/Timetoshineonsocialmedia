@@ -77898,7 +77898,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3899";
+const APP_VERSION = "3900";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -103178,7 +103178,12 @@ function bf3DropSkift(id) {
       /* står popuppen selv med transform, regnes »fixed« fra popuppen og ikke fra skærmen: listen rettes ind, så den står lige under knappen */
       try { const lr = l.getBoundingClientRect(), dy = Math.round(lr.top - (r.bottom + 6)), dx = Math.round(lr.left - r.left); if (dy) l.style.top = Math.round(r.bottom + 6 - dy) + "px"; if (dx) l.style.left = Math.round(r.left - dx) + "px"; } catch (e) {}
       /* ruller arket, lukker listen — ellers ville den faste liste sejle fra knappen (lytteren kommer først, når vores egen rulning er færdig) */
-      const luk = function () { l.style.display = "none"; rul.removeEventListener("scroll", luk); };
+      /* Nyt lead: arket ruller selv knappen op. En forsinket scroll-hændelse må ikke lukke den åbne produktliste. */
+      const aabnetVed = rul.scrollTop;
+      const luk = function () {
+        if (id === "gkProdukt" && l.style.display !== "none" && Math.abs(rul.scrollTop - aabnetVed) < 1) return;
+        l.style.display = "none"; rul.removeEventListener("scroll", luk);
+      };
       setTimeout(function () { if (l.style.display !== "none") rul.addEventListener("scroll", luk); }, 160);
     }
   } catch (e) {}
@@ -105112,13 +105117,105 @@ let CRM_KOLCFG = { orden: [], navne: {}, egne: [] }, CRM_KOLCFG_LOFTE = null, CR
 function crmKolHent() { if (CRM_KOLCFG_LOFTE) return CRM_KOLCFG_LOFTE; CRM_KOLCFG_LOFTE = (async function () {
   try { const v = await vaneRow("crm_kolonner"); if (v && typeof v === "object" && !Array.isArray(v)) CRM_KOLCFG = { orden: Array.isArray(v.orden) ? v.orden : [], navne: (v.navne && typeof v.navne === "object") ? v.navne : {}, egne: Array.isArray(v.egne) ? v.egne.filter(function (e) { return e && /^x_/.test(String(e.k)) && e.n; }) : [] }; } catch (e) {}
   try { const f = await vaneRow("crm_felter"); if (f && typeof f === "object" && !Array.isArray(f)) CRM_EGNE_FELTER = f; } catch (e) {} })(); return CRM_KOLCFG_LOFTE; }
+/* CRM: gemte visninger bruger samme felt-id. Nye standarder tilføjes i hukommelsen,
+   ikke ved at gemme eller flytte kontakter. Ældre visninger og egne felter bevares. */
+const CRM_OV_FELTER = {
+  side:"Kundeside", tlf:"Telefonnummer", mangler:"Mangler", senestePost:"Seneste opslag", planPost:"Næste opslag",
+  valg:"Vælg", start:"1. onlinemøde", opfoelgning:"Opfølgningsmøde", baseline:"Baseline spørgeskema udfyldt", slut:"Afslutningsmøde",
+  udloeb:"Samarbejde udløber", person:"Person", opgaver:"Opgaver", svar:"Spørgeskema-svar", handling:"Næste handling", sendt:"Tilbud sendt", adgang:"Adgang"
+};
+function crmOvKey(n) {
+  if (!Object.hasOwn(CRM_OV_FELTER,n)) return n;
+  const eg = CRM_KOLCFG.egne.find(e=>e.n.trim().toLowerCase()===CRM_OV_FELTER[n].toLowerCase());
+  return eg ? eg.k : "x_ov_"+n;
+}
+function crmOvKol() {
+  return Object.keys(CRM_OV_FELTER).filter(n=>crmOvKey(n)==="x_ov_"+n).map(n=>({
+    k:crmOvKey(n), n:CRM_OV_FELTER[n], ik:"msg", ov:true, manuel:!["side","tlf","mangler","senestePost","planPost"].includes(n)
+  }));
+}
+function crmOvListe(gammel) {
+  if (gammel.some(v=>v.ovVersion===1)) return gammel;
+  const ny=[];
+  function til(id,navn,kol,sort="",ned=false) {
+    const k=kol.split(" ").map(crmOvKey);
+    ny.push({id:"ov-"+id,ov:id,ovVersion:1,navn,kolonner:k,orden:k.slice(),regler:[],sort:{k:sort,ned},ml:1,akt:1});
+  }
+  til("sd","Succesfuld detaildrift","st kunde produkt naeste kom","st",true);
+  til("aktiv","Aktive","st kunde produkt side");
+  til("passiv","Passive","st kunde produkt");
+  til("leads","Leads","st kunde produkt mail tlf kom naeste udloeb");
+  til("gratis","GRATIS DIY SoME","st kunde by produkt valg");
+  til("hub","Content HUB","st kunde produkt kom naeste udloeb");
+  til("alle","Alle","st kunde produkt tags kontakt mail","kunde");
+  til("foelg","Følg op","st kunde produkt naeste handling sidst","naeste");
+  til("gamle","Gamle kunder","st kunde produkt sendt adgang aktiv naeste","naeste");
+  til("ygt","YOU GOT THIS","st kunde produkt adgang naaet faerdige aktiv feedback","kunde");
+  til("mangler","Mangler oplysninger","st kunde produkt mangler mail kontakt","kunde");
+  til("andre","Øvrige produkter","st kunde produkt kontakt sidst naeste","produkt");
+  til("reset","Reset TESTPERSONER","st kunde produkt start opfoelgning kom baseline slut");
+  til("ugc","UGC/Influencer","st kunde produkt mail tlf kom naeste udloeb");
+  til("klient","1:1 Klienter","st kunde produkt kontakt mail tlf kom naeste udloeb baseline start slut side opfoelgning person opgaver svar sidst by valg","st",true);
+  return ny.concat(gammel);
+}
+function crmOvMatch(r,id) {
+  const har = n=>r.produkt.some(p=>crmPrVis(p).trim().toLowerCase()===n);
+  const sd = ()=>har("you got this")||har("we got this")||har("i got you");
+  switch(id) {
+    case "sd": return sd();
+    case "aktiv": return r.st==="Aktiv";
+    case "passiv": return r.st==="Passiv";
+    case "leads": return r.st==="Lead";
+    case "gratis": return har("gratis");
+    case "hub": return har("content hub");
+    case "foelg": return !!r.naeste;
+    case "gamle": return crmTypeTil(r,"gamle");
+    case "ygt": return har("you got this");
+    case "mangler": return !r.mail || !r.kontakt || !r.produkt.length;
+    case "andre": return !!r.produkt.length && !sd();
+    case "reset": return har("reset testperson") && ["Afsluttet","DIY igang"].includes(r.st);
+    case "ugc": return har("ugc/influencer");
+    case "klient": return har("klient")||har("1:1 klient");
+    default: return true;
+  }
+}
+function crmOvData(r,c) {
+  const f=CRM_EGNE_FELTER[r.key]||{};
+  for(const n of Object.keys(CRM_OV_FELTER)) {
+    const k="x_ov_"+n;
+    if(crmOvKey(n)!==k) continue;
+    r[k]=String(f[k]||"");
+  }
+  r.x_ov_side="Åbn kundekort";
+  r.x_ov_tlf=String((c && c.telefon)||(r.dt && r.dt.tlf)||"");
+  r.x_ov_mangler=[!r.kontakt&&"Kontaktperson",!r.mail&&"E-mail",!r.produkt.length&&"Produkt"].filter(Boolean).join(", ");
+  if(r.erKode){
+    r.x_ov_planPost=crmKodeNaeste(r.kode);
+    const dage=(window.__ALLE_OPSLAG||[]).filter(o=>o.kode===r.kode&&o.status==="Postet"&&o.dato&&o.dato<=datoDK()).map(o=>o.dato).sort();
+    r.x_ov_senestePost=dage.pop()||"";
+  }
+}
+function crmOvFiltre(){
+  const kol=crmKolAlle(),navn=k=>(kol.find(c=>c.k===k)||{}).n;
+  return CRM_FELTER.map(([k,n])=>[k,navn(k==="status"?"st":k)||n]).concat(kol.filter(c=>c.k!=="st"&&!CRM_FELTER.some(f=>f[0]===c.k)).map(c=>[c.k,c.n]));
+}
+function crmOvTilpas(){
+  const b=document.querySelector("#bsKunder .crm2-faner"); if(!b||!b.clientWidth)return;
+  const t=Array.from(b.querySelectorAll('[role="tab"]'));
+  t.forEach(e=>e.hidden=false);
+  for(const e of t.reverse()){if(b.scrollWidth<=b.clientWidth+1)break;if(!e.classList.contains("on"))e.hidden=true;}
+}
+window.addEventListener("resize",crmOvTilpas);
+
 function crmKolAlle() {
-  const l = CRM_KOL.concat((CRM_KOLCFG.egne || []).map(function (e) { return { k: e.k, n: e.n, ik: "msg", egen: true }; })).map(function (c) { const n = CRM_KOLCFG.navne && CRM_KOLCFG.navne[c.k]; return n ? Object.assign({}, c, { n: n }) : c; });
+  const l = CRM_KOL.concat(crmOvKol()).concat((CRM_KOLCFG.egne || []).map(function (e) { return { k: e.k, n: e.n, ik: "msg", egen: true }; })).map(function (c) { const n = CRM_KOLCFG.navne && CRM_KOLCFG.navne[c.k]; return n ? Object.assign({}, c, { n: n }) : c; });
   const o = CRM_KOLCFG.orden || []; if (o.length) { const plads = function (c) { const i = o.indexOf(c.k); if (i < 0 && c.efter && o.indexOf(c.efter) > -1) return o.indexOf(c.efter) + 0.5;   /* en ny fast kolonne står efter sin nabo, også når Ida har sin egen rækkefølge */ return i < 0 ? 999 : i; }; l.sort(function (a, b) { return plads(a) - plads(b); }); }
   return l;
 }
 async function crmKolGem(fn) {
-  await crmKolHent(); const foer = JSON.stringify(CRM_KOLCFG);
+  await crmKolHent();
+  if (sb && !(window.VANE_LAEST||{}).crm_kolonner) { husBesked("Kolonnerne er ikke hentet endnu. Prøv igen."); return false; }
+  const foer = JSON.stringify(CRM_KOLCFG);
   try { fn(CRM_KOLCFG); } catch (e) { CRM_KOLCFG = JSON.parse(foer); return false; }
   if (JSON.stringify(CRM_KOLCFG) === foer) return true;
   try { kunderneTegn(true); } catch (e) {}
@@ -105127,16 +105224,27 @@ async function crmKolGem(fn) {
   return ok;
 }
 async function crmFeltSkriv(r, k, v) {
-  await crmKolHent(); const foer = JSON.stringify(CRM_EGNE_FELTER); const f = Object.assign({}, CRM_EGNE_FELTER[r.key] || {}); v = String(v || "").trim();
+  await crmKolHent();
+  if (sb && !(window.VANE_LAEST||{}).crm_felter) { husBesked("Felterne er ikke hentet endnu. Prøv igen."); return false; }
+  const foer = JSON.stringify(CRM_EGNE_FELTER); const f = Object.assign({}, CRM_EGNE_FELTER[r.key] || {}); v = String(v || "").trim();
   if (v) f[k] = v; else delete f[k]; if (Object.keys(f).length) CRM_EGNE_FELTER[r.key] = f; else delete CRM_EGNE_FELTER[r.key];
   try { kunderneTegn(true); } catch (e) {}
   const ok = (await vaneGemRow("crm_felter", CRM_EGNE_FELTER)) !== false;
   if (!ok) { CRM_EGNE_FELTER = JSON.parse(foer); try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} try { kunderneTegn(true); } catch (e) {} } else { try { husKvit("Gemt"); } catch (e) {} }
   return ok;
 }
-function crmKolSynlige() { const v = crmVis(); return crmKolAlle().filter(function (c) { return c.fast || v.kolonner.indexOf(c.k) > -1; }); }
+function crmKolSynlige() {
+  const v=crmVis(), liste=crmKolAlle().filter(c=>c.fast||v.kolonner.includes(c.k));
+  const plads=k=>v.orden.includes(k)?v.orden.indexOf(k):999;
+  return Array.isArray(v.orden)?liste.sort((a,b)=>plads(a.k)-plads(b.k)):liste;
+}
 /* flyt en kolonne hen til en anden (træk i overskriften, eller Flyt til venstre/højre i menuen) */
-function crmKolFlytTil(k, maal) { if (!k || !maal || k === maal) return; const alle = crmKolAlle().map(function (c) { return c.k; }); const fra = alle.indexOf(k), til = alle.indexOf(maal); if (fra < 0 || til < 0) return; alle.splice(fra, 1); alle.splice(alle.indexOf(maal) + (fra < til ? 1 : 0), 0, k); return crmKolGem(function (c) { c.orden = alle; }); }
+function crmKolFlytTil(k,maal){
+  const v=crmVis(), l=crmKolSynlige().map(c=>c.k), i=l.indexOf(k), j=l.indexOf(maal);
+  if(i<0||j<0||i===j)return;
+  l.splice(i,1);l.splice(j,0,k);
+  return crmVisAendr(()=>{CRM_VISNINGER.liste.find(x=>x.id===v.id).orden=l;});
+}
 function crmKolFlyt(k, d) { crmPopLuk(); const syn = crmKolSynlige().map(function (c) { return c.k; }); const m = syn[syn.indexOf(k) + d]; if (m) return crmKolFlytTil(k, m); }
 function crmKolTraek(e, k) { if (window.__CRM_GREB) { e.preventDefault(); return; }   /* grebet til kolonnebredden trækker ikke kolonnen */ window.__CRM_TRAEK = k; try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", k); } catch (e2) {} crmPopLuk(); }
 function crmKolSlip(e, k) { e.preventDefault(); const fra = window.__CRM_TRAEK; window.__CRM_TRAEK = ""; if (fra) crmKolFlytTil(fra, k); }
@@ -105157,8 +105265,9 @@ function crmKolNavnAabn(k) {
   const inp = p.querySelector("input"); inp.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); e.stopPropagation(); const n = inp.value.trim(); crmPopLuk(); if (!n) return; if (k) crmKolOmdoeb(k, n); else crmKolNy(n); });
   setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 30);
 }
-function crmKolOmdoeb(k, n) { const std = (CRM_KOL.find(function (x) { return x.k === k; }) || {}).n; return crmKolGem(function (c) { const e = (c.egne || []).find(function (x) { return x.k === k; }); if (e) e.n = n; else if (n === std) delete c.navne[k]; else c.navne[k] = n; }); }
+function crmKolOmdoeb(k, n) { if(crmKolAlle().some(c=>c.k!==k&&c.n.trim().toLowerCase()===n.trim().toLowerCase())){husBesked("Navnet findes allerede.");return false;} const std = (CRM_KOL.find(function (x) { return x.k === k; }) || {}).n; return crmKolGem(function (c) { const e = (c.egne || []).find(function (x) { return x.k === k; }); if (e) e.n = n; else if (n === std) delete c.navne[k]; else c.navne[k] = n; }); }
 async function crmKolNy(n) {
+  if(crmKolAlle().some(c=>c.n.trim().toLowerCase()===n.trim().toLowerCase())){husBesked("Kolonnen findes allerede under Visning.");return false;}
   const k = "x_" + Date.now().toString(36); const ok = await crmKolGem(function (c) { c.egne = (c.egne || []).concat([{ k: k, n: n }]); if ((c.orden || []).length) c.orden = c.orden.concat([k]); }); if (!ok) return false;
   const id = crmVisAktiv().id; return crmVisAendr(function () { const v = CRM_VISNINGER.liste.find(function (x) { return x.id === id; }); if (v && v.kolonner.indexOf(k) < 0) v.kolonner.push(k); });
 }
@@ -105231,13 +105340,15 @@ function crmRaekker(q) {
     try { if (!pb.postnr && !pb.by) { const pf = (typeof PROFIL_SVAR !== "undefined" && PROFIL_SVAR[String(k).toUpperCase()]) || {}; if (pf.postnr || pf.by) pb = { postnr: String(pf.postnr || ""), by: String(pf.by || "") }; } } catch (e) {}   /* POSTNUMMER OG BY FRA KUNDENS EGNE SVAR (CRM-revision 16/11: Tøjhuset Syd skrev 6000 Kolding i profilen, men listen var tom) */
     const a = bsKundeAktivitet(k); const pr = bsKundeProdukt(k);
     const dr = DTK[k] || DTK[String(k).toUpperCase()] || null;
-    ud.push({ key: "k:" + k, erKode: true, kode: k, dt: dr, naaet: dr ? String(dr.naaet || "") : "", faerdige: dr && dr.aabne ? String(1000 + Math.min(100, Math.round(dr.setAabne / dr.aabne * 100))) : "", aktiv: dr ? String(dr.sidst || "") : "", feedback: dr && dr.fbN ? String(1000 + dr.fbN) : "", st: crmKodeSt(k), kunde: d.virksomhed || k, kontakt: String(info.kontakt || "").trim() || String((KOEB_KODE[k] && (KOEB_KODE[k].kontaktperson || koebDel(KOEB_KODE[k], "navn"))) || "").trim(), postnr: String(pb.postnr || ""), by: String(pb.by || ""), produkt: pr ? [pr] : [], naeste: crmKodeNaeste(k), kom: "", sidst: String(a.sidstDato || "").slice(0, 10), oprettet: (function () { try { return plDato(KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""; } catch (e) { return ""; } })(),
+    ud.push({ key: "k:" + k, erKode: true, kode: k, dt: dr, naaet: dr ? String(dr.naaet || "") : "", faerdige: dr && dr.aabne ? String(1000 + Math.min(100, Math.round(dr.setAabne / dr.aabne * 100))) : "", aktiv: dr ? String(dr.sidst || "") : "", feedback: dr && dr.fbN ? String(1000 + dr.fbN) : "", st: crmKodeSt(k), kunde: d.virksomhed || k, kontakt: String(info.kontakt || "").trim() || String((KOEB_KODE[k] && (KOEB_KODE[k].kontaktperson || koebDel(KOEB_KODE[k], "navn"))) || "").trim(), postnr: String(pb.postnr || ""), by: String(pb.by || ""), produkt: pr ? [pr] : [], naeste: plDato((KOEB_KODE[k]||{}).naeste_aktivitet), kom: "", sidst: plDato((KOEB_KODE[k]||{}).sidste_kontakt), oprettet: (function () { try { return plDato(KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""; } catch (e) { return ""; } })(),
       venter: bsKundeVenter(k).length, aktivSort: String(a.sidstDato || ""), opSort: String((KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""), pinKey: k, tagId: "k:" + k, mail: String((typeof KUNDE_MAILS !== "undefined" && KUNDE_MAILS[k]) || (KOEB_KODE[k] && (KOEB_KODE[k].email || koebDel(KOEB_KODE[k], "mail"))) || ""), tags: (function () { try { return crmTagsPaa("k:" + k); } catch (e) { return []; } })(), lead: false, gammel: false });   /* TAGS PÅ KUNDER MED KODE (Ida 10/12): gemmes i samme crm_tags-række under »k:<kode>« */
+    crmOvData(ud[ud.length-1],KOEB_KODE[k]);
   });
   plKontakter().filter(function (c) { return !LK.koeb[c.id] && !(!/^lead$/i.test(String(c.status || "").trim()) && koebKode(c)); }).forEach(function (c) {
     const na = plDato(c.naeste_aktivitet), sk = plDato(c.sidste_kontakt), op = plDato(c.created_at); const ad = CRM_ADR[String(c.id)] || {};
     ud.push({ key: "c:" + c.id, erKode: false, id: String(c.id), st: LK.lead[c.id] ? "Blev kunde" : String(c.status || "").trim(), kunde: c.kunde || "Uden navn", kontakt: String(c.kontaktperson || "").trim(), postnr: ad.postnr || "", by: ad.by || "", produkt: crmProdukterVis(c.produkt), produktRaa: crmProdukter(c.produkt).join(" "), naeste: na, kom: String(c.kommentar || "").replace(/\s+/g, " ").trim(), sidst: sk, oprettet: op,
       venter: 0, aktivSort: [sk, na, op].filter(Boolean).sort().pop() || "", opSort: String(c.created_at || ""), pinKey: "c:" + c.id, mail: String(c.email || "").toLowerCase(), tags: (function () { try { return crmTagsPaa(c.id); } catch (e) { return []; } })(), lead: erLead(c), gammel: String(c.source || "") === "Gamle kunder", kodeTekst: String(c.kommentar || "").toLowerCase() });
+    crmOvData(ud[ud.length-1],c);
   });
   try { const eg = CRM_KOLCFG.egne || []; if (eg.length) ud.forEach(function (r) { const f = CRM_EGNE_FELTER[r.key] || {}; eg.forEach(function (e) { r[e.k] = String(f[e.k] || ""); }); }); } catch (e) {}   /* v3428: egne kolonner */
   return ud;
@@ -105271,7 +105382,7 @@ function crmFaneTil(r, fane) {
 function crmSoegTil(r, q) {
   if (!q) return true;
   /* BINDESTREG OG MELLEMRUM TÆLLER ENS (Ida 8/12: søgte »Ida live test«, kunden hedder »Ida live-test«, og intet blev fundet) */
-  const alt = [r.kunde, r.kode || "", r.kontakt, r.mail, r.kom, r.by, r.postnr, r.produkt.join(" "), r.produktRaa || "", (r.tags || []).join(" "), r.st, r.kodeTekst || ""].join(" ").toLowerCase();
+  const alt = [r.kunde, r.kode || "", r.kontakt, r.mail, r.kom, r.by, r.postnr, r.produkt.join(" "), r.produktRaa || "", (r.tags || []).join(" "), r.st, r.kodeTekst || "", ...Object.keys(r).filter(k=>k.startsWith("x_")).map(k=>r[k])].join(" ").toLowerCase();
   if (alt.indexOf(q) > -1) return true;
   const jaevn = function (t) { return String(t).replace(/[-–—_]+/g, " ").replace(/\s+/g, " ").trim(); }; const qj = jaevn(q);
   return !!qj && jaevn(alt).indexOf(qj) > -1;
@@ -105309,18 +105420,23 @@ function crmVisningerStd() {
 }
 function crmVisningerHent() {
   if (CRM_VISNINGER_LOFTE) return CRM_VISNINGER_LOFTE;
-  CRM_VISNINGER_LOFTE = (async function () { try { const v = await vaneRow("crm_visninger"); if (Array.isArray(v) && v.length) { v.forEach(function (x) { x.regler = Array.isArray(x.regler) ? x.regler : []; x.kolonner = Array.isArray(x.kolonner) ? x.kolonner : CRM_KOL_STD.slice(); x.sort = x.sort || { k: "", ned: false }; crmVisAkt(x); }); CRM_VISNINGER = { gemt: true, liste: v }; } } catch (e) {} })();
+  CRM_VISNINGER_LOFTE = (async function () { try { const v = await vaneRow("crm_visninger"); if (Array.isArray(v) && v.length) { v.forEach(function (x) { x.regler = Array.isArray(x.regler) ? x.regler : []; x.kolonner = Array.isArray(x.kolonner) ? x.kolonner : CRM_KOL_STD.slice(); x.sort = x.sort || { k: "", ned: false }; crmVisAkt(x); }); CRM_VISNINGER = { gemt: true, liste: crmOvListe(v) }; } } catch (e) {} })();
   return CRM_VISNINGER_LOFTE;
 }
-function crmVisListe() { if (CRM_VISNINGER && CRM_VISNINGER.gemt) return CRM_VISNINGER.liste; CRM_VIS_VIRT = crmVisningerStd(); return CRM_VIS_VIRT; }
+function crmVisListe() {
+ if (CRM_VISNINGER && CRM_VISNINGER.gemt) return CRM_VISNINGER.liste;
+ if (!CRM_VIS_VIRT) CRM_VIS_VIRT=crmOvListe(crmVisningerStd());
+ return CRM_VIS_VIRT;
+}
 function crmVisAktiv() {
-  const l = crmVisListe(); let g = BS_KUNDE_CHIP || "alle"; let v = l.find(function (x) { return x.id === g; });
+  const l = crmVisListe(); let g = BS_KUNDE_CHIP || "alle"; if(g==="alle")g="ov-alle"; let v = l.find(function (x) { return x.id === g; });
   if (!v) { if (CRM_GAMLE_FANER[g]) g = CRM_GAMLE_FANER[g]; const pr = g.indexOf("p:") === 0 ? g.slice(2) : (g === "uden" ? "" : null);   /* gamle fane-id'er (Søg, links) lander på den visning, der svarer til dem */
     if (pr !== null) v = l.find(function (x) { return x.regler.length === 1 && x.regler[0].felt === "produkt" && x.regler[0].op === "er" && String(x.regler[0].vaerdi) === pr; }); }
   if (!v) v = l[0]; BS_KUNDE_CHIP = v.id; return v;
 }
 function crmVis() { return crmVisAktiv(); }
 async function crmVisAendr(fn, fejl) {
+  if (sb && !(window.VANE_LAEST||{}).crm_visninger) { husBesked("Visningerne er ikke hentet endnu. Prøv igen."); return false; }
   const foer = CRM_VISNINGER ? JSON.stringify(CRM_VISNINGER) : null, chipFoer = BS_KUNDE_CHIP;
   if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) CRM_VISNINGER = { gemt: true, liste: JSON.parse(JSON.stringify(crmVisListe())) };
   /* EN TOM REGEL GEMMES ALDRIG (CRM-revision 16/11, målt: et tryk på filter-symbolet gemte {vaerdi:null} i crm_visninger, og »1 regel« stod der næste gang):
@@ -105354,21 +105470,21 @@ function crmRegelMatch(r, g) {
   else if (g.felt === "produkt") m = v === "" ? !r.produkt.length : crmFaneTil(r, "p:" + v);
   else if (g.felt === "type") m = crmTypeTil(r, v);
   else if (g.felt === "tags") m = v === "" ? !(r.tags || []).length : (r.tags || []).indexOf(v) > -1;
-  else if (g.felt === "by" || g.felt === "postnr") m = String(r[g.felt] || "").trim().toLowerCase() === v.toLowerCase();
+  else if (crmKolAlle().some(c=>c.k===g.felt)) m = String(r[g.felt] || "").trim().toLowerCase() === v.toLowerCase();
   return g.op === "ikke" ? !m : m;
 }
-function crmFilterTil(r) { return crmVisAktiv().regler.every(function (g) { return crmRegelMatch(r, g); }); }
+function crmFilterTil(r) { const v=crmVisAktiv(); return crmOvMatch(r,v.ov) && v.regler.every(function (g) { return crmRegelMatch(r, g); }); }
 function crmReglerAabn(an) { CRM_REGEL_UI = { aabn: null }; crmPopAabn(an, crmReglerHtml(), "crm2-pop-regler"); }
 function crmReglerTegn() { const p = document.getElementById("crmPop"); if (!p || !p.classList.contains("crm2-pop-regler")) return; p.innerHTML = crmReglerHtml(); }
 function crmReglerHtml() {
   const v = crmVisAktiv(); const U = CRM_REGEL_UI || {};
-  const felt = function (k) { const f = CRM_FELTER.find(function (x) { return x[0] === k; }); return f ? f[1] : ""; };
+  const felt = function (k) { const f = crmOvFiltre().find(function (x) { return x[0] === k; }); return f ? f[1] : ""; };
   const chev = CRM_IK.ned;
   const rk = v.regler.map(function (g, i) {
     const aaben = U.aabn && U.aabn.ri === i ? U.aabn.del : "";
     const vv = (g.vaerdi === null || g.vaerdi === undefined) ? '<span class="crm2-sel-tom">Vælg</span>' : (function () { const x = crmRegelVaerdier(g.felt).find(function (y) { return y.v === String(g.vaerdi); }); return x ? crmChip(x.t, x.f) : crmChip(String(g.vaerdi), "gra"); })();
     let valg = "";
-    if (aaben === "felt") valg = CRM_FELTER.map(function (f) { return '<button type="button" class="crm2-it crm2-it-tekst" onclick="crmRegelSaet(' + i + ',\'felt\',\'' + f[0] + '\')"><span>' + f[1] + '</span></button>'; }).join("");
+    if (aaben === "felt") valg = crmOvFiltre().map(function (f) { return '<button type="button" class="crm2-it crm2-it-tekst" onclick="crmRegelSaet(' + i + ',\'felt\',\'' + f[0] + '\')"><span>' + f[1] + '</span></button>'; }).join("");
     else if (aaben === "op") valg = CRM_OPS.map(function (o) { return '<button type="button" class="crm2-it crm2-it-tekst" onclick="crmRegelSaet(' + i + ',\'op\',\'' + o[0] + '\')"><span>' + o[1] + '</span></button>'; }).join("");
     else if (aaben === "v") valg = crmRegelVaerdier(g.felt).map(function (x) { return '<button type="button" class="crm2-it' + (String(g.vaerdi) === x.v ? ' h' : '') + '" data-v="' + esc(x.v) + '" onclick="crmRegelSaet(' + i + ',\'vaerdi\',this.getAttribute(\'data-v\'))">' + crmChip(x.t, x.f) + '</button>'; }).join("");
     return '<div class="crm2-rr"><span class="crm2-hv">' + (i === 0 ? "Hvor" : "Og") + '</span>'
@@ -105393,15 +105509,18 @@ function crmRegelFjern(i) { const id = crmVisAktiv().id; CRM_REGEL_UI = { aabn: 
 function crmFilterSlet() { const id = crmVisAktiv().id; CRM_REGEL_UI = { aabn: null }; return crmVisAendr(function () { CRM_VISNINGER.liste.find(function (x) { return x.id === id; }).regler = []; }); }
 function crmFilterKlik(an) { const v = crmVisAktiv(); if (v.regler.length) { crmReglerAabn(an); return; } crmRegelNy().then(function () { const an2 = document.querySelector(".crm2-fl .crm2-plusf") || an; crmReglerAabn(an2); CRM_REGEL_UI = { aabn: { ri: 0, del: "v" } }; crmReglerTegn(); }); }
 /* ---------- faner = visninger ---------- */
-function crmFaneListe() { return crmVisListe().map(function (v) { return [v.id, v.navn]; }); }
-function crmFaneVaelg(k) { BS_KUNDE_CHIP = k; BS_KUNDE_KAT = ""; crmPopLuk(); kunderneTegn(true); }
+function crmFaneListe() {
+ const l=crmVisListe();
+ return l.map(v=>[v.id,v.navn+(!v.ov && l.some(a=>a.ov && a.navn.toLowerCase()===v.navn.toLowerCase())?" · tidligere":"")]);
+}
+function crmFaneVaelg(k) { CRM_VALGT={}; BS_KUNDE_CHIP = k; BS_KUNDE_KAT = ""; crmPopLuk(); kunderneTegn(true); }
 function bf3KundeKat(k) { crmFaneVaelg(k); }
 function crmFaneKlik(an, id) { if (crmVisAktiv().id === id) crmVisMenu(an); else crmFaneVaelg(id); }
 function crmVisNavnLedigt(n, undtagen) { const l = n.toLowerCase(); return !crmVisListe().some(function (v) { return v.navn.toLowerCase() === l && v.id !== undtagen; }); }
 async function crmVisNy() {
   let navn = "Ny visning", i = 2; while (!crmVisNavnLedigt(navn)) navn = "Ny visning " + (i++);
   const akt = crmVisAktiv(); const id = "v-" + Date.now().toString(36);
-  const ok = await crmVisAendr(function () { CRM_VISNINGER.liste.push({ id: id, navn: navn, regler: [], sort: { k: "", ned: false }, kolonner: akt.kolonner.slice() }); BS_KUNDE_CHIP = id; });
+  const ok = await crmVisAendr(function () { CRM_VISNINGER.liste.push({ id: id, navn: navn, regler: [], sort: { k: "", ned: false }, ml:1,akt:1,orden:crmKolSynlige().map(c=>c.k),kolonner: akt.kolonner.slice() }); BS_KUNDE_CHIP = id; });
   if (ok) { await new Promise(function (r) { setTimeout(r, 40); }); const t = document.querySelector('.crm2-fane.on'); if (t) crmVisMenu(t); }
 }
 function crmVisMenuHtml(v, nr, antal) {
@@ -105428,7 +105547,7 @@ function crmVisSlet(id) {
   return crmVisAendr(function () { const a = CRM_VISNINGER.liste; const i = a.findIndex(function (x) { return x.id === id; }); if (i < 0) return; a.splice(i, 1); BS_KUNDE_CHIP = (a[Math.max(0, i - 1)] || a[0]).id; });
 }
 /* et produkt, der slettes eller omdøbes under Rediger egenskaber, tager sin færdige visning med (kun når visningerne er gemt; før da følger de produktlisten af sig selv) */
-function crmVisProduktFjern(n) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; const id = BS_KUNDE_CHIP; return crmVisAendr(function () { const a = CRM_VISNINGER.liste; for (let i = a.length - 1; i >= 0; i--) { const v = a[i]; if (v.regler.length === 1 && v.regler[0].felt === "produkt" && String(v.regler[0].vaerdi).toLowerCase() === String(n).toLowerCase() && a.length > 1) { a.splice(i, 1); } } if (!a.some(function (x) { return x.id === id; })) BS_KUNDE_CHIP = a[0].id; }); }
+function crmVisProduktFjern(n) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; const id = BS_KUNDE_CHIP; return crmVisAendr(function () { const a = CRM_VISNINGER.liste; for (let i = a.length - 1; i >= 0; i--) { const v = a[i]; if (!v.ov && v.regler.length === 1 && v.regler[0].felt === "produkt" && String(v.regler[0].vaerdi).toLowerCase() === String(n).toLowerCase() && a.length > 1) { a.splice(i, 1); } } if (!a.some(function (x) { return x.id === id; })) BS_KUNDE_CHIP = a[0].id; }); }
 function crmVisProduktOmdoeb(gl, ny) { if (!CRM_VISNINGER || !CRM_VISNINGER.gemt) return; return crmVisAendr(function () { CRM_VISNINGER.liste.forEach(function (v) { v.regler.forEach(function (g) { if (g.felt === "produkt" && String(g.vaerdi) === gl) g.vaerdi = ny; }); if (v.navn === gl && crmVisNavnLedigt(ny, v.id)) v.navn = ny; }); }); }
 
 const CRM_PINS_VIS = false;
@@ -105446,8 +105565,8 @@ function crmFaneDeling(aktiv, tlf) {
   return { vis: vis, rest: rest };
 }
 function crmFanerHtml(aktiv, tlf) {
-  const d = crmFaneDeling(aktiv, tlf);
-  return '<div class="crm2-faner" role="tablist">' + d.vis.map(function (f) { return '<button type="button" role="tab" class="crm2-fane' + (f[0] === aktiv ? ' on' : '') + '" aria-selected="' + (f[0] === aktiv) + '" onclick="crmFaneKlik(this,\'' + esc(f[0]).replace(/'/g, "\\'") + '\')">' + esc(f[1]) + '</button>'; }).join("")
+  const d = crmFaneDeling(aktiv, false);
+  return '<div class="crm2-faner" role="tablist">' + d.vis.map(function (f) { return '<button type="button" role="tab" class="crm2-fane' + (f[0] === aktiv ? ' on' : '') + '" aria-selected="' + (f[0] === aktiv) + '" onclick="crmFaneKlik(this,\'' + esc(f[0]).replace(/'/g, "\\'") + '\')">' + '<span>' + esc(f[1]) + '</span></button>'; }).join("")
     + (d.rest.length ? '<button type="button" class="crm2-fane crm2-flere" onclick="crmFlereAabn(this)">Flere … ' + CRM_IK.ned + '</button>' : '') + '<button type="button" class="crm2-fane crm2-nyvis" onclick="crmVisNy()">+ Ny visning</button></div>';
 }
 function crmReglerUdfyldt(v) { return ((v || crmVisAktiv()).regler || []).filter(function (g) { return g.vaerdi !== null && g.vaerdi !== undefined; }).length; }
@@ -105466,7 +105585,7 @@ function crmVaerkHtml() {
     + '<button type="button" class="crm2-ny mq-tap" onclick="nytLeadArk()">Ny</button></div>';
 }
 function crmTabelHtml(rk, alleRk) {
-  const v = crmVis(); const kol = crmKolAlle().filter(function (c) { return c.fast || v.kolonner.indexOf(c.k) > -1; });
+  const v = crmVis(); const kol = crmKolSynlige();
   const pins = KUNDE_PINS || []; CRM_RK = {}; alleRk.forEach(function (r) { CRM_RK[r.key] = r; });
   const visteK = {}; rk.forEach(function (r) { visteK[r.key] = 1; }); Object.keys(CRM_VALGT).forEach(function (k) { if (!visteK[k]) delete CRM_VALGT[k]; });   /* en markering gælder kun rækker, der ses lige nu */
   const gm = crmGridTekst(kol, v); const grid = gm.grid; const antalValgt = Object.keys(CRM_VALGT).length;
@@ -105489,9 +105608,9 @@ function crmTabelHtml(rk, alleRk) {
     /* CRM-ØNSKERNE 3/12 (Ida: »jeg kan klikke på virksomhedens navn, og så åbner kundekortet sig«): virksomhedens navn åbner altid kortet og rettes dér — det vælter v3428's rettelse af navnet i listen (22/11).
        Status på kunder MED kode kan skiftes i feltet (Idas »ja« 3/12); produkt, næste aktivitet og kommentar på dem er stadig låst. */
     const red = !r.erKode ? (c.k === "st" || c.k === "produkt" || c.k === "tags" || c.k === "naeste" || c.k === "kom" || c.k === "kontakt" || c.k === "postnr" || c.k === "by") : (c.k === "st" || c.k === "tags" || c.k === "kontakt" || c.k === "postnr" || c.k === "by");   /* TAGS SKRIVES DIREKTE I FELTET, OGSÅ PÅ KUNDER MED KODE (Ida 10/12: »når jeg klikker i tags kolonnen, så kommer jeg ind på kunden - her skal jeg kunne skrive tag direkte ligesom ved status«) */
-    if (c.egen) { if (cls.indexOf(" red") < 0) cls += " red"; } else
+    if (c.egen || c.manuel) { if (cls.indexOf(" red") < 0) cls += " red"; } else
     if (red) cls += " red"; else if (kodeLaas) cls += " laas";
-    return '<div class="' + cls + '" role="cell" data-k="' + c.k + '">' + ind + '</div>';
+    return '<div class="' + cls + '" role="cell" data-k="' + c.k + '"' + (["kunde","st","produkt","tags","kom","kontakt","mail"].includes(c.k)?"":' data-etiket="'+esc(c.n).replace(/"/g,"&quot;")+'"')+'>' + ind + '</div>';
   };
   const krop = rk.map(function (r) {
     const pinned = CRM_PINS_VIS && pins.indexOf(r.pinKey) > -1;
@@ -105546,7 +105665,7 @@ async function crmValgtSlet() {
 const CRM_PC_BREDDE = 56, CRM_KOL_MIN = 60, CRM_KOL_MAX = 640;
 function crmGridTekst(kol, v, over) {
   const br = Object.assign({}, (v && v.bredder) || {}, over || {}); let min = CRM_PC_BREDDE, alleFaste = kol.length > 0;
-  const spor = kol.map(function (c) { const b = br[c.k]; if (b === "max-content") { min += 112; return "max-content"; } if (b > 0) { min += Math.round(b); return Math.round(b) + "px"; } alleFaste = false; const sp = CRM_KOL_BREDDE[c.k] || "minmax(120px,1fr)"; min += parseInt((/(\d+)px/.exec(sp) || [0, 112])[1], 10); return sp; });   /* mindstebredden er kolonnernes egne mindstemål, så rækkernes streg når helt ud, når listen ruller sidelæns */
+  const spor = kol.map(function (c) { const b = br[c.k]; if (b === "max-content") { min += 112; return "max-content"; } if (b > 0) { min += Math.round(b); return Math.round(b) + "px"; } alleFaste = false; const sp = (v.ov && c.k==="naeste"?"164px":v.ov && c.k==="kom"?"minmax(200px,1.7fr)":CRM_KOL_BREDDE[c.k]) || "minmax(156px,1fr)"; min += parseInt((/(\d+)px/.exec(sp) || [0, 112])[1], 10); return sp; });   /* mindstebredden er kolonnernes egne mindstemål, så rækkernes streg når helt ud, når listen ruller sidelæns */
   return { grid: CRM_PC_BREDDE + "px " + spor.join(" ") + (alleFaste ? " minmax(0,1fr)" : ""), min: min };   /* har alle kolonner en fast bredde, fylder et tomt spor resten, så rækkernes streg når helt ud */
 }
 function crmGridSaet(tabel, over) { const gm = crmGridTekst(crmKolSynlige(), crmVis(), over); tabel.style.minWidth = gm.min + "px"; tabel.querySelectorAll(".crm2-r").forEach(function (r) { r.style.gridTemplateColumns = gm.grid; }); }
@@ -105579,17 +105698,18 @@ async function kunderneTegn(hurtig) {
   if (!hurtig) { try { crmAktivitetHent(); } catch (e) {} }
   const tlf = !window.matchMedia("(min-width:900px)").matches;
   const q = (BS_KUNDE_SOEG || "").trim().toLowerCase();
-  /* CHIPSENE MED PRODUKTERNE ER VÆK FRA CRM (Idas klik 15/11: »Chipsene med produkterne«). Listen viser altid den første visning (»Alle«); produkt vælges med filter-symbolet. De gemte visninger røres ikke. */
-  try { BS_KUNDE_CHIP = crmVisListe()[0].id; } catch (e) {}
+  /* Bevar visning ved redigering, søgning og opdatering af forløbsaktivitet. */
+  if(!BS_KUNDE_CHIP) BS_KUNDE_CHIP="alle"; if(!CRM_VISNINGER) CRM_VIS_VIRT=null;
   const alle = crmRaekker(q); const fane = crmVisAktiv().id; CRM_RK = {}; alle.forEach(function (r) { CRM_RK[r.key] = r; });
   const vist = crmSorteret(alle.filter(function (r) { return crmFilterTil(r) && crmSoegTil(r, q); }), CRM_PINS_VIS ? (KUNDE_PINS || []) : []);   /* INGEN PINNEDE KUNDER I CRM (Ida 14/12: »fjern de pinnede kunder fra crm - det skal kun komme op på forsiden og jeg skal pinne kunden inde på selve kundens side«) */
   const harFokus = document.activeElement && document.activeElement.id === "bsKundeSoeg"; const forNavn = harFokus ? document.activeElement.value : null;
   const tom = !vist.length ? bf3Tom(q ? "Ingen kunder matcher." : "Ingen kunder her.") : "";
   el.innerHTML = '<div class="bs-hero bs-hero-streg">CRM</div><div class="bs3 crm2">'
     + crmPinsHtml(alle)
-    + '<div class="crm2-bar crm2-bar-udenfaner">' + crmVaerkHtml() + '</div>' + crmFilterLinje()
+    + '<div class="crm2-bar">' + crmFanerHtml(fane,tlf) + crmVaerkHtml() + '</div>' + crmFilterLinje().replace("</span></div>",'</span><span class="crm-antal">'+vist.length+" af "+alle.length+"</span></div>")
     + '<div id="crmTabelBox">' + (tom || crmTabelHtml(vist, alle)) + '</div>'
     + '</div>';
+  crmOvTilpas(); requestAnimationFrame(crmOvTilpas);
   if (!hurtig) { try { navstiBackstage("crm"); } catch (e) {} try { bsBaandPlanlaeg(); } catch (e) {} try { bf3BaandKnapVis(""); } catch (e) {} }   /* plusset findes ikke på CRM — »Ny« står i værktøjslinjen (Ida 11/11) */
   try { const f = document.getElementById("bsKundeSoeg"); if (f && (harFokus || (CRM_SOEG_AABEN && !hurtig))) { f.focus(); if (forNavn != null) f.setSelectionRange(f.value.length, f.value.length); } } catch (e) {}
   crmPinsPlacer(); setTimeout(crmPinsPlacer, 150); setTimeout(crmPinsPlacer, 600); setTimeout(crmPinsPlacer, 1600);
@@ -105659,8 +105779,8 @@ function crmPopAabn(anker, html, klasse) {
   anker.classList.add("crm2-aktiv"); setTimeout(function () { document.addEventListener("pointerdown", crmPopUd, true); document.addEventListener("keydown", crmPopTast, true); window.addEventListener("resize", crmPopLuk); }, 0);
   return p;
 }
-function crmFlereAabn(an) { const aktiv = BS_KUNDE_CHIP || "alle"; const d = crmFaneDeling(aktiv, false);
-  crmPopAabn(an, '<div class="crm2-pop-rul">' + d.rest.map(function (f) { return '<button type="button" class="crm2-it" onclick="crmFaneVaelg(\'' + esc(f[0]).replace(/'/g, "\\'") + '\')"><span class="crm2-fane">' + esc(f[1]) + '</span></button>'; }).join("") + '</div>', "crm2-pop-smal"); }
+function crmFlereAabn(an) { const aktiv = BS_KUNDE_CHIP || "alle"; const d = {rest:crmFaneListe().map(f=>[f[0],f[1]+(f[0]===aktiv?" ✓":"")])};
+  crmPopAabn(an, '<div class="crm2-pop-rul"><button type="button" class="crm2-it" onclick="crmPopLuk();crmVisNy()">+ Ny visning</button>' + d.rest.map(function (f) { return '<button type="button" class="crm2-it" onclick="crmFaneVaelg(\'' + esc(f[0]).replace(/'/g, "\\'") + '\')"><span class="crm2-fane">' + esc(f[1]) + '</span></button>'; }).join("") + '</div>', "crm2-pop-smal"); }
 function crmSortAabn(an) { const v = crmVis(); crmPopAabn(an, '<div class="crm2-pop-rul">' + crmKolAlle().filter(function (c) { return CRM_KOL_STD.indexOf(c.k) > -1 || v.kolonner.indexOf(c.k) > -1; }).map(function (c) { const pil = v.sort && v.sort.k === c.k ? (v.sort.ned ? "↓" : "↑") : ""; return '<button type="button" class="crm2-it crm2-it-tekst" onclick="crmSorter(\'' + c.k + '\')"><span class="crm2-ikon">' + CRM_IK[c.ik] + '</span><span>' + esc(c.n) + '</span><em>' + pil + '</em></button>'; }).join("") + '</div>', "crm2-pop-smal hoejre"); }
 function crmVisningHtml() {
   const v = crmVis();
@@ -105692,7 +105812,7 @@ function crmCelleAabn(td, r, k) {
   if (k === "naeste") return crmDatoVaelger(td, r);
   crmTekstRet(td, r, k);
 }
-function crmGruppeHtml(grp, valgt, fn) { return grp.map(function (g) { return '<div class="crm2-grp"><div class="crm2-gh">' + esc(g[0]) + '</div>' + g[1].map(function (t) { return '<button type="button" class="crm2-it' + (String(t) === String(valgt) ? ' h' : '') + '" data-v="' + esc(t) + '" onclick="' + fn + '(this.getAttribute(\'data-v\'))">' + crmChip(t, fn === "crmVaelgSt" ? crmStFarve(t) : crmPrFarve(t)) + '</button>'; }).join("") + '</div>'; }).join(""); }
+function crmGruppeHtml(grp, valgt, fn) { return grp.map(function (g) { return '<div class="crm2-grp"><div class="crm2-gh">' + esc(g[0]) + '</div>' + g[1].map(function (t) { return '<button type="button" class="crm2-it' + ((Array.isArray(valgt) ? valgt.some(x=>crmOvPrEns(x,t)) : String(t) === String(valgt)) ? ' h' : '') + '" data-v="' + esc(t) + '" onclick="' + fn + '(this.getAttribute(\'data-v\'))">' + crmChip(t, fn === "crmVaelgSt" ? crmStFarve(t) : crmPrFarve(t)) + '</button>'; }).join("") + '</div>'; }).join(""); }
 function crmSoegFelt(ph) { return '<div class="crm2-sok"><span class="crm2-sok-i">' + CRM_IK.sog + '</span><input type="text" placeholder="' + ph + '" autocomplete="off" oninput="crmDropFiltrer(this)"></div>'; }
 function crmDropFiltrer(inp) { const q = inp.value.trim().toLowerCase(); const p = document.getElementById("crmPop"); if (!p) return; p.querySelectorAll(".crm2-it").forEach(function (b) { b.style.display = !q || String(b.getAttribute("data-v") || "").toLowerCase().indexOf(q) > -1 ? "" : "none"; }); p.querySelectorAll(".crm2-grp").forEach(function (g) { g.style.display = [].some.call(g.querySelectorAll(".crm2-it"), function (b) { return b.style.display !== "none"; }) ? "" : "none"; }); }
 let CRM_AKTIV_KEY = "";
@@ -105704,7 +105824,7 @@ function crmStDropdown(td, r) {
 }
 function crmPrDropdown(td, r) {
   CRM_AKTIV_KEY = r.key; const liste = crmPrListe(); r.produkt.forEach(function (p) { if (liste.indexOf(p) < 0) liste.push(p); });
-  crmPopAabn(td, crmSoegFelt("Søg i produkt …") + '<div class="crm2-pop-rul">' + crmGruppeHtml([["", liste]], r.produkt[0] || "", "crmVaelgPr") + '</div>', "crm2-pop-valg");
+  crmPopAabn(td, crmSoegFelt("Søg i produkt …") + '<div class="crm2-pop-rul">' + crmGruppeHtml([["", liste]], r.produkt, "crmVaelgPr") + '</div>', "crm2-pop-valg");
   setTimeout(function () { const f = document.querySelector("#crmPop .crm2-sok input"); if (f && window.matchMedia("(min-width:900px)").matches) f.focus(); }, 30);
 }
 /* CRM-ØNSKERNE 3/12 · 3: STATUS PÅ KUNDER MED KODE (Idas »ja«). MÅLT i koden: kode-kundens status har aldrig været gemt nogen steder — crmRaekker skrev altid »Kunde«, og kundesidens »Status«
@@ -105715,7 +105835,22 @@ function crmPrDropdown(td, r) {
 function crmKodeStd() { try { return crmStAlle().some(function (v) { return v && !v.arkiv && v.n === "Aktiv"; }) ? "Aktiv" : "Kunde"; } catch (e) { return "Kunde"; } }
 function crmKodeSt(k) { try { const f = CRM_EGNE_FELTER["k:" + k]; const s = String((f && f._st) || "").trim(); return (!s || s === "Kunde") ? crmKodeStd() : s; } catch (e) { return "Kunde"; } }
 function crmVaelgSt(v) { const r = CRM_RK[CRM_AKTIV_KEY]; crmPopLuk(); if (!r) return; if (r.erKode) { crmFeltSkriv(r, "_st", (String(r.st) === String(v) || v === crmKodeStd()) ? "" : v); return; } crmSkrivKontakt(r, "status", String(r.st) === String(v) ? "" : v); }   /* samme valg igen = tom celle */
-function crmVaelgPr(v) { const r = CRM_RK[CRM_AKTIV_KEY]; crmPopLuk(); if (!r) return; crmSkrivKontakt(r, "produkt", (r.produkt.length === 1 && r.produkt[0] === v) ? "" : v); }
+function crmOvPrEns(a,b) { return crmPrVis(a).toLowerCase()===crmPrVis(b).toLowerCase(); }
+function crmOvPrSkift(gl,v) {
+  const liste=crmProdukter(gl);
+  const ny=liste.some(x=>crmOvPrEns(x,v))?liste.filter(x=>!crmOvPrEns(x,v)):liste.concat([v]);
+  return Array.isArray(gl)?ny:ny.join(", ");
+}
+const CRM_OV_SKIFTER=new Set();
+async function crmVaelgPr(v) {
+  const r=CRM_RK[CRM_AKTIV_KEY];crmPopLuk();
+  if(!r||r.erKode||!v||CRM_OV_SKIFTER.has(r.key))return;
+  const c=crmKontakt(r.id);if(!c)return;
+  if(String(v).includes(",")){husBesked("Produktet indeholder et komma. Vælg et navn uden komma.");return;}
+  CRM_OV_SKIFTER.add(r.key);
+  try{return await crmSkrivKontakt(r,"produkt",crmOvPrSkift(c.produkt,v));}
+  finally{CRM_OV_SKIFTER.delete(r.key);}
+}
 /* ---------- datovælger ved cellen (husets netbank-stil: runde dage, valgt rød, forbi lysegrå, hurtigvalg) ---------- */
 let CRM_DATO = null;
 function crmIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -105894,6 +106029,9 @@ function crmValgFarveSaet(felt, n, f) { return crmValgAendr(function () { crmVal
 function crmValgStdSaet(n) { return crmValgAendr(function () { crmValg().status.std = n; }); }
 function crmValgGruppeSaet(n, gi) { return crmValgAendr(function () { const g = crmValg().status.grupper; let v = null; g.forEach(function (x) { const i = x.valg.findIndex(function (y) { return y.n === n; }); if (i > -1) v = x.valg.splice(i, 1)[0]; }); if (v) g[gi].valg.push(v); }); }
 async function crmValgOmdoeb(felt, gl, ny) {
+  if(felt==="produkt" && plKontakter().some(c=>{const a=crmProdukter(c.produkt);return a.length>1&&a.some(x=>crmOvPrEns(x,gl));})){
+    husBesked("Produktet er valgt sammen med andre produkter. Navnet er uændret.");return false;
+  }
   ny = String(ny || "").trim(); if (!ny || ny === gl) { crmPanelTegn(); return true; }
   if (!crmNavnLedigt(felt, ny, gl)) { try { husBesked("Det navn findes allerede."); } catch (e) {} crmPanelTegn(); return false; }
   const kol = crmValgFelt(felt); const rk = plKontakter().filter(function (c) { return String(Array.isArray(c[kol]) ? c[kol].join(", ") : (c[kol] || "")).trim() === gl; }); const tal = rk.length;
@@ -119370,7 +119508,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3899</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3900</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
@@ -119884,6 +120022,41 @@ html body #arkSlor .mailout-ark .mailout-soeg { padding-right:52px; margin:0; }
 html body .mailout-ark .mailout-soeg-mik { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin:0; width:34px; height:34px; box-shadow:none; background:transparent; border:0; }
 html body .mailout-ark .mailout-fundliste > .mailout-fund { display:block; width:100%; text-align:left; margin:8px 0 0; cursor:pointer; font:inherit; }
 html body .mailout-ark .mailout-hvem { font-size:13px; color:var(--black); margin:10px 2px 0; text-align:center; }
+</style>
+<style>
+#bsKunder .crm2-faner{flex:1;min-width:0;overflow:hidden}
+#bsKunder .crm2-faner [hidden]{display:none!important}
+#bsKunder .crm2-faner .on{max-width:calc(100% - 112px);overflow:visible}
+#bsKunder .crm2-faner .on>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#bsKunder .crm2-faner .crm2-nyvis{display:none!important}
+#bsKunder .crm2-bar{display:flex;align-items:center}
+#bsKunder .crm2-vaerk{flex:none}
+#bsKunder .crm2-c .crm2-kom,#bsKunder .crm2-c.c-kunde a{white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+#bsKunder .crm2-ra .crm2-c{padding-block:6px;min-width:0}
+#bsKunder .crm2-ra .c-produkt,#bsKunder .crm2-ra .c-tags{flex-wrap:wrap}
+#bsKunder .crm2-ra .crm2-p{max-width:100%;height:auto;min-height:26px;white-space:normal;overflow-wrap:anywhere}
+#bsKunder .crm2-h .crm2-hi{white-space:normal;overflow-wrap:anywhere}
+@media(min-width:900px){
+#bsKunder .crm2-r .c-kunde,#bsKunder .crm2-h [data-k=kunde]{position:sticky;left:0;z-index:2;background:white}
+}
+@media(max-width:899px){
+#bsKunder .crm2-bar{flex-direction:column-reverse;gap:0;align-items:stretch}
+#bsKunder .crm2-faner{flex:auto;width:100%;flex-wrap:nowrap}
+#bsKunder .crm2-vaerk{width:100%;justify-content:space-between}
+#bsKunder .crm2 .crm2-r.crm2-ra{display:flex!important;flex-wrap:wrap;align-items:center;padding:12px 15px;gap:5px 6px!important}
+#bsKunder .crm2 .crm2-ra .crm2-pc{display:none!important}
+#bsKunder .crm2 .crm2-ra .crm2-c:not(.tom){display:flex!important;position:static;width:100%;max-width:100%;margin:0;padding:0;min-height:0;white-space:normal;overflow-wrap:anywhere;line-height:1.55;font-size:13px;color:#686868;flex-wrap:wrap}
+#bsKunder .crm2 .crm2-ra .crm2-c.c-kunde{order:-2;font-size:15px;color:#1a1a1a}
+#bsKunder .crm2 .crm2-ra .crm2-c:is(.c-st,.c-produkt,.c-tags):not(.tom){order:-1;width:auto}
+#bsKunder .crm2 .crm2-ra .crm2-c[data-etiket]:not(.tom)::before{content:attr(data-etiket) " · ";white-space:pre-wrap}
+#bsKunder .crm2 .crm2-ra .crm2-c.tom{display:none!important}
+}
+#bsKunder .crm-antal{margin-left:auto;color:#686868;font-size:13px}
+#bsKunder .crm2 .crm2-ra .crm2-c.c-kunde{display:flex;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+#bsKunder .crm2-c.c-kunde a{min-width:0}
+#bsKunder .crm2 .crm2-ra .crm2-c .crm2-kom{display:block;max-height:none;min-width:0}
+#bsKunder .crm2-faner .crm2-nyvis{display:none!important}
+
 </style>
 </body>
 </html>
