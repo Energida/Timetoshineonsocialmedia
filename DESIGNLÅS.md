@@ -29,13 +29,13 @@ Idas ord ordret: »og jeg vil aldrig se denne layout! Det skal kun være 7 dage 
 - KALFREM-layoutet (14 dage og to rækker) må **aldrig** bygges eller vises igen. Det gælder også i bud og billeder.
 - Hører sammen med låsen nedenfor om dagfliserne. Når den bygges, er ugerækken uændret fra 3889.
 
-## LÅST · 20. december · KALENDERENS DAGFLISER PÅ TELEFONEN: OVERSKRIFTEN STÅR UDEN FOR FLISEN · INGEN PLUS- ELLER TILFØJ-KNAPPER I DAGENE · MAN TILFØJER KUN VIA »TILFØJ« NEDERST (Ida 20/12 via Le Chef, med skærmbillede af dagfliserne »I dag« og »Mandag 21. december«, hver med »+ Nyt opslag« i flisen)
+## LÅST · 20. december · KALENDERENS DAGFLISER PÅ TELEFON OG COMPUTER: OVERSKRIFTEN STÅR UDEN FOR FLISEN · INGEN PLUS- ELLER TILFØJ-KNAPPER I DAGENE · MAN TILFØJER KUN VIA »TILFØJ« NEDERST (Ida 20/12 via Le Chef, med skærmbillede af dagfliserne »I dag« og »Mandag 21. december«, hver med »+ Nyt opslag« i flisen)
 Idas ord ordret: »vil du ikke sørge for at der i designlåsen står, at disse poppinsoverskrifter ikke skal stå I flisen go alle plus eller tilføj knapper skal fjernes - for det er det man skal via tilføj nede i bunden«
 
 - Dagenes Poppins-overskrifter (fx »I dag«, »Mandag 21. december«) står **over** flisen, ikke inde i den.
 - **Alle** plus- og tilføj-knapper i dagfliserne fjernes, også »+ Nyt opslag«.
 - Man tilføjer kun via »Tilføj« nederst.
-- Gælder kalenderen på telefonen (`#kalUgeTlf`). Koden bygges slukket bag en kontakt og går først ud efter Idas klik på det byggede (390 og 1440, live-forløbets data). Til da viser appen det gamle.
+- Gælder kalenderen på **telefon og computer** (telefonen `#kalUgeTlf`; computeren `.uge-dag`, hvor plusset nederst i hver dag fjernes). Computeren kom med 20/12 efter Le Chefs læsning af Idas »alle«: »+ Ny« øverst på computerens kalender bliver og fører gennem trinnene til »Hvornår skal det postes«, så man stadig kan vælge dagen. Koden bygges slukket bag en kontakt og går først ud efter Idas klik på det byggede (390 og 1440, live-forløbets data). Til da viser appen det gamle.
 
 ## LÅST · 19. december · EN OPGAVE I FLERE DELE HEDDER »OPGAVE 16 · DEL 1 AF 3« PÅ HVER FLISE (Idas »Ja, læg det ud« 19/12 via Le Chef på spørgsmålet: »Må kunderne se »Opgave 16 · Del 1 af 3« ved opgaver med flere dele i alle moduler, som på siden ved siden af?«)
 

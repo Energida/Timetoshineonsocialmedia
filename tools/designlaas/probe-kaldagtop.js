@@ -6,6 +6,17 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     showTab(8); await V(1800);
+    if (innerWidth > 900) {   /* COMPUTEREN (Le Chef 20/12 ud fra Idas »alle plus eller tilføj knapper skal fjernes«): ingen plus i dagene, »+ Ny« står stadig øverst */
+      tjek(typeof KAL_DAGTOP_UD_TAENDT !== "undefined", "kontakten KAL_DAGTOP_UD_TAENDT findes ikke");
+      if (typeof KAL_DAGTOP_UD_TAENDT !== "undefined" && !KAL_DAGTOP_UD_TAENDT) tjek(document.querySelectorAll("#screen8 .uge-opret").length >= 7, "slukket: computerens plusser i dagene er væk");
+      KAL_DAGTOP_UD_TAENDT = true; showTab(8); await V(1800);
+      var dg = [].filter.call(document.querySelectorAll("#screen8 .uge-dag"), function (x) { return x.getBoundingClientRect().height > 0; });
+      tjek(dg.length >= 7, "computerens kalender viser " + dg.length + " dage");
+      var pl = [].filter.call(document.querySelectorAll("#screen8 .uge-dag button, #screen8 .uge-dag [onclick]"), function (b) { return /kalOpret|opretOpslag|Opret|Tilføj|Nyt opslag/i.test((b.getAttribute("onclick") || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.textContent || "")) || b.classList.contains("uge-opret"); });
+      tjek(pl.length === 0, "computerens dage har " + pl.length + " plus- eller tilføj-knapper");
+      tjek(!![].find.call(document.querySelectorAll("#screen8 button"), function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && /opretOpslag\(\)/.test(b.getAttribute("onclick") || ""); }), "»+ Ny« øverst på computerens kalender mangler");
+      throw { slut: 1 };
+    }
     var kal = document.getElementById("kalUgeTlf");
     tjek(!!kal, "telefonens kalender (#kalUgeTlf) findes ikke");
     tjek(typeof KAL_DAGTOP_UD_TAENDT !== "undefined", "kontakten KAL_DAGTOP_UD_TAENDT findes ikke");
@@ -31,7 +42,7 @@ setTimeout(async function () {
       var kn = [].filter.call(d.querySelectorAll("button, a, [onclick]"), function (b) { var t = (b.textContent || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.getAttribute("onclick") || ""); return /Nyt opslag|Tilføj|kalOpret|opretOpslag|plus/i.test(t) || b.classList.contains("kn-ny"); });
       tjek(kn.length === 0, hvor + ": plus- eller tilføj-knap i dagen (" + kn.map(function (b) { return (b.className || b.tagName) + ""; }).join(", ") + ")");
     });
-  } catch (er) { fejl.push("prøven fejlede: " + er.message); }
-  try { KAL_DAGTOP_UD_TAENDT = false; kalNyOmtegn(); } catch (e) {}
+  } catch (er) { if (!(er && er.slut)) fejl.push("prøven fejlede: " + er.message); }
+  try { KAL_DAGTOP_UD_TAENDT = false; kalNyOmtegn(); if (innerWidth > 900) showTab(8); } catch (e) {}
   console.log("@@" + JSON.stringify({ linje: fejl.length ? "SELE KALDAGTOP FEJL " + innerWidth + ": " + fejl.slice(0, 6).join(" · ") : "SELE KALDAGTOP OK " + innerWidth + ": " + n + " tjek (overskriften over flisen, ingen plus/tilføj i dagene)" }) + "@@");
 }, 1500);
