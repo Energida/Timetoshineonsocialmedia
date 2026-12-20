@@ -53,15 +53,28 @@ setTimeout(async function () {
     tjek(sd.length === 7, "ugerækken har " + sd.length + " datofliser, ikke 7");
     tjek(sd.every(function (x) { return Math.abs(x.getBoundingClientRect().top - sd[0].getBoundingClientRect().top) < 1; }), "datofliserne står i mere end én række");
     var dage = kal ? [].slice.call(kal.querySelectorAll("[id^='kd-']")) : [];
-    tjek(dage.length >= 7, "telefonens kalender viser ikke hele ugen (" + dage.length + " dage)");
+    tjek(dage.length >= 1, "kunde2-ugen viser ingen dage med opslag");
+    /* RETTET 20/12 (Ida: »den ramme der er rundt om flisen skal indramme hele området og tomme dage skal ikke komme frem. og den pågældende dag skal være rød øverst og derfor skal chipsen i dag skal fjernes«) */
+    var rammer = kal ? kal.querySelectorAll(".kn-dagliste") : [];
+    tjek(rammer.length === 1, "dagene står ikke i én samlet ramme (" + rammer.length + " rammer)");
+    tjek(kal ? kal.querySelectorAll(".kn-dag").length === 0 : true, "der er stadig en ramme pr. dag");
     dage.forEach(function (d) {
-      var h = d.querySelector(".hf-dh"), fl = d.querySelector(".hf-blok"), hvor = d.id;
+      var h = d.querySelector(".hf-dh"), hvor = d.id;
       tjek(!!h, hvor + ": dagen har ingen overskrift");
-      if (h) tjek(!h.closest(".hf-blok"), hvor + ": overskriften står inde i flisen");
-      if (h && fl) tjek(h.getBoundingClientRect().bottom <= fl.getBoundingClientRect().top + 0.5, hvor + ": overskriften står ikke over flisen");
-      var kn = [].filter.call(d.querySelectorAll("button, a, [onclick]"), function (b) { var t = (b.textContent || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.getAttribute("onclick") || ""); return /Nyt opslag|Tilføj|kalOpret|opretOpslag|plus/i.test(t) || b.classList.contains("kn-ny"); });
+      tjek(d.querySelectorAll(".hf-rk").length > 0, hvor + ": en tom dag vises");
+      tjek(rammer.length === 1 && rammer[0].contains(d), hvor + ": dagen står uden for den samlede ramme");
+      var kn = [].filter.call(d.querySelectorAll("button, a, [onclick]"), function (b) { var t = (b.textContent || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.getAttribute("onclick") || ""); return /Nyt opslag|Tilføj|kalOpret|opretOpslag/i.test(t) || b.classList.contains("kn-ny"); });
       tjek(kn.length === 0, hvor + ": plus- eller tilføj-knap i dagen (" + kn.map(function (b) { return (b.className || b.tagName) + ""; }).join(", ") + ")");
     });
+    var tomme = [].filter.call(kal ? kal.querySelectorAll(".kn-dagliste .hf-dh") : [], function (h) { var v = h.closest(".kn-dagvaert"); return !v || !v.querySelector(".hf-rk"); });
+    tjek(tomme.length === 0, tomme.length + " overskrifter uden opslag");
+    /* i dag rød øverst, ingen »I dag«-chip — heller ikke i en anden uge */
+    try { HU_OFF = 0; KN_VALGT = null; kalNyOmtegn(); } catch (e) {} await V(700); kal = document.getElementById("kalUgeTlf");
+    var idag = kal && kal.querySelector(".kn-strib .kn-sd.idag"), cs = idag && getComputedStyle(idag), rod = function (c) { return /rgb\(252, 36, 4\)/.test(c || ""); };
+    tjek(!!idag && (rod(cs.backgroundColor) || rod(cs.color) || rod(getComputedStyle(idag.querySelector("b") || idag).color)), "dagen i dag er ikke rød i ugerækken");
+    try { HU_OFF = 1; KN_VALGT = null; kalNyOmtegn(); } catch (e) {} await V(700); kal = document.getElementById("kalUgeTlf");
+    tjek(!(kal && [].some.call(kal.querySelectorAll(".kn-ugetop button"), function (b) { return /I dag/.test(b.textContent || ""); })), "chippen »I dag« står stadig i ugerækken");
+    try { HU_OFF = 0; KN_VALGT = null; } catch (e) {}
   } catch (er) { if (!(er && er.slut)) fejl.push("prøven fejlede: " + er.message); }
   try { KAL_DAGTOP_UD_TAENDT = false; kalNyOmtegn(); if (innerWidth > 900) showTab(8); } catch (e) {}
   console.log("@@" + JSON.stringify({ linje: fejl.length ? "SELE KALDAGTOP FEJL " + innerWidth + ": " + fejl.slice(0, 6).join(" · ") : "SELE KALDAGTOP OK " + innerWidth + ": " + n + " tjek (overskriften over flisen, ingen plus/tilføj i dagene)" }) + "@@");

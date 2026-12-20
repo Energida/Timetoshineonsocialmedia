@@ -35,6 +35,10 @@ Idas ord ordret: »vil du ikke sørge for at der i designlåsen står, at disse 
 - Dagenes Poppins-overskrifter (fx »I dag«, »Mandag 21. december«) står **over** flisen, ikke inde i den.
 - **Alle** plus- og tilføj-knapper i dagfliserne fjernes, også »+ Nyt opslag«.
 - Man tilføjer kun via »Tilføj« nederst.
+- **Rettet af Ida 20/12 på billederne** (via Le Chef), ordret: »den ramme der er rundt om flisen skal indramme hele området og tomme dage skal ikke komme frem. og den pågældende dag skal være rød øverst og derfor skal chipsen i dag skal fjernes«:
+  - **Én ramme om hele området:** dagenes overskrifter og opslag står i én samlet baggrundsflise, ikke én ramme pr. dag.
+  - **Tomme dage vises ikke:** ingen overskrift uden opslag.
+  - **I dag er rød øverst** i ugerækken, og chippen »I dag« oppe til højre fjernes.
 - Gælder kalenderen på **telefon og computer** (telefonen `#kalUgeTlf`; computeren `.uge-dag`, hvor plusset nederst i hver dag fjernes). Computeren kom med 20/12 efter Le Chefs læsning af Idas »alle«: »+ Ny« øverst på computerens kalender bliver og fører gennem trinnene til »Hvornår skal det postes«, så man stadig kan vælge dagen. Koden bygges slukket bag en kontakt og går først ud efter Idas klik på det byggede (390 og 1440, live-forløbets data). Til da viser appen det gamle.
 
 ## LÅST · 19. december · EN OPGAVE I FLERE DELE HEDDER »OPGAVE 16 · DEL 1 AF 3« PÅ HVER FLISE (Idas »Ja, læg det ud« 19/12 via Le Chef på spørgsmålet: »Må kunderne se »Opgave 16 · Del 1 af 3« ved opgaver med flere dele i alle moduler, som på siden ved siden af?«)
