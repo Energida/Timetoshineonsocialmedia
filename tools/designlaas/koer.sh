@@ -2391,6 +2391,10 @@ done
 # Modproevet: faldt paa 3709 (162 px), bestaar med rettelsen.
 UDFO=$(CHROME="$C" python3 "$ROD/tools/designlaas/frysover.py" "$ROD" 2>&1 | grep -a "SELE FRYSOVER"); echo "${UDFO:-SELE FRYSOVER FEJL: ingen maaling}"
 echo "$UDFO" | grep -q "SELE FRYSOVER OK" || HERO_OK=0
+# KALDAGTOP kalenderens dagfliser på telefonen (DESIGNLÅS 20/12, Ida via Le Chef: overskriften står ikke i flisen, ingen plus/tilføj i dagene, man tilføjer via »Tilføj« nederst).
+# probe-kaldagtop.js med kunde2-dataene: slukket er det gamle urørt; tændt står hver dags overskrift over flisen, og ingen dag har plus- eller tilføj-knap. Alle ugedage (mandag vælges).
+UDKDT=$(CHROME="$C" python3 "$ROD/tools/designlaas/kaldagtop.py" "$ROD" 2>&1 | grep -a "SELE KALDAGTOP"); echo "${UDKDT:-SELE KALDAGTOP FEJL: ingen maaling}"
+echo "$UDKDT" | grep -q "SELE KALDAGTOP OK" || HERO_OK=0
 # BRIEFENS HAK 2 (fejltråden 15/12 for Le Chef — HAK 1440 på GitHub 3707–3711: »Kalenderen → brief« frøs 450–640 ms; MÅLT i CPU-profilen med CPU'en 8 gange ned: anden forberedelse målte hele siden forfra, ca. 300 ms):
 # probe-briefhak2.js — ændres briefen efter første forberedelse, måler anden forberedelse kun det ændrede (ensretteren på de ændrede elementer; båndet og heroen kun, hvis ændringen ligger i dem), og siden vises færdig. Strukturel.
 KBH2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefhak2.js")

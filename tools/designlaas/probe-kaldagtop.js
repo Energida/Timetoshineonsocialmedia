@@ -1,0 +1,32 @@
+/* KALDAGTOP (DESIGNLÅS 20/12, Ida via Le Chef: »disse poppinsoverskrifter ikke skal stå I flisen go alle plus eller tilføj knapper skal fjernes - for det er det man skal via tilføj nede i bunden«).
+   Telefonens kalender med kontakten tændt: ugens mandag vælges i datorækken (så alle 7 dage står, uanset ugedag), og prøven kræver
+   1) 7 dage, 2) hver dags overskrift står uden for flisen og over den, 3) ingen plus- eller tilføj-knap i dagene, 4) intet med »Nyt opslag«/»Tilføj« i en dag. Slukket: appen er urørt (der er en .kn-ny i en tom dag eller en overskrift i flisen). */
+setTimeout(async function () {
+  var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
+  try {
+    try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
+    showTab(8); await V(1800);
+    var kal = document.getElementById("kalUgeTlf");
+    tjek(!!kal, "telefonens kalender (#kalUgeTlf) findes ikke");
+    tjek(typeof KAL_DAGTOP_UD_TAENDT !== "undefined", "kontakten KAL_DAGTOP_UD_TAENDT findes ikke");
+    /* slukket: det gamle er urørt */
+    try { kalNyDag(huIso(hfMandag())); } catch (e) {} await V(700);
+    var gl = kal ? kal.querySelectorAll(".kn-dag .hf-top .hf-dh").length : 0;
+    if (typeof KAL_DAGTOP_UD_TAENDT !== "undefined" && !KAL_DAGTOP_UD_TAENDT) tjek(gl >= 7, "slukket: de gamle overskrifter i flisen er væk (" + gl + ")");
+    /* tændt */
+    KAL_DAGTOP_UD_TAENDT = true; try { kalNyOmtegn(); } catch (e) {} try { kalNyDag(huIso(hfMandag())); } catch (e) {} await V(900);
+    kal = document.getElementById("kalUgeTlf");
+    var dage = kal ? [].slice.call(kal.querySelectorAll("[id^='kd-']")) : [];
+    tjek(dage.length >= 7, "telefonens kalender viser ikke hele ugen (" + dage.length + " dage)");
+    dage.forEach(function (d) {
+      var h = d.querySelector(".hf-dh"), fl = d.querySelector(".hf-blok"), hvor = d.id;
+      tjek(!!h, hvor + ": dagen har ingen overskrift");
+      if (h) tjek(!h.closest(".hf-blok"), hvor + ": overskriften står inde i flisen");
+      if (h && fl) tjek(h.getBoundingClientRect().bottom <= fl.getBoundingClientRect().top + 0.5, hvor + ": overskriften står ikke over flisen");
+      var kn = [].filter.call(d.querySelectorAll("button, a, [onclick]"), function (b) { var t = (b.textContent || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.getAttribute("onclick") || ""); return /Nyt opslag|Tilføj|kalOpret|opretOpslag|plus/i.test(t) || b.classList.contains("kn-ny"); });
+      tjek(kn.length === 0, hvor + ": plus- eller tilføj-knap i dagen (" + kn.map(function (b) { return (b.className || b.tagName) + ""; }).join(", ") + ")");
+    });
+  } catch (er) { fejl.push("prøven fejlede: " + er.message); }
+  try { KAL_DAGTOP_UD_TAENDT = false; kalNyOmtegn(); } catch (e) {}
+  console.log("@@" + JSON.stringify({ linje: fejl.length ? "SELE KALDAGTOP FEJL " + innerWidth + ": " + fejl.slice(0, 6).join(" · ") : "SELE KALDAGTOP OK " + innerWidth + ": " + n + " tjek (overskriften over flisen, ingen plus/tilføj i dagene)" }) + "@@");
+}, 1500);
