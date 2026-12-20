@@ -9,6 +9,14 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 20. december · KALENDERENS DAGFLISER PÅ TELEFONEN: OVERSKRIFTEN STÅR UDEN FOR FLISEN · INGEN PLUS- ELLER TILFØJ-KNAPPER I DAGENE · MAN TILFØJER KUN VIA »TILFØJ« NEDERST (Ida 20/12 via Le Chef, med skærmbillede af dagfliserne »I dag« og »Mandag 21. december«, hver med »+ Nyt opslag« i flisen)
+Idas ord ordret: »vil du ikke sørge for at der i designlåsen står, at disse poppinsoverskrifter ikke skal stå I flisen go alle plus eller tilføj knapper skal fjernes - for det er det man skal via tilføj nede i bunden«
+
+- Dagenes Poppins-overskrifter (fx »I dag«, »Mandag 21. december«) står **over** flisen, ikke inde i den.
+- **Alle** plus- og tilføj-knapper i dagfliserne fjernes, også »+ Nyt opslag«.
+- Man tilføjer kun via »Tilføj« nederst.
+- Gælder kalenderen på telefonen (`#kalUgeTlf`). Koden bygges slukket bag en kontakt og går først ud efter Idas klik på det byggede (390 og 1440, live-forløbets data). Til da viser appen det gamle.
+
 ## LÅST · 19. december · EN OPGAVE I FLERE DELE HEDDER »OPGAVE 16 · DEL 1 AF 3« PÅ HVER FLISE (Idas »Ja, læg det ud« 19/12 via Le Chef på spørgsmålet: »Må kunderne se »Opgave 16 · Del 1 af 3« ved opgaver med flere dele i alle moduler, som på siden ved siden af?«)
 
 Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er blevet splittet ud på flere forskellige opgavenumre?« Det var én opgave med tre sider. Låsen fra 20/11 giver én flise pr. side, og nummeret fra 14/12 stod på hver flise, så det lignede tre opgaver.
