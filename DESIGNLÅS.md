@@ -9,18 +9,6 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
-## LÅST · 20. december · BIBLIOTEKET HÆNGER SAMMEN: ÉT PLUS, AFDELINGER I FLISER, NOTER MED ⋯ (Idas »Ja, læg det ud« 20/12 via Le Chef på spørgsmålet: »Skal det nye Bibliotek ud? Der er ét rødt plus øverst, som kun tilbyder det, der kan oprettes på den side: dør, sektion eller note på forsiden, emne eller gruppe på en dør, og note eller dropdown på et emne. Det nye kommer direkte frem der, hvor det skal stå. Hver sektion har sin egen flise. Noterne har kun ⋯ (Omdøb · Flyt · Slet), og med Flyt kan du flytte en note direkte ind i Energibanken.«)
-
-- Baggrund: Ida 20/12: »der er simpelthen ingen sammenhæng i mit bibliotek eller muligheder... nu vil jeg fx genre samle alle mine noter i mit bibliotek under energibanken - men jeg kan ikke oprette noget eller gøre noget på de forskellige sider. det er virkelig frustrerende«.
-- Ét rødt plus pr. side, og ingen plus-rækker i listen. Plusset tilbyder kun sidens egne ting:
-  - forsiden: »Ny dør i <sektion> · Ny sektion · Ny note«;
-  - en dør: »Nyt emne (i <gruppe>) · Ny gruppe«;
-  - et emne: »Ny note i <dropdown> · Ny dropdown«.
-- Valget åbner én tom række der, hvor det nye kommer til at stå (som Notion). Enter opretter, og rækken står klar til det næste. En tom række, man går fra, forsvinder.
-- Hver sektion (også »Andet«), hver gruppe og hver dropdown står i sin egen hvide flise med overskriften inde i flisen. Dørens navn står midt i flisen.
-- Noterne har ingen etiket og ingen streg eller pil. De har kun ⋯ (Omdøb · Flyt · Slet) og grebet, og et tryk på titlen folder noten ud. Flyt viser alle emner og »<dør> › Noter«.
-- Kontakt: BIB_SAM_TIL. Spærre: BIBSAM (390 og 1440).
-
 ## LÅST · 20. december · UGERÆKKEN PÅ TELEFONEN: KUN 7 DAGE I ÉN RÆKKE · DATOFLISERNE SOM PÅ 3889 · KALFREM-LAYOUTET ALDRIG IGEN (Ida 20/12 via Le Chef, med skærmbillede af KALFREM-ugerækken: 14 datofliser i to rækker under »UGE 51–53 · 20. DEC.–2. JAN.«)
 Idas ord ordret: »og jeg vil aldrig se denne layout! Det skal kun være 7 dage og layoutet i datofliserne skal være ens med det nuværende«
 
