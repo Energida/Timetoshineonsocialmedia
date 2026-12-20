@@ -59,6 +59,15 @@
     var ri = klar() || b2Lag().querySelector('.se-nyrk input'); if (ri) { ri.blur(); document.body.focus(); }
     T(await vent(function () { return !b2Lag().querySelector('.se-nyrk'); }, 2000), 'B · den tomme række forsvinder ikke, når man går fra den');
     T(!(await vent(function () { return !!b2Lag().querySelector('.se-nyrk'); }, 800)), 'B · den tomme række kommer igen efter, man er gået fra den');
+    /* B3 · vindue uden fokus (GitHubs headless, rød 2 gange 20/12): blur/focus-hændelserne sendes ikke, men activeElement skifter. Rækken skal alligevel forsvinde */
+    var stop = function (e) { e.stopImmediatePropagation(); }; ['blur', 'focusout', 'focus', 'focusin'].forEach(function (h) { window.addEventListener(h, stop, true); });
+    try {
+      await plus(); await vaelg('Ny dør i Viden'); var ri3 = b2Lag().querySelector('.se-nyrk[data-se-ny="dor"] input');
+      T(!!ri3 && document.activeElement === ri3, 'B3 · rækken får ikke fokus uden fokus-hændelser');
+      await V(400); T(!!b2Lag().querySelector('.se-nyrk'), 'B3 · rækken forsvinder af sig selv, mens man står i den');
+      if (ri3) { ri3.blur(); document.body.focus(); }
+      T(await vent(function () { return !b2Lag().querySelector('.se-nyrk'); }, 2000), 'B3 · den tomme række forsvinder ikke uden fokus-hændelser (som hos GitHub)');
+    } finally { ['blur', 'focusout', 'focus', 'focusin'].forEach(function (h) { window.removeEventListener(h, stop, true); }); }
     /* B2 · langsom gemning (som på GitHubs maskine): går man fra rækken, mens døren gemmes, må rækken ikke dukke op igen og tage fokus */
     var nyE = b2NyEmne; window.b2NyEmne = async function () { var a = arguments, s2 = this; await V(1500); return nyE.apply(s2, a); };
     try {
