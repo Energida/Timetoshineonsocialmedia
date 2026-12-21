@@ -2894,6 +2894,15 @@ for FLAB in "390 844" "1440 940"; do
   echo "${UDFLA:-SELE FLYTALLE FEJL $1: ingen maaling}"
   echo "$UDFLA" | grep -q "SELE FLYTALLE OK $1" || HERO_OK=0
 done
+# CRMTAG (morgentjekket 21/12, løfte 1 på 390 og 1440): probe-crmtag.js paa 390 og 1440 — et filter med et eget tag viser kun leadet med tagget, også når reglen laves, før visningerne er hentet.
+KCTG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmtag.js")
+for CTGB in "390 844" "1440 940"; do
+  set -- $CTGB
+  RAACTG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KCTG" 2>&1)
+  UDCTG=$(echo "$RAACTG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMTAG')
+  echo "${UDCTG:-SELE CRMTAG FEJL $1: ingen maaling}"
+  echo "$UDCTG" | grep -q "SELE CRMTAG OK $1" || HERO_OK=0
+done
 # MODUL10VALG (Ida 17/12: »hvorfor kan jeg ikke vælge modul 10? Værktøjskassen?« · »hvor er værktøjskassen blevet af som modul 10??«): probe-modul10valg.js paa 390 og 1440 med live-dataens navne og id'er — »Vælg modul« og »Ret idéen« har alle elleve moduler med Modul 10 · Værktøjskassen (lektionstabellen bærer kundens tal, Studio basens), et tryk gemmer i den, og navnet er Studios (aldrig »Guides«, aldrig »Modul 9«) i Produkter, lektionsvalget og Studios reservenavn.
 KM10=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modul10valg.js")
 for M10B in "390 844" "1440 940"; do
