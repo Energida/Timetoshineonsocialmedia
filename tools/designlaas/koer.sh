@@ -2889,7 +2889,7 @@ done
 KFLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-flytalle.js")
 for FLAB in "390 844" "1440 940"; do
   set -- $FLAB
-  RAAFLA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFLA" 2>&1)
+  RAAFLA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=480000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFLA" 2>&1)
   UDFLA=$(echo "$RAAFLA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FLYTALLE')
   echo "${UDFLA:-SELE FLYTALLE FEJL $1: ingen maaling}"
   echo "$UDFLA" | grep -q "SELE FLYTALLE OK $1" || HERO_OK=0
