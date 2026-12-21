@@ -32,7 +32,7 @@
         if (parseInt(cs.fontWeight, 10) > 400 && (e.textContent || "").trim()) fund[t + ".fed=" + cs.fontWeight] = 1;
         if (!/Poppins/i.test(cs.fontFamily) && !e.classList.contains("ibn-kode") && e.children.length === 0 && (e.textContent || "").trim()) fund[t + ".skrift=" + cs.fontFamily.slice(0, 20)] = 1;
         if (cs.textOverflow === "ellipsis" && !e.closest(".ibn-rm")) fund[t + ".ellipsis"] = 1;
-        if (e.children.length === 0 && (e.textContent || "").trim() && e.scrollWidth > e.clientWidth + 1 && cs.overflow !== "visible" && !e.classList.contains("ibn-gemi-t")) fund[t + ".klippet"] = 1; });
+        if (e.children.length === 0 && (e.textContent || "").trim() && e.scrollWidth > e.clientWidth + 1 && cs.overflow !== "visible" && !e.classList.contains("ibn-gemi-t")) fund[t + ".klippet«" + (e.textContent || "").trim().slice(0, 30) + "»"] = 1; });
       ok("farver og skrift: " + navn, Object.keys(fund).length === 0, n + " elementer ¦ " + Object.keys(fund).join(" ¦ "));
     }
     function rkEns(sel, rodEl, navn, tol) { var l = [].filter.call(rodEl.querySelectorAll(sel), function (e) { return e.getClientRects().length; }); var rows = {}; l.forEach(function (e) { var x = e.getBoundingClientRect(); var k = Math.round(x.top / 4); (rows[k] = rows[k] || []).push(x); });
@@ -91,7 +91,7 @@
         function fl(t) { return [].filter.call(rod().querySelectorAll(".ibn-egmp"), function (e) { return e.getClientRects().length && (e.querySelector(".ibn-rm-n") || e.querySelector(".ibn-navn")).textContent.trim() === t; })[0] || null; }   /* 3/12: Energidas mapper som den nye Idébanks rigtige mapper */
         /* 1 · to faner */
         var chipNavne = PC ? [].map.call(document.querySelectorAll(".ibn-faner .ibn-chip"), function (e) { return e.textContent.trim(); }) : [].map.call(document.querySelectorAll("#screen2 .ch-faner .chip-btn"), function (e) { return e.textContent.trim(); });
-        ok("1 chips: Min idébank og Energidas idébank" + (PC ? " (computer)" : " (telefon: én række)"), PC ? chipNavne.join("|") === "Min idébank|Energidas idébank" : chipNavne.join("|") === "Content kalenderen|Min idébank|Energidas idébank|Inspiration|Arkiv", chipNavne.join("|"));
+        ok("1 chips: Min idébank · Energidas idébank · Inspiration · Arkiv (IBEG-låsen 20/12)" + (PC ? " (computer)" : " (telefon: én række)"), PC ? chipNavne.join("|") === "Min idébank|Energidas idébank|Inspiration|Arkiv" : chipNavne.join("|") === "Content kalenderen|Min idébank|Energidas idébank|Inspiration|Arkiv", chipNavne.join("|"));
         if (!PC) ok("1 telefonen: kun én række chips", document.querySelectorAll("#screen2 .ch-faner").length === 1 && !document.querySelector(".ibn-faner:not([style*='none'])") , "rækker=" + document.querySelectorAll("#screen2 .ch-faner").length + " computerrække=" + (getComputedStyle(document.getElementById("ibnFaner")).display));
         ok("1 Min idébank er åben først", !!Q(".ibn-ny, .ibn-tlf-felt") && !Q(".ibn-eg"), "ny idé-flise=" + !!Q(".ibn-ny, .ibn-tlf-felt"));   /* telefonen 25/11: skrivefeltet står uden flise */
         fane("energida"); await V(1500);
