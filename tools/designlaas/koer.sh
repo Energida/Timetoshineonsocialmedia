@@ -2199,6 +2199,16 @@ for IBKB in "390 844" "1440 940"; do
   echo "${UDIBK:-SELE IBK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIBK" | grep -q "SELE IBK OK $1" || HERO_OK=0
 done
+# KALPLUS (Ida 21/12 med skærmbillede af computerens kalender, ordret: »Hvorfor helvede mangler mine plusser? Hvornår er dette design for min kalender nogensinde blevet godkendt?«): probe-kalplus.js paa kundens side —
+# 1440: hver dag har praecis eet plus (.uge-opret), ikke daekket, og trykket aabner netop den dag (kalOpret stubbet); 390: telefonens dage har intet plus (KALDAGTOP). Modproevet: falder paa live 3914, bestaar med rettelsen.
+KKPL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalplus.js")
+for KKPLB in "390 844" "1440 940"; do
+  set -- $KKPLB
+  RAAKKPL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKPL" 2>&1)
+  UDKKPL=$(echo "$RAAKKPL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALPLUS')
+  echo "${UDKKPL:-SELE KALPLUS FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDKKPL" | grep -q "SELE KALPLUS OK $1" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")

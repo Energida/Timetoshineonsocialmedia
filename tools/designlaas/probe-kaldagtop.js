@@ -6,14 +6,12 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     showTab(8); await V(1800);
-    if (innerWidth > 900) {   /* COMPUTEREN (Le Chef 20/12 ud fra Idas »alle plus eller tilføj knapper skal fjernes«): ingen plus i dagene, »+ Ny« står stadig øverst */
+    if (innerWidth > 900) {   /* COMPUTEREN: »+ Ny« øverst og hele vejen til den valgte dag. Plusserne i dagene er tilbage (KALPLUS 21/12) og måles i probe-kalplus.js */
       tjek(typeof KAL_DAGTOP_UD_TAENDT !== "undefined", "kontakten KAL_DAGTOP_UD_TAENDT findes ikke");
-      if (typeof KAL_DAGTOP_UD_TAENDT !== "undefined" && !KAL_DAGTOP_UD_TAENDT) tjek(document.querySelectorAll("#screen8 .uge-opret").length >= 7, "slukket: computerens plusser i dagene er væk");
       KAL_DAGTOP_UD_TAENDT = true; showTab(8); await V(1800);
       var dg = [].filter.call(document.querySelectorAll("#screen8 .uge-dag"), function (x) { return x.getBoundingClientRect().height > 0; });
       tjek(dg.length >= 7, "computerens kalender viser " + dg.length + " dage");
-      var pl = [].filter.call(document.querySelectorAll("#screen8 .uge-dag button, #screen8 .uge-dag [onclick]"), function (b) { return /kalOpret|opretOpslag|Opret|Tilføj|Nyt opslag/i.test((b.getAttribute("onclick") || "") + " " + (b.getAttribute("aria-label") || "") + " " + (b.textContent || "")) || b.classList.contains("uge-opret"); });
-      tjek(pl.length === 0, "computerens dage har " + pl.length + " plus- eller tilføj-knapper");
+      /* KALPLUS 21/12 (Ida: »Hvorfor helvede mangler mine plusser?«): computerens dage har igen deres plus — det måler probe-kalplus.js. Her måles kun, at »+ Ny« står og fører hele vejen. */
       tjek(!![].find.call(document.querySelectorAll("#screen8 button"), function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && /opretOpslag\(\)/.test(b.getAttribute("onclick") || ""); }), "»+ Ny« øverst på computerens kalender mangler");
       /* HELE VEJEN (Le Chef 20/12: »+ Ny« → format → »Hvornår skal det postes« → vælg en dag → opslaget står på den dag): som kunden, med husets datovælger, en kommende dag */
       var vis = function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(x).visibility !== "hidden"; };
