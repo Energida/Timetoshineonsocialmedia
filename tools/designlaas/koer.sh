@@ -2938,6 +2938,15 @@ for IBEGB in "390 844" "1440 940"; do
   echo "${UDIBEG:-SELE IBEG FEJL $1: ingen maaling}"
   echo "$UDIBEG" | grep -q "SELE IBEG OK $1" || HERO_OK=0
 done
+# HJGVTOP genvejene øverst på Backstages Hjem (Ida 21/12 via Le Chef, live 3911: »mine genveje i admin er væk«): probe-hjgvtop.js paa 390 og 1440 — tre fastgjorte kunder, chip-rækken står før og uden for #hjNy lige under heroen/hilsenen, og et klik på hver chip kalder kundeStudioAabn med kundens kode, aldrig CRM. Modprøvet: faldt paa live 3911 (række top 894/752 inde i #hjNy), bestaar.
+KHJGV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjgvtop.js")
+for HJGVB in "390 844" "1440 940"; do
+  set -- $HJGVB
+  RAAHJGV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHJGV" 2>&1)
+  UDHJGV=$(echo "$RAAHJGV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJGVTOP')
+  echo "${UDHJGV:-SELE HJGVTOP FEJL $1: ingen maaling}"
+  echo "$UDHJGV" | grep -q "SELE HJGVTOP OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
