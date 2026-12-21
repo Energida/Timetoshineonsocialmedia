@@ -2970,6 +2970,15 @@ for HJGVB in "390 844" "1440 940"; do
   echo "${UDHJGV:-SELE HJGVTOP FEJL $1: ingen maaling}"
   echo "$UDHJGV" | grep -q "SELE HJGVTOP OK $1" || HERO_OK=0
 done
+# BRIEFGENVEJ (Ida 21/12 via Le Chef: »alt det der med hvis videoen allerede er optaget så man ikke skal bruge hele midterste del - og hele det med caption hvis man har den og den ikke skal deles op i 4 og alt det«): probe-briefgenvej.js paa 390 og 1440 som kunde — kontakten BRIEF_GENVEJ_TIL taendes kun i proeven. Slukket = ingen valg; »Videoen er allerede optaget« springer Fang dem, Fasthold og Optag over (idéen → captionen → Post); »Captionen er allerede skrevet« giver ét felt med mikrofon, captionen som den er; intet svar gaar tabt ved skift. Modproevet: faldt paa 3912, bestaar med bygningen (ogsaa med bred skrift).
+KBGV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefgenvej.js")
+for BGVB in "390 844" "1440 940"; do
+  set -- $BGVB
+  RAABGV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBGV" 2>&1)
+  UDBGV=$(echo "$RAABGV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFGENVEJ')
+  echo "${UDBGV:-SELE BRIEFGENVEJ FEJL $1: ingen maaling}"
+  echo "$UDBGV" | grep -q "SELE BRIEFGENVEJ OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

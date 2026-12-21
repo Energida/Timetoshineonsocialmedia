@@ -28698,7 +28698,7 @@ try { document.addEventListener("input", function (ev) { try { if (ev.target && 
   document.addEventListener("click", function (ev) { try { if (ev.target && ev.target.closest && ev.target.closest("#briefWrap")) { setTimeout(briefTomCirkel, 60); setTimeout(briefTomCirkel, 400); } } catch (e) {} }, true);
   document.addEventListener("keyup", function (ev) { try { if (ev.key === "Enter" && ev.target && ev.target.closest && ev.target.closest("#briefWrap")) setTimeout(briefTomCirkel, 60); } catch (e) {} }, true); } catch (e) {}
 function briefProcesOversigt() { try { briefKlipLaes(); } catch (e) {} try { saveBrief(true); } catch (e) {} briefMbVis("forside"); }   /* procesbarens foerste punkt (15/11): gem og vis briefoversigten */
-function briefProcesGaa(i) { try { briefKlipLaes(); } catch (e) {} try { if (i === 2 && b3UdenFasthold()) i = 1; } catch (e) {} BRIEF_SIDE_AKTIV = i; BRIEF_TRIN_AKTIV = 0; briefMbVis("skriv"); }
+function briefProcesGaa(i) { try { briefKlipLaes(); } catch (e) {} try { if (i === 2 && b3UdenFasthold()) i = 1; if (b3Sprunget(i)) i = 3; } catch (e) {} BRIEF_SIDE_AKTIV = i; BRIEF_TRIN_AKTIV = 0; briefMbVis("skriv"); }
 const __briefMbVisOrig = briefMbVis;
 briefMbVis = function () { const r = __briefMbVisOrig.apply(this, arguments); setTimeout(function () { try { briefProcesTegn(); } catch (e) {} try { briefTomCirkel(); } catch (e) {} try { briefTitelBlyant(); } catch (e) {} try { b3Tegn(); } catch (e) {} }, 30); setTimeout(function () { try { briefTomCirkel(); } catch (e) {} }, 400); return r; };
 
@@ -28711,7 +28711,7 @@ function b3Sv(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 function b3Idé() { return (IDEER || []).find(function (x) { return String(x.id) === String(BRIEF_ID); }) || null; }
 function b3Aktiv() { try { const it = b3Idé(); return !!it && !!BRIEF_ID && !(typeof ssEr === "function" && ssEr(it)) && !(typeof ssErStory === "function" && ssErStory()); } catch (e) { return false; } }
 /* BRIEFEN ÅBNER EFTER STATUS (Idas klik 18/11): Skriv indtil godkendelse · Optag ved Godkendt · Post når materialet er lagt op */
-function b3FraStatus() { const st = String((b3Idé() || {}).status || ""); if (st === "Godkendt") return "optag"; if (st === "Materiale uploadet" || st === "Klar til post" || st === "Postet" || st === "Målt") return "post"; return "skriv"; }
+function b3FraStatus() { const st = String((b3Idé() || {}).status || ""); if (st === "Godkendt") return b3HarOptaget() ? "post" : "optag"; if (st === "Materiale uploadet" || st === "Klar til post" || st === "Postet" || st === "Målt") return "post"; return "skriv"; }
 /* ==== v3424 · SPØRGSMÅL OG HJÆLP PR. INDHOLDSSØJLE (Idas forslag 21/11, ellevte udgave; »Ja, byg det i testkopien«) ====
    Indholdssøjlen styrer spørgsmålene og hjælpen; formatet styrer felterne. INTET NYT GEMMES: alle felter og nøgler er de samme som før — kun ordene, hjælpen og visningen skifter. */
 const B3_NAVN = { "1A": "1A · Produkt", "1B": "1B · Målgruppens situation", "2A": "2A · Menneskene bag", "2B": "2B · Bag om forretningen" };
@@ -28785,6 +28785,7 @@ function b3SamletTegn() { try { const el = document.getElementById("b3Samlet"); 
 try { document.addEventListener("input", function (ev) { try { if (ev.target && /^bf_(captionFoerste|captionRelevant|captionHistorie|ctaCaption)$/.test(ev.target.id || "")) b3SamletTegn(); } catch (e) {} }, true); } catch (e) {}
 function b3Vaelg(v) {
   if (v !== "optag" && v !== "post") v = "skriv";
+  if (v === "optag" && b3HarOptaget()) v = "post";   /* videoen er allerede optaget: der er intet at optage */
   try { if (typeof saveBrief === "function" && BRIEF_ID && BRIEF_MB_VIS === "skriv") saveBrief(true); } catch (e) {}   /* det skrevne gemmes, før visningen skiftes */
   B3_VIS = v; B3_BRIEF = BRIEF_ID;
   if (v === "skriv") { if (BRIEF_MB_VIS !== "skriv") briefMbVis("skriv", 0); else b3Tegn(); return; }   /* SKRIV = Overblikket og de tre trin; den gamle oversigt er delt ud på Optag og Post */
@@ -28875,6 +28876,28 @@ function b3FeltPynt() {
   try { b3SamletTegn(); } catch (e) {}
 }
 /* v3425 (Ida 21/11: »Billede har stadig et unødvendigt ekstra trin … fjern den separate Fasthold-side, ligesom ved Kort reel«): Kort reel og Billede har ingen Fasthold dem. Felterne står under Fang dem; intet svar slettes. */
+/* HAR ALLEREDE OPTAGET · HAR ALLEREDE CAPTION (Ida 21/12 via Le Chef: »alt det der med hvis videoen allerede er optaget så man ikke skal bruge hele midterste del - og hele det med caption hvis man har den og den ikke skal deles op i 4 og alt det«).
+   SLUKKET til Idas klik på det byggede. Intet slettes: valgene gemmes i briefen (alleredeOptaget · egenCaption · captionEgen). Fang dem, Fasthold dem og Optag skjules kun; deres tekst bliver stående og kommer igen, når valget slås fra.
+   Den indsatte caption står i ét felt (captionEgen) og bliver briefens caption, som den er; de fire felter beholder deres tekst. Spærre: BRIEFGENVEJ (probe-briefgenvej.js). */
+let BRIEF_GENVEJ_TIL = false;
+function b3ErVideo() { const f = String((BRIEF_STATE || {}).format || ""); return f === "Reel" || f === "Kort-reel"; }
+function b3HarOptaget() { try { return BRIEF_GENVEJ_TIL && b3Aktiv() && b3ErVideo() && !!BRIEF_STATE.alleredeOptaget; } catch (e) { return false; } }
+function b3HarCaption() { try { return BRIEF_GENVEJ_TIL && b3Aktiv() && !!BRIEF_STATE.egenCaption; } catch (e) { return false; } }
+function b3Sprunget(i) { try { return (i === 2 && b3UdenFasthold()) || ((i === 1 || i === 2) && b3HarOptaget()); } catch (e) { return false; } }
+function b3GenvejChip(k, navn) { try { if (!BRIEF_GENVEJ_TIL || !b3Aktiv()) return ""; if (k === "alleredeOptaget" && !b3ErVideo()) return ""; const on = !!BRIEF_STATE[k]; return '<div class="ark-chips b3-genvej"><button type="button" class="ark-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-genvej="' + k + '" onclick="b3GenvejSkift(\'' + k + '\')">' + esc(navn) + '</button></div>'; } catch (e) { return ""; } }
+function b3GenvejSkift(k) {
+  try { briefSkaermLaes(null); } catch (e) {}   /* det skrevne læses først, så intet går tabt */
+  BRIEF_STATE[k] = !BRIEF_STATE[k];
+  if (k === "egenCaption" && BRIEF_STATE.egenCaption && !String(BRIEF_STATE.captionEgen || "").trim()) {   /* det, der allerede står i de fire felter, står i det ene felt fra start */
+    BRIEF_STATE.captionEgen = [BRIEF_STATE.captionFoerste, BRIEF_STATE.captionRelevant, BRIEF_STATE.captionHistorie, BRIEF_STATE.ctaCaption].map(function (x) { return String(x || "").trim(); }).filter(function (x) { return x && x !== "na"; }).join("\n\n"); }
+  if (k === "egenCaption") BRIEF_STATE.caption = BRIEF_STATE.egenCaption ? String(BRIEF_STATE.captionEgen || "").trim() : [BRIEF_STATE.captionFoerste, BRIEF_STATE.captionRelevant, BRIEF_STATE.captionHistorie].map(function (x) { return String(x || "").trim(); }).filter(Boolean).join("\n\n");
+  try { saveBrief(true); } catch (e) {}
+  const s0 = BRIEF_SIDE_AKTIV, t0 = BRIEF_TRIN_AKTIV, varSkriv = BRIEF_MB_VIS === "skriv";
+  try { briefGentegnStille(); } catch (e) {}
+  try { if (varSkriv && (BRIEF_SIDE_AKTIV !== s0 || BRIEF_TRIN_AKTIV !== t0)) { BRIEF_SIDE_AKTIV = s0; BRIEF_TRIN_AKTIV = t0; briefMbVis("skriv", undefined, true); } } catch (e) {}   /* kunden bliver på trinnet, hvor valget blev truffet (telefonen landede ellers på Fakta) */
+  try { setTimeout(function () { const f = document.getElementById(k === "egenCaption" && BRIEF_STATE.egenCaption ? "bf_captionEgen" : "bf_none"); if (f && b3Pc()) f.focus(); }, 60); } catch (e) {}
+}
+function b3TilPost() { try { briefSkaermLaes(null); } catch (e) {} try { saveBrief(true); } catch (e) {} b3Vaelg("post"); }
 function b3UdenFasthold() { try { const f = String((BRIEF_STATE || {}).format || ""); return typeof b3Aktiv === "function" && b3Aktiv() && (f === "Kort-reel" || f === "Billede"); } catch (e) { return false; } }
 function b3SiderUdenFasthold(wrap) {
   try { if (!b3UdenFasthold()) return; const bil = String(BRIEF_STATE.format) === "Billede";
@@ -28914,14 +28937,14 @@ function b3TrinTegn(s7, baand) {
   if (b3Pc()) {
     const fl = function (i, navn, kl) { const nu = A === i; return '<button type="button" class="b3-tf' + (i === 0 ? ' b3-tf-ov' : '') + (nu ? ' nu' : '') + '" onclick="' + kl + '"' + (nu ? ' aria-current="step"' : '') + '>' + (i === 0 ? '' : B3_RAKET) + '<span>' + navn + '</span></button>'; };
     const UF = b3UdenFasthold();
-    h = fl(0, "Idéen", FT ? "briefProcesTrin(1)" : "briefProcesGaa(0)") + fl(1, "Fang dem", "briefProcesGaa(1)") + (UF ? "" : fl(2, "Fasthold dem", "briefProcesGaa(2)")) + fl(3, "Få dem til at handle", "briefProcesGaa(3)");
-    b3TrinKlasse(el, "b3-trin-pc" + (UF ? " b3-tre" : ""));
+    h = fl(0, "Idéen", FT ? "briefProcesTrin(1)" : "briefProcesGaa(0)") + (b3Sprunget(1) ? "" : fl(1, "Fang dem", "briefProcesGaa(1)")) + (b3Sprunget(2) ? "" : fl(2, "Fasthold dem", "briefProcesGaa(2)")) + fl(3, "Få dem til at handle", "briefProcesGaa(3)");
+    b3TrinKlasse(el, "b3-trin-pc" + (b3HarOptaget() ? " b3-to" : UF ? " b3-tre" : ""));
   } else {
     /* TELEFONEN: Fakta er første trin (Ida 8/11, klik 19/11 »Fakta først«, igen 22/11: »faktaboksen skal have sin egen side og ikke under ideen«). Rækkefølgen: Fakta · Idéen · Fang dem · Fasthold · Handle.
        Under stregerne står de korte navne fra før v3425 (»Fasthold«, »Handle«), så fem navne kan læses på 390; det hele navn står som overskrift over stregerne. */
     const TR = FT ? [{ n: "Fakta", k: "Fakta", kl: "briefProcesTrin(0)" }, { n: "Idéen", k: "Idéen", kl: "briefProcesTrin(1)" }] : [{ n: "Idéen", k: "Idéen", kl: "briefProcesGaa(0)" }];   /* TRINNET HEDDER »IDÉEN« (Ida 22/11: »spørgsmålet er sku om overblikket ikke bare er post???« + klik »Trinnet hedder »Idéen««) — vælter »Overblikket« fra 18/11 for dette trin; Post er overblikket over det færdige opslag */
     const UF = b3UdenFasthold();
-    [["Fang dem", 1, "Fang dem"], ["Fasthold dem", 2, "Fasthold"], ["Få dem til at handle", 3, "Handle"]].forEach(function (x) { if (UF && x[1] === 2) return; TR.push({ n: x[0], k: x[2], s: x[1], kl: "briefProcesGaa(" + x[1] + ")" }); });
+    [["Fang dem", 1, "Fang dem"], ["Fasthold dem", 2, "Fasthold"], ["Få dem til at handle", 3, "Handle"]].forEach(function (x) { if (UF && x[1] === 2) return; if (b3Sprunget(x[1])) return; TR.push({ n: x[0], k: x[2], s: x[1], kl: "briefProcesGaa(" + x[1] + ")" }); });
     let NI = A === 0 ? (FT ? Math.min(T, 1) : 0) : A + (FT ? 1 : 0);
     if (A > 0) { const fx = TR.findIndex(function (t0) { return t0.s === A; }); if (fx > -1) NI = fx; }
     h = '<div class="b3-ts-navn">' + TR[NI].n + '</div><div class="b3-ts-rk">' + TR.map(function (t, i) { const nu = i === NI, g = i < NI; return '<button type="button" class="b3-ts' + (nu ? ' nu' : '') + (g ? ' gaa' : '') + '" onclick="' + t.kl + '"' + (nu ? ' aria-current="step"' : '') + ' aria-label="' + t.n + '"><b></b><span>' + t.k + '</span></button>'; }).join("") + '</div>';
@@ -28953,7 +28976,7 @@ function b3Tegn() {
   try { b3FeltPynt(); } catch (e) {}
   /* PORTEN 19/11 (målt: b3Tegn kørte 16 gange i sekundet, så længe en brief stod åben, og dækfladen blev stående i 4 sek. ved hvert sideskift): vælgeren blev skrevet om ved HVER tegning,
      det vækkede b3's egen vagt (MutationObserver), som tegnede igen — i ring. Nu skrives den kun, når den faktisk er ændret (samme greb som trin-rækken og Optag). */
-  const vh = [["skriv", "Skriv"], ["optag", "Optag"], ["post", "Post"]].map(function (x) { const on = B3_VIS === x[0]; return '<button type="button" role="tab" aria-selected="' + on + '" class="b3-fane' + (on ? ' on' : '') + '" onclick="b3Vaelg(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("");
+  const vh = [["skriv", "Skriv"], ["optag", "Optag"], ["post", "Post"]].filter(function (x) { return !(x[0] === "optag" && b3HarOptaget()); }).map(function (x) { const on = B3_VIS === x[0]; return '<button type="button" role="tab" aria-selected="' + on + '" class="b3-fane' + (on ? ' on' : '') + '" onclick="b3Vaelg(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("");
   if (v.__h !== vh || !v.firstElementChild) { v.innerHTML = vh; v.__h = vh; }
   const b = document.body; b.classList.add("b3-paa"); b.classList.toggle("b3-optag", B3_VIS === "optag"); b.classList.toggle("b3-post", B3_VIS === "post");
   try { b.classList.toggle("b3-bil", String((BRIEF_STATE || {}).format || "") === "Billede"); } catch (e) {}
@@ -29234,7 +29257,7 @@ function briefForsideTegn(G, grupper, wrap, navM) {
   /* CAPTIONEN = de tre fliser (foerste linje · historien · handlingen) + hashtags — vist som den caption, der skal postes (17/9) */
   try { briefCaptionDel(); } catch (e) {}
   const capF = T(B.captionFoerste), capR = T(B.captionRelevant), capH = T(B.captionHistorie), capA = T(B.ctaCaption), tags = T(B.hashtags);
-  const cap = [capF, capR, capH, capA].filter(Boolean).join("\n\n");   /* fire trin (20/9) */
+  const cap = (typeof b3HarCaption === "function" && b3HarCaption()) ? T(B.captionEgen) : [capF, capR, capH, capA].filter(Boolean).join("\n\n");   /* fire trin (20/9) · den indsatte caption, som den er (21/12) */
   const capFuld = cap + (tags ? "\n\n" + tags : "");
   const laesCap = ["Caption. " + (cap || "Mangler") + (tags ? ". " + tags.replace(/#/g, "hashtag ") : "")];
   /* MAALGRUPPEN SOM PAAMINDELSE UNDER TITLEN (Ida 17/9: »man kan godt have tendens til at glemme, hvem man taler til, naar man udfoerer content«) */
@@ -29253,7 +29276,7 @@ function briefForsideTegn(G, grupper, wrap, navM) {
      og aabner det foerste hul; er coverbillede og caption faerdige, er der ingen knap. */
   let cvH0 = ""; try { cvH0 = cvForsideHtml(); } catch (e) { cvH0 = ""; }
   const cvFaerdig = !!cvH0 && cvH0.indexOf("pf-mangler") < 0;
-  const capFaerdig = !![T(B.captionFoerste), T(B.captionRelevant), T(B.captionHistorie), T(B.ctaCaption)].filter(Boolean).length;
+  const capFaerdig = (typeof b3HarCaption === "function" && b3HarCaption()) ? !!T(B.captionEgen) : !![T(B.captionFoerste), T(B.captionRelevant), T(B.captionHistorie), T(B.ctaCaption)].filter(Boolean).length;
   const harBeskr = !!(T(B.beskrivelse) || T(B.ide));
   const iGang = harBeskr || !!hook || (Array.isArray(B.klip) && B.klip.some(function (k) { return k && (T(k.ser) || T(k.tekst) || T(k.siger)); })) || capFaerdig || cvFaerdig;
   if (BRIEF_REDIG === null) BRIEF_REDIG = !iGang;   /* tom brief starter i redigér-tilstand (Ida 4/11) */
@@ -30296,7 +30319,7 @@ function briefSiderTegn(G, grupper, wrap, navM, bud) {
     /* TILBAGE PAA SKRIVESIDENS FOERSTE SIDE PAA TELEFONEN (natten 7/10, revision fund 49 — CLAUDE.md §4 »Der skal altid staa Tilbage«): kun oejet foerte
        tilbage til briefoversigten. Samme graa knap som de andre sider; gemmer og viser briefoversigten. Kun telefonen (computeren har stien). */
     navM.innerHTML = '<span class="bsd-venstre">' + ((akt > 0 || ti.t > 0) && !(akt === 0 && ti.t <= 1 && ti.fakta && typeof b3Aktiv === "function" && b3Aktiv() && typeof b3Pc === "function" && b3Pc()) ? '<button type="button" class="dbtn bsd-tilbage" onclick="briefTrinGaa(-1)">Tilbage</button>' : '<button type="button" class="dbtn bsd-tilbage bsd-tilbage-tlf" onclick="if(typeof b3Aktiv===\'function\'&&b3Aktiv()){briefTilbage()}else{try{saveBrief(true)}catch(e){}briefMbVis(\'forside\')}">Tilbage</button>') + '</span>'
-      + ((akt === sider.length - 1 && ti.t === ti.n - 1) ? briefSendKnapHtml() + '<button type="button" class="dbtn primary" onclick="briefSkrivGem(this)">Gem ændringer</button>' : '<button type="button" class="dbtn bsd-gem" onclick="briefSkrivGem(this)">Gem ændringer</button><button type="button" class="dbtn primary" onclick="briefTrinGaa(1)">' + ((ti.t < ti.n - 1 && ti.navne && ti.navne[ti.t + 1]) ? ((typeof b3Aktiv === "function" && b3Aktiv()) ? "Næste" /* DEN NYE BRIEF (Ida 19/11: »der skal kun stå næste på knappen«) */ : "Næste: " + esc((ti.fakta && ti.t === 0 && ti.navne[1] === "Idéen" && typeof b3Aktiv === "function" && b3Aktiv() && typeof b3Pc === "function" && !b3Pc()) ? "Idéen" : ti.navne[ti.t + 1]))   /* B2B RUNDE 1 (19/11): i den nye brief hedder trinnet efter Fakta »Overblikket« (stregerne og flisen) — knappen på telefonens Fakta-trin siger det samme */ : "Næste") + '</button>');   /* »NÆSTE: IDÉEN« PAA TELEFONEN (Ida 12/11: »ingen kunder forstå at de selv skal klikke på chipsen med ideen«) — knappen siger, hvilken chip den fører til */   /* GEM AENDRINGER PAA HVER SIDE (Ida 24/9 kl. 23.19: »På hver side i briefen skal man kunne klikke gem ændringer! Og så komme tilbage til briefoversigten«) — graa, roed er Naeste */
+      + ((akt === sider.length - 1 && ti.t === ti.n - 1) ? ((typeof b3HarOptaget === "function" && b3HarOptaget()) ? '<button type="button" class="dbtn bsd-gem" onclick="briefSkrivGem(this)">Gem ændringer</button><button type="button" class="dbtn primary" onclick="b3TilPost()">Næste</button>' /* videoen er optaget: fra captionen videre til Post (upload og posting) */ : briefSendKnapHtml() + '<button type="button" class="dbtn primary" onclick="briefSkrivGem(this)">Gem ændringer</button>') : '<button type="button" class="dbtn bsd-gem" onclick="briefSkrivGem(this)">Gem ændringer</button><button type="button" class="dbtn primary" onclick="briefTrinGaa(1)">' + ((ti.t < ti.n - 1 && ti.navne && ti.navne[ti.t + 1]) ? ((typeof b3Aktiv === "function" && b3Aktiv()) ? "Næste" /* DEN NYE BRIEF (Ida 19/11: »der skal kun stå næste på knappen«) */ : "Næste: " + esc((ti.fakta && ti.t === 0 && ti.navne[1] === "Idéen" && typeof b3Aktiv === "function" && b3Aktiv() && typeof b3Pc === "function" && !b3Pc()) ? "Idéen" : ti.navne[ti.t + 1]))   /* B2B RUNDE 1 (19/11): i den nye brief hedder trinnet efter Fakta »Overblikket« (stregerne og flisen) — knappen på telefonens Fakta-trin siger det samme */ : "Næste") + '</button>');   /* »NÆSTE: IDÉEN« PAA TELEFONEN (Ida 12/11: »ingen kunder forstå at de selv skal klikke på chipsen med ideen«) — knappen siger, hvilken chip den fører til */   /* GEM AENDRINGER PAA HVER SIDE (Ida 24/9 kl. 23.19: »På hver side i briefen skal man kunne klikke gem ændringer! Og så komme tilbage til briefoversigten«) — graa, roed er Naeste */
     navM.classList.add("bsd-nav");
     return;
   }
@@ -30415,7 +30438,7 @@ function briefTrinGaa(d) {
   const i = BRIEF_TRIN_INFO || { t: 0, n: 1 };
   if (d > 0) { if (i.t < i.n - 1) BRIEF_TRIN_AKTIV = i.t + 1; else { BRIEF_SIDE_AKTIV = BRIEF_SIDE_AKTIV + 1; BRIEF_TRIN_AKTIV = 0; } }
   else { if (i.t > 0) BRIEF_TRIN_AKTIV = i.t - 1; else { BRIEF_SIDE_AKTIV = Math.max(0, BRIEF_SIDE_AKTIV - 1); BRIEF_TRIN_AKTIV = 999; } }
-  try { if (BRIEF_SIDE_AKTIV === 2 && b3UdenFasthold()) BRIEF_SIDE_AKTIV = d > 0 ? 3 : 1; } catch (e) {}
+  try { let v = 0; while (v++ < 3 && BRIEF_SIDE_AKTIV > 0 && BRIEF_SIDE_AKTIV < 3 && b3Sprunget(BRIEF_SIDE_AKTIV)) BRIEF_SIDE_AKTIV += d > 0 ? 1 : -1; } catch (e) {}   /* sprungne sider (Fasthold ved Kort reel og Billede; Fang dem og Fasthold, når videoen allerede er optaget) */
   try { saveBrief(true); } catch (e) {}
   briefMbVis("skriv", undefined, true);
 }
@@ -30514,7 +30537,7 @@ function briefSideGaa(n) { if (n > BRIEF_SIDE_AKTIV) { try { briefHookHuskTjek()
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - t0 > 800) return;
     try { if (String(window.getSelection && window.getSelection().toString() || "").length) return; } catch (x) {}
     const akt = BRIEF_SIDE_AKTIV || 0; let til = akt + (dx < 0 ? 1 : -1);
-    try { if (til === 2 && b3UdenFasthold()) til = dx < 0 ? 3 : 1; } catch (x) {}
+    try { let v = 0; while (v++ < 3 && til > 0 && til < 3 && b3Sprunget(til)) til += dx < 0 ? 1 : -1; } catch (x) {}
     /* DEN NYE BRIEF: Fakta og Overblikket er to trin på første side — swipet følger stregerne: Fakta · Idéen · Fang dem · Fasthold · Handle */
     try { if (typeof b3Aktiv === "function" && b3Aktiv() && akt === 0 && briefHarFaktaTrin()) { const tr = (BRIEF_TRIN_INFO && BRIEF_TRIN_INFO.t) || 0;
       if (dx < 0 && tr === 0) { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {} briefProcesTrin(1); return; }
@@ -36328,7 +36351,7 @@ function openBriefSide(id) {
   /* TITELFELTET UNDER IDÉEN ER UDE (Ida 17/11: »kan vi så fjerne titlen i ideen?!«) — titlen rettes med blyanten ved titlen oeverst. Det gamle felt staar i TITELFELT_UDE og tegnes ikke. */
   const TITELFELT = "";
   const TITELFELT_UDE = qE('Titel', '<input type="text" class="sk-input" id="bfTitelFelt" maxlength="90" autocomplete="off" value="' + esc(it.titel || "") + '" placeholder="Giv opslaget et navn" style="width:100%;" oninput="briefTitelFeltInd(this)" onblur="briefTitelFeltSlut(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">');
-  const IDEFELT = TITELFELT + qE('Hvad er idéen?', ta('beskrivelse', 'Idéen, som du ville fortælle den til en kollega, og de produkter, der skal fremhæves …', 90, true)) + mgIde + (function () { try { return ssHtml(); } catch (e) { return ""; } })();
+  const IDEFELT = TITELFELT + qE('Hvad er idéen?', ta('beskrivelse', 'Idéen, som du ville fortælle den til en kollega, og de produkter, der skal fremhæves …', 90, true) + b3GenvejChip("alleredeOptaget", "Videoen er allerede optaget")) + mgIde + (function () { try { return ssHtml(); } catch (e) { return ""; } })();
   /* DEN ROEDE HERO PAA ALLE WIZARD-SIDER (mockup 708d4fda — Idas paapegning 31/8:
      "den røde store flise jeg godkendte i mockup er der heller ikke"). Samme klasser
      som overblikkets hero, med KUN de valgte chips (format · postes · ansvar). */
@@ -36866,14 +36889,18 @@ function openBriefSide(id) {
         const capPh = (spm, linje) => String((spm ? spm + ' ' : '') + linje).trim().replace(/&/g, "&amp;").replace(/"/g, "&quot;");   /* spoergsmaalet er overskriften; placeholderen er kun forklaringen (Ida 7/10) */
         try { setTimeout(function () { const f = document.getElementById("bf_captionFoerste"), t = document.getElementById("capTal"); if (!f || !t) return; const u = function () { const n = String(f.value || "").length; t.textContent = n + " af 125"; t.classList.toggle("over", n > 125); }; f.addEventListener("input", u); u(); }, 0); } catch (e) {}
         return '<div class="pf-sek cap-sek"><span>Caption</span><i class="pf-sek-s"></i></div>'
-          + capQ(cSp(0, 'Hvad får ' + mgC + ' til at stoppe op?'), '', '', ta('captionFoerste', capPh('', cPh(0, 'Et problem, et ønske eller et spørgsmål, de genkender med det samme.')), 54, true), true)
+          + (b3HarCaption() ? ''
+          + capQ('Din caption', '', '', ta('captionEgen', 'Sæt captionen ind, som den er', 160, true) + b3GenvejChip("egenCaption", "Captionen er allerede skrevet")
+              + '<textarea id="bf_caption" style="display:none;">' + esc(BRIEF_STATE.caption || "") + '</textarea>', false)
+          : ''
+          + capQ(cSp(0, 'Hvad får ' + mgC + ' til at stoppe op?'), '', '', ta('captionFoerste', capPh('', cPh(0, 'Et problem, et ønske eller et spørgsmål, de genkender med det samme.')), 54, true) + b3GenvejChip("egenCaption", "Captionen er allerede skrevet"), true)
           + capQ(cSp(1, 'Hvorfor betyder det noget for dem?'), '', '', ta('captionRelevant', capPh('', cPh(1, 'Sæt ord på, hvordan det føles. Så ser de sig selv i det.')), 54, true), false)
           + capQ(cSp(2, 'Hvad får de ud af det?'), '', '', ta('captionHistorie', capPh('', cPh(2, 'Hvad gør det lettere, rarere eller klogere for dem?')), 80, true)
               + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;">' + (CONTENT_MAKKER_TIL ? '<button type="button" class="cm-chip" onclick="aiKollegaFelt(this, \'caption\')">Spørg din content makker om en caption</button>' : '') + '</div>'
               + '<div id="koCaptionUd" style="margin-top:6px;"></div>'
               + '<textarea id="bf_caption" style="display:none;">' + esc(BRIEF_STATE.caption || "") + '</textarea>', false)
           + capQ(cSp(3, 'Hvad skal de gøre nu?'), '', '', ta('ctaCaption', capPh('', cPh(3, 'Én handling, de nemt kan gøre, lige når de har set opslaget.'))), false)
-          + (sjC ? q2('<span class="b3-capnavn">Den samlede caption</span>', '<div class="b3-samlet" id="b3Samlet"></div>', 'cap-q cap-q-titel b3-samlet-q') : '')
+          + (sjC ? q2('<span class="b3-capnavn">Den samlede caption</span>', '<div class="b3-samlet" id="b3Samlet"></div>', 'cap-q cap-q-titel b3-samlet-q') : ''))
           /* HASHTAGS ER SIN EGEN FLISE (Idas klik 1/11, Hans-testen B6: »Hvilket af de to felter skal jeg skrive i?«) — stod foer i samme flise som »Hvad skal de goere nu?« uden streg (regel 27/10) */
           + capQ('Hashtags', '', '', (function () {
                   const alleHtg = String(BRIEF_STATE.hashtags || "").split(/\s+/).filter(Boolean);
@@ -38430,7 +38457,7 @@ async function energiGemTilSenere() {
    dem, saa et gem fra en anden side aldrig kan tomme dem (gem-reglen 4/8). */
 /* CONTENT MAKKERENS KNAPPER ER SKJULT (Idas klik 20/9 kl. 13.50: »Skjul dem nu« — til vi ved, hvor de giver mening). Motoren (aiKollegaFelt) bestaar; kun knapperne er vaek. */
 const CONTENT_MAKKER_TIL = false;
-const BRIEF_TEKSTFELTER = ["indblikTid","indblikSpring","indblikInt","maal","beskrivelse","udbytte","vinkel","loesning","indhold","voiceover","musik","thumb","hook","hookTekst","thumbBillede","ctaVinkel","caption","captionFoerste","captionRelevant","captionHistorie","ctaVideo","ctaCaption","manychatOrd","raafiler","linkIndhold","musikLink","faerdig","medIIndhold","hvorLaves","hvemPerson","hashtags","inspiration"];   /* captionFoerste/captionHistorie: captionens tre fliser paa computeren (17/9) — samles i caption */   /* musikLink: Link til musik (16/9) */   /* hashtags: de fem #-felter samler til bf_hashtags (31/8) */
+const BRIEF_TEKSTFELTER = ["indblikTid","indblikSpring","indblikInt","maal","beskrivelse","udbytte","vinkel","loesning","indhold","voiceover","musik","thumb","hook","hookTekst","thumbBillede","ctaVinkel","caption","captionFoerste","captionRelevant","captionHistorie","captionEgen","ctaVideo","ctaCaption","manychatOrd","raafiler","linkIndhold","musikLink","faerdig","medIIndhold","hvorLaves","hvemPerson","hashtags","inspiration"];   /* captionFoerste/captionHistorie: captionens tre fliser paa computeren (17/9) — samles i caption */   /* musikLink: Link til musik (16/9) */   /* hashtags: de fem #-felter samler til bf_hashtags (31/8) */
 
 /* CAPTIONENS TO FOERSTE DELE (computer, 17/9): findes de ikke endnu paa en brief, deles den gemte caption — foerste linje for sig, resten som historien.
    Kun visningen; captionen samles igen ved hvert gem (briefCaptionSaml). */
@@ -38455,6 +38482,7 @@ function briefCaptionDel() {
 }
 function briefCaptionSaml() {
   const b = BRIEF_STATE; if (!b) return;
+  if (typeof b3HarCaption === "function" && b3HarCaption()) { if (document.getElementById("bf_captionEgen")) { b.caption = String(b.captionEgen || "").trim(); const f0 = document.getElementById("bf_caption"); if (f0) f0.value = b.caption; } return; }   /* den indsatte caption er captionen, som den er — de fire felter samles ikke oven i den */
   if (!document.getElementById("bf_captionFoerste") && !document.getElementById("bf_captionHistorie") && !document.getElementById("bf_captionRelevant")) return;   /* kun naar de tre fliser er paa skaermen */
   b.caption = [String(b.captionFoerste || "").trim(), String(b.captionRelevant || "").trim(), String(b.captionHistorie || "").trim()].filter(Boolean).join("\n\n");   /* fire trin (20/9): aabningen · goer det relevant · vis vaerdien */
   const f = document.getElementById("bf_caption"); if (f) f.value = b.caption;
@@ -44752,8 +44780,9 @@ function briefNaesteHul() {
       for (let n = 0; n < vis.length; n++) { if (!T(vis[n].k.ser)) return { navn: "Beskriv klip " + (n + 1), sel: "#bf_klip_" + vis[n].i + "_ser" }; }
       if (!T(B.ctaVideo)) return { navn: "Vælg, hvad de skal gøre", sel: "#bf_ctaVideo, #briefKlipHolder" };
     }
-    const cap = [T(B.captionFoerste), T(B.captionRelevant), T(B.captionHistorie), T(B.ctaCaption)].filter(Boolean).join("");
-    if (!cap) return { navn: "Skriv captionen", sel: "#bf_captionFoerste, #bf_caption" };
+    const egenC = typeof b3HarCaption === "function" && b3HarCaption();
+    const cap = egenC ? T(B.captionEgen) : [T(B.captionFoerste), T(B.captionRelevant), T(B.captionHistorie), T(B.ctaCaption)].filter(Boolean).join("");
+    if (!cap) return { navn: "Skriv captionen", sel: egenC ? "#bf_captionEgen" : "#bf_captionFoerste, #bf_caption" };
   } catch (e) {}
   return null;
 }
@@ -45145,7 +45174,7 @@ function briefVisFelter(b, it) {
          hashtags"). Saadan staar den ogsaa, naar den bliver kopieret og sat ind — fladen
          viser det, der faktisk skal postes. Datanoeglerne caption, ctaCaption og hashtags
          er uroerte; det er KUN visningen, der samler dem. */
-      t: [v(b.caption), v(erKarrusel ? b.ctaVideo : b.ctaCaption), v(b.hashtags)].filter(Boolean).join("\n\n"), hvor: "2", bred: true, rum: "hoved", del: 3 },   /* spalterne UDE (31/8): hashtags skal staa SIDST, ikke oeverst i spalte 2 */
+      t: [v(b.caption), (typeof b3HarCaption === "function" && b3HarCaption()) ? "" : v(erKarrusel ? b.ctaVideo : b.ctaCaption), v(b.hashtags)].filter(Boolean).join("\n\n"), hvor: "2", bred: true, rum: "hoved", del: 3 },   /* spalterne UDE (31/8): hashtags skal staa SIDST, ikke oeverst i spalte 2 */
     /* CTA'en staar som CHIP i heroen (megafonen) — raekken her var en dublet
        (Emil-passet 31/8, dublet-reglen 27/7). Feltet RETTES stadig i wizarden. */
     /* CTA'ens EGEN flise findes ikke mere (Ida 4/9): den staar inde i captionen nu,
@@ -118147,7 +118176,7 @@ html body.b3-paa:not(.b3-optag):not(.b3-post):not(#q0):not(#q1):not(#q2):not(#q3
 @media (max-width:899px) { html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #b3Trin .b3-ts span { white-space:normal !important; overflow:visible !important; line-height:14px !important; }
   html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #b3Trin .b3-ts { justify-content:flex-start !important; } }
 /* v3425 · Kort reel og Billede har tre trin: tre lige brede piller */
-@media (min-width:900px) { html body.b3-paa:not(.b3-optag):not(.b3-post):not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #briefGrid > #b3Trin.b3-trin-pc.b3-tre { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
+@media (min-width:900px) { html body.b3-paa:not(.b3-optag):not(.b3-post):not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #briefGrid > #b3Trin.b3-trin-pc.b3-tre { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } html body.b3-paa:not(.b3-optag):not(.b3-post):not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #briefGrid > #b3Trin.b3-trin-pc.b3-to { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
 /* (22/11: reglen »24 luft mellem idé-flisen og fakta på Overblikket« fra v3425 er taget ud — Fakta er sin egen side på telefonen igen) */
 /* v3425 · KORT REEL under Fang dem: spørgsmålet »Hvad ser man?« i samme skrift som de andre spørgsmål, ingen streg ved feltet, hooket kun ét sted */
 html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) #screen7 #briefWrap .klip-kort > .b3-kr-skjul { display:none !important; }
