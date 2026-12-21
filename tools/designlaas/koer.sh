@@ -2618,6 +2618,16 @@ for PLTB in "390 844" "1440 940"; do
   echo "${UDPLT:-SELE PLUSTOMT FEJL $1: ingen maaling}"
   echo "$UDPLT" | grep -q "SELE PLUSTOMT OK $1" || HERO_OK=0
 done
+# HJEMPLUS2 (Ida 20/12, ordret: »hvor er nu - jeg skal bare have skrevet det ned?«): efter Studio gav plusset på Hjem Studios valg; Hjems plus skal give »Aftale«, »Jeg skal bare have skrevet det ned«
+# og »Idé til manus« (Idas rækkefølge 17/12), også når Studio tegnes igen bag Hjem; Studios plus er uændret. probe-hjemplus2.js paa 390 og 1440.
+KHP2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemplus2.js")
+for HP2B in "390 844" "1440 940"; do
+  set -- $HP2B
+  RAAHP2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KHP2" 2>&1)
+  UDHP2=$(echo "$RAAHP2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMPLUS2')
+  echo "${UDHP2:-SELE HJEMPLUS2 FEJL $1: ingen maaling}"
+  echo "$UDHP2" | grep -q "SELE HJEMPLUS2 OK $1" || HERO_OK=0
+done
 # MODDATO (Ida 18/12 via Le Chef: »disse datofelter forvirrer mig helt vild!«): Studios »Åbner«-felt i modullisten og sidekolonnen viser reglen i husets ord eller datoen, aldrig en tom dd.mm.åååå; tryk åbner modulkortets datovælger; slukket som i dag. 390 og 1440.
 KMDAT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-moddato.js")
 for MDATB in "390 844" "1440 940"; do

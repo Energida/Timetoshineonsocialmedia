@@ -63898,7 +63898,7 @@ function klipUploads(arr) {
 function renderKlipperum() {
   try { if (KLIP_ER_IDA) miHentIgenHvisGammel(); } catch (e) {}   /* MANUSFLET: en anden fanes flytning ses uden genindlæsning */
   try { document.body.classList.remove("ms2-lek"); } catch (e) {}   /* sættes igen nedenfor, når en lektion står åben på den nye modulside (v3413) */
-  try { if (KLIP_ER_IDA && typeof bf3BaandKnapVis === "function") bf3BaandKnapVis(null); } catch (e) {}   /* plusset saettes af den visning, der har noget at tilfoeje (24/9) */
+  try { if (KLIP_ER_IDA && typeof bf3BaandKnapVis === "function" && studioErVist()) bf3BaandKnapVis(null); } catch (e) {}   /* HJEMPLUS 20/12: kun når Studio er den viste side */   /* plusset saettes af den visning, der har noget at tilfoeje (24/9) */
   try { const h = document.querySelector("#dside-klip .klip-hoved .ch-titel"); if (h && !(KLIP_VISNING === "moduler" && typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) && h.textContent !== "Energida Studio") h.textContent = "Energida Studio"; } catch (e) {}   /* produktsiden skriver produktets navn i coveret (24/9) */
   try { renderManusIdeer(); } catch(e) {}
   const badge = document.getElementById("klipCount");
@@ -77898,7 +77898,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3904";
+const APP_VERSION = "3905";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -108129,7 +108129,7 @@ function klipBud6Tegn(el) {
       el.innerHTML = '<div class="bs3">' + prodTop + bf3Ver("Deltagere")
         + (delt.length ? delt.map(function (k) { return bf3Fl(esc(venterKundeNavn(k)), "", "kundeSideVis('" + esc(k) + "')"); }).join("") : bf3Tom("Ingen deltagere endnu."))
         + '<div class="bs3-ideer-knap"><button type="button" class="dbtn mq-tap" onclick="klipVisningSaet(\'studie\')">Tilbage til Overblik</button></div></div>';
-      try { bf3BaandKnapVis(null); } catch (e) {}
+      try { if (studioErVist()) bf3BaandKnapVis(null); } catch (e) {}   /* HJEMPLUS 20/12 */
       try { sideKlarNaar("klipPageList"); } catch (e) {}
       try { bsBaandPlanlaeg(); } catch (e) {}
       bf3StudioRyd();
@@ -108406,6 +108406,7 @@ const bf3_teknikDoereGammel = window.BF3_GAMMEL.teknikDoereTegn;
 /* BYGGELISTEN UNDER TEKNIK (Ida 28/11: »kunne vi lave sådan en byggeliste under teknik?« · »Ja, byg begge«): hver bestilling fra Ida som én række — navn, kort beskrivelse, status og version.
    Status: koe (I kø) · bygges · ja (Klar til dit ja) · ude. Den aktive tråd retter listen i samme udgave som ændringen (fyldt fra GODKENDT MEN IKKE UDE.md). Ingen database. */
 const BYGGELISTE = [
+  { n: "HJEMPLUS: Hjems plus giver Hjems egne valg efter Studio", b: "Kunden." },
   { n: "MODUL7: Modul og Lektion står tomme uden for Studio", b: "Kunden." },
   { n: "CRMKLIK: klikket i CRM sidder kun på rækkerne", b: "Kunden." },
   { n: "CRMTAG: filteret med eget tag virker", b: "Kunden." },
@@ -110873,6 +110874,13 @@ function bf3BaandKnapVis(side, iRummet) {
       b2.title = "Tilføj"; b2.setAttribute("aria-label", "Tilføj"); b2.onclick = function () { valgFliseArk("Tilføj", [[nyt[0], nyt[1], "tekst"], ["Idé til manus", "miStudioIdeHer()", "tekst"]]); }; } } } } catch (e) {}
   return r; }; })();
 (function () { const g = bf3BaandKnapVis; bf3BaandKnapVis = function (side) { try { const k = document.getElementById("bf3RumKnap"); if (k && side !== "auto") delete k.dataset.auto; } catch (e) {} return g.apply(this, arguments); }; })();   /* en side med eget plus tager det tilbage fra auto-plusset */   /* hver tegning af plusset paa Forretning ser, om en liste er aaben */
+/* HJEMPLUS (Ida 20/12, ordret: »hvor er nu - jeg skal bare have skrevet det ned?«): Studios sider (moduler, modnyt, prodnyt, manusideer, prod_…) og Studios tegning (renderKlipperum og klipBud6Tegn skjuler plusset først) rører kun plusset, når Studio er den side, Ida ser.
+   Studio blev tegnet igen bag Hjem (data, der kom sent → renderKlipperum → bf3BaandKnapVis("moduler")), og MISTUDIOPLUS gav så Hjems plus Studios valg »Ny lektion« / »Idé til manus« (fra v3868).
+   Plus-låsen 12/12: ét plus pr. side med sidens egne ting. Spærre: HJEMPLUS2. */
+function studioErVist() { try { const sb = document.querySelector('.dash-sidebar .dsb-item[data-side="klip"]'); return !sb || sb.classList.contains("on"); } catch (e) { return true; } }
+(function () { const g = bf3BaandKnapVis; bf3BaandKnapVis = function (side) {
+  try { if (side && /^(moduler|modnyt|prodnyt|manusideer|prod_)/.test(String(side)) && !studioErVist()) return; } catch (e) {}
+  return g.apply(this, arguments); }; })();
 function bf3NytRumArk(side) {
   arkAabn({ titel: "Nyt rum", ph: "Navn på rummet", send: "Opret", tekst: "", chips: [],
     gem: async function (t) {
@@ -119525,7 +119533,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3904</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3905</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
