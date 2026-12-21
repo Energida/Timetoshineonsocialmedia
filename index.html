@@ -100961,6 +100961,18 @@ async function kkMailOkSaet(id, ja) {
   const { data, error } = await sb.from("contacts").update({ mail_ok: ja }).eq("id", id).select("id");
   if (error || !data || !data.length) { c.mail_ok = foer; if (r) r.innerHTML = kkMailOkHtml(c); try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} }
 }
+/* MAILOUT2 (Ida 21/12 via Le Chef, »Klik hos alle kunder«): »Må spores« = må mailene måle åbninger hos kontakten (pixlen). Standard Nej. Kun med Mails via Outlook tændt. */
+function kkSporOkHtml(c) {
+  const v = c.spor_ok === true ? "ja" : "nej", idE = esc(String(c.id)).replace(/'/g, "");
+  return ["Ja", "Nej"].map(function (t) { return '<button type="button" class="ark-chip mq-tap' + (v === t.toLowerCase() ? ' on' : '') + '" onclick="kkSporOkSaet(\'' + idE + '\',' + (t === "Ja") + ')">' + t + '</button>'; }).join("");
+}
+async function kkSporOkSaet(id, ja) {
+  const c = (CUSTOMERS || []).find(function (x) { return String(x.id) === String(id); }); if (!c || !sb) return;
+  const foer = c.spor_ok; c.spor_ok = ja;
+  const r = document.getElementById("kkSporOk"); if (r) r.innerHTML = kkSporOkHtml(c);
+  const { data, error } = await sb.from("contacts").update({ spor_ok: ja }).eq("id", id).select("id");
+  if (error || !data || !data.length) { c.spor_ok = foer; if (r) r.innerHTML = kkSporOkHtml(c); try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} }
+}
 async function kkMailLogTegn(c) {
   const el = document.getElementById("kkMailLog"); if (!el || !sb) return;
   try {
@@ -101018,6 +101030,7 @@ function openModal(id) {
     '<div class="mfield"><div class="k">Tags</div><div class="kk-chips" id="kkTagChips">' + kontaktTagChipsHtml(c.id) + '</div><div class="htb-send" style="margin-top:8px;"><input type="text" id="kkTagNy" placeholder="Tilføj tag" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();kontaktTagNy(\'' + esc(String(c.id)).replace(/'/g, "\\'") + '\');}">' + crmTagSendKnap("kontaktTagNy(\'" + esc(String(c.id)).replace(/'/g, "\\'") + "\')") + '</div></div>' +
     /* MAILS PÅ KORTET (Idas klik 23/10 »Sendes + står på kortet«): må kontakten få mails (leads kun med ja) · hvilke mails har den fået · har den afmeldt */
     '<div class="mfield"><div class="k">Må få mails</div><div class="kk-chips" id="kkMailOk">' + kkMailOkHtml(c) + '</div><div id="kkMailLog"></div></div>' +
+    ((typeof MAILS_OUTLOOK_TIL !== "undefined" && MAILS_OUTLOOK_TIL) ? '<div class="mfield"><div class="k">Må spores</div><div class="kk-chips" id="kkSporOk">' + kkSporOkHtml(c) + '</div></div>' : '') +
     '<div class="mfield"><div class="k">Opfølgning <span style="color:var(--gray3);text-transform:none;letter-spacing:0;font-weight:400;">— står under Opfølgning i dag</span></div><input type="date" value="' + esc(c.naeste_aktivitet ? String(c.naeste_aktivitet).slice(0,10) : "") + '" onchange="saveKontaktFelt(\'' + c.id + '\',\'naeste_aktivitet\',this.value || null);renderFollowUp()" style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;font-family:Poppins,sans-serif;background:#fff;color:var(--black);"></div>' +
     field("Kategori", c.vaelg) +
     kundeside +
@@ -113054,11 +113067,11 @@ async function mailOutHent() {
   try { if (typeof sb !== "undefined" && sb) {
     const a = await sb.from("mail_outlook").select("id,emne,tekst,til,sendt_at,antal").order("sendt_at", { ascending: false }).limit(100); if (!a.error && a.data) ud.mails = a.data;
     try { const g = await sb.from("mail_signatur").select("navn"); if (!g.error && g.data) ud.sig = g.data.map(function (x) { return x.navn; }); } catch (e) {}
-    if (ud.mails.length) { const b = await sb.from("mail_spor").select("mail_id,kontakt_id,navn,email,spores,sendt_at,aabnet_at,klikket_at,svaret_at").in("mail_id", ud.mails.map(function (m) { return m.id; })); if (!b.error && b.data) ud.spor = b.data; }
+    if (ud.mails.length) { const b = await sb.from("mail_spor").select("mail_id,kontakt_id,navn,email,spores,sendt_at,aabnet_at,klikket_at,svaret_at,links,klik").in("mail_id", ud.mails.map(function (m) { return m.id; })); if (!b.error && b.data) ud.spor = b.data; }
   } } catch (e) {}
   MAILOUT_DATA = ud; return ud;
 }
-function mailOutTal(rk) { const sp = rk.filter(function (r) { return r.spores; }); return { n: rk.length, sendt: rk.filter(function (r) { return r.sendt_at; }).length, svaret: rk.filter(function (r) { return r.svaret_at; }).length, spores: sp.length, aabnet: sp.filter(function (r) { return r.aabnet_at; }).length, klikket: sp.filter(function (r) { return r.klikket_at; }).length }; }
+function mailOutTal(rk) { const sp = rk.filter(function (r) { return r.spores; }); return { n: rk.length, sendt: rk.filter(function (r) { return r.sendt_at; }).length, svaret: rk.filter(function (r) { return r.svaret_at; }).length, spores: sp.length, aabnet: sp.filter(function (r) { return r.aabnet_at; }).length, klikket: rk.filter(function (r) { return r.klikket_at; }).length }; }   /* Ida 21/12 »Klik hos alle kunder«: klik tælles hos alle, åbninger kun hos dem med »Må spores« */
 function mailOutDato(t) { return t ? dkDatoKort(String(t).slice(0, 10)) : ""; }
 function mailOutSideHtml() {
   setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailOutHost"); if (h && MAILS_SIDE === "outlook") h.innerHTML = mailOutListeHtml(); }); }, 0);
@@ -113071,7 +113084,7 @@ function mailOutListeHtml() {
   return '<div class="mailout"><section class="mailout-afd"><h3 class="mailout-afd-o">Sendte mails</h3>' + D.mails.map(function (m) {
     const t = mailOutTal(D.spor.filter(function (r) { return r.mail_id === m.id; }));
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailOutAabn(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
-      + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + " · " + t.svaret + " svaret") + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
+      + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret") + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
   }).join("") + (D.mails.length ? "" : '<div class="mailout-r"><div class="mailout-r-s">Ingen mails endnu.</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
 }
 /* SIGNATUREN (Ida 19/12 via Le Chef: »signaturen skal være ens«): HTML'en er Idas egen 1:1 i mail-outlook; de fem billeder lægger Ida ind her én gang (tabellen mail_signatur, kun admin).
@@ -113113,18 +113126,37 @@ function mailOutMailHtml(id) {
   const t = mailOutTal(rk);
   const tal = function (et, n, ekstra) { return '<div class="mailout-talfl' + (ekstra || "") + '"><div class="mailout-tal-e">' + esc(et) + '</div><div class="mailout-tal-n">' + esc(n) + '</div></div>'; };
   const afd = function (o, ind, kl) { return '<section class="mailout-afd' + (kl ? " " + kl : "") + '"><h3 class="mailout-afd-o">' + esc(o) + '</h3>' + ind + '</section>'; };
-  const hvor = function (r) { const o = []; if (r.sendt_at) o.push("Afsendt " + mailOutDato(r.sendt_at)); if (r.spores && r.aabnet_at) o.push("Åbnet " + mailOutDato(r.aabnet_at)); if (r.spores && r.klikket_at) o.push("Klikket " + mailOutDato(r.klikket_at)); if (r.svaret_at) o.push("Svaret " + mailOutDato(r.svaret_at)); if (!r.spores) o.push("Åbninger og klik spores ikke"); return o.join(" · "); };
+  const hvor = function (r) { const o = []; if (r.sendt_at) o.push("Afsendt " + mailOutDato(r.sendt_at)); if (r.spores && r.aabnet_at) o.push("Åbnet " + mailOutDato(r.aabnet_at)); if (r.klikket_at) { const p = mailOutKlikLinks(r); o.push("Klikket " + mailOutDato(r.klikket_at) + (p.length ? " på " + p.map(mailOutLinkNavn).join(", ") : "")); } if (r.svaret_at) o.push("Svaret " + mailOutDato(r.svaret_at)); if (!r.spores) o.push("Åbninger spores ikke"); return o.join(" · "); };
   return '<div class="mailout">'
-    + afd("Sådan gik det", '<div class="mailout-tal">' + tal("Afsendt", t.sendt) + tal("Svaret", t.svaret) + tal("Åbnet", t.aabnet) + tal("Klikket", t.klikket) + tal("Spores på åbninger og klik · åbninger er usikre", mailOutSporTal(t.n, t.spores), " mailout-spor") + '</div>', "mailout-gik")
-    + afd("Mailen", '<div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-tekst">' + esc(String(m.tekst || "")).replace(/\n/g, "<br>") + '</div>', "mailout-mailen")
+    + afd("Sådan gik det", '<div class="mailout-tal">' + tal("Afsendt", t.sendt) + tal("Svaret", t.svaret) + tal("Åbnet", t.aabnet) + tal("Klikket", t.klikket) + /* Le Chef 21/12: ingen grå hjælpelinje om sporing */ '</div>', "mailout-gik")
+    + mailOutLinksHtml(rk, afd)
     + afd("Modtagere", rk.map(function (r) {
       const c = r.kontakt_id ? ((typeof CUSTOMERS !== "undefined" && CUSTOMERS) || []).find(function (x) { return String(x.id) === String(r.kontakt_id); }) : null, afm = !!(c && c.mail_ok === false);
       const knap = r.svaret_at && r.kontakt_id && !afm ? '<button type="button" class="hu-graa mailout-knap" onclick="mailOutAfmeld(\'' + esc(String(r.kontakt_id)).replace(/'/g, "") + '\')">Afmeld</button>' : '';
-      return '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(r.navn || r.email || "") + '</div><div class="mailout-r-s">' + esc(hvor(r) + (afm ? " · Afmeldt" : "")) + '</div></div>' + knap + '</div>'; }).join(""), "mailout-rk")
+      return '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc((c && (c.kontaktperson || c.kunde)) || r.navn || r.email || "") + '</div><div class="mailout-r-s">' + esc(hvor(r) + (afm ? " · Afmeldt" : "")) + '</div></div>' + knap + '</div>'; }).join(""), "mailout-rk")
+    + afd("Mailen", '<div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-tekst">' + esc(String(m.tekst || "")).replace(/\n/g, "<br>") + '</div>', "mailout-mailen")
     + '</div>';
 }
+/* MAILOUT2 (Ida 21/12: »Der skal systemet så kunne tage deres fornavn … jeg skal kunne se, om de åbner mailen … vigtigst af alt … hvad de klikker på … om de kom ind på hjemmesiden«):
+   {fornavn} flettes som i mail-outlook (krop.js): fornavnet er første ord i kontaktpersonen; mangler det, forsvinder ordet og mellemrummet foran (»Hej {fornavn},« → »Hej,«).
+   Klik pr. link: mail_spor.links (de omskrevne links) og mail_spor.klik ([{ i, at }], første klik pr. link, skrevet af mail-spor) — hos ALLE modtagere (Ida 21/12 via Le Chef: »Klik hos alle kunder«).
+   Åbninger (pixlen) kun hos kontakter med flueben i »Må spores« på CRM-kortet (contacts.spor_ok, standard nej).
+   »Hjemmesiden« = et klik på et link til energida.dk: omdirigeringen er selve beviset på, at kunden kom ind på siden. Spærre: MAILOUT2. */
+function mailOutFornavn(c) { return String((c && c.kontaktperson) || "").trim().split(/\s+/)[0] || ""; }
+function mailOutFlet(t, n) { n = String(n || "").trim(); return String(t || "").replace(/( ?)\{(fornavn|navn)\}/g, function (_m, mel) { return n ? mel + n : ""; }); }
+function mailOutKlikLinks(r) { const L = Array.isArray(r.links) ? r.links : [], K = Array.isArray(r.klik) ? r.klik : [], ud = []; K.forEach(function (k) { const u = L[k && k.i]; if (u && ud.indexOf(u) < 0) ud.push(u); }); return ud; }
+function mailOutLinkNavn(u) { return String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""); }
+function mailOutErHjemmeside(u) { try { const h = new URL(u).hostname.replace(/^www\./, ""); return h === "energida.dk" || /\.energida\.dk$/.test(h) && h !== "b2b.energida.dk"; } catch (e) { return false; } }
+function mailOutLinksHtml(rk, afd) {
+  const alle = [], hvem = {};
+  rk.forEach(function (r) { (Array.isArray(r.links) ? r.links : []).forEach(function (u) { if (alle.indexOf(u) < 0) alle.push(u); }); mailOutKlikLinks(r).forEach(function (u) { (hvem[u] = hvem[u] || []).push(r); }); });
+  if (!alle.length) return "";
+  const navn = function (r) { const c = r.kontakt_id ? ((typeof CUSTOMERS !== "undefined" && CUSTOMERS) || []).find(function (x) { return String(x.id) === String(r.kontakt_id); }) : null; return mailOutFornavn(c) || r.navn || r.email || ""; };
+  return afd("Klik på links", alle.map(function (u) { const h = hvem[u] || [];
+    return '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-n mailout-link-n">' + esc(mailOutLinkNavn(u)) + '</div><div class="mailout-r-s">' + esc((mailOutErHjemmeside(u) ? "Hjemmesiden · " : "") + h.length + " klik" + (h.length ? " · " + h.map(navn).join(", ") : "")) + '</div></div></div>'; }).join(""), "mailout-links");
+}
 /* »Udvalgte« (Le Chef 19/12: »Det vigtigste for Ida er at kunne sende til en eller flere bestemte personer«): søgefelt fra CRM med mikrofonen, de valgte står som chips med ×, og linjen følger valget. */
-function mailOutHvemHtml(k) { if (!k) return ""; if (k === "mig") return "Kun dig"; const l = mailOutKontakter(k); return l.length + (l.length === 1 ? " modtager · " : " modtagere · ") + mailOutSporTal(l.length, l.filter(mailOutSpores).length) + " på åbninger og klik"; }
+function mailOutHvemHtml(k) { if (!k) return ""; if (k === "mig") return "Kun dig"; const l = mailOutKontakter(k), u = l.filter(function (c) { return !mailOutFornavn(c); }).length; return l.length + (l.length === 1 ? " modtager" : " modtagere") + (u ? " · " + u + " uden fornavn" : ""); }   /* Idas valg 21/12 »Klik hos alle kunder«: ingen sporingslinje i arket */
 function mailOutUdvValgtHtml() {
   const v = mailOutKontakter("udvalgte");
   return v.map(function (c) { return '<button type="button" class="ark-chip mailout-valgt" onclick="mailOutUdvSkift(\'' + esc(String(c.id)).replace(/'/g, "\\'") + '\')" aria-label="Fjern ' + esc(c.kontaktperson || c.kunde || c.email) + '">' + esc(c.kontaktperson || c.kunde || c.email) + '<svg class="mailout-x" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; }).join("");
@@ -113139,15 +113171,63 @@ function mailOutUdvTegn() {
   const a = document.getElementById("mailoutValgt"); if (a) a.innerHTML = mailOutUdvValgtHtml();
   const b = document.getElementById("mailoutFund"); if (b) b.innerHTML = mailOutUdvFundHtml();
   const h = document.getElementById("mailoutHvem"); if (h) h.textContent = mailOutHvemHtml("udvalgte");
+  const g = document.getElementById("mailoutGrp"); if (g) g.innerHTML = mailOutGrpHtml();
+  mailOutEksTegn(); mailOutPilleTegn();
+}
+/* CRM-tags og produkter som chips under »Udvalgte«: ét tryk vælger alle med tagget/produktet (og fravælger dem igen, når alle er valgt) */
+function mailOutGrpListe() { const alle = mailsUdvKontakter(); let tags = []; try { tags = crmTagNavne(); } catch (e) {}
+  const pr = Array.from(new Set(alle.map(function (c) { return String(c.produkt || "").trim(); }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, "da"); });
+  return tags.map(function (t) { return { a: "tag", v: t }; }).concat(pr.map(function (p) { return { a: "produkt", v: p }; })); }
+function mailOutGrpIds(a, v) { return mailsUdvKontakter().filter(function (c) { if (a === "produkt") return String(c.produkt || "").trim() === v; let t = []; try { t = crmTagsPaa(c.id); } catch (e) {} return t.indexOf(v) >= 0; }).map(function (c) { return String(c.id); }); }
+function mailOutGrpHtml() { return mailOutGrpListe().map(function (x, i) { const ids = mailOutGrpIds(x.a, x.v), on = ids.length && ids.every(function (id) { return MAILOUT_UDV.indexOf(id) >= 0; });
+  return '<button type="button" class="ark-chip mailout-grp' + (on ? ' on' : '') + '" onclick="mailOutGrp(' + i + ')">' + esc(x.v) + '</button>'; }).join(""); }
+function mailOutGrp(i) { const x = mailOutGrpListe()[i]; if (!x) return; const ids = mailOutGrpIds(x.a, x.v), alle = ids.length && ids.every(function (id) { return MAILOUT_UDV.indexOf(id) >= 0; });
+  ids.forEach(function (id) { const j = MAILOUT_UDV.indexOf(id); if (alle && j >= 0) MAILOUT_UDV.splice(j, 1); if (!alle && j < 0) MAILOUT_UDV.push(id); }); mailOutUdvTegn(); }
+function mailOutModtagere() { const k = ARK && ARK.valgt; return !k || k === "mig" ? [] : mailOutKontakter(k); }
+function mailOutPilleTegn() { const p = document.querySelector("#arkSlor .mailout-ark .ark-send-pille"); if (!p) return; const k = ARK && ARK.valgt, n = mailOutModtagere().length; p.textContent = k === "mig" ? "Send til mig" : (n ? "Send til " + n : "Send"); }
+function mailOutEksTegn() { const e = document.getElementById("mailoutEks"); if (!e) return;
+  const t = String((document.getElementById("arkTekst") || {}).value || ""), emne = String((document.getElementById("arkTitel") || {}).value || "").trim(), m = mailOutModtagere()[0];
+  if (!t.trim() || !(m || (ARK && ARK.valgt === "mig"))) { e.hidden = true; e.innerHTML = ""; mailOutDelSkjul(); return; }
+  const n = m ? mailOutFornavn(m) : "Ida";
+  e.hidden = false; try { const o = document.querySelector("#arkSlor .mailout-del-eks .mailout-del-o"); if (o) o.textContent = "Sådan ser den ud hos " + (n || (m && m.email) || ""); } catch (x) {} mailOutDelSkjul();
+  e.innerHTML = (emne ? '<div class="mailout-eks-emne">' + esc(emne) + '</div>' : '') + '<div class="mailout-eks-t">' + esc(mailOutFlet(t, n)).replace(/\n/g, "<br>") + '</div>'; }
+/* Le Chef 21/12: arket »Ny mail« i tre afdelinger — Til · Mailen · Sådan ser den ud hos <fornavn> — hver i sin hvide flise med etiketten over flisen; knapperne under flisene.
+   Husets ark (arkAabn) bygges som før; felterne flyttes ind i flisene, hver gang modtagerne skifter (ekstraAf tegner #arkEkstra forfra). */
+function mailOutDelSkjul() { const e = document.getElementById("mailoutEks"), s = document.querySelector("#arkSlor .mailout-del-eks"); if (s) s.hidden = !e || e.hidden; }
+function mailOutArkDel() {
+  const ak = document.querySelector("#arkSlor .ark.mailout-ark"), ek = document.getElementById("arkEkstra"); if (!ak || !ek) return;
+  if (!ak.querySelector(".mailout-del")) [["til", "Til"], ["mailen", "Mailen"], ["eks", "Sådan ser den ud"]].forEach(function (x) { const d = document.createElement("section"); d.className = "mailout-del mailout-del-" + x[0]; d.innerHTML = '<div class="mailout-del-o">' + esc(x[1]) + '</div><div class="mailout-del-fl"></div>'; ak.appendChild(d); });
+  const fl = function (k) { return ak.querySelector(".mailout-del-" + k + " .mailout-del-fl"); };
+  ak.querySelectorAll(".mailout-del [data-fra-ekstra]").forEach(function (x) { x.remove(); });   /* de gamle fra før modtagerskiftet */
+  const flyt = function (k, el, fraEk) { if (!el) return; if (fraEk) el.setAttribute("data-fra-ekstra", "1"); fl(k).appendChild(el); };
+  flyt("til", document.getElementById("arkChips")); [].slice.call(ek.querySelectorAll(":scope > .mailout-udv, :scope > .mailout-hvem")).forEach(function (x) { flyt("til", x, true); });
+  if (!fl("mailen").querySelector("#arkTitel")) { flyt("mailen", document.getElementById("arkTitel")); flyt("mailen", ak.querySelector(":scope > .ark-felt")); }
+  flyt("mailen", ek.querySelector(":scope > .mailout-fornavn-rk"), true); flyt("eks", ek.querySelector(":scope > #mailoutEks"), true);
+  mailOutDelSkjul();
+}
+function mailOutIndsaetFornavn() { const t = document.getElementById("arkTekst"); if (!t) return; const a = t.selectionStart == null ? t.value.length : t.selectionStart, b = t.selectionEnd == null ? a : t.selectionEnd;
+  t.value = t.value.slice(0, a) + "{fornavn}" + t.value.slice(b); try { t.focus(); t.setSelectionRange(a + 9, a + 9); } catch (e) {} try { arkVoks(t); } catch (e) {} mailOutEksTegn(); }
+/* »Send en prøve til mig«: mail-outlook art »proeve« sender KUN til Idas egen login-mail, flettet med den første modtagers fornavn — intet gemmes i mail_outlook/mail_spor */
+async function mailOutProeve() {
+  const emne = String((document.getElementById("arkTitel") || {}).value || "").trim(), tekst = String((document.getElementById("arkTekst") || {}).value || "").trim(), kv = document.getElementById("arkKvit");
+  const sig = function (x) { if (kv) kv.textContent = x; };
+  if (!emne) return sig("Skriv emnet."); if (!tekst) return sig("Skriv mailen.");
+  const m = mailOutModtagere()[0], k = document.querySelector("#arkSlor .mailout-proeve"); if (k) { k.disabled = true; k.textContent = "Sender prøven …"; }
+  let r = null; try { r = await sb.functions.invoke("mail-outlook", { body: { art: "proeve", emne: emne, tekst: tekst, kontakter: m ? [String(m.id)] : [] } }); } catch (e) { r = null; }
+  if (k) { k.disabled = false; k.textContent = "Send en prøve til mig"; }
+  sig(r && !r.error && r.data && r.data.ok ? "Prøven er sendt til dig." : "Prøven kunne ikke sendes. Prøv igen.");
 }
 function mailOutUdvSkift(id) { const i = MAILOUT_UDV.indexOf(id); if (i >= 0) MAILOUT_UDV.splice(i, 1); else { MAILOUT_UDV.push(id); MAILOUT_Q = ""; const f = document.getElementById("mailoutSoeg"); if (f) f.value = ""; } mailOutUdvTegn(); }
+function mailOutSkrivHtml() { return '<div class="ark-chips i-fladen mailout-fornavn-rk"><button type="button" class="ark-chip mailout-fornavn" onmousedown="event.preventDefault()" onclick="mailOutIndsaetFornavn()">Indsæt fornavn</button></div><div class="mailout-eks" id="mailoutEks" hidden></div><button type="button" class="ark-knap ark-knap-graa mailout-proeve" onclick="mailOutProeve()">Send en prøve til mig</button>'; }
+function mailOutEksBind() { ["arkTekst", "arkTitel"].forEach(function (id) { const f = document.getElementById(id); if (f && !f.dataset.mailoutEks) { f.dataset.mailoutEks = "1"; f.addEventListener("input", mailOutEksTegn); } }); }
 function mailOutNyArk() {
   MAILOUT_UDV = []; MAILOUT_Q = "";
+  try { crmTagsHent().then(function () { const g = document.getElementById("mailoutGrp"); if (g) g.innerHTML = mailOutGrpHtml(); }); } catch (e) {}
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) fetchCustomers(); } catch (e) {}
   const til = MAILS_TIL;
   arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: "", chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
-    ekstraAf: function (k) { if (!k) return ""; const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem;
-      return '<div class="mailout-udv"><div class="ark-chips i-fladen mailout-valgte" id="mailoutValgt">' + mailOutUdvValgtHtml() + '</div><div class="mailout-soeg-vaert"><input type="text" id="mailoutSoeg" class="ark-titel-felt mailout-soeg" autocomplete="off" placeholder="Søg i CRM på navn eller mail" value="' + esc(MAILOUT_Q) + '" oninput="MAILOUT_Q=this.value;mailOutUdvTegn()">' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="ark-rund ark-mik mailout-soeg-mik" id="taleKnap_mailoutSoeg" onclick="taleToggle(\'mailoutSoeg\')" title="Tal i stedet for at skrive" aria-label="Tal i stedet for at skrive">' + ARK_MIK_SVG + '</button>' : '') + '</div><div class="mailout-fundliste" id="mailoutFund">' + mailOutUdvFundHtml() + '</div></div>' + hvem; },
+    ekstraAf: function (k) { if (!k) return ""; setTimeout(function () { mailOutArkDel(); mailOutPilleTegn(); mailOutEksBind(); mailOutEksTegn(); }, 0); const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem + mailOutSkrivHtml();
+      return '<div class="mailout-udv"><div class="ark-chips i-fladen mailout-valgte" id="mailoutValgt">' + mailOutUdvValgtHtml() + '</div><div class="mailout-soeg-vaert"><input type="text" id="mailoutSoeg" class="ark-titel-felt mailout-soeg" autocomplete="off" placeholder="Søg på navn eller mail" value="' + esc(MAILOUT_Q) + '" oninput="MAILOUT_Q=this.value;mailOutUdvTegn()">' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="ark-rund ark-mik mailout-soeg-mik" id="taleKnap_mailoutSoeg" onclick="taleToggle(\'mailoutSoeg\')" title="Tal i stedet for at skrive" aria-label="Tal i stedet for at skrive">' + ARK_MIK_SVG + '</button>' : '') + '</div><div class="mailout-fundliste" id="mailoutFund">' + mailOutUdvFundHtml() + '</div><div class="ark-chips i-fladen mailout-grpe" id="mailoutGrp">' + mailOutGrpHtml() + '</div></div>' + hvem + mailOutSkrivHtml(); },
     gem: async function (t, k) {
       const emne = String((document.getElementById("arkTitel") || {}).value || "").trim(), tekst = String(t || "").trim();
       if (!emne) throw new Error("!Skriv emnet."); if (!tekst) throw new Error("!Skriv mailen."); if (!k) throw new Error("!Vælg, hvem der skal have den.");
@@ -120100,6 +120180,32 @@ html body .mailout-ark .mailout-soeg-vaert { position:relative; }
 html body #arkSlor .mailout-ark .mailout-soeg { padding-right:52px; margin:0; }
 html body .mailout-ark .mailout-soeg-mik { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin:0; width:34px; height:34px; box-shadow:none; background:transparent; border:0; }
 html body .mailout-ark .mailout-fundliste > .mailout-fund { display:block; width:100%; text-align:left; margin:8px 0 0; cursor:pointer; font:inherit; }
+html body #arkSlor .ark.mailout-ark .ark-chips.mailout-fornavn-rk { order:2; margin:12px 0 0; padding:0; justify-content:flex-start; }
+html body #arkSlor .ark.mailout-ark .mailout-eks { order:2; margin:12px 0 0; padding:16px; background:#fff; border:1px solid var(--hvidramme-kant, #fff); border-radius:14px; box-shadow:var(--hvidramme-skygge-lille, 0 1px 2px rgba(26,26,26,.05), 0 6px 16px rgba(26,26,26,.08)); text-align:left; overflow-wrap:anywhere; }
+html body #arkSlor .ark.mailout-ark .mailout-eks[hidden] { display:none; }
+html body .mailout-ark .mailout-eks-o { font:400 13px/18px Poppins,sans-serif; color:#686868; }
+html body .mailout-ark .mailout-eks-emne { font:400 15px/20px Poppins,sans-serif; color:#1A1A1A; margin-top:6px; }
+html body .mailout-ark .mailout-eks-t { font:400 14px/1.6 Poppins,sans-serif; color:#1A1A1A; margin-top:6px; }
+html body #arkSlor .ark.mailout-ark .mailout-proeve { order:4; }
+/* Le Chef 21/12: tre afdelinger, hver i sin hvide flise med etiketten over flisen; knapperne under */
+html body #arkSlor .ark.mailout-ark .mailout-del { order:2; margin:20px 0 0; text-align:left; }
+html body #arkSlor .ark.mailout-ark .mailout-del-til { margin-top:16px; }
+html body #arkSlor .ark.mailout-ark .mailout-del[hidden] { display:none; }
+html body #arkSlor .ark.mailout-ark .mailout-del-o { font:400 15px/22px Poppins,sans-serif; color:#1A1A1A; text-transform:none; letter-spacing:0; margin:0 2px 8px; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl { background:#fff; border:1px solid var(--hvidramme-kant, #fff); border-radius:16px; box-shadow:var(--hvidramme-skygge-lille, 0 1px 2px rgba(26,26,26,.05), 0 6px 16px rgba(26,26,26,.08)); padding:16px; display:flex; flex-direction:column; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl > .ark-chips#arkChips { margin:0 0 12px !important; justify-content:flex-start !important; padding:0; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl > :last-child { margin-bottom:0 !important; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl > .ark-titel-felt { margin:0 0 12px !important; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl > .ark-felt { margin:0 !important; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl .mailout-hvem { text-align:left; margin:12px 2px 0; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl .mailout-udv { margin:0; } html body #arkSlor .ark.mailout-ark .mailout-del-fl .ark-chips.mailout-grpe { margin:12px 0 0; } html body #arkSlor .ark.mailout-ark .mailout-del-fl .mailout-fundliste:empty { display:none; }
+html body #arkSlor .ark.mailout-ark .mailout-del-fl .mailout-eks { margin:0; padding:0; border:0; box-shadow:none; border-radius:0; }
+html body #arkSlor .ark.mailout-ark .mailout-del-eks .mailout-eks-emne { margin-top:0; }
+html body #arkSlor .ark.mailout-ark .ark-send-pille { margin-top:20px; }
+html body #arkSlor .ark.mailout-ark .mailout-proeve { margin-top:12px; }
+html body #arkSlor .ark.mailout-ark .ark-chips.mailout-grpe { margin:12px 0 12px; padding:0; justify-content:flex-start; }
+html body #arkSlor .ark.mailout-ark .ark-chips.mailout-grpe:empty { display:none; }
+html body .mailout .mailout-link-n { overflow-wrap:anywhere; }
 html body .mailout-ark .mailout-hvem { font-size:13px; color:var(--black); margin:10px 2px 0; text-align:center; }
 </style>
 <style>

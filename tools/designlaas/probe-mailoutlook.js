@@ -1,7 +1,7 @@
 /* MAILOUTLOOK — MAILS VIA OUTLOOK MED SPORING (Ida 19/12 via Le Chef, ordret: »den største drøm for mig er faktisk at mails bliver funktionelt for mig, så jeg kan sende en mail via mails i systemet og så tracke på dem! Men hvor kunden oplever at det er en almindelig outlook!!«).
    Backstage › Mails › »Mails via Outlook« (kun med MAILS_OUTLOOK_TIL): plusset skriver en mail (emne + tekst med mikrofon, modtagere fra CRM-grupperne), og arket siger, hvor mange af modtagerne der spores (»3 af 5 spores«).
    »Send« kalder KUN »mail-outlook« og sender kun kontakt-id'er, aldrig adresser, og aldrig gennem Brevo (mail-udsend). Pr. mail: Sendt · Svaret · Åbnet · Klikket hver i sin flise, »X af N spores« og hver modtager i sin flise.
-   GDPR (Le Chef 19/12, den strenge læsning): åbnet og klikket vises KUN for modtagere med spor_ok === true — for andre står »Åbninger og klik spores ikke«, også hvis data skulle have et tidspunkt.
+   Idas svar 21/12 via Le Chef (»Klik hos alle kunder«, vælter den strenge læsning fra 19/12): klik vises hos alle; åbnet KUN for modtagere med spor_ok === true — for andre står »Åbninger spores ikke«, også hvis data skulle have et tidspunkt.
    Slukket: ingen flise og ingen side — Mails er som i dag. Intet skrives i basen, og intet sendes. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); };
@@ -54,12 +54,11 @@ setTimeout(async function () {
     /* 3 · én mail: tallene hver i sin flise, »3 af 5 spores«, hver modtager i sin flise, GDPR */
     mailOutAabn("mo1"); await V(600);
     var tal = {}; [].forEach.call(document.querySelectorAll("#mailOutHost .mailout-tal .mailout-talfl"), function (b) { tal[ren(b.querySelector(".mailout-tal-e").textContent)] = ren(b.querySelector(".mailout-tal-n").textContent); });
-    ok(tal.Afsendt === "5" && tal.Svaret === "2" && tal["Åbnet"] === "2" && tal.Klikket === "1", "tallene er forkerte (åbnet/klikket må kun tælle sporede): " + JSON.stringify(tal));
-    ok(document.querySelectorAll("#mailOutHost .mailout-tal .mailout-talfl").length === 5, "tallene står ikke hver i sin lille flise");
-    var sporBlok = document.querySelector("#mailOutHost .mailout-talfl.mailout-spor");
-    ok(sporBlok && /3 af 5 spores/.test(sporBlok.textContent), "»3 af 5 spores« står ikke på mailen");
-    ok(sporBlok && /usikre/.test(ren(sporBlok.querySelector(".mailout-tal-e").textContent)), "etiketten siger ikke, at åbninger er usikre");
-    ok(sporBlok && !sporBlok.querySelector(".bs3-s") && !/Apple Mail/.test(sporBlok.textContent), "der står en grå hjælpelinje i flisen (Ida sletter altid grå forklaringslinjer)");
+    ok(tal.Afsendt === "5" && tal.Svaret === "2" && tal["Åbnet"] === "2" && tal.Klikket === "2", "tallene er forkerte (åbnet kun hos sporede, klikket hos alle): " + JSON.stringify(tal));
+    ok(document.querySelectorAll("#mailOutHost .mailout-tal .mailout-talfl").length === 4, "tallene står ikke hver i sin lille flise (Afsendt · Svaret · Åbnet · Klikket)");
+    /* Le Chef 21/12: den grå hjælpelinje »Spores på åbninger og klik · åbninger er usikre« fjernes */
+    var gik = document.querySelector("#mailOutHost .mailout-gik");
+    ok(!document.querySelector("#mailOutHost .mailout-spor") && gik && !/usikre|spores på|af 5 spores/i.test(gik.textContent), "den grå hjælpelinje om sporing står stadig på mailen (" + (gik ? ren(gik.textContent) : "") + ")");
     /* AFDELINGERNE (låsen 5/12 + 11/12 · Ida 19/12: »hvor er bagrrundsflisen der binder det sammen? tjek det står i designlåsen for det misser hver gang!«):
        det, der hører sammen, står i ÉN hvid baggrundsflise med overskriften INDE i flisen; aldrig en løs etiket over en stak af enkeltfliser; ingen versaler */
     function afdTjek(hvor) {
@@ -78,12 +77,12 @@ setTimeout(async function () {
       return afd;
     };
     var afdM = afdTjek("mailen").map(function (a) { return ren(a.querySelector(".mailout-afd-o").textContent); });
-    ok(afdM.join("|") === "Sådan gik det|Mailen|Modtagere", "mailen står ikke i de tre afdelinger Sådan gik det · Mailen · Modtagere (" + afdM.join(" | ") + ")");
+    ok(afdM.join("|") === "Sådan gik det|Modtagere|Mailen", "mailen står ikke i de tre afdelinger Sådan gik det · Modtagere · Mailen (MAILOUT2 21/12: modtagerne før selve mailen) (" + afdM.join(" | ") + ")");
     var rk = [].filter.call(document.querySelectorAll("#mailOutHost .mailout-rk .mailout-r"), synlig);
     ok(rk.length && rk.every(function (r) { var n = r.querySelector(".mailout-r-n"), u = r.querySelector(".mailout-r-s"); return n && u && u.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1; }), "navn og status står ikke under hinanden i modtagerrækkerne");
     ok(rk.length === 5 && rk.slice(1).every(function (r) { return getComputedStyle(r).borderTopStyle === "solid"; }) && rk.every(function (r) { return getComputedStyle(r).boxShadow === "none"; }), "modtagerne står ikke som rækker med streg imellem i én flise (" + rk.length + ")");
     var dan = rk.find(function (r) { return /Dan Prøve/.test(r.textContent); }), eva = rk.find(function (r) { return /Eva Prøve/.test(r.textContent); }), anna = rk.find(function (r) { return /Anna Prøve/.test(r.textContent); });
-    ok(dan && !/Åbnet|Klikket/.test(dan.textContent) && /spores ikke/.test(dan.textContent), "GDPR: åbnet/klikket vises for en modtager uden samtykke (" + (dan ? ren(dan.textContent) : "?") + ")");
+    ok(dan && !/Åbnet/.test(dan.textContent) && /Klikket/.test(dan.textContent) && /Åbninger spores ikke/.test(dan.textContent), "Ida 21/12 »Klik hos alle kunder«: åbnet vises uden »Må spores«, eller klikket mangler (" + (dan ? ren(dan.textContent) : "?") + ")");
     ok(eva && /Svaret/.test(eva.textContent), "svaret vises ikke for en modtager uden sporing (svar må altid ses)");
     ok(anna && /Afsendt/.test(anna.textContent) && /Åbnet/.test(anna.textContent) && /Klikket/.test(anna.textContent) && /Svaret/.test(anna.textContent), "en sporet modtager viser ikke Afsendt · Åbnet · Klikket · Svaret");
     var bred = [].filter.call(document.querySelectorAll("#mailOutHost *"), function (e) { var b = e.getBoundingClientRect(); return b.width && (b.right > document.documentElement.clientWidth + 1 || b.left < -1); });
@@ -113,8 +112,8 @@ setTimeout(async function () {
     var chips = [].map.call(document.querySelectorAll("#arkChips .ark-chip"), function (c) { return c.dataset.k; });
     ok(chips.indexOf("alle") >= 0 && chips.indexOf("leads") >= 0 && chips.indexOf("udvalgte") >= 0, "modtagerne er ikke CRM-grupperne med »Udvalgte« (" + chips.join(",") + ")");
     var alle = document.querySelector('#arkChips .ark-chip[data-k="alle"]'); if (alle) alle.click(); await V(300);
-    var hvem = document.querySelector("#arkEkstra .mailout-hvem");
-    ok(hvem && /5 modtagere/.test(hvem.textContent) && /3 af 5 spores/.test(hvem.textContent), "arket siger ikke »5 modtagere · 3 af 5 spores« for Alle kunder (" + (hvem ? ren(hvem.textContent) : "") + ")");
+    var hvem = document.querySelector("#arkSlor .mailout-hvem");
+    ok(hvem && /5 modtagere/.test(hvem.textContent) && !/spores/.test(hvem.textContent), "arket siger ikke »5 modtagere« uden sporingslinje for Alle kunder (" + (hvem ? ren(hvem.textContent) : "") + ")");
     /* »Udvalgte«: søg i CRM, vælg tre, chips med ×, linjen følger valget, og kun de valgte sendes */
     var udv = document.querySelector('#arkChips .ark-chip[data-k="udvalgte"]'); if (udv) udv.click(); await V(300);
     var soeg = document.getElementById("mailoutSoeg");
@@ -126,17 +125,17 @@ setTimeout(async function () {
     ok(vc.length === 3 && vc.every(function (c) { var x = c.querySelector(".mailout-x"); return x && x.getBoundingClientRect().width > 0; }), "de valgte står ikke som tre chips med × (" + valgte.join(" | ") + ")");
     /* Le Chef 19/12: hvem → emne → tekst → linjen → Send; søgefeltet som »Emne«; de valgte hvide med mørk tekst (rød kun til gruppen og Send) */
     var R = function (e) { return e ? e.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 }; }, ti = document.getElementById("arkTitel"), tf = (document.getElementById("arkTekst") || {}).closest ? document.getElementById("arkTekst").closest(".ark-felt") : null;
-    ok(R(document.getElementById("arkChips")).bottom <= R(soeg).top && R(soeg).bottom <= R(ti).top && R(tf).bottom <= R(document.querySelector(".mailout-hvem")).top && R(document.querySelector(".mailout-hvem")).bottom <= R(document.querySelector("#arkSlor .ark-send-pille")).top, "rækkefølgen er ikke hvem → emne → tekst → linjen → Send");
+    ok(R(document.getElementById("arkChips")).bottom <= R(soeg).top && R(soeg).bottom <= R(document.querySelector("#arkSlor .mailout-hvem")).top && R(document.querySelector("#arkSlor .mailout-hvem")).bottom <= R(ti).top && R(tf).bottom <= R(document.querySelector("#arkSlor .ark-send-pille")).top, "rækkefølgen er ikke Til (hvem · linjen) → Mailen (emne · tekst) → linjen → Send");
     var vR = R(document.getElementById("mailoutValgt")), gr = R(document.getElementById("arkChips"));
     ok(R(soeg).top - vR.bottom >= 8 && vR.top - gr.bottom <= 24, "de valgte står klistret op ad søgefeltet eller langt fra gruppechipsene (" + Math.round(R(soeg).top - vR.bottom) + " / " + Math.round(vR.top - gr.bottom) + " px)");
     ok(soeg && soeg.tagName === "INPUT" && Math.abs(R(soeg).height - R(ti).height) <= 1 && getComputedStyle(soeg).borderRadius === getComputedStyle(ti).borderRadius, "søgefeltet har ikke samme højde og form som »Emne« (" + Math.round(R(soeg).height) + " mod " + Math.round(R(ti).height) + ")");
     var mk = document.getElementById("taleKnap_mailoutSoeg"); if (mk) { var mr = R(mk), sr = R(soeg); ok(Math.abs((mr.top + mr.bottom) / 2 - (sr.top + sr.bottom) / 2) <= 2 && mr.right <= sr.right && mr.left > sr.left + sr.width / 2, "mikrofonen står ikke midt i søgefeltet til højre"); }
     ok(vc.every(function (c) { var cs = getComputedStyle(c); return cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow !== "none" && !/rgb\(2[0-9]{2}, [0-9]{1,2}, /.test(cs.color); }), "de valgte er ikke hvide chips med skygge og mørk tekst");
-    hvem = document.querySelector("#arkEkstra .mailout-hvem");
-    ok(hvem && /^3 modtagere · 1 af 3 spores/.test(ren(hvem.textContent)), "linjen følger ikke valget (" + (hvem ? ren(hvem.textContent) : "") + ")");
+    hvem = document.querySelector("#arkSlor .mailout-hvem");
+    ok(hvem && /^3 modtagere$/.test(ren(hvem.textContent)), "linjen følger ikke valget (" + (hvem ? ren(hvem.textContent) : "") + ")");
     var x = document.querySelector("#mailoutValgt .mailout-valgt"); if (x) x.click(); await V(150);
-    hvem = document.querySelector("#arkEkstra .mailout-hvem");
-    ok(document.querySelectorAll("#mailoutValgt .mailout-valgt").length === 2 && hvem && /^2 modtagere · 0 af 2 spores/.test(ren(hvem.textContent)), "× fjerner ikke personen, eller linjen følger ikke med (" + (hvem ? ren(hvem.textContent) : "") + ")");
+    hvem = document.querySelector("#arkSlor .mailout-hvem");
+    ok(document.querySelectorAll("#mailoutValgt .mailout-valgt").length === 2 && hvem && /^2 modtagere$/.test(ren(hvem.textContent)), "× fjerner ikke personen, eller linjen følger ikke med (" + (hvem ? ren(hvem.textContent) : "") + ")");
     document.getElementById("arkTitel").value = "Prøve"; document.getElementById("arkTekst").value = "Hej"; svarOk = true; kald = [];
     await arkSend(); await V(400);
     ok(kald.length === 1 && JSON.stringify(kald[0].body.kontakter) === JSON.stringify(["k4", "k5"]) && kald[0].body.til === "udvalgte", "»Udvalgte« sender ikke kun de valgte (" + JSON.stringify(kald[0] ? kald[0].body : null) + ")");
@@ -159,5 +158,5 @@ setTimeout(async function () {
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   finally { sb = glSb; CUSTOMERS = glKunder; window.__MAILOUT_TEST = null; try { arkLuk(true); } catch (e) {} }
   fejl.forEach(function (f) { console.log("SELE MAILOUTLOOK FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE MAILOUTLOOK FEJLET " + fejl.length + " " + W : "SELE MAILOUTLOOK OK " + W + ": " + tjek + " tjek — Mails via Outlook: skriv, modtagere fra CRM, »X af N spores«, tal og modtagere hver i sin flise, åbnet/klikket kun med samtykke; slukket som i dag");
+  console.log(fejl.length ? "SELE MAILOUTLOOK FEJLET " + fejl.length + " " + W : "SELE MAILOUTLOOK OK " + W + ": " + tjek + " tjek — Mails via Outlook: skriv, modtagere fra CRM, tal og modtagere hver i sin flise, klik hos alle, åbnet kun med »Må spores«; slukket som i dag");
 }, 4000);

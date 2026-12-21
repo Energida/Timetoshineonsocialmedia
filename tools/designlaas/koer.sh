@@ -2647,6 +2647,17 @@ for MOLB in "390 844" "1440 940"; do
   echo "${UDMOL:-SELE MAILOUTLOOK FEJL $1: ingen maaling}"
   echo "$UDMOL" | grep -q "SELE MAILOUTLOOK OK $1" || HERO_OK=0
 done
+# MAILOUT2 (Ida 21/12: »Der skal systemet så kunne tage deres fornavn … jeg skal kunne se, om de åbner mailen … vigtigst af alt … hvad de klikker på … om de kom ind på hjemmesiden«):
+# Mails via Outlook: åbnet/klikket pr. mail i listen, »Klik på links« med »Hjemmesiden«, modtagerens klik, CRM-tags/produkter som chips, »Indsæt fornavn«, flettet eksempel, »Send til N« og »Send en prøve til mig« (art proeve, kun første id).
+# Modproevet: faldt paa 3902 (13 fund pr. bredde), bestaar med rettelsen. 21/12 Idas svar »Klik hos alle kunder«: faldt paa v2 (5 fund: klik uden »Må spores«, intet felt paa CRM-kortet), bestaar med rettelsen (20 tjek). probe-mailout2.js paa 390 og 1440.
+KMO2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailout2.js")
+for MO2B in "390 844" "1440 940"; do
+  set -- $MO2B
+  RAAMO2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMO2" 2>&1)
+  UDMO2=$(echo "$RAAMO2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILOUT2')
+  echo "${UDMO2:-SELE MAILOUT2 FEJL $1: ingen maaling}"
+  echo "$UDMO2" | grep -q "SELE MAILOUT2 OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")
