@@ -15,6 +15,8 @@ setTimeout(async function () {
     try { dagensKortLuk(); } catch (e) {}
     ok(typeof MAILS_OUTLOOK_TIL !== "undefined", "MAILOUTLOOK er ikke bygget (MAILS_OUTLOOK_TIL findes ikke)");
     var GL = (typeof MAILS_OUTLOOK_TIL !== "undefined") ? MAILS_OUTLOOK_TIL : null;
+    /* MAILSTAEND 21/12: det nye overblik (MAILS_NY_TIL) er tændt; denne prøve måler Outlook-siden selv, så overblikket slås fra imens og sættes tilbage bagefter (overblikket måles af MAILSNY og MAILSTAEND) */
+    var GLNY = (typeof MAILS_NY_TIL !== "undefined") ? MAILS_NY_TIL : null; if (GLNY !== null) MAILS_NY_TIL = false;
     var d = "2026-12-19T09:12:00Z";
     CUSTOMERS = [
       { id: "k1", kunde: "Prøvebutikken", kontaktperson: "Anna Prøve", email: "anna@eksempel.dk", status: "Kunde", source: "Stripe", spor_ok: true },
@@ -156,7 +158,7 @@ setTimeout(async function () {
     try { arkLuk(true); } catch (e) {}
     MAILS_OUTLOOK_TIL = GL;
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
-  finally { sb = glSb; CUSTOMERS = glKunder; window.__MAILOUT_TEST = null; try { arkLuk(true); } catch (e) {} }
+  finally { sb = glSb; CUSTOMERS = glKunder; window.__MAILOUT_TEST = null; try { if (GLNY !== null) MAILS_NY_TIL = GLNY; } catch (e) {} try { arkLuk(true); } catch (e) {} }
   fejl.forEach(function (f) { console.log("SELE MAILOUTLOOK FEJL " + W + ": " + f); });
   console.log(fejl.length ? "SELE MAILOUTLOOK FEJLET " + fejl.length + " " + W : "SELE MAILOUTLOOK OK " + W + ": " + tjek + " tjek — Mails via Outlook: skriv, modtagere fra CRM, tal og modtagere hver i sin flise, klik hos alle, åbnet kun med »Må spores«; slukket som i dag");
 }, 4000);

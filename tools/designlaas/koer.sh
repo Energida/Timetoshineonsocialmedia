@@ -2669,6 +2669,17 @@ for MNYB in "390 844" "1440 940"; do
   echo "${UDMNY:-SELE MAILSNY FEJL $1: ingen maaling}"
   echo "$UDMNY" | grep -q "SELE MAILSNY OK $1" || HERO_OK=0
 done
+# MAILSTAEND (Ida 21/12 via Le Chef: »Ja, læg det ud« på billedsiden 1797849632-8732): det nye Mails er TÆNDT (MAILS_NY_TIL og MAILS_OUTLOOK_TIL = true i koden).
+# Til serverdelen og Idas Entra er klar, siger skærmen ærligt »Afsendelsen via Outlook er ikke klar endnu. Intet er sendt.« og fejler ikke; »Må spores« kun, når contacts.spor_ok findes.
+# Modproevet: faldt paa live 3905 (3 fund) og paa det slukkede mailsny-v3 (6 fund), bestaar med taendingen (13 tjek). probe-mailstaend.js paa 390 og 1440.
+KMTD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailstaend.js")
+for MTDB in "390 844" "1440 940"; do
+  set -- $MTDB
+  RAAMTD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMTD" 2>&1)
+  UDMTD=$(echo "$RAAMTD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSTAEND')
+  echo "${UDMTD:-SELE MAILSTAEND FEJL $1: ingen maaling}"
+  echo "$UDMTD" | grep -q "SELE MAILSTAEND OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")

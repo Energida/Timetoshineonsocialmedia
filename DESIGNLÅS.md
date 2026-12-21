@@ -9,6 +9,27 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 21. december · MAILS I BACKSTAGE: ÉT OVERBLIK · NY MAIL I TRE FLISER · KLIK HOS ALLE (Idas »Ja, læg det ud« 21/12 via Le Chef, billedside 1797849632-8732)
+Kortets spørgsmål ordret: »Skal det nye Mails i Backstage tages i brug? Billederne viser det nye overblik, Ny mail med fornavn og »Send en prøve til mig« og en sendt mail med åbnet, klik og svar. Det er kun dig, der ser Backstage.«
+Baggrund (Ida 21/12): »Vi skal simpelthen have 100% styr på mails … intet sted skal man kunne se, at den er sendt ud til flere, eller den er automatisk … Alt er forskelligt. Jeg har brug for et fuldstændig nyt design på mails«.
+
+- **Overblikket på Backstage › Mails** står i tre hvide fliser med overskriften inde i flisen: **Sendte mails · Automatiske mails · Mere** (Nyhedsbrev, Rapporter, Signatur). Der er ét plus øverst, »Ny mail«.
+- **Hver automatisk mail har samme form:** navn, hvornår, ét statusord fra serveren (**Kører · Slukket · Kan ikke sende endnu**) og husets kontakt.
+  - Kontakten er **rød, når den er tændt**, aldrig grøn i Mails (farvemanualen).
+  - En mail uden afsender på serveren kan ikke tændes.
+  - »Dit login« er låst tændt, men står som de andre og aldrig bleg.
+- **Ny mail** står i tre afdelinger. Hver er en hvid flise med etiketten **over** flisen:
+  - **Til:** grupper, Udvalgte, søg, tags og produkter samt linjen »N modtagere«, uden sporingslinje.
+  - **Mailen:** emne, tekst med mikrofonen og »Indsæt fornavn«.
+  - **Sådan ser den ud hos <fornavn>:** mailen flettet med den første modtagers fornavn.
+  - Knapperne står **under** flisene: »Send til N« (rød) og »Send en prøve til mig«.
+- **{fornavn}** er første ord i kontaktpersonen og aldrig firmanavnet. Mangler fornavnet, forsvinder ordet: »Hej {fornavn},« → »Hej,«.
+- **Ingen spor af en udsendelse:** hver modtager får sin egen mail. Der er ingen BCC, ingen afmeldingslinje, ingen stop-sætning og ingen List-Unsubscribe.
+- **Sporing (Idas svar »Klik hos alle kunder«):** klik og besøg på hjemmesiden måles hos alle. Åbninger måles kun hos kontakter med Ja i **»Må spores«** på CRM-kortet, og standarden er Nej.
+- **En sendt mail** viser Sådan gik det (Afsendt · Svaret · Åbnet · Klikket), Klik på links (»Hjemmesiden« ved energida.dk), Modtagere og Mailen. Der står ingen grå hjælpelinje om sporing. En modtager uden »Må spores« står med »Åbninger spores ikke«.
+- **Ærlig, til serverdelen er klar:** »Afsendelsen via Outlook er ikke klar endnu. Intet er sendt.« Arket bliver stående med teksten, og der står aldrig »Prøv igen«, når det er serveren, der mangler.
+- Kontakter: `MAILS_NY_TIL` og `MAILS_OUTLOOK_TIL` (tændt). Spærrer: **MAILSTAEND · MAILSNY · MAILOUT2 · MAILOUTLOOK** (390 og 1440).
+
 ## LÅST · 20. december · KUNDERNE HAR FANEN »ENERGIDAS IDÉBANK« VED SIDEN AF MIN IDÉBANK (Idas »Ja, læg det ud« 20/12 via Le Chef på kundeporten: »Er du sikker på, at kunden skal se det nu? Kunderne får en fane »Energidas idébank« ved siden af Min idébank med de idéer, du har slået på Udgivet i Content Studio. Kladder og dine private idéer ses aldrig. På telefonen står fanerne på to linjer.«)
 
 - Kundens Idébank har fire faner i denne rækkefølge: Min idébank · Energidas idébank · Inspiration · Arkiv. Hver fane står én gang, også på 1440 (ingen ekstra Inspiration-dør).

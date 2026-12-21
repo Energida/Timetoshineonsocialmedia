@@ -101030,7 +101030,7 @@ function openModal(id) {
     '<div class="mfield"><div class="k">Tags</div><div class="kk-chips" id="kkTagChips">' + kontaktTagChipsHtml(c.id) + '</div><div class="htb-send" style="margin-top:8px;"><input type="text" id="kkTagNy" placeholder="Tilføj tag" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();kontaktTagNy(\'' + esc(String(c.id)).replace(/'/g, "\\'") + '\');}">' + crmTagSendKnap("kontaktTagNy(\'" + esc(String(c.id)).replace(/'/g, "\\'") + "\')") + '</div></div>' +
     /* MAILS PÅ KORTET (Idas klik 23/10 »Sendes + står på kortet«): må kontakten få mails (leads kun med ja) · hvilke mails har den fået · har den afmeldt */
     '<div class="mfield"><div class="k">Må få mails</div><div class="kk-chips" id="kkMailOk">' + kkMailOkHtml(c) + '</div><div id="kkMailLog"></div></div>' +
-    ((typeof MAILS_OUTLOOK_TIL !== "undefined" && MAILS_OUTLOOK_TIL) ? '<div class="mfield"><div class="k">Må spores</div><div class="kk-chips" id="kkSporOk">' + kkSporOkHtml(c) + '</div></div>' : '') +
+    ((typeof MAILS_OUTLOOK_TIL !== "undefined" && MAILS_OUTLOOK_TIL && (CUSTOMERS || []).some(function (x) { return x && Object.prototype.hasOwnProperty.call(x, "spor_ok"); })) ? '<div class="mfield"><div class="k">Må spores</div><div class="kk-chips" id="kkSporOk">' + kkSporOkHtml(c) + '</div></div>' : '') +
     '<div class="mfield"><div class="k">Opfølgning <span style="color:var(--gray3);text-transform:none;letter-spacing:0;font-weight:400;">— står under Opfølgning i dag</span></div><input type="date" value="' + esc(c.naeste_aktivitet ? String(c.naeste_aktivitet).slice(0,10) : "") + '" onchange="saveKontaktFelt(\'' + c.id + '\',\'naeste_aktivitet\',this.value || null);renderFollowUp()" style="width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:13px;font-family:Poppins,sans-serif;background:#fff;color:var(--black);"></div>' +
     field("Kategori", c.vaelg) +
     kundeside +
@@ -112748,7 +112748,7 @@ function mailsVisEfter(id) { if (document.querySelector(".mails-side")) mailsAab
    Hver automatisk mail har samme form: navn · hvornår · ét statusord · den samme kontakt. Statusordet følger SERVEREN (målt 21/12 med OPTIONS på hver funktion):
    login (stripe-koeb) og velkomst (mail-send) kører; »Ugens modul er åbent« har modul-mail + uret og kører, når den er tændt; resten har ingen afsender og kan ikke tændes, før den er lagt op.
    FEJLEN, DET RETTER: i dag sagde appen »Der sendes ikke noget til kunder nu«, når modulmailen blev tændt — men modul-mail sender fra næste hele time. */
-let MAILS_NY_TIL = false;
+let MAILS_NY_TIL = true;   /* TÆNDT: Idas »Ja, læg det ud« 21/12 via Le Chef (billedside 1797849632-8732). Spærre: MAILSTAEND */
 const MAILS_AFSENDER = { login: { naar: "", laast: true }, velkomst: { naar: "Den sendes, når en kunde opretter sin profil." }, modul: { naar: "Den sendes fra næste hele time, når et nyt modul åbner." } };
 function mailsNyStatus(m) {
   const a = MAILS_AFSENDER[m.id];
@@ -112776,7 +112776,7 @@ function mailsNySendtHtml() {
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsNyAabnSendt(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
       + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret") + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
   const alle = (D.mails || []).length > vis.length ? '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsSide(\'outlook\')"><div class="mailout-r-ind"><div class="mailout-r-n">Alle sendte mails</div><div class="mailout-r-s">' + D.mails.length + ' i alt</div></div>' + MAILS_VINK + '</div>' : '';
-  return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + (rk || '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">Ingen mails endnu.</div></div></div>') + alle + '</section>';
+  return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + (rk || '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div></div>') + alle + '</section>';
 }
 function mailsNyAabnSendt(id) { MAILS_SIDE = "outlook"; mailsTegn().then(function () { setTimeout(function () { mailOutAabn(id); }, 0); }); }
 async function mailsAktivSkift(id) {
@@ -113099,7 +113099,23 @@ function mailsUdvKontakter() { return ((typeof CUSTOMERS !== "undefined" && CUST
    for alle andre spores kun sendt og svar, og siden siger hvor mange der spores (»3 af 40 spores«). Brevo-vejen (mail-udsend) er urørt.
    Data: mail_outlook (én række pr. mail) og mail_spor (én pr. modtager), kun admin (RLS er_admin()). Afsendelse: Edge Function »mail-outlook«. Intet af det er lagt op endnu.
    SLUKKET bag MAILS_OUTLOOK_TIL til Idas klik på det byggede. Spærre: MAILOUTLOOK. */
-let MAILS_OUTLOOK_TIL = false;
+let MAILS_OUTLOOK_TIL = true;   /* TÆNDT: Idas »Ja, læg det ud« 21/12 via Le Chef. Spærre: MAILSTAEND */
+/* MAILSTAEND (Le Chef 21/12: »Afsendelse via Outlook virker først, når serverdelen og Idas Entra er klar. Så længe det ikke er klar, skal skærmen sige det ærligt og ikke fejle.«)
+   MAILOUT_KLAR: null = ved det ikke endnu · false = tabellen mail_outlook findes ikke (serverdelen er ikke lagt op) · true = den findes.
+   Send og »Send en prøve til mig« siger det samme ærlige, når mail-outlook svarer 404 eller »ikke-klar« (Graph-nøglerne mangler). Intet er sendt, og arket bliver stående. */
+const MAILOUT_IKKE_KLAR = "Afsendelsen via Outlook er ikke klar endnu.";
+let MAILOUT_KLAR = null;
+function mailOutIngenTabel(e) { return !!(e && (e.code === "PGRST205" || e.code === "42P01" || /schema cache|does not exist/i.test(String(e.message || "")))); }
+async function mailOutFejlTekst(r, std) {
+  const ikke = MAILOUT_IKKE_KLAR + " Intet er sendt.";
+  if (!r) return std;
+  let j = r.data || null;
+  if (r.error) { const st = r.error.context && r.error.context.status; if (st === 404) return ikke; try { if (r.error.context && typeof r.error.context.json === "function") j = await r.error.context.clone().json(); } catch (e) {} }
+  const f = j && typeof j.fejl === "string" ? j.fejl : "";
+  if (f === "ikke-klar") return ikke;
+  return f || std;
+}
+function mailOutTomTekst() { return MAILOUT_KLAR === false ? MAILOUT_IKKE_KLAR : "Ingen mails endnu."; }
 let MAILOUT_DATA = null, MAILOUT_AABEN = "";
 function mailOutSpores(c) { return !!(c && c.spor_ok === true); }
 let MAILOUT_UDV = [], MAILOUT_Q = "";
@@ -113110,6 +113126,7 @@ async function mailOutHent() {
   const ud = { mails: [], spor: [], sig: [] };
   try { if (typeof sb !== "undefined" && sb) {
     const a = await sb.from("mail_outlook").select("id,emne,tekst,til,sendt_at,antal").order("sendt_at", { ascending: false }).limit(100); if (!a.error && a.data) ud.mails = a.data;
+    if (!a.error) MAILOUT_KLAR = true; else if (mailOutIngenTabel(a.error)) MAILOUT_KLAR = false;   /* MAILSTAEND */
     try { const g = await sb.from("mail_signatur").select("navn"); if (!g.error && g.data) ud.sig = g.data.map(function (x) { return x.navn; }); } catch (e) {}
     if (ud.mails.length) { const b = await sb.from("mail_spor").select("mail_id,kontakt_id,navn,email,spores,sendt_at,aabnet_at,klikket_at,svaret_at,links,klik").in("mail_id", ud.mails.map(function (m) { return m.id; })); if (!b.error && b.data) ud.spor = b.data; }
   } } catch (e) {}
@@ -113129,7 +113146,7 @@ function mailOutListeHtml() {
     const t = mailOutTal(D.spor.filter(function (r) { return r.mail_id === m.id; }));
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailOutAabn(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
       + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret") + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
-  }).join("") + (D.mails.length ? "" : '<div class="mailout-r"><div class="mailout-r-s">Ingen mails endnu.</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
+  }).join("") + (D.mails.length ? "" : '<div class="mailout-r"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
 }
 /* SIGNATUREN (Ida 19/12 via Le Chef: »signaturen skal være ens«): HTML'en er Idas egen 1:1 i mail-outlook; de fem billeder lægger Ida ind her én gang (tabellen mail_signatur, kun admin).
    Mangler ét, sender mail-outlook intet. */
@@ -113257,9 +113274,10 @@ async function mailOutProeve() {
   const sig = function (x) { if (kv) kv.textContent = x; };
   if (!emne) return sig("Skriv emnet."); if (!tekst) return sig("Skriv mailen.");
   const m = mailOutModtagere()[0], k = document.querySelector("#arkSlor .mailout-proeve"); if (k) { k.disabled = true; k.textContent = "Sender prøven …"; }
+  if (MAILOUT_KLAR === false) { if (k) { k.disabled = false; k.textContent = "Send en prøve til mig"; } return sig(MAILOUT_IKKE_KLAR + " Intet er sendt."); }   /* MAILSTAEND */
   let r = null; try { r = await sb.functions.invoke("mail-outlook", { body: { art: "proeve", emne: emne, tekst: tekst, kontakter: m ? [String(m.id)] : [] } }); } catch (e) { r = null; }
   if (k) { k.disabled = false; k.textContent = "Send en prøve til mig"; }
-  sig(r && !r.error && r.data && r.data.ok ? "Prøven er sendt til dig." : "Prøven kunne ikke sendes. Prøv igen.");
+  sig(r && !r.error && r.data && r.data.ok ? "Prøven er sendt til dig." : await mailOutFejlTekst(r, "Prøven kunne ikke sendes. Prøv igen."));
 }
 function mailOutUdvSkift(id) { const i = MAILOUT_UDV.indexOf(id); if (i >= 0) MAILOUT_UDV.splice(i, 1); else { MAILOUT_UDV.push(id); MAILOUT_Q = ""; const f = document.getElementById("mailoutSoeg"); if (f) f.value = ""; } mailOutUdvTegn(); }
 function mailOutSkrivHtml() { return '<div class="ark-chips i-fladen mailout-fornavn-rk"><button type="button" class="ark-chip mailout-fornavn" onmousedown="event.preventDefault()" onclick="mailOutIndsaetFornavn()">Indsæt fornavn</button></div><div class="mailout-eks" id="mailoutEks" hidden></div><button type="button" class="ark-knap ark-knap-graa mailout-proeve" onclick="mailOutProeve()">Send en prøve til mig</button>'; }
@@ -113276,8 +113294,9 @@ function mailOutNyArk() {
       const emne = String((document.getElementById("arkTitel") || {}).value || "").trim(), tekst = String(t || "").trim();
       if (!emne) throw new Error("!Skriv emnet."); if (!tekst) throw new Error("!Skriv mailen."); if (!k) throw new Error("!Vælg, hvem der skal have den.");
       const ids = k === "mig" ? [] : mailOutKontakter(k).map(function (c) { return String(c.id); }); if (k === "udvalgte" && !ids.length) throw new Error("!Vælg mindst én person.");
+      if (MAILOUT_KLAR === false) throw new Error("!" + MAILOUT_IKKE_KLAR + " Intet er sendt.");   /* MAILSTAEND: ærligt, til serverdelen er lagt op */
       let r = null; try { r = await sb.functions.invoke("mail-outlook", { body: { emne: emne, tekst: tekst, til: k, kontakter: ids } }); } catch (e) { r = null; }
-      if (!r || r.error || !r.data || !r.data.ok) throw new Error("!Mailen kunne ikke sendes. Prøv igen.");
+      if (!r || r.error || !r.data || !r.data.ok) throw new Error("!" + await mailOutFejlTekst(r, "Mailen kunne ikke sendes. Prøv igen."));
       setTimeout(function () { MAILOUT_AABEN = ""; mailsTegn(); }, 50);
       return "Mailen er sendt.";
     } });
