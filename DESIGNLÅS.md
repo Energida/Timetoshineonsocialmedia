@@ -9,6 +9,13 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+## LÅST · 20. december · KUNDERNE HAR FANEN »ENERGIDAS IDÉBANK« VED SIDEN AF MIN IDÉBANK (Idas »Ja, læg det ud« 20/12 via Le Chef på kundeporten: »Er du sikker på, at kunden skal se det nu? Kunderne får en fane »Energidas idébank« ved siden af Min idébank med de idéer, du har slået på Udgivet i Content Studio. Kladder og dine private idéer ses aldrig. På telefonen står fanerne på to linjer.«)
+
+- Kundens Idébank har fire faner i denne rækkefølge: Min idébank · Energidas idébank · Inspiration · Arkiv. Hver fane står én gang, også på 1440 (ingen ekstra Inspiration-dør).
+- Energidas idébank viser kun de idéer, Ida har slået på Udgivet i Content Studio. Kladder og Idas private idéer (IDAENERGIDA) ses aldrig hos kunden.
+- På telefonen står fanerne på to linjer og aldrig ud over skærmkanten.
+- Kontakt: IB_EG_KUNDE. Spærre: IBEG (390 og 1440, kundens visning).
+
 ## LÅST · 20. december · BIBLIOTEKET HÆNGER SAMMEN: ÉT PLUS, AFDELINGER I FLISER, NOTER MED ⋯ (Idas »Ja, læg det ud« 20/12 via Le Chef på spørgsmålet: »Skal det nye Bibliotek ud? Der er ét rødt plus øverst, som kun tilbyder det, der kan oprettes på den side: dør, sektion eller note på forsiden, emne eller gruppe på en dør, og note eller dropdown på et emne. Det nye kommer direkte frem der, hvor det skal stå. Hver sektion har sin egen flise. Noterne har kun ⋯ (Omdøb · Flyt · Slet), og med Flyt kan du flytte en note direkte ind i Energibanken.«)
 
 - Baggrund: Ida 20/12: »der er simpelthen ingen sammenhæng i mit bibliotek eller muligheder... nu vil jeg fx genre samle alle mine noter i mit bibliotek under energibanken - men jeg kan ikke oprette noget eller gøre noget på de forskellige sider. det er virkelig frustrerende«.

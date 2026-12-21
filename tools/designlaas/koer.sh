@@ -2896,6 +2896,15 @@ for BIBSRB in "390 844" "1440 940"; do
   echo "${UDBIBS:-SELE BIBSAM FEJL $1: ingen maaling}"
   echo "$UDBIBS" | grep -q "SELE BIBSAM OK $1" || HERO_OK=0
 done
+# IBEG Energidas idébank hos kunden (Idas »Ja, læg det ud« 20/12 via Le Chef på kundeporten): probe-ibeg.js paa 390 og 1440 i kundens visning — kontakten IB_EG_KUNDE er tændt, fire faner (Min idébank · Energidas idébank · Inspiration · Arkiv) står én gang hver inden for skærmen, Energidas fane viser kun udgivne idéer, aldrig kladden, og spørger kun efter udgivet = true. Modprøvet: faldt paa live 3899 (6 og 7 fund), bestaar.
+KIBEG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibeg.js")
+for IBEGB in "390 844" "1440 940"; do
+  set -- $IBEGB
+  RAAIBEG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&side=&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIBEG" 2>&1)
+  UDIBEG=$(echo "$RAAIBEG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBEG')
+  echo "${UDIBEG:-SELE IBEG FEJL $1: ingen maaling}"
+  echo "$UDIBEG" | grep -q "SELE IBEG OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
