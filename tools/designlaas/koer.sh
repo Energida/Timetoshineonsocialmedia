@@ -2608,6 +2608,16 @@ for MSPB in "390 844" "1440 940"; do
   echo "${UDMSP:-SELE MISTUDIOPLUS FEJL $1: ingen maaling}"
   echo "$UDMSP" | grep -q "SELE MISTUDIOPLUS OK $1" || HERO_OK=0
 done
+# PLUSTOMT (Ida 20/12, ordret: »hver gang jeg har valgt + på mit dashboard - så har den forvalgt modul 7?? det er pisse træls?«): efter Studio åbner plusset på Hjem, Tøm hovedet og Flyt
+# »Hvad skal tilføjes til manus?« med Modul og Lektion TOMME; kun i Studio er de udfyldt (MISTUDIOPLUS). probe-plustomt.js paa 390 og 1440.
+KPLT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-plustomt.js")
+for PLTB in "390 844" "1440 940"; do
+  set -- $PLTB
+  RAAPLT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KPLT" 2>&1)
+  UDPLT=$(echo "$RAAPLT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PLUSTOMT')
+  echo "${UDPLT:-SELE PLUSTOMT FEJL $1: ingen maaling}"
+  echo "$UDPLT" | grep -q "SELE PLUSTOMT OK $1" || HERO_OK=0
+done
 # MODDATO (Ida 18/12 via Le Chef: »disse datofelter forvirrer mig helt vild!«): Studios »Åbner«-felt i modullisten og sidekolonnen viser reglen i husets ord eller datoen, aldrig en tom dd.mm.åååå; tryk åbner modulkortets datovælger; slukket som i dag. 390 og 1440.
 KMDAT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-moddato.js")
 for MDATB in "390 844" "1440 940"; do
