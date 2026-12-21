@@ -2680,6 +2680,18 @@ for MTDB in "390 844" "1440 940"; do
   echo "${UDMTD:-SELE MAILSTAEND FEJL $1: ingen maaling}"
   echo "$UDMTD" | grep -q "SELE MAILSTAEND OK $1" || HERO_OK=0
 done
+# AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
+# (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
+# på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).
+# Modproevet: faldt paa live 3912 (8 fund pr. bredde), bestaar med rettelsen (11 tjek). probe-automail1.js paa 390 og 1440.
+KAM1=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-automail1.js")
+for AM1B in "390 844" "1440 940"; do
+  set -- $AM1B
+  RAAAM1=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KAM1" 2>&1)
+  UDAM1=$(echo "$RAAAM1" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AUTOMAIL1')
+  echo "${UDAM1:-SELE AUTOMAIL1 FEJL $1: ingen maaling}"
+  echo "$UDAM1" | grep -q "SELE AUTOMAIL1 OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")

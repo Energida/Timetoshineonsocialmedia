@@ -112598,6 +112598,7 @@ function mailsStatus(m) {
   if (m.egen) return { s: "Kladde · ikke sendt", r: mailsHarTekst(m) ? "" : "Teksten mangler" };
   if (mailsErTaendt(m) && m.id === "velkomst") return { s: "Tændt · sendes, når kunden har oprettet sin profil" };
   if (mailsErTaendt(m) && m.id === "modul") return { s: "Tændt · sendes fra næste hele time, når et nyt modul åbner" };   /* MAILSNY 21/12: modul-mail + uret findes på serveren og sender, når mailen er tændt */   /* 11/11: mail-send {art:"velkomst"} kaldes fra pfSlut */
+  if (mailsErTaendt(m) && typeof MAILS_AFSENDER !== "undefined" && MAILS_AFSENDER[m.id] && MAILS_AFSENDER[m.id].forloeb) return { s: "Tændt · sendes fra næste hele time til kunder, der når dertil" };   /* AUTOMAIL1: forloeb-mail */
   if (mailsErTaendt(m)) return { s: "Tændt · sendes automatisk, når afsendelsen er lagt ind" };   /* ÆRLIGT: der er endnu ingen planlagt afsendelse (trin 2) */
   if (!mailsHarTekst(m) || !String(m.emne || "").trim()) return { mangler: true, s: "Slået fra" };
   const n = (m.fliser || []).filter(function (f) { return String(f.forslag || "").trim(); }).length;
@@ -112735,7 +112736,7 @@ function mailsKontaktHtml(m) {
 }
 async function mailsAktivGem(id, v) {
   await mailsHent();
-  const ny = Object.assign({}, MAILS_GEMT || {}); ny[id] = Object.assign({}, ny[id] || {}, { aktiv: !!v });
+  const ny = Object.assign({}, MAILS_GEMT || {}); ny[id] = Object.assign({}, ny[id] || {}, { aktiv: !!v }, v ? { taendt: new Date().toISOString() } : {});   /* AUTOMAIL1: forloeb-mail ser kun på hændelser efter tændingen, så en tænding aldrig giver en bunke bagudrettede mails */
   const ok = await vaneGemRow("mail_tekster", ny); if (ok) MAILS_GEMT = ny; return ok;
 }
 async function mailsTidGem(id, del) {
@@ -112754,6 +112755,11 @@ function mailsVisEfter(id) { if (document.querySelector(".mails-side")) mailsAab
    FEJLEN, DET RETTER: i dag sagde appen »Der sendes ikke noget til kunder nu«, når modulmailen blev tændt — men modul-mail sender fra næste hele time. */
 let MAILS_NY_TIL = true;   /* TÆNDT: Idas »Ja, læg det ud« 21/12 via Le Chef (billedside 1797849632-8732). Spærre: MAILSTAEND */
 const MAILS_AFSENDER = { login: { naar: "", laast: true }, velkomst: { naar: "Den sendes, når en kunde opretter sin profil." }, modul: { naar: "Den sendes fra næste hele time, når et nyt modul åbner." } };
+/* AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret (15 over hver hele time) er lagt op SLUKKET. Hver af flowets mails
+   sender først, når Ida tænder netop den, og kun for kunder, der når det skridt EFTER tændingen (mail_tekster.<id>.taendt). Spærre: AUTOMAIL1.
+   »48t« er IKKE med: den ejes af profil-mail, som kræver appens nye login-indgang, før den kan tændes. */
+["7d", "modul0", "til11", "fortsaet", "fast", "faerdig"].forEach(function (id) { MAILS_AFSENDER[id] = { naar: "Den sendes fra næste hele time til kunder, der når dertil fra nu af.", forloeb: true }; });
+function mailsSenderNu(m) { const a = m && MAILS_AFSENDER[m.id]; return !!(m && (m.kilde === "supabase" || (a && !a.laast && mailsErTaendt(m)))); }
 function mailsNyStatus(m) {
   const a = MAILS_AFSENDER[m.id];
   if (!a) return { s: "Kan ikke sende endnu", til: false, laast: true };
@@ -112826,7 +112832,7 @@ async function mailsLogHent() {
 }
 function mailsDashInd() {
   const liste = mailsListe(), sts = liste.map(mailsStatus);
-  const mdSender = function (m) { return m.kilde === "supabase" || (mailsErTaendt(m) && (m.id === "velkomst" || m.id === "modul")); };   /* MAILSNY 21/12: modulmailen sender, når den er tændt */   /* tallet og stregerne tæller de mails, der faktisk sendes — samme regel som den grønne prik */
+  const mdSender = mailsSenderNu;   /* AUTOMAIL1: samme regel som det nye overblik (MAILS_AFSENDER) */   /* MAILSNY 21/12: modulmailen sender, når den er tændt */   /* tallet og stregerne tæller de mails, der faktisk sendes — samme regel som den grønne prik */
   const kor = liste.filter(mdSender).length, mangler = sts.filter(function (x) { return x.mangler; }).length;
   const ok = MAILS_LOG_TILST === "ok", rk = ok ? MAILS_LOG : [];
   const sendt = rk.filter(function (r) { return r.status === "sendt"; }), fejl = rk.filter(function (r) { return r.status === "fejl"; });
@@ -112857,7 +112863,7 @@ function mailsDashInd() {
     const titel = st.mangler ? m.udl : m.navn, sub = st.mangler ? "Mangler dine ord" : m.udl;
     /* GRØN PRIK = AKTIV, OG TÆND/SLUK I RÆKKEN (Idas klik 12/11 »Grøn = aktiv« + »Ja, byg del 1«, bud 5tsuA3KFhJVD3J7guWdMg7: »selv kunne lave rød prik og sender om til grøn prik og aktiv«).
        ÆRLIGT: grøn vises kun for mails, der faktisk sendes (login og velkomst). En tændt mail uden afsendelse siger det. */
-    const sender = m.kilde === "supabase" || (mailsErTaendt(m) && (m.id === "velkomst" || m.id === "modul"));
+    const sender = mailsSenderNu(m);
     const stat = st.mangler ? '<span class="md-chip">Mangler dine ord</span>' : (sender ? '<span class="md-st"><u class="md-dot md-dot-g"></u>Aktiv</span>' : (mailsErTaendt(m) ? '<span class="md-st"><u class="md-dot md-dot-tom"></u>Tændt · afsendelsen mangler</span>' : '<span class="md-st"><u class="md-dot md-dot-tom"></u>Slået fra</span>'));
     const kontakt = (m.kilde === "supabase" || st.mangler) ? '' : mailsKontaktHtml(m);
     return '<div class="md-tr" data-klik role="button" tabindex="0" onclick="mailsAabn(\'' + m.id + '\')" onkeydown="if(event.key===\'Enter\')mailsAabn(\'' + m.id + '\')"><div class="md-c1"><b>' + esc(titel) + '</b><span>' + esc(sub) + '</span></div><div class="md-c2 md-c2k">' + (kontakt ? (mailsErTaendt(m) && !sender ? '<span class="md-st">Afsendelsen mangler</span>' : '') + kontakt : stat) + '</div><div class="md-c5">&rsaquo;</div></div>';
