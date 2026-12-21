@@ -41,6 +41,7 @@ Fuld compliance kræver også disse handlinger fra dig som **dataansvarlig**:
   - [ ] Anthropic (AI-strategien sendes til deres API)
   - [ ] Crisp (chat-widgeten i appen)
   - [ ] OpenAI (tale til tekst, Edge Function `tale-tekst`, 19/12): lyden fra mikrofonen på iPhonens hjemmeskærm sendes via Supabase (EU) til OpenAI (USA), som skriver teksten. Intet gemmes hos os, hverken lyd eller tekst. Kun når kontakten `TALESERVER_TAENDT` er tændt. Overførsel til tredjeland: OpenAI's DPA + Data Privacy Framework.
+  - [ ] Microsoft (Microsoft 365, Edge Function `mail-outlook`, 21/12): Mails via Outlook sender fra Idas egen postkasse kontakt@energida.dk via Microsoft Graph. Microsoft får modtagerens navn og mailadresse og selve mailen, som ligger i Idas Sendt-mappe som enhver anden mail. Funktionen læser kun afsender og tid på svar, aldrig svarenes indhold. Hos os gemmes emne, tekst og pr. modtager navn, mail, klik og (kun ved »Må spores« = ja) åbning, alt kun synligt for administratorer. Dækket af Microsofts Products and Services DPA, som følger med Microsoft 365-abonnementet. Tjek selv, at dataplaceringen er EU: Microsoft 365 admin › Indstillinger › Organisationsindstillinger › Organisationsprofil › Dataplacering.
 - [ ] **Databehandling i EU**: bekræft at Supabase-projektet er oprettet i EU-region.
 - [ ] **Privatlivspolitik** tilgængelig i appen (hvad gemmes, hvorfor, hvor længe, rettigheder).
 - [ ] **Samtykke** før en profil indsendes (afkrydsningsfelt + link til privatlivspolitik).
