@@ -2941,6 +2941,15 @@ for CKLB in "390 844" "1440 940"; do
   echo "${UDCKL:-SELE CRMKLIK FEJL $1: ingen maaling}"
   echo "$UDCKL" | grep -q "SELE CRMKLIK OK $1" || HERO_OK=0
 done
+# TALOPSLAG (Le Chef 20/12: igHentOpslag findes med ?igtest=1 og kan ikke ses uden; Idas »Ja, gå i gang« 24/11 til Meta-videoen): probe-talopslag.js paa 390 og 1440 i kundens visning — uden testlåsen ingen knap og ingen liste; med den henter knappen med kunOpslag og tegner fire tal pr. opslag under kalenderen.
+KTOP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-talopslag.js")
+for TOPB in "390 844" "1440 940"; do
+  set -- $TOPB
+  RAATOP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&side=&fil=index-sele.html&bred=$1&hoej=$2&kode=$KTOP" 2>&1)
+  UDTOP=$(echo "$RAATOP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TALOPSLAG')
+  echo "${UDTOP:-SELE TALOPSLAG FEJL $1: ingen maaling}"
+  echo "$UDTOP" | grep -q "SELE TALOPSLAG OK $1" || HERO_OK=0
+done
 # MODUL10VALG (Ida 17/12: »hvorfor kan jeg ikke vælge modul 10? Værktøjskassen?« · »hvor er værktøjskassen blevet af som modul 10??«): probe-modul10valg.js paa 390 og 1440 med live-dataens navne og id'er — »Vælg modul« og »Ret idéen« har alle elleve moduler med Modul 10 · Værktøjskassen (lektionstabellen bærer kundens tal, Studio basens), et tryk gemmer i den, og navnet er Studios (aldrig »Guides«, aldrig »Modul 9«) i Produkter, lektionsvalget og Studios reservenavn.
 KM10=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modul10valg.js")
 for M10B in "390 844" "1440 940"; do

@@ -16506,6 +16506,7 @@ window.somkundeLoaderSluk = function () {
       <div id="kalSoegTraef" style="display:none;"></div>
       <div id="kalManglerDato"></div><input type="hidden" id="kalMdDato" onchange="kalManglerDatoSaet(this.value)">
       <div class="cal-grid" id="calGrid"></div>
+      <div id="igOpslagBlok"></div>
       <!-- SIGNATURFORKLARINGEN ER FJERNET (Ida 25/8): "disse skal fjernes under
            kalenderen". Den forklarede fire markeringer, hvoraf de to (aftaler og
            optagedage · lagt ind af appen) ikke laengere tegnes i gitteret — beskederne
@@ -67018,6 +67019,7 @@ async function igBlokTegn() {
   el.innerHTML = st.forbundet
     ? '<div class="tom-kort"><div class="tom-spm">' + esc("Forbundet som @" + st.brugernavn) + '</div>'
       + '<button type="button" class="dbtn tom-knap mq-tap" onclick="igHentTal(this)">Hent tallene</button>'
+      + '<button type="button" class="dbtn tom-knap mq-tap ig-pr-opslag" onclick="igHentOpslag(this)">Hent tallene pr. opslag</button>'
       + '<button type="button" class="dbtn tom-knap mq-tap ig-afbryd" onclick="igAfbrydArk()">Afbryd forbindelsen</button></div>'
     : tomKortHtml(st.udloebet ? "Forbindelsen til Instagram er udløbet." : "Vil du hente tallene direkte fra Instagram?", "Forbind Instagram", "igForbindStart()");
 }
@@ -67038,6 +67040,33 @@ function igForbindStart() {
     enable_fb_login: "0", force_authentication: "1", client_id: IG_APP_ID, redirect_uri: IG_REDIRECT,
     response_type: "code", scope: "instagram_business_basic,instagram_business_manage_insights", state: state
   }).toString();
+}
+/* TALOPSLAG (genlagt 20/12 efter tilbagerulningen af 3473; Idas »Ja, gå i gang« 24/11 til Meta-videoen) — v3473 (Ida 24/11, Metas App Review: likes, kommentarer, gemte og delinger skal ses pr. opslag i appen): »Hent tallene pr. opslag« bag igTestAaben(), ved siden af »Hent tallene«.
+   Serverfunktionen svarer med opslagListe uden at skrive en måling (kunOpslag). Hver flise: billede, dato, første tekstlinje, link og de fire tal. Står under ugen på Content-kalenderen. Tokenet når aldrig klienten. */
+let IG_OPSLAG = null;
+async function igHentOpslag(knap) {
+  if (knap) { knap.disabled = true; knap.textContent = "Henter …"; }
+  const s = await igFunk("instagram-maaling", { kunOpslag: true });
+  if (knap) { knap.disabled = false; knap.textContent = "Hent tallene pr. opslag"; }
+  if (s.fejl) { try { husKvit(s.fejl); } catch (e) {} if (s.udloebet || s.forbundet === false) { try { igBlokTegn(); } catch (e) {} } return; }
+  IG_OPSLAG = Array.isArray(s.opslagListe) ? s.opslagListe : [];
+  try { closeRateWizard(); } catch (e) {}
+  igOpslagTegn();
+  try { const b = document.getElementById("igOpslagBlok"); if (b && b.offsetParent) b.scrollIntoView({ block: "start", behavior: "smooth" }); else husKvit("Opslagene står under ugen på Content."); } catch (e) {}
+}
+function igOpslagTegn() {
+  const h = document.getElementById("igOpslagBlok"); if (!h) return;
+  if (IG_OPSLAG === null || !igTestAaben()) { h.innerHTML = ""; return; }
+  if (!IG_OPSLAG.length) { h.innerHTML = '<div class="ig-op-liste"><div class="ig-op-tom">Ingen opslag at vise endnu</div></div>'; return; }
+  const tal = function (v, et, en) { return '<div class="ig-op-tal"><b>' + (typeof v === "number" ? esc(String(v)) : "–") + '</b><span class="ig-op-et">' + et + '</span><span class="ig-op-en">' + en + '</span></div>'; };
+  h.innerHTML = '<div class="ig-op-liste">' + IG_OPSLAG.map(function (o) {
+    let dato = ""; try { dato = o.dato ? dkDatoKort(datoDK(o.dato)) : ""; } catch (e) {}
+    const linje = String(o.tekst || "").split("\n")[0].trim();
+    const bil = /^https:\/\//.test(String(o.billede || "")) ? '<img class="ig-op-bil" src="' + esc(o.billede) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ig-op-bil"></span>';
+    const link = /^https:\/\/(www\.)?instagram\.com\//.test(String(o.link || "")) ? '<a class="ig-op-link" href="' + esc(o.link) + '" target="_blank" rel="noopener noreferrer">Åbn på Instagram</a>' : "";
+    return '<div class="ig-op-fl">' + bil + '<div class="ig-op-tx"><div class="ig-op-dato">' + esc(dato) + '</div><div class="ig-op-t">' + esc(linje || "Uden tekst") + '</div>' + link + '</div>'
+      + '<div class="ig-op-tal-raekke">' + tal(o.likes, "Likes", "Likes") + tal(o.kommentarer, "Kommentarer", "Comments") + tal(o.gemte, "Gemte", "Saves") + tal(o.delinger, "Delinger", "Shares") + '</div></div>';
+  }).join("") + '</div>';
 }
 async function igHentTal(knap) {
   if (knap) { knap.disabled = true; knap.textContent = "Henter …"; }
@@ -118703,6 +118732,21 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
 [data-insp-skjul="1"] { visibility:hidden !important; }
 /* v3497-STORY (Ida 2/12) — skabelonernes navne bryder i stedet for at staa oven i hinanden */
 html body #storySerie button.stb-sk > span:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) { white-space:normal !important; width:64px !important; max-width:64px !important; overflow-wrap:break-word !important; text-align:center !important; }
+/* v3473 (Ida 24/11) — TAL PR. OPSLAG på Content-kalenderen: én hvid flise pr. opslag, lige brede under hinanden, med skygge (hvid på hvid). Billede 56 px med hjørner 12; fire tal 16 px med grå etiket 12 px (ingen versaler, låsen 11/12) og lille engelsk undertekst. */
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-liste { display:flex !important; flex-direction:column !important; gap:12px !important; margin:16px 0 0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-fl { display:flex !important; align-items:center !important; gap:14px !important; flex-wrap:wrap !important; width:100% !important; box-sizing:border-box !important; background:#FFFFFF !important; border-radius:20px !important; padding:14px 16px !important; box-shadow:0 2px 10px rgba(26,26,26,.08) !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-bil { width:56px !important; height:56px !important; flex:0 0 56px !important; border-radius:12px !important; object-fit:cover !important; background:#F1F1F1 !important; display:block !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-tx { flex:1 1 180px !important; min-width:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-dato { font:400 12px/16px Poppins,sans-serif !important; color:#686868 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-t { font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-link { font:400 12px/16px Poppins,sans-serif !important; color:#686868 !important; text-decoration:underline !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-tal-raekke { display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:8px !important; flex:1 1 100% !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-tal { display:flex !important; flex-direction:column !important; gap:2px !important; min-width:0 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-tal b { font:400 16px/22px Poppins,sans-serif !important; color:#1A1A1A !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-et { font:400 12px/16px Poppins,sans-serif !important; color:#686868 !important; text-transform:none !important; letter-spacing:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-en { font:400 10px/14px Poppins,sans-serif !important; color:#686868 !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-op-tom { font:400 14px/20px Poppins,sans-serif !important; color:#1A1A1A !important; background:#FFFFFF !important; border-radius:20px !important; padding:18px 16px !important; box-shadow:0 2px 10px rgba(26,26,26,.08) !important; }
+html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .ig-pr-opslag, html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4):not(#z1):not(#z2):not(#z3) .tom-kort .ig-afbryd { display:block !important; margin-top:12px !important; }
 /* v3395 (Ida 20/11) — MODULFLISERNE: cirkel som lektionerne (tom · rødt flueben · hængelås), ingen pil, ingen fold-ud */
 html body #forloebTidslinje .ftl2 .ftl2-hoved, html body #forloebTidslinje .ftl2 .ftl2-rk.laast { display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:16px !important; cursor:pointer; }
 html body #forloebTidslinje .ftl2 .ftl2-rk.laast { cursor:default; }
