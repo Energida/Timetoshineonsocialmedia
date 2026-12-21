@@ -159,7 +159,7 @@ def slags(a):
     if "nedbrud.py" in t:
         return "nedbrud"
     if "WebSocket" in t:
-        return "rigtig-tid"         # hak, mellemtilstande, briefen i rigtig tid: Node 20 siger »IKKE MAALT«; maales med Node 22 efter udgivelsen
+        return "rigtig-tid"         # hak, mellemtilstande, briefen i rigtig tid: maales FØR produktion i rigtig-tid-1/-2 (Node 24 har WebSocket) — UDLÆGNINGSREGLEN 21/12
     if re.search(r"husk-stub|sikkerhedschefen\.test_lag1|probe-opret|kolonner-kilde|probe-ideer-slettet", t):
         return "gem-og-sikkerhed"   # data gemmes og læses igen · sikkerhedschefens modprøver · kontraktens §8 · kolonnerne i basen
     return "design"
@@ -205,22 +205,27 @@ def fordel(afsnit):
         elif slags(a) in ("nedbrud", "gem-og-sikkerhed"):
             grupper[slags(a)].append(a)
         elif slags(a) == "rigtig-tid":
-            pass    # hak, mellemtilstande, briefen i rigtig tid: maales KUN efter udgivelsen (planen, Idas ja 11/12) — ikke i porten
+            # UDLÆGNINGSREGLEN (Ida 21/12, klik »Ja, sådan«: »ALLE tjek kører før produktion«): hak, mellemtilstande og briefen i rigtig tid
+            # er blokerende grupper FØR udgiv. Mellemtilstandene (ca. 860 s) får deres egen maskine, resten deler rigtig-tid-2.
+            grupper.setdefault("rigtig-tid-1" if a["noegle"].startswith("mellemtilstande") else "rigtig-tid-2", []).append(a)
         else:
             i = last.index(min(last)); design[i].append(a); last[i] += a["vaegt"]
     for i, d in enumerate(design):
         grupper["design-%d" % (i + 1)] = d
-    grupper["efter-udgivelsen"] = [a for a in afsnit if slags(a) == "rigtig-tid"] + grupper["karantaene"]
     orden = {a["noegle"]: i for i, a in enumerate(afsnit)}
     for g in grupper.values():
         g.sort(key=lambda a: orden[a["noegle"]])  # koer.sh's rækkefølge bevares inde i gruppen
     if not grupper["karantaene"]:
         del grupper["karantaene"]
-    # dækningen: hver prøve i præcis én blokerende gruppe eller karantænen — rigtig-tid-prøverne i målingen efter udgivelsen
-    blok = [a["noegle"] for n, g in grupper.items() if n != "efter-udgivelsen" for a in g] + \
-           [a["noegle"] for a in grupper["efter-udgivelsen"] if slags(a) == "rigtig-tid" and a["noegle"] not in kar]
+    # dækningen: hver prøve i præcis én gruppe, der kører FØR udgiv (blokerende, eller karantænen med Idas klik). Ingen gruppe må måle efter kunden.
+    if any(n.startswith("efter") for n in grupper):
+        fejl("en gruppe måler efter udgivelsen — UDLÆGNINGSREGLEN 21/12: alle tjek kører før produktion")
+    blok = [a["noegle"] for g in grupper.values() for a in g]
     if sorted(blok) != sorted(a["noegle"] for a in afsnit):
         fejl("dækningen passer ikke: %d prøver i grupperne, %d i koer.sh" % (len(blok), len(afsnit)))
+    for n in ("rigtig-tid-1", "rigtig-tid-2"):
+        if not grupper.get(n):
+            fejl("gruppen %s er tom — hakjægeren, mellemtilstandene og briefen i rigtig tid skal måles før produktion" % n)
     return grupper
 
 
@@ -300,7 +305,7 @@ def main():
             for a in g:
                 print("   %-50s %5d  %s" % (a["noegle"], a["vaegt"], slags(a)))
     elif hvad == "matrix":
-        print(json.dumps({"gruppe": [n for n in grupper if n not in ("efter-udgivelsen",)]}))
+        print(json.dumps({"gruppe": list(grupper)}))
     elif hvad == "skriv":
         mappe = sys.argv[2]; os.makedirs(mappe, exist_ok=True)
         for n, g in grupper.items():

@@ -3517,6 +3517,11 @@ KV=$(grep -o 'const APP_VERSION = "[0-9]*"' "$ROD/index.html" | grep -o '[0-9][0
 KF="$ROD/tools/designlaas/kontrol/$KV.md"
 if [ -n "$KV" ] && [ -f "$KF" ] && grep -q "^UDGAVE $KV\b" "$KF" && grep -q "^1:1-KONTROL:" "$KF"; then echo "SELE KONTROL OK: 1:1-rapporten for $KV findes ($(grep -m1 '^1:1-KONTROL:' "$KF" | cut -c1-160))"
 else echo "SELE KONTROL FEJL: ingen 1:1-rapport for udgave ${KV:-?} (tools/designlaas/kontrol/${KV:-?}.md med »UDGAVE ${KV:-?}« og »1:1-KONTROL:«)"; HERO_OK=0; fi
+# kravene til 1:1-rapporten (UDLÆGNINGSREGLEN, Ida 21/12 »Ja, sådan« pkt. 4: »En anden tråd kontrollerer 1:1 med billeder og målte tal«): fra 3918 skal rapporten have
+# KONTROLLERET AF (en anden tråd), MÅLT-linjer med tal på 390 og 1440, BILLEDER eller INGEN SYNLIG ÆNDRING, TIDLIGERE FEJL og IKKE MÅLT (tools/designlaas/kontrol_krav.py).
+# Spærre: faldt på en rapport med kun de to gamle linjer, består på en fuld rapport (prøvet i udgaven, der indførte den).
+UDKK=$(python3 "$ROD/tools/designlaas/kontrol_krav.py" "$KF" "${KV:-0}" 2>&1); echo "${UDKK:-SELE KONTROLKRAV FEJL: ingen maaling}" | cut -c1-300
+echo "$UDKK" | grep -q "SELE KONTROLKRAV OK" || HERO_OK=0
 # NEDBRUDSPORTEN (Ida 1/12: »aldrig nedbrud« — Ny chefs bevis: iPhonen dræbte appen to gange, fordi Inspiration lagde 163 Instagram-indlejringer ind, og 3492-porten
 # kunne ikke se det, fordi den maalte med tomme data). tools/nedbrud/nedbrud.py koerer kundeappen som en telefon i RIGTIG tid med to store datasaet (486 idéer · 175 opslag,
 # begge med 165 Instagram/TikTok-inspirationer) gennem Forside → Idébanken → idé → Kalenderen → Story → opslag, to gange, og maaler den nye udgave mod origin/produktion
