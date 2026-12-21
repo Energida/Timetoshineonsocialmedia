@@ -9,7 +9,10 @@
   var tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   var ren = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
   var synlig = function (e) { return !!(e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'); };
-  console.log('SELE FLYTALLE START ' + B);
+  /* DELE (21/12: hos GitHub nåede den samlede prøve ikke at blive færdig inden for 180 s pr. Chrome-kørsel — to gange): &fdel=A0 / A1 / B kører hver sin tredjedel med de samme tjek; uden fdel køres alt */
+  var DEL = ''; try { DEL = (new URLSearchParams(location.search).get('fdel') || ''); if (!DEL && parent !== window) DEL = new URLSearchParams(parent.location.search).get('fdel') || ''; } catch (e) {}
+  var BD = B + (DEL ? ' ' + DEL : '');
+  console.log('SELE FLYTALLE START ' + BD);
   try {
     for (var i = 0; i < 60 && !document.body.classList.contains('app-klar'); i++) await V(150);
     ['appLoader', 'turOverlay', 'dagensKort', 'nyVersion'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
@@ -33,6 +36,7 @@
     var valgA = await aabnDrop(); try { arkLuk(true); } catch (e) {} await V(200);
     tjek(valgA.length >= 5, 'Flyt: »Gem i« har for få valg (' + valgA.length + ')');
     for (var a = 0; a < valgA.length; a++) {
+      if (DEL === 'B' || (DEL === 'A0' && a >= Math.ceil(valgA.length / 2)) || (DEL === 'A1' && a < Math.ceil(valgA.length / 2))) continue;
       var navn = valgA[a], id = 'zzfa' + (a + 1), tekst = 'Flytprøve ' + (a + 1) + ' ' + navn + ' · Bevidsthed kommer før forandring';
       nyNote(id, tekst); try { arkLuk(true); } catch (e) {} await V(200); try { BF3_DROP_VALG.nyIdeKursus = ''; BF3_DROP_VALG.nyIdeKunde = ''; } catch (e) {}
       bf3FlytAabn(id); await V(400);
@@ -77,6 +81,7 @@
     try { arkLuk(true); } catch (e) {} await V(200);
     bf3ToemArk('x'); await V(400); var valgB = await aabnDrop(); try { arkLuk(true); } catch (e) {} await V(200);
     for (var b = 0; b < valgB.length; b++) {
+      if (DEL === 'A0' || DEL === 'A1') break;
       var nb = valgB[b]; if (nb === 'Ny lead') continue;   /* »Ny lead« åbner sit eget lead-ark (nytLeadArk) — måles af lead-prøverne */
       var tb = 'Tømprøve ' + (b + 1) + ' ' + nb + ' · Bevidsthed kommer før forandring';
       try { BF3_DROP_VALG.nyIdeKursus = ''; BF3_DROP_VALG.nyIdeKunde = ''; } catch (e) {}
@@ -92,6 +97,6 @@
       try { arkLuk(true); } catch (e) {} await V(200);
     }
   } catch (er) { fejl.push('prøven kastede: ' + (er && er.message)); }
-  console.log(fejl.length ? 'SELE FLYTALLE FEJL ' + B + ': ' + fejl.length + ' fund' : 'SELE FLYTALLE OK ' + B + ': ' + n + ' tjek — hvert valg i »Gem i« gemmer teksten og lander (' + liste.join(' · ') + ')');
-  fejl.slice(0, 14).forEach(function (f) { console.log('SELE FLYTALLE FEJL ' + B + ': ' + f); });
+  console.log(fejl.length ? 'SELE FLYTALLE FEJL ' + BD + ': ' + fejl.length + ' fund' : 'SELE FLYTALLE OK ' + BD + ': ' + n + ' tjek — hvert valg i »Gem i« gemmer teksten og lander (' + liste.join(' · ') + ')');
+  fejl.slice(0, 14).forEach(function (f) { console.log('SELE FLYTALLE FEJL ' + BD + ': ' + f); });
 })();

@@ -2887,12 +2887,12 @@ for KUVB in "390 844" "1440 940"; do
 done
 # FLYTALLE (Ida 20/12 via Le Chef, Backstage 1440: »Gem i: Biblioteket« → »Flyt«: »kan du fortælle mig hvor de lander???! Der må ALDRIG være muligheder der ikke fungerer«): probe-flytalle.js paa 390 og 1440 — hvert valg i »Gem i« (Indbakkens Flyt og Tøm hovedets ark) gemmer teksten, ingen rød linje, noten forsvinder kun fra Indbakken, når den er gemt, og en note flyttet til Biblioteket kan ses dér.
 KFLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-flytalle.js")
-for FLAB in "390 844" "1440 940"; do
+for FLAB in "390 844 A0" "390 844 A1" "390 844 B" "1440 940 A0" "1440 940 A1" "1440 940 B"; do
   set -- $FLAB
-  RAAFLA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=480000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFLA" 2>&1)
+  RAAFLA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&fdel=$3&kode=$KFLA" 2>&1)
   UDFLA=$(echo "$RAAFLA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FLYTALLE')
-  echo "${UDFLA:-SELE FLYTALLE FEJL $1: ingen maaling}"
-  echo "$UDFLA" | grep -q "SELE FLYTALLE OK $1" || HERO_OK=0
+  echo "${UDFLA:-SELE FLYTALLE FEJL $1 $3: ingen maaling}"
+  echo "$UDFLA" | grep -q "SELE FLYTALLE OK $1 $3" || HERO_OK=0
 done
 # CRMTAG (morgentjekket 21/12, løfte 1 på 390 og 1440): probe-crmtag.js paa 390 og 1440 — et filter med et eget tag viser kun leadet med tagget, også når reglen laves, før visningerne er hentet.
 KCTG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmtag.js")
