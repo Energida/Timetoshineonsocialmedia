@@ -3524,6 +3524,8 @@ UDKK=$(python3 "$ROD/tools/designlaas/kontrol_krav.py" "$KF" "${KV:-0}" 2>&1); e
 echo "$UDKK" | grep -q "SELE KONTROLKRAV OK" || HERO_OK=0
 # R3GAMMEL MODPROEVE (kun på målegren hurtigspor-maaling/r3-*): en kunstig fejl, der findes både i udgaven og på live — regel 3 skal lade den gå videre som GAMMEL FEJL
 echo "SELE R3GAMMEL FEJL: kunstig fejl, der findes både i udgaven og på live"; HERO_OK=0
+# R3NY MODPROEVE (kun på målegren hurtigspor-maaling/r3-b): en kunstig fejl, der KUN findes i udgaven (markøren står kun i udgavens index.html) — regel 3 skal stoppe
+grep -q "R3NYMARKOER" "$ROD/index.html" && { echo "SELE R3NY FEJL: kunstig fejl, der kun findes i udgaven"; HERO_OK=0; }
 # NEDBRUDSPORTEN (Ida 1/12: »aldrig nedbrud« — Ny chefs bevis: iPhonen dræbte appen to gange, fordi Inspiration lagde 163 Instagram-indlejringer ind, og 3492-porten
 # kunne ikke se det, fordi den maalte med tomme data). tools/nedbrud/nedbrud.py koerer kundeappen som en telefon i RIGTIG tid med to store datasaet (486 idéer · 175 opslag,
 # begge med 165 Instagram/TikTok-inspirationer) gennem Forside → Idébanken → idé → Kalenderen → Story → opslag, to gange, og maaler den nye udgave mod origin/produktion
