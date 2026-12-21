@@ -2885,6 +2885,15 @@ for KUVB in "390 844" "1440 940"; do
   echo "${UDKUV:-SELE KURSUSVALG FEJL $1: ingen maaling}"
   echo "$UDKUV" | grep -q "SELE KURSUSVALG OK $1" || HERO_OK=0
 done
+# FLYTALLE (Ida 20/12 via Le Chef, Backstage 1440: »Gem i: Biblioteket« → »Flyt«: »kan du fortælle mig hvor de lander???! Der må ALDRIG være muligheder der ikke fungerer«): probe-flytalle.js paa 390 og 1440 — hvert valg i »Gem i« (Indbakkens Flyt og Tøm hovedets ark) gemmer teksten, ingen rød linje, noten forsvinder kun fra Indbakken, når den er gemt, og en note flyttet til Biblioteket kan ses dér.
+KFLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-flytalle.js")
+for FLAB in "390 844" "1440 940"; do
+  set -- $FLAB
+  RAAFLA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFLA" 2>&1)
+  UDFLA=$(echo "$RAAFLA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FLYTALLE')
+  echo "${UDFLA:-SELE FLYTALLE FEJL $1: ingen maaling}"
+  echo "$UDFLA" | grep -q "SELE FLYTALLE OK $1" || HERO_OK=0
+done
 # MODUL10VALG (Ida 17/12: »hvorfor kan jeg ikke vælge modul 10? Værktøjskassen?« · »hvor er værktøjskassen blevet af som modul 10??«): probe-modul10valg.js paa 390 og 1440 med live-dataens navne og id'er — »Vælg modul« og »Ret idéen« har alle elleve moduler med Modul 10 · Værktøjskassen (lektionstabellen bærer kundens tal, Studio basens), et tryk gemmer i den, og navnet er Studios (aldrig »Guides«, aldrig »Modul 9«) i Produkter, lektionsvalget og Studios reservenavn.
 KM10=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-modul10valg.js")
 for M10B in "390 844" "1440 940"; do

@@ -103018,7 +103018,7 @@ function bf3KundeIdeKunder() {
 function bf3KundeRkHtml(valgt) { return '<div id="bf3KundeRk" class="bs3-ark-drop" style="margin-top:8px;' + (valgt === "kundeide" ? '' : 'display:none;') + '">' + bf3DropHtml("nyIdeKunde", "Hvilken kunde?", bf3KundeIdeKunder(), (window.BF3_DROP_VALG || {}).nyIdeKunde || "") + '</div>'; }
 window.bf3Drop_bf3ArkDrop = function (k) {
   /* ÉT ARK TIL NYE LEADS (Idas klik 22/10: »Ja, ét ark med produkt« — »jeg føler mig ikke tryg i at den lander i crm«): vælges Lead i Tøm hovedet, åbner det samme Nyt lead som i CRM, med det skrevne som navn */
-  if (k === "lead") { let t = ""; try { t = String((document.getElementById("arkTekst") || {}).value || "").trim(); } catch (e) {} try { arkLuk(true); } catch (e) {} setTimeout(function () { try { nytLeadArk(false, t); } catch (e) {} }, 80); return; }
+  if (k === "lead") { let t = ""; try { t = String((document.getElementById("arkTekst") || {}).value || "").trim(); } catch (e) {} const fid = window.__BF3_FLYT_ID || ""; try { arkLuk(true); } catch (e) {} setTimeout(function () { window.__LEAD_EFTER = fid ? { id: fid, ts: Date.now() } : null; try { nytLeadArk(false, t); } catch (e) {} }, 80); return; }   /* FLYTALLE: fra Flyt fjernes noten, når leadet er gemt */
   try { const at = document.querySelector("#arkSlor .ark-t"); if (at) at.textContent = (k === "manus") ? "Hvad skal tilføjes til manus?" : "Tøm hovedet"; } catch (e) {}   /* overskriften foelger valget (Ida 2/10) */ const ku = document.getElementById("bf3KundeRk"); if (ku) ku.style.display = (k === "kundeide") ? "" : "none"; const td = document.getElementById("bf3TodoRk"); if (td) td.style.display = (k === "todo") ? "" : "none"; const r = document.getElementById("bf3KursusRk"); if (r) r.style.display = (k === "manus") ? "" : "none"; const l = document.getElementById("bf3LeadRk"); if (l) l.style.display = (k === "lead") ? "" : "none"; };
 /* NY LEAD (Ida 26/9 ~08.15): navnet i feltet · hvilket produkt (husets produkter fra tabellen produkter) → contacts med status Lead, lander i CRM under Leads */
 let LEAD_PRODUKTER = null;
@@ -103207,6 +103207,7 @@ function bf3ToemSend() {
 /* DROPDOWNEN STAAR UNDER TEKSTEN I ARKET (Idas kommentar 20/9) — arkets ekstra-raekke flyttes op under feltet */
 function bf3ArkDropOp() { try { const e = document.getElementById("arkEkstra"); const f0 = document.querySelector("#arkSlor .ark-felt"); const f = f0 && (f0.closest(".ark-vrk") || f0); if (e && f) { f.insertAdjacentElement("afterend", e); e.classList.add("bs3-ark-drop"); } } catch (e) {} }
 function bf3ToemArk(tekst, valgt) {
+  window.__BF3_FLYT_ID = "";   /* FLYTALLE: Tøm hovedets eget ark flytter ingen note */
   if (valgt === "lead") { try { nytLeadArk(false, tekst || ""); } catch (e) {} return; }   /* ét ark til nye leads (22/10) */
   BF3_DROP_VALG.bf3ArkDrop = valgt || "";
   /* SAMME FORM SOM B2B (Ida 24/9: »admin fortsat ikke har samme design på de første sider altså tøm hovedet«): arket ligger ikke
@@ -103216,7 +103217,7 @@ function bf3ToemArk(tekst, valgt) {
   try { BF3_DROP_VALG.nyIdeKunde = ""; } catch (e) {}
   arkAabn({ titel: valgt === "manus" ? "Hvad skal tilføjes til manus?" : "Tøm hovedet", ph: valgt === "lead" ? "Navn på den kommende kunde" : "Hvad har du på hjertet?", send: "Gem", tekst: tekst || "", chips: [], valgt: valgt || "", paaFoto: paaFoto,
     knap: null,
-    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", toemSidsteForst(BF3_HJEM_VALG.filter(function (c) { return c.k !== "aftale"; })).concat(bf3RumValg()), valgt || "") + bf3KursusRkHtml(valgt) + bf3KundeRkHtml(valgt) + bf3LeadRkHtml(valgt) + '<div id="bf3TodoRk" style="margin-top:8px;' + (valgt === "todo" ? '' : 'display:none;') + '">' + husDatoTidHtml("bf3TodoDato", "", bf3Idag(), "", true) + '</div>'; },   /* to-do faar samme dag som fra plusset (26/9) */
+    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", toemSidsteForst(BF3_HJEM_VALG.filter(function (c) { return c.k !== "aftale" && c.k !== "indkoeb"; })).concat(bf3RumValg()), valgt || "") + bf3KursusRkHtml(valgt) + bf3KundeRkHtml(valgt) + bf3LeadRkHtml(valgt) + '<div id="bf3TodoRk" style="margin-top:8px;' + (valgt === "todo" ? '' : 'display:none;') + '">' + husDatoTidHtml("bf3TodoDato", "", bf3Idag(), "", true) + '</div>'; },   /* to-do faar samme dag som fra plusset (26/9) */
     gem: async function (t) { const k = BF3_DROP_VALG.bf3ArkDrop || "note";
       if (k === "todo") { const tt = String(t || "").trim(); if (!tt) return false; const dato = (document.getElementById("bf3TodoDato") || {}).value || null;
         HAENG.unshift({ id: "h" + Date.now(), t: tt, dato: dato, tid: null, varighed: null, sfaere: "energida" });
@@ -104907,6 +104908,7 @@ function gkTypeSaet(p) {
 function gkProduktHtml() { return '<div class="htb-ark-eye">Produkt</div>' + gkProduktDropHtml(); }
 function gkProduktDropHtml() { return '<div class="bs3-ark-drop" id="gkProduktW" style="margin:0 0 12px;">' + bf3DropHtml("gkProdukt", "Hvilket produkt?", (LEAD_PRODUKTER || []).map(function (p) { return { k: p, n: p }; }), (window.BF3_DROP_VALG || {}).gkProdukt || "") + '</div>'; }
 function nytLeadArk(gamle, forNavn) {
+  try { if (window.__LEAD_EFTER && Date.now() - window.__LEAD_EFTER.ts > 1500) window.__LEAD_EFTER = null; } catch (e) {}   /* FLYTALLE: kun det lead-ark, Flyt lige har åbnet, fjerner noten */
   GK_TAG = !!gamle; GK_TAGS = []; GK_PERSON = false; try { BF3_DROP_VALG.gkProdukt = ""; } catch (e) {}
   try { leadProdukterHent().then(function () { const w = document.getElementById("gkProduktW"); if (w) w.outerHTML = gkProduktDropHtml(); }); } catch (e) {}   /* altid frisk: et produkt oprettet på Forretning kan vælges med det samme (27/10) */ try { crmTagsHent().then(function () { const r = document.getElementById("gkTagChips"); if (r) r.innerHTML = gkTagChipsHtml(); }); } catch (e) {}
   let m = document.getElementById("bsFlytMenu"); if (!m) { m = document.createElement("div"); m.id = "bsFlytMenu"; document.body.appendChild(m); }
@@ -104930,6 +104932,7 @@ function nytLeadArk(gamle, forNavn) {
 function nlFejlRyd() { document.querySelectorAll(".nl-ark .nl-fejl").forEach(function (d) { d.textContent = ""; }); document.querySelectorAll(".nl-ark .htb-felt[aria-invalid]").forEach(function (f) { f.removeAttribute("aria-invalid"); }); }
 function nlFejl(id, t) { const f = document.getElementById(id), d = document.getElementById(id + "Fejl"); if (d) d.textContent = t; if (f) { f.setAttribute("aria-invalid", "true"); f.focus(); try { f.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} } }
 function nlNaeste(e, f) { if (e.key !== "Enter") return; e.preventDefault(); const alle = [].slice.call(document.querySelectorAll(".nl-ark .htb-felt")).filter(function (x) { return x.offsetParent; }); const i = alle.indexOf(f); if (i > -1 && alle[i + 1]) alle[i + 1].focus(); else f.blur(); }
+function leadEfterFlyt() { const f = window.__LEAD_EFTER; window.__LEAD_EFTER = null; if (!f || !f.id) return; try { RODEBUTIK = (RODEBUTIK || []).filter(function (x) { return String(x.id) !== String(f.id); }); rodebutikGem(); } catch (e) {} try { indbakkeTegn(); } catch (e) {} try { hjFormaalTegn(); } catch (e) {} }   /* FLYTALLE: noten er flyttet, når leadet er gemt */
 async function gamleKunderSend(knap) {
   const v = function (id) { return String((document.getElementById(id) || {}).value || "").trim(); };
   const navn = v("gkNavn"), butik = v("gkButik"), mail = v("gkMail").toLowerCase(), tlf = v("gkTlf");
@@ -104950,6 +104953,7 @@ async function gamleKunderSend(knap) {
     /* UDEN NET (Ida 13/10: »gøre den liste og funktion offline«): kontakten lægges i telefonens kø og sendes af sig selv, når der er net */
     const k = gkKoeLaes(); k.push(rk); if (!gkKoeSkriv(k)) { if (knap) knap.disabled = false; sig("Kontakten blev ikke gemt. Prøv igen."); return; }
     /* GEM = LUK (Ida 14/10: »når jeg klikker gem skal pop-uppen bare lukke«) — kvitteringen står som husets pille */
+    leadEfterFlyt();
     bsFlytLuk(); try { husKvit("Gemt på telefonen: " + rk.kunde + ". Den sendes, når der er net (" + k.length + " venter)."); } catch (e) {}
     return;
   }
@@ -104958,6 +104962,7 @@ async function gamleKunderSend(knap) {
      Kontakten er en lead i CRM (contacts), aldrig et login: stripe-koeb opretter login ved koebet og slaar kun op i logins, ikke i contacts. */
   /* LISTEN FØLGER MED (14/10): fetchCustomers returnerer kun listen — den skal lægges i CUSTOMERS og CRM tegnes igen */
   try { CUSTOMERS = await fetchCustomers(); kunderneTegn(true); } catch (e) {}
+  leadEfterFlyt();
   bsFlytLuk(); try { husKvit("Gemt: " + rk.kunde + " står i CRM under Leads" + (rk.produkt ? " · " + rk.produkt : "") + "."); } catch (e) {}
 }
 /* TILFOEJ-MENUEN = FLISER MED IKON (Idas klik 25/9 kl. ~09.00, bud 2 af fem QVZUa7JWr328LqNWj2ty7w: »den røde viser jo lidt et forvalg, og her kan det jo være alle«):
@@ -105058,10 +105063,12 @@ function bf3RumValg() {
 }
 function bf3FlytAabn(id) {
   const r = (RODEBUTIK || []).find(function (x) { return String(x.id) === String(id); }); if (!r) return;
+  /* FLYTALLE (Ida 20/12: »Der må ALDRIG være muligheder der ikke fungerer«): »Aftale« og »Indkøbslister« kan ikke gemme en note (Aftale gemte intet; Indkøbslister åbnede listerne og slettede noten fra Indbakken uden at gemme den), så de står ikke i Flyt. »Ny lead« åbner lead-arket; noten fjernes først, når leadet er gemt. */
+  window.__BF3_FLYT_ID = String(id);
   BF3_DROP_VALG.bf3ArkDrop = ""; BF3_DROP_VALG.nyIdeKursus = ""; BF3_DROP_VALG.nyIdeKunde = "";
   arkAabn({ titel: "Hvor hører den hjemme?", ph: "", tekst: String(r.t || r.tekst || ""), send: "Flyt", chips: [],
     /* ALLE RUM I HELE BACKSTAGE er med (Ida 21/9 kl. 12.28: »det her er fx en salgstekst! Så jeg skal i princippet kunne placere det i hele backstage«) — som noter i rummet (mr_rum_noter) */
-    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", BF3_HJEM_VALG.filter(function (x) { return x.k !== "note"; }).concat(bf3RumValg()), "") + bf3KursusRkHtml("") + bf3KundeRkHtml(""); },   /* KURSUSVALG (Ida 17/12: »Vælg et onlinekursus.« uden noget at vælge i): Flyt har samme kursus- og kunderække som Tøm hovedet — valget i »Gem i« viser dem (bf3Drop_bf3ArkDrop) */
+    ekstraAf: function () { return bf3DropHtml("bf3ArkDrop", "Hvor hører det hjemme?", BF3_HJEM_VALG.filter(function (x) { return x.k !== "note" && x.k !== "aftale" && x.k !== "indkoeb"; }).concat(bf3RumValg()), "") + bf3KursusRkHtml("") + bf3KundeRkHtml(""); },   /* KURSUSVALG (Ida 17/12: »Vælg et onlinekursus.« uden noget at vælge i): Flyt har samme kursus- og kunderække som Tøm hovedet — valget i »Gem i« viser dem (bf3Drop_bf3ArkDrop) */
     gem: async function (t) {
       const k = BF3_DROP_VALG.bf3ArkDrop; if (!k) throw new Error("!Vælg, hvor den hører hjemme.");
       let svar;
