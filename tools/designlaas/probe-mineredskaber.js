@@ -195,8 +195,18 @@
     if (ygtModul8Laast()) { buildBottomNav(CURRENT_DEF); } if (ygtModul8Laast()) fejl.push("modul 7: prøvekunden kom ikke ind i modul 7 (modul 8 i basen er låst)");
     await kunde("modul 7");
 
-    /* ---- DEL 4 · SoMe-kunder med forløb, Content Planner og »Alt åbent« ---- */
-    var someKunder = [{ navn: "SoMe med forløb", def: { type: "forloeb", forloeb: "WE GOT THIS", alt_aabent: true } }, { navn: "Content Planner", def: { type: "contentplanner", pakke: "contentplanner", alt_aabent: true } }, { navn: "kursus med Alt åbent", def: { type: "kursus", forloeb: "YOU GOT THIS", alt_aabent: true } }];
+    /* ---- DEL 4 · SoMe-kunder med forløb, Content Planner og »Alt åbent« ----
+       KUN YOU GOT THIS (REN FEJL, Ida 22/12: »min kunde Acorns som er I GOT YOU kan se min notesbog og mine redskaber?! Det skal KUN være you got this kunder!!!«) — VÆLTER 15/12 (alle forløbskunder):
+       SoMe med forløb og Content Planner må IKKE have kontakten eller punkterne; de har menuen fra før 15/12. Kun »kursus med Alt åbent« (YOU GOT THIS) måles som før. Spærre for resten: MREDKUNYGT. */
+    var ikkeYgt = [{ navn: "SoMe med forløb", def: { type: "forloeb", forloeb: "WE GOT THIS", alt_aabent: true } }, { navn: "Content Planner", def: { type: "contentplanner", pakke: "contentplanner", alt_aabent: true } }];
+    for (var iy = 0; iy < ikkeYgt.length; iy++) { var KI = ikkeYgt[iy];
+      CURRENT_DEF = Object.assign({}, CURRENT_DEF || {}, { lektion_adgang: null }, KI.def); window.ygtAltAabent = function () { return true; };
+      if (mredTaendt(CURRENT_DEF)) fejl.push(KI.navn + ": kontakten gælder kunden, men Min notesbog og Mine redskaber er KUN for YOU GOT THIS (Ida 22/12)");
+      try { buildSideNav(CURRENT_DEF); } catch (e) {}
+      var ny = [].filter.call(document.querySelectorAll("#sideNav .sn-item"), function (b) { return /^(Min notesbog|Mine redskaber)$/.test(((b.querySelector(".sn-tekst") || b).textContent || "").trim()); });
+      if (ny.length) fejl.push(KI.navn + ": sidemenuen har Min notesbog/Mine redskaber");
+    }
+    var someKunder = [{ navn: "kursus med Alt åbent", def: { type: "kursus", forloeb: "YOU GOT THIS", alt_aabent: true } }];
     for (var sk = 0; sk < someKunder.length; sk++) { var K = someKunder[sk];
       try { if (document.getElementById("burgerMenu").classList.contains("open")) toggleBurger(); } catch (e) {}
       CURRENT_DEF = Object.assign({}, CURRENT_DEF || {}, { lektion_adgang: null }, K.def); window.ygtAltAabent = function () { return true; };
