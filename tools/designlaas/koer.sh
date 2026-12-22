@@ -1109,6 +1109,10 @@ for MKYB in "390 844" "1440 940"; do
   echo "${UDMKY:-SELE MREDKUNYGT FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDMKY" | grep -q "SELE MREDKUNYGT OK $1" || HERO_OK=0
 done
+# PRISWGT (REN FEJL, Idas klik 22/12: »29.500 kr.« er prisen for WE GOT THIS, som på hjemmesiden): ingen 24.995 nogen steder, og hver pris ved WE GOT THIS er 29.500 (probe-priswgt.py, uden browser).
+UDPW=$(python3 "$ROD/tools/designlaas/probe-priswgt.py" "$ROD/index.html" "$ROD/SD/index.html" 2>&1)
+echo "$UDPW" | cut -c1-600
+echo "$UDPW" | grep -q "^SELE PRISWGT OK" || HERO_OK=0
 # KTRED (Ida 17/12 via Le Chef: »du skal slet ikke bruge rød, gul og grøn til noget som helst andet, end når man skal farvelægge kontoudtoget … et redskab, man kan vende tilbage til og vælge en ny dag …
 # tidligere kontoudtog over i siden, helt enkelt«; bygget slukket bag KTRED): slukket som foer; taendt i proeven: »Ny dag« oeverst er den eneste roede knap, én dag i 2.3's kalender, farven vaelges i aktivitetens kort
 # og skrives paa posten i 2.3's svar (gamle 2.4-farver gaar aldrig tabt), ingen talfliser/timer, roed/gul/groen kun paa aktiviteterne, »Gem ændringer« under dagen, »Tidligere kontoudtog« i siden (390: under),
