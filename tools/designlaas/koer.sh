@@ -2255,6 +2255,17 @@ for KBSMB in "390 844" "1440 940"; do
   echo "${UDKBSM:-SELE BSMOEDER FEJL $1: ingen maaling (admin)}" | sed "s/^/[admin $1] /"
   echo "$UDKBSM" | grep -q "SELE BSMOEDER OK $1" || HERO_OK=0
 done
+# PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
+# Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
+KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
+for KPSTB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $KPSTB
+  KPSTH=""; [ "$3" = "somkunde" ] && KPSTH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAAKPST=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026$KPSTH&bred=$1&hoej=$2&kode=$KPST" 2>&1)
+  UDKPST=$(echo "$RAAKPST" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PLUSSTORY')
+  echo "${UDKPST:-SELE PLUSSTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
+  echo "$UDKPST" | grep -q "SELE PLUSSTORY OK $1" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
