@@ -135,6 +135,12 @@
     var over = [].filter.call(vaert.querySelectorAll(".sf-naar .ss-chip, .sf-manus *, .sf-bg *, .sf-pv-chip, .sf-ig"), function (el) { var b = el.getBoundingClientRect(), k = el.closest(".ss-el").getBoundingClientRect(); return b.width > 0 && (b.right > k.right + 1 || b.left < k.left - 1); });
     t(document.documentElement.scrollWidth <= W, "G: siden ruller til siden (" + document.documentElement.scrollWidth + ")");
     t(!over.length, "G: " + over.length + " dele står over skærmkanten (fx " + (over[0] && (over[0].className || over[0].tagName)) + ")");
+    /* tilføj-rækken: hver chip står helt inde i storyen, og rækken ruller ikke (Le Chef 22/12: »+ Video« skåret af på 1440) */
+    var rk = vaert.querySelector(".ss-el .ss-tilfoej"), afsk = [];
+    t(!!rk, "G: tilføj-rækken findes ikke");
+    if (rk) { var kr = rk.getBoundingClientRect(); [].forEach.call(rk.querySelectorAll(".ss-chip"), function (c) { var b = c.getBoundingClientRect(); if (b.width > 0 && (b.right > kr.right + 1 || b.left < kr.left - 1 || b.right > W)) afsk.push(tx(c) + " " + Math.round(b.left) + "–" + Math.round(b.right) + " af " + Math.round(kr.right)); });
+      t(rk.scrollWidth <= rk.clientWidth + 1, "G: tilføj-rækken ruller til siden (" + rk.scrollWidth + " > " + rk.clientWidth + ")");
+      t(!afsk.length, "G: chips skåret af i tilføj-rækken: " + afsk.join(" | ")); }
 
     vaert.remove(); BRIEF_ID = bid0; BRIEF_STATE = bs0; STORYFUNK_TAENDT = false;
     IDEER = IDEER.filter(function (x) { return x.id !== OP && x.id !== ST; });
