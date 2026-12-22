@@ -49622,7 +49622,7 @@ function hjemKlip(l) {
   return "";
 }
 function hjemFortsaetHtml(l, opg) {
-  let modul = ""; try { const nr = modulNrFor(l.id), info = modulInfoFor(nr), m = lekModulFor(l.id); modul = "Modul " + modulVisNr(nr) + " · " + modulVisNavn(nr, (info && info.titel) || (m && m.titel) || ""); } catch (e) {}
+  let modul = ""; try { const nr = modulNrFor(l.id), info = modulInfoFor(nr), m = lekModulFor(l.id); modul = modulMedNavn(nr, modulVisNavn(nr, (info && info.titel) || (m && m.titel) || "")); } catch (e) {}
   let nogenSet = false; try { nogenSet = Object.keys(KURSUS_SET || {}).some(function (k) { return KURSUS_SET[k]; }); } catch (e) {}
   lekThumbHent(l);
   const bill = LEK_THUMB[l.id] || "dagens/kort.jpg";
@@ -49684,7 +49684,7 @@ function hjemYgtTlfHtml() {
   if (d) {
     let nogenSet = false; try { nogenSet = Object.keys(KURSUS_SET || {}).some(function (k) { return KURSUS_SET[k]; }); } catch (e) {}
     let under = "";
-    if (d.lek) { try { const nr = modulNrFor(d.lek), info = modulInfoFor(nr), m = lekModulFor(d.lek); under = "Modul " + modulVisNr(nr) + " · " + modulVisNavn(nr, (info && info.titel) || (m && m.titel) || ""); } catch (e) {} }
+    if (d.lek) { try { const nr = modulNrFor(d.lek), info = modulInfoFor(nr), m = lekModulFor(d.lek); under = modulMedNavn(nr, modulVisNavn(nr, (info && info.titel) || (m && m.titel) || "")); } catch (e) {} }
     const titel = d.lek ? (lekVisNr(d.lek) + " " + d.titel) : d.titel;
     ud += sek(d.lek ? (d.opg ? "Fortsæt din opgave" : (nogenSet ? "Næste lektion" : "Din første lektion")) : "Spørgeskema")   /* v3439 (kunderejsen punkt 3, Ida 22/11): en ventende opgave hedder ikke »Næste lektion« */
       + '<div class="yf-spil" role="button" tabindex="0" onclick="' + d.klik + '">'
@@ -49703,7 +49703,7 @@ function hjemYgtTlfHtml() {
   const moduler = [], paa = {};
   akt.forEach(function (l) { const nr = modulNrFor(l.id); if (!nr) return; let laast = false; try { laast = !!lekModulLaastFor(l.id); } catch (e) {} if (laast) return; if (!paa[nr]) { paa[nr] = { nr: nr, l: [] }; moduler.push(paa[nr]); } paa[nr].l.push(l); });
   const yfEt = function (m) {
-    let navn = ""; try { const info = modulInfoFor(m.nr), mm = lekModulFor(m.l[0].id); navn = "Modul " + modulVisNr(m.nr) + " · " + modulVisNavn(m.nr, (info && info.titel) || (mm && mm.titel) || ""); } catch (e) { navn = "Modul " + modulVisNr(m.nr); }
+    let navn = ""; try { const info = modulInfoFor(m.nr), mm = lekModulFor(m.l[0].id); navn = modulMedNavn(m.nr, modulVisNavn(m.nr, (info && info.titel) || (mm && mm.titel) || "")); } catch (e) { navn = "Modul " + modulVisNr(m.nr); }
     /* v3451 (Ida 23/11): modulet, der venter på introduktionen og spørgeskemaet, står åbent som de andre (den låste flise fra v3439 er væk) */
     let set = m.l.filter(function (l) { return KURSUS_SET[l.id]; }).length, n = m.l.length, skema = false;
     try { if (lksSkemaHer(m.nr)) { skema = true; n++; if (OB_SKEMA === true) set++; } } catch (e) {}   /* v3439 (kunderejsen punkt 3, Ida 22/11): spørgeskemaet tæller med i det modul, det står i — samme seks dele som lektionssiden (fremModulLinje) */
@@ -52151,7 +52151,7 @@ function kursusModulerAktive() {
       const nr = modulNrFor((lek[0] || m.lektioner[0] || {}).id);
       const info = modulInfoFor(nr);
       const navn = modulVisNavn(nr, (info && info.titel) || m.titel);
-      return { nr: nr, navn: navn, titel: "Modul " + modulVisNr(nr) + " · " + navn, lektioner: lek.map(l => l.id === "1-2" ? Object.assign({}, l, { titel: lekVisTitel(l) }) : l) };
+      return { nr: nr, navn: navn, titel: modulMedNavn(nr, navn), lektioner: lek.map(l => l.id === "1-2" ? Object.assign({}, l, { titel: lekVisTitel(l) }) : l) };
     })
     .filter(m => m.lektioner.length);
 }
@@ -52247,11 +52247,12 @@ function lekVisTitel(l) { return (l && l.titel) || ""; }   /* 31/10: 0.2 viser b
    (»Modul 10 · Guides«). Navnet kommer fra Studios moduler-tabel (modulInfoFor, nøglen = lektionens id »11-1«), nummeret som kunden ser det; kun uden navn dér bruges teksten. Kun visningen. */
 function lekModulVisTitel(raa, lekId) { try { const nr = modulNrFor(lekId); if (!nr) return String(raa || ""); const info = modulInfoFor(nr); const n = modulVisNavn(nr, (info && info.titel) || raa); return "Modul " + modulVisNr(nr) + (n ? " · " + n : ""); } catch (e) { return String(raa || ""); } }
 function modulVisNavn(nr, raa) {
-  const r = String(raa || "").replace(/^Modul\s*\d+\s*·\s*/i, "").replace(/(^|\s)(\S+)\s+\2(?=\s|$)/gi, "$1$2").trim();   /* »Introduktion til til forløbet« (Ida 3/11): et dobbelt ord i titlen vises kun én gang */
+  const r = String(raa || "").replace(/^Modul\s*\d+\s*(·\s*|$)/i, "")   /* MODULPRIK 1:1 (23/12): også en titel, der kun er »Modul N«, giver tomt navn — ellers »Modul N · Modul N« */.replace(/(^|\s)(\S+)\s+\2(?=\s|$)/gi, "$1$2").trim();   /* »Introduktion til til forløbet« (Ida 3/11): et dobbelt ord i titlen vises kun én gang */
   if (String(nr) === "1") return (!r || /^Energi\s*·\s*Strategi\s*·\s*Resultat$/i.test(r)) ? "Introduktion" : r;
   return r;
 }
 const LEK_SKJULT_KUNDE = {};   /* 1/11: 0.3 Strategi og 0.4 Resultat er egne videoer igen og vises for kunderne (Ida) */
+function modulMedNavn(nr, navn) { const n = String(navn || "").trim(); return "Modul " + modulVisNr(nr) + (n ? " · " + n : ""); }   /* MODULPRIK (REN FEJL 23/12, UX-politiet): »Modul 0 ·« med en løs prik, når modulets navn ikke er hentet — prikken står kun, når der er et navn */
 function modulInfoFor(nr) { return (nr || nr === 0) ? (MODUL_INFO[String(nr)] || null) : null; }
 /* Tom beskrivelse = INGEN forside. Skriver Ida kun til fire af otte moduler, maerker kunden
    intet til de fire tomme (manualen: aldrig en knap uden data bag sig). */
@@ -53913,7 +53914,7 @@ const LK_SVG = {
 };
 /* HEROEN PÅ LEKTIONEN = MODULETS NAVN (Ida 28/10: »hero i coveret siger modulet navn - Modul 0 - introduktion«) — samme form som Fortsæt-flisen */
 function lekHeroModul(id, reserve) {
-  try { const nr = modulNrFor(id), info = modulInfoFor(nr), m = lekModulFor(id); return "Modul " + modulVisNr(nr) + " · " + modulVisNavn(nr, (info && info.titel) || (m && m.titel) || ""); } catch (e) { return reserve || ""; }
+  try { const nr = modulNrFor(id), info = modulInfoFor(nr), m = lekModulFor(id); return modulMedNavn(nr, modulVisNavn(nr, (info && info.titel) || (m && m.titel) || "")); } catch (e) { return reserve || ""; }
 }
 function lekBaandTegn(navn, sti) {
   const lv = document.getElementById("lekVis"); if (!lv) return;
@@ -56280,7 +56281,7 @@ function forloebTidslinjeHtml() {
         faerdige.push(rk);
         return;
       }
-      const info = modulInfoFor(nr), titel = "Modul " + modulVisNr(nr) + " · " + modulVisNavn(nr, (info && info.titel) || m.titel);
+      const info = modulInfoFor(nr), titel = modulMedNavn(nr, modulVisNavn(nr, (info && info.titel) || m.titel));
       /* HÆNGELÅS OG NEDTÆLLING I STEDET FOR »PÅ VEJ« (Ida 3/11): et modul, der ikke er åbent, viser hængelåsen og hvornår det åbner — regnet fra dagen, kunden aktiverede linket OG oprettede profilen (ygt_start) */
       let aab = ""; try { if (ygtModulHold() && !ygtAltAabent() && ygtModulAabner(nr) != null && ygtModulAabner(nr) > datoDK()) aab = storStart("Åbner " + ygtAabnerOrd(nr)); } catch (e) {}   /* datoen er nået, men lektionerne er ikke ude endnu = »På vej« uden lås — aldrig »Åbner i dag« på et låst modul (MÅLT 14/11 på TESTKUNDEA2026) */
       /* LAASTE MODULER KAN FOLDES UD OGSAA NAAR LEKTIONERNE ENDNU IKKE ER KLIPPET (Ida 11/11: »så man kan se hvilke lektioner der er«): titlerne kommer fra modulets lektionsliste */
@@ -56315,7 +56316,7 @@ function forloebTidslinjeGammel() {
   const sete = {}, rk = [];
   (KURSUS_MODULER || []).forEach(function (m) {
     const nr = modulNrFor(((m.lektioner || [])[0] || {}).id); if (!nr || sete[nr]) return; sete[nr] = 1;
-    const info = modulInfoFor(nr), navn = modulVisNavn(nr, (info && info.titel) || m.titel), titel = "Modul " + modulVisNr(nr) + " · " + navn;
+    const info = modulInfoFor(nr), navn = modulVisNavn(nr, (info && info.titel) || m.titel), titel = modulMedNavn(nr, navn);
     const a = aktive[nr]; let laast = false; try { laast = ygtModulLaast(nr); } catch (e) {}
     if (laast) {
       const tekst = "Åbner " + ygtAabnerOrd(nr);
