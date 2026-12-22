@@ -2,7 +2,8 @@
    Storyen kom kun ved skiftet Forslag → Planlagt. Prøven bruger sin egen lille base i hukommelsen (selens base er tom), og kræver:
    A Idé → Planlagt giver én story · B Brief i gang → Planlagt · C oprettet direkte som Planlagt · D opslag, der allerede står Planlagt frem uden story, får en ved indlæsning ·
    storyen er bundet til opslaget, har opslagets titel, typen »Opbygning til deling« og står fire timer før (15:00 → 11:00) · opslaget får mærket ·
-   E frem og tilbage giver stadig kun én · F sletter kunden storyen (også en, hun selv har lavet), kommer den ikke igen · G intet for en dag, der er gået · H ingen story til en story · I et opslag midt i plussets trin får først storyen bagefter. */
+   E frem og tilbage giver stadig kun én · F sletter kunden storyen (også en, hun selv har lavet), kommer den ikke igen · G intet for en dag, der er gået · H ingen story til en story · I et opslag midt i plussets trin får først storyen bagefter ·
+   J intet for et opslag uden navn · K to enheder (langsom base) giver stadig én · L kundens idé tabes ikke, mens en story oprettes af sig selv. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0;
   var tjek = function (ok, tekst) { n++; if (!ok) fejl.push(tekst); };
@@ -15,7 +16,9 @@ setTimeout(async function () {
         eq: function (k, x) { f.push([k, x]); return q; }, order: function () { return q; }, select: function () { return q; },
         single: function () { return q.then ? q : q; }, maybeSingle: function () { q._en = true; return q; },
         then: function (ok, nej) {
-          var ram = RAEKKER.filter(function (r) { return f.every(function (p) { return String(r[p[0]]) === String(p[1]); }); }), data;
+          var felt = function (r, k) { var m = /^(\w+)->>(\w+)$/.exec(k); return m ? (r[m[1]] ? r[m[1]][m[2]] : undefined) : r[k]; };
+          var ram = RAEKKER.filter(function (r) { return f.every(function (p) { return String(felt(r, p[0])) === String(p[1]); }); }), data;
+          var VENT = window.__DL_VENT || 0; if (VENT && !q._ventet) { q._ventet = true; return new Promise(function (r) { setTimeout(r, VENT); }).then(function () { return q.then(ok, nej); }); }
           if (op === 'insert') { var r = Object.assign({ id: 'dl-' + (++nr), brief: null, created_at: new Date(Date.now() + nr).toISOString() }, vaerdi); RAEKKER.push(r); data = q._en || q._ens ? r : r; return Promise.resolve({ data: JSON.parse(JSON.stringify(r)), error: null }).then(ok, nej); }
           if (op === 'update') { ram.forEach(function (r) { Object.assign(r, JSON.parse(JSON.stringify(vaerdi))); }); data = ram; }
           else if (op === 'delete') { RAEKKER = RAEKKER.filter(function (r) { return ram.indexOf(r) < 0; }); data = ram; }
@@ -64,6 +67,19 @@ setTimeout(async function () {
     await hent(); tjek(stories(f2).length === 1, 'F2: ' + stories(f2).length + ' stories, før kunden sletter (skal være 1, den hun selv lavede)');
     await ideDelete(f2s); await V(600); await hent();
     tjek(stories(f2).length === 0, 'F2: storyen, kunden selv havde lavet og slettet, kom igen ved næste indlæsning');
+    /* J: et opslag uden navn (plussets tomme række) får ingen story */
+    var j = raa('', 'Planlagt', dag(12), '', null); await hent();
+    tjek(stories(j).length === 0, 'J: et opslag uden navn fik en story');
+    /* K: to enheder — den anden enhed har allerede lavet storyen i basen; denne enhed ved det ikke endnu (langsom base, 800 ms pr. kald) */
+    var k = raa('To enheder', 'Idé', dag(13), 'Reel', t15); await hent();
+    raa('To enheder', 'Planlagt', dag(13), 'Story', { format: 'Story', storytype: 'Opbygning til deling', forOpslag: k, tid: '11:00' });
+    window.__DL_VENT = 800; await ideaStatusSet(k, 'Planlagt'); await V(6000); window.__DL_VENT = 0;
+    tjek(stories(k).length === 1, 'K: to enheder gav ' + stories(k).length + ' stories (skal være 1)');
+    /* L: kundens idé til opbygningen tabes ikke, mens en story oprettes af sig selv */
+    var sa = stories(a)[0], _bid = BRIEF_ID;
+    if (sa) { BRIEF_ID = a; window.__DELING_I_GANG = true; window.__DELING_NY = true; var lp = delingIdeGem('Min idé til opbygningen'); await V(700); window.__DELING_I_GANG = false; await lp; await V(1500); BRIEF_ID = _bid;
+      var ser = (stories(a)[0].brief.storyserie || []).map(function (e) { return e && e.ide; });
+      tjek(ser.indexOf('Min idé til opbygningen') > -1, 'L: kundens idé forsvandt, mens en story blev oprettet af sig selv'); } else tjek(false, 'L: ingen story til A');
     sb.from = _from;
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }
   fejl.forEach(function (f) { console.log('SELE DELINGALLE FEJL ' + B + ': ' + f); });

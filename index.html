@@ -33652,10 +33652,10 @@ async function delingStoryOpret(it, serie) {
    storyen kom KUN ved skiftet Forslag → Planlagt. Nu kommer den ved hvert skift til Planlagt (fra Idé, Brief i gang, Forslag …), når et opslag oprettes som Planlagt (plusset på en dag, contentmødet),
    og ved indlæsning for opslag, der allerede står Planlagt i dag eller frem uden story. De tre sikringer er de samme: ét pr. opslag (mærket), fire timer før med opslagets titel, og sletter kunden storyen, kommer den ikke igen (mærket bliver stående; se ideDelete). */
 function delingAutoSkal(it) {
-  if (!it || ssEr(it) || it.status !== "Planlagt" || !it.dato) return false;
+  if (!it || ssEr(it) || it.status !== "Planlagt" || !it.dato || !String(it.titel || "").trim()) return false;   /* et opslag uden navn (plussets tomme række) får ingen */
   if (String(it.dato).slice(0, 10) < datoDK(new Date())) return false;
   if (it.brief && it.brief.delingAuto) return false;
-  try { const F = window.__FTF; if (F && !F.slut && window.__FTF_NY && String(window.__FTF_NY) === String(it.id)) return false; } catch (e) {}   /* et opslag midt i plussets trin får storyen, når trinnene er færdige */
+  try { const F = window.__FTF; if (window.__FTF_NY && String(window.__FTF_NY) === String(it.id) && ((F && !F.slut) || window.__PLUSSTORY_I_GANG || (typeof FTF_OPSTORY !== "undefined" && FTF_OPSTORY === "story"))) return false; } catch (e) {}   /* et opslag midt i plussets trin får storyen, når trinnene er færdige */
   if ((IDEER || []).some(function (x) { return x && ssEr(x) && x.brief && String(x.brief.forOpslag || "") === String(it.id); })) return false;   /* også en arkiveret story tæller: den kommer ikke igen */
   return true;
 }
@@ -33674,6 +33674,8 @@ async function delingAutoVedPlanlagt(id, fra, til) {
   if (delingStory(it) || window.__DELING_I_GANG) return false;
   window.__DELING_I_GANG = true;
   try {
+    /* TO ENHEDER PÅ SAMME TID (DELINGALLE 22/12): basen spørges lige før, om opslaget allerede har sin story (samme tabel og adgangsregler som resten). */
+    if (ideerShared() && navigator.onLine) { try { const q = await sb.from("content_ideer").select("id").eq("kode", currentKode).eq("type", "Story").eq("brief->>forOpslag", String(it.id)); if (q && !q.error && q.data && q.data.length) return false; } catch (e) {} }
     const st = await delingStoryOpret(it, []);
     if (!st) { try { visSyncFejl(); } catch (e) {} return false; }
     it.brief = it.brief || {}; it.brief.delingAuto = true; if (S) S.delingAuto = true;
@@ -33685,10 +33687,13 @@ async function delingAutoVedPlanlagt(id, fra, til) {
 function delingTegnOm() { try { const g = document.getElementById("delingSek"); if (g) g.outerHTML = delingForsideHtml(); } catch (e) {} }
 function delingIdeNy() { window.__DELING_NY = true; delingTegnOm(); setTimeout(function () { try { const f = document.getElementById("delingNyFelt"); if (f) f.focus(); } catch (e) {} }, 40); }
 async function delingIdeGem(tekst) {
-  if (!window.__DELING_NY || window.__DELING_I_GANG) return;
+  if (!window.__DELING_NY) return;
   const tx = String(tekst || "").replace(/\s+/g, " ").trim();
   window.__DELING_NY = false;
   if (!tx) { delingTegnOm(); return; }
+  /* KUNDENS IDÉ TABES ALDRIG (DELINGALLE 22/12): er en story ved at blive oprettet af sig selv, venter idéen på den (op til 10 sek.) i stedet for at forsvinde. */
+  for (let v = 0; v < 50 && window.__DELING_I_GANG; v++) await new Promise(function (r) { setTimeout(r, 200); });
+  if (window.__DELING_I_GANG) { try { husBesked("Idéen blev ikke gemt. Prøv igen."); } catch (e) {} delingTegnOm(); return; }
   window.__DELING_I_GANG = true;
   try {
     const it = (IDEER || []).find(function (x) { return String(x.id) === String(BRIEF_ID); }); if (!it) return;
