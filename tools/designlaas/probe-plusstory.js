@@ -7,8 +7,15 @@ setTimeout(async function () {
   var T = function (ok, t) { n++; if (!ok) fejl.push(t); };
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
-    /* DELINGALLE 22/12: storyen, der kommer af sig selv, når et opslag står Planlagt, er DELINGALLE's prøve. Her tælles kun plussets egne rækker, så den slås fra (ingen af denne prøves tjek er ændret). */
-    if (typeof delingAutoFej === 'function') { window.delingAutoFej = function () {}; try { delingAutoFej = function () {}; } catch (e) {} }
+    /* DELINGALLE 22/12: et opslag, der står Planlagt i dag eller frem, får sin story »Opbygning til deling« af sig selv. Den tælles for sig og kræves: præcis én med opslagets titel, og opslaget beholder plussets svar og får mærket. */
+    var delNye = function (nye) { var ids = {}; nye.forEach(function (x) { ids[x.id] = 1; }); var auto = nye.filter(function (x) { return String(x.type || '') === 'Story' && x.brief && x.brief.storytype === 'Opbygning til deling' && ids[String(x.brief.forOpslag || '')]; }); return { egne: nye.filter(function (x) { return auto.indexOf(x) < 0; }), auto: auto }; };
+    var idagP = datoDK(new Date());
+    var tjekAuto = function (navn, op, auto) {
+      var skal = !!op && String(op.type || '') !== 'Story' && op.status === 'Planlagt' && !!op.dato && String(op.dato) >= idagP && !!String(op.titel || '').trim();
+      var mine = auto.filter(function (x) { return op && String(x.brief.forOpslag) === String(op.id); });
+      T(mine.length === (skal ? 1 : 0), navn + ': ' + mine.length + ' stories »Opbygning til deling« til opslaget (skal være ' + (skal ? 1 : 0) + ')');
+      if (skal && mine.length === 1) { T(mine[0].titel === op.titel, navn + ': storyens titel »' + mine[0].titel + '« er ikke opslagets »' + op.titel + '«'); T(!!(op.brief && op.brief.delingAuto), navn + ': opslaget har ikke fået mærket'); }
+    };
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__TUR_SET = true; window.__FT_SET = true;
     try { showTab(8); } catch (e) {} await V(800);
     /* selens falske base kan ikke slette rækker (ideDelete lægger rækken tilbage); her lykkes sletningen som i den rigtige base, så det er appens egen vej (bsFlytLuk), der måles */
@@ -28,9 +35,10 @@ setTimeout(async function () {
         await V(900);
       }
       await V(1200);
-      var nye = (IDEER || []).filter(function (x) { return x && !foer[x.id] && x.status !== 'Arkiveret'; });
+      var nyeA = delNye((IDEER || []).filter(function (x) { return x && !foer[x.id] && x.status !== 'Arkiveret'; })), nye = nyeA.egne;
       T(nye.length === 1, navn + ': ' + nye.length + ' nye rækker (skal være 1)');
       var it = nye[0] || {};
+      tjekAuto(navn, svar.op === 'story' ? null : it, nyeA.auto);
       if (svar.op === 'story') {
         T(String(it.type || '') === 'Story', navn + ': typen er »' + (it.type || '') + '« (skal være Story)');
         T(String(it.soejle || '') === 'Story', navn + ': søjlen er »' + (it.soejle || '') + '« (skal være Story)');
@@ -97,6 +105,8 @@ setTimeout(async function () {
     T(tilbage.length === 0, 'Story lukket uden »Opret«: ' + tilbage.length + ' række(r) står tilbage (' + tilbage.map(function (x) { return '»' + (x.titel || '') + '« ' + (x.type || '-'); }).join(', ') + ')');
     /* lukkes arket på NAVNETRINNET (opslagets chip eller et skrevet navn) uden »Opret«, findes storyen heller ikke (1:1 22/12) */
     var dL = dag(6); await ideAdd({ titel: 'Opslag til lukkeprøven', type: 'Reel', soejle: '', status: 'Planlagt', dato: dL }); (IDEER || []).forEach(function (x) { if (x && x.titel === 'Opslag til lukkeprøven') x.id = 'sele-luk-' + Math.random().toString(36).slice(2); });
+    await V(1500); var opL = (IDEER || []).find(function (x) { return x && x.titel === 'Opslag til lukkeprøven' && String(x.type || '') !== 'Story'; });
+    tjekAuto('Opslaget til lukkeprøven (oprettet som Planlagt)', opL, (IDEER || []).filter(function (x) { return x && String(x.type || '') === 'Story' && x.brief && x.brief.storytype === 'Opbygning til deling' && opL && String(x.brief.forOpslag) === String(opL.id); }));
     var lukNavn = async function (hvordan) {
       var f4 = {}; (IDEER || []).forEach(function (x) { f4[x.id] = 1; });
       kalOpret(dL); await V(900); briefFtfOpStoryVaelg('story'); await V(700); briefFtfStorytypeVaelg('Opbygning til deling'); await V(300);
@@ -118,7 +128,8 @@ setTimeout(async function () {
       else briefFtfNaeste();
       await V(900); }
     await V(1200);
-    var ny3 = (IDEER || []).filter(function (x) { return x && !foer3[x.id] && x.status !== 'Arkiveret'; }), i3 = ny3[0] || {};
+    var ny3A = delNye((IDEER || []).filter(function (x) { return x && !foer3[x.id] && x.status !== 'Arkiveret'; })), ny3 = ny3A.egne, i3 = ny3[0] || {};
+    tjekAuto('Story → Opslag', i3, ny3A.auto);
     T(ny3.length === 1, 'Story → Opslag: ' + ny3.length + ' nye rækker (skal være 1)');
     T(!String((i3.brief || {}).storytype || '').trim(), 'Story → Opslag: opslaget bærer storytypen »' + ((i3.brief || {}).storytype || '') + '«');
     T(String(i3.type || '') !== 'Story' && String(i3.soejle || '') !== 'Story' && !/^Story \d+$/.test(String(i3.titel || '')), 'Story → Opslag: opslaget bærer storyens felter (type »' + (i3.type || '') + '«, søjle »' + (i3.soejle || '') + '«, navn »' + (i3.titel || '') + '«)');
