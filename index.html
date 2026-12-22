@@ -28514,8 +28514,10 @@ async function briefSoejleArkStart(id) {
   try { if (ftfNyPlus(it) && FTF_OPSTORY === "story" && storyTypeNoegle(FTF_STORYTYPE) === "Opbygning til deling" && !FTF_NYTNAVN) {
     const oid = briefFtfStoryOpslagId(it, FTF_TITEL), op = oid ? (IDEER || []).find(function (x) { return String(x.id) === oid; }) : null;
     if (op) {
-      let st = delingStory(op); if (!st) st = await delingStoryOpret(op, []);
-      if (!st || !st.id) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+      if (window.__PLUSSTORY_I_GANG) return;   /* to tryk på »Opret« mens basen svarer giver aldrig to stories (1:1 22/12) */
+      window.__PLUSSTORY_I_GANG = true; let st = null;
+      try { st = delingStory(op); if (!st) st = await delingStoryOpret(op, []); } finally { window.__PLUSSTORY_I_GANG = false; }
+      if (!st || !st.id) { F.slut = false; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
       window.__FTF = null; window.__FTF_NY = null; SOEJLE_ARK_VALG = ""; window.__SOEJLE_ARK_SET = String(st.id);
       try { bsFlytLuk(); } catch (e) {}
       try { await ideDelete(it.id); } catch (e) {}
@@ -28540,6 +28542,8 @@ async function briefSoejleArkStart(id) {
    Kaldes efter hvert trin OG naar arket lukkes; skriver kun det, der er svaret. */
 async function briefFtfSkriv(it, F) {
   if (!it || !F) return false;
+  /* EN NY STORY FRA PLUSSET GEMMES FØRST VED »OPRET« (1:1-kontrollen 22/12, Idas regel 4/11): de delvise gemninger undervejs skrev navnet (opslagets chip eller et nyt navn) og storytypen, så en story, der blev lukket uden »Opret«, stod tilbage som et navngivet opslag. Nu skrives intet, før sidste trin (F.slut), og bsFlytLuk fjerner den tomme række. */
+  if (ftfNyPlus(it) && FTF_OPSTORY === "story" && !F.slut) return true;
   const id = it.id;
   const opd = {};
   it.brief = it.brief || {};
@@ -76716,7 +76720,7 @@ function bsFlytLuk() {
      PAA ALLE TRIN, NAAR NAVNET MANGLER (18/10): formatet er nu foerste trin og navnet andet (7/10), saa »kun trin 1« efterlod et »Uden titel«, naar man lukkede ved navnet. Uden navn findes opslaget ikke (10/10). */
   try {
     const itN = window.__SOEJLE_ARK_IT, FN = window.__FTF;
-    if (m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && window.__FTF_NY && String(window.__FTF_NY) === String(itN.id) && FN && ((!String(FTF_TITEL || "").trim() && !String(itN.titel || "").trim()) || (FN.trin && FN.trin.length === 1 && FN.trin[0] === "storytype" && !String((itN.brief && itN.brief.storytype) || "").trim()))) {   /* en ny story, der lukkes uden »Opret«, findes ikke (Ida 4/11) */
+    if (m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && window.__FTF_NY && String(window.__FTF_NY) === String(itN.id) && FN && ((!String(FTF_TITEL || "").trim() && !String(itN.titel || "").trim()) || (FN.trin && FN.trin.length === 1 && FN.trin[0] === "storytype" && !String((itN.brief && itN.brief.storytype) || "").trim()) || (ftfNyPlus(itN) && FTF_OPSTORY === "story" && !FN.slut))) {   /* en ny story, der lukkes uden »Opret«, findes ikke (Ida 4/11) — heller ikke når navnet er valgt (22/12) */
       m.style.display = "none"; window.__FTF_NY = null;
       (async function () { if (!window.__FTF_FRA_KAL) { try { await briefTilbage(); } catch (e) {} } try { await ideDelete(itN.id); } catch (e) {} try { if (window.__FTF_FRA_KAL && typeof renderCalendar === "function") renderCalendar(); } catch (e) {} window.__FTF_FRA_KAL = false; })();
       return;

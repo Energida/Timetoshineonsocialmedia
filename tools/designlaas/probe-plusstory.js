@@ -71,6 +71,18 @@ setTimeout(async function () {
     T(String((s0.brief || {}).tid || '') === '15:00', 'Opbygning til opslaget: klokkeslættet er »' + ((s0.brief || {}).tid || '') + '« (skal være 15:00, fire timer før 19.00)');
     T(!!(s0.brief && /opbygning/i.test(String(s0.brief.storytype || ''))), 'Opbygning til opslaget: storytypen er »' + ((s0.brief || {}).storytype || '') + '«');
     var nyO2 = await opslagVej('anden');
+    /* to tryk på »Opret«, mens basen svarer, giver aldrig to stories (1:1 22/12) */
+    var dD = dag(7), opD = await ideAdd({ titel: 'Opslag til dobbelttrykket', type: 'Reel', soejle: '', status: 'Planlagt', dato: dD, brief: { tid: '19:00' } }); if (opD) opD.id = 'sele-dobbelt-' + Math.random().toString(36).slice(2);
+    kalOpret(dD); await V(900);
+    for (var sd = 0; sd < 8 && window.__FTF; sd++) { var FD = window.__FTF, tD = FD.trin[FD.i];
+      if (tD === 'opstory') briefFtfOpStoryVaelg('story');
+      else if (tD === 'storytype') { briefFtfStorytypeVaelg('Opbygning til deling'); await V(300); if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'storytype') briefFtfNaeste(); }
+      else if (tD === 'titel') { briefFtfStoryOpslag(opD.titel); await V(200); briefFtfNaeste(); briefFtfNaeste(); }
+      else briefFtfNaeste();
+      await V(900); }
+    await V(1500);
+    var stD = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(opD.id); });
+    T(stD.length === 1, 'To tryk på »Opret«: ' + stD.length + ' stories bundet til opslaget (skal være 1)');
     var stO2 = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(op.id); });
     T(nyO2.length === 0 && stO2.length === 1, 'Opbygning til opslaget anden gang: ' + nyO2.length + ' nye rækker og ' + stO2.length + ' stories (skal være 0 og 1: den eksisterende bruges)');
     /* lukkes arket efter »Story« uden »Opret«, findes storyen ikke (Idas regel 4/11) — krydset og et tryk ved siden af går begge gennem bsFlytLuk */
@@ -78,9 +90,21 @@ setTimeout(async function () {
     kalOpret(dag(3)); await V(900); briefFtfOpStoryVaelg('story'); await V(900); briefFtfStorytypeVaelg('Check-in'); await V(500); bsFlytLuk(); await V(1500);
     var tilbage = (IDEER || []).filter(function (x) { return x && !foer2[x.id] && x.status !== 'Arkiveret'; });
     T(tilbage.length === 0, 'Story lukket uden »Opret«: ' + tilbage.length + ' række(r) står tilbage (' + tilbage.map(function (x) { return '»' + (x.titel || '') + '« ' + (x.type || '-'); }).join(', ') + ')');
+    /* lukkes arket på NAVNETRINNET (opslagets chip eller et skrevet navn) uden »Opret«, findes storyen heller ikke (1:1 22/12) */
+    var dL = dag(6); await ideAdd({ titel: 'Opslag til lukkeprøven', type: 'Reel', soejle: '', status: 'Planlagt', dato: dL }); (IDEER || []).forEach(function (x) { if (x && x.titel === 'Opslag til lukkeprøven') x.id = 'sele-luk-' + Math.random().toString(36).slice(2); });
+    var lukNavn = async function (hvordan) {
+      var f4 = {}; (IDEER || []).forEach(function (x) { f4[x.id] = 1; });
+      kalOpret(dL); await V(900); briefFtfOpStoryVaelg('story'); await V(700); briefFtfStorytypeVaelg('Opbygning til deling'); await V(300);
+      if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'storytype') briefFtfNaeste(); await V(900);
+      if (hvordan === 'chip') briefFtfStoryOpslag('Opslag til lukkeprøven'); else { briefFtfStoryNyt(); await V(200); FTF_TITEL = 'Skrevet navn uden Opret'; var f = document.getElementById('ftfTitel'); if (f) f.value = FTF_TITEL; }
+      await V(500); bsFlytLuk(); await V(1500);
+      var tb = (IDEER || []).filter(function (x) { return x && !f4[x.id] && x.status !== 'Arkiveret'; });
+      T(tb.length === 0, 'Story lukket på navnetrinnet (' + hvordan + ') uden »Opret«: ' + tb.length + ' række(r) står tilbage (' + tb.map(function (x) { return '»' + (x.titel || '') + '« ' + (x.type || '-'); }).join(', ') + ')');
+    };
+    await lukNavn('chip'); await lukNavn('skrevet');
     /* Story → Tilbage → Opslag: det færdige opslag bærer intet fra storyen */
     var foer3 = {}; (IDEER || []).forEach(function (x) { foer3[x.id] = 1; });
-    kalOpret(dag(4)); await V(900); briefFtfOpStoryVaelg('story'); await V(900); briefFtfTilbage(); await V(500);
+    kalOpret(dag(4)); await V(900); briefFtfOpStoryVaelg('story'); await V(900); briefFtfStorytypeVaelg('Opbygning til deling'); await V(300); if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'storytype') briefFtfNaeste(); await V(900); for (var tb3 = 0; tb3 < 4 && window.__FTF && window.__FTF.i > 0; tb3++) { briefFtfTilbage(); await V(500); }
     for (var s3 = 0; s3 < 8 && window.__FTF; s3++) { var F3 = window.__FTF, t3 = F3.trin[F3.i];
       if (t3 === 'opstory') briefFtfOpStoryVaelg('opslag');
       else if (t3 === 'format') { briefFtfFormatVaelg((FTF_FORMATER || ['Reel'])[0]); await V(300); if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'format') briefFtfNaeste(); }
@@ -91,6 +115,7 @@ setTimeout(async function () {
     await V(1200);
     var ny3 = (IDEER || []).filter(function (x) { return x && !foer3[x.id] && x.status !== 'Arkiveret'; }), i3 = ny3[0] || {};
     T(ny3.length === 1, 'Story → Opslag: ' + ny3.length + ' nye rækker (skal være 1)');
+    T(!String((i3.brief || {}).storytype || '').trim(), 'Story → Opslag: opslaget bærer storytypen »' + ((i3.brief || {}).storytype || '') + '«');
     T(String(i3.type || '') !== 'Story' && String(i3.soejle || '') !== 'Story' && !/^Story \d+$/.test(String(i3.titel || '')), 'Story → Opslag: opslaget bærer storyens felter (type »' + (i3.type || '') + '«, søjle »' + (i3.soejle || '') + '«, navn »' + (i3.titel || '') + '«)');
     try { bsFlytLuk(); } catch (e) {}
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
