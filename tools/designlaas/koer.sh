@@ -4278,6 +4278,15 @@ for MNVB in "390 844" "1440 940"; do
   echo "${UDMNV:-SELE MODULPRIK FEJL $1: ingen maaling}"
   echo "$UDMNV" | grep -q "SELE MODULPRIK OK $1" || HERO_OK=0
 done
+# FORKLARING (REN FEJL, UX-politiet 23/12, live 3938; laasen 20/11 »aldrig graa hjaelpesaetninger«, Le Chefs afgoerelse 23/12): probe-forklaring.js paa 390 og 1440 som kunde — Profilens »Navnet står i browser-fanen …« og Maalsaetningernes »Det ærlige tal, ikke det ambitiøse.« er vaek, og luften under navnefeltet er som mellem felterne i Forretningen
+KFKL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-forklaring.js")
+for FKLB in "390 844" "1440 940"; do
+  set -- $FKLB
+  RAAFKL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFKL" 2>&1)
+  UDFKL=$(echo "$RAAFKL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FORKLARING')
+  echo "${UDFKL:-SELE FORKLARING FEJL $1: ingen maaling}"
+  echo "$UDFKL" | grep -q "SELE FORKLARING OK $1" || HERO_OK=0
+done
 # HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«).
 # Chips på Hjem, menuens punkter og underpunkter og kunderne i CRM (listen og genvejene øverst) er <a> med en dyb adresse, der åbner siden eller kunden direkte; et almindeligt klik virker som før
 # uden genindlæsning, ctrl-/cmd-klik lader browseren åbne en ny fane, og kode i adressen køres aldrig. Intet skrives. Modprøvet: faldt på 6d17c446 (21 fund: chips og menu var <button>), består nu.
