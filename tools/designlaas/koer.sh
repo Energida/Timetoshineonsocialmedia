@@ -3174,6 +3174,17 @@ for SFMB in "390 844" "1440 940"; do
   echo "${UDSFM:-SELE SFMAAL FEJL $1: ingen maaling}"
   echo "$UDSFM" | grep -q "SELE SFMAAL OK $1" || HERO_OK=0
 done
+# STORYMENU storyen har sin egen ⋯-menu (REN FEJL 22/12, Ida paa storysiden »Opbygning til deling«: »kæmpe fejl her i story med de 3 prikker og alt indholdet deri«): ⋯ paa en story aabnede briefens menu »Briefen« med punkter, der intet gjorde.
+# probe-storymenu.js: menuen hedder »Storyen« med Tilføj kommentar · Ret titlen · Giv en opgave · Send til et teammedlem · Slet, hvert punkt goer noget synligt (der trykkes aldrig ja til Slet), og briefens egen menu er uaendret. Som kunden og som Ida inde hos kunden. Faldt paa live, bestaar.
+KSMN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storymenu.js")
+for SMNB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $SMNB
+  SMNH=""; [ "$3" = "somkunde" ] && SMNH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAASMN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSMN$SMNH" 2>&1)
+  UDSMN=$(echo "$RAASMN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYMENU')
+  echo "${UDSMN:-SELE STORYMENU FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDSMN" | grep -q "SELE STORYMENU OK" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

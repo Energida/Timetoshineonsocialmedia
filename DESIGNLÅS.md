@@ -10,6 +10,12 @@
 > ═══════════════════════════════════════════════════════════════
 
 
+## LÅST · 22. december kl. ca. 23.55 · STORYEN HAR SIN EGEN ⋯-MENU »STORYEN« (REN FEJL STORYMENU · Ida 22/12 på storysiden »Opbygning til deling«: »kæmpe fejl her i story med de 3 prikker og alt indholdet deri«)
+- ⋯ på en story åbner menuen »Storyen« med kun det, der virker på en story: **Tilføj kommentar · Ret titlen · Giv en opgave · Send til et teammedlem · Slet** (skraldespanden).
+- **Ude på storyen (MÅLT i selen 22/12, 390 og 1440):** Briefoversigten (gjorde intet), Send til godkendelse (panelet bor på briefens oversigt; intet åbnede på computeren) og Del (briefens del-menu med »Print briefen«).
+- Briefens egen ⋯ på et opslag er uændret (»Briefen«).
+- Spærre: STORYMENU (`probe-storymenu.js`, kunde og somkunde, 390 og 1440).
+
 ## LÅST · 22. december kl. ca. 23.10 · POPPINS-OVERSKRIFTER STÅR UDEN FOR BAGGRUNDSFLISEN, LIGE OVER DEN · ALLE SIDER (Ida 22/12 via Le Chef)
 - Idas ord ordret: »poppins overskrifterne skal også udenfor baggrundsrammen vil du ikke sørge for det står i designlåsen«.
 - Gælder alle Poppins-overskrifter: dagsoverskrifter (»I dag«, »Onsdag 23. december«), afsnitsoverskrifter og sektionsnavne. De står UDEN FOR baggrundsfliser og -rammer, lige over dem, og aldrig inde i dem.
