@@ -1912,6 +1912,17 @@ for SS12B in "390 844" "1440 940"; do
   echo "${UDSS12:-SELE SS12 FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDSS12" | grep -q "SELE SS12 OK $1" || HERO_OK=0
 done
+# OVERSKRIFTUDE (DESIGNLAAS 22/12 kl. ca. 23.10, Ida ordret: »poppins overskrifterne skal også udenfor baggrundsrammen vil du ikke sørge for det står i designlåsen«): Poppins-overskrifter
+# (dagsoverskrifter, afsnitsoverskrifter, sektionsnavne) staar UDEN FOR baggrundsfliser og -rammer, lige over dem. probe-overskriftude.js gaar kundeappens og Backstages sider igennem
+# paa 390 og 1440 og skriver hvert sted, hvor en overskrift staar INDE i en flise. GROV PROEVE, DER FOERST KUN ADVARER: blokken roerer aldrig portens udfald. Stederne rettes én ad gangen; saa goeres den blokerende.
+for OUB in "kunde 390 844" "dash 390 844" "kunde 1440 940" "dash 1440 940"; do
+  set -- $OUB
+  KOU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('var OU_FLADE=\"'+sys.argv[2]+'\";'+open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-overskriftude.js" "$1")
+  [ "$1" = "dash" ] && VISOU="vis=dash&side=overblik&" || VISOU="vis=kunde&"
+  RAAOU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($2+40)),$(($3+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?${VISOU}fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$2&hoej=$3&kode=$KOU" 2>&1)
+  UDOU=$(echo "$RAAOU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OVERSKRIFTUDE')
+  echo "${UDOU:-SELE OVERSKRIFTUDE ADVARSEL $1 $2: ingen maaling fra chromium}" | cut -c1-400
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do
