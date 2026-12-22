@@ -116,6 +116,15 @@ Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er 
 - Gælder alle moduler, 390 og 1440. **Afløser den røde ramme (2 px #FC2404) fra 9/12 og den lyseblå »opg-nu«-flade** — de gælder ikke længere.
 - Spærre: probe-aktivflise.js (AKTIVFLISE), 390 og 1440.
 
+## LÅST · 17. december · »NÆSTE« I SPØRGESKEMAET ER SLUKKET OG HVID, TIL DER ER SVARET (Idas klik »Ja, læg det ud« 17/12 via Le Chef, ny kunde-gennemgangen B6)
+
+- Før der er svaret på spørgsmålet, står »Næste« som husets slukkede knap: hvid flade #FFFFFF, grå kant #DEDEDE, grå tekst #686868, ingen skygge, ingen grå hjælpelinje. Den kan ikke trykkes.
+- Så snart der er svaret, er »Næste« rød #FC2404 med hvid tekst som før.
+- Gælder skemaet i lektionen (0.6 »Find dit udgangspunkt«) og popupudgaven, 390 og 1440.
+- **Samme regel for »Videre« på spørgsmålssiderne i lektionernes øvelser** (Ida 17/12: »havde vi ikke aftalt at man skulle skrive noget for at knappen videre blev rød?«): en tom side har »Videre« som husets slukkede knap, og et tryk gør intet; når der er skrevet, eller svaret er gemt, er den rød. »Forrige« og »Jeg gør det senere« er altid tændt.
+- **Afløser låsen fra 27. oktober »Næste er altid rød« (Ida 27/10)** — den gælder ikke længere.
+- Spærre: probe-naesteslukt.js (NAESTESLUKT), 390 og 1440.
+
 ## LÅST · 17. december · HUSETS BAGGRUNDSRAMME ER HVID MED TYDELIG SKYGGE · KODEN ER ÆNDRET (HÅRD, Ida 17/12 via Le Chef, ordret: »alle disse grå baggrundsrammer skal laves hvide og det er vigtigt det bliver justeret i designlåsen og at der kommer tydelige skygger«)
 - **Husets afsnitsramme/baggrundsflise** (låst 25/11 som #F8F8F8 · kant #DEDEDE · hjørne 20 · polstring 20/16) er nu **HVID: flade #FFFFFF, hvid kant (eller ingen kant) og en TYDELIG skygge.** Hjørne 20 og polstring 20/16 er uændrede. En hvid flise i en hvid ramme adskilles med tydelig skygge, aldrig med en grå kant.
 - **Ét sted i koden:** tokens på `:root` — `--hvidramme-flade` (#FFFFFF), `--hvidramme-kant` (#FFFFFF), `--hvidramme-skygge` (b2b-forsidens låste dybe skygge: `0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07)`) og `--hvidramme-skygge-lille` til små fliser i en ramme. Nye rammer og andre tråde (fx Mine redskabers Shinebarometer) bruger de samme tokens.
