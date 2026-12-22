@@ -2316,7 +2316,7 @@ for DLAB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "$UDDLA" | grep -q "SELE DELINGALLE OK" || HERO_OK=0
 done
 # SLETBLIV man bliver, hvor man slettede (REN FEJL 22/12, Ida: »når jeg sletter et opslag så ryger det i indbakken?«): »Slet opslaget« i kalenderens og Idébankens menu arkiverede opslaget og kastede kunden over i Indbakken (indbakkenAaben → showTab(23)).
-# probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
+# probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om; briefens »Slet opslaget« fra alle veje lander paa Hjem (Idas laas 7/10), aldrig paa Indbakken. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
 KSLB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sletbliv.js")
 for SLBB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
   set -- $SLBB
