@@ -5,6 +5,8 @@
 // Service role: only calls afklaring_reserve after validation.
 // Data: payment/session fingerprints, UUID, timestamp, private one-use URL.
 // Cost: normal quotas, one Calendly meeting link per payment.
+// LOFT (19/12, Idas betingelse 4): højst 30 opslag pr. IP pr. time og 600 i alt pr. time (afklaring_booking_loft, kun hash af IP + timen), FØR Stripe spørges.
+// UDRULNING: KUN efter supabase/sql/2026-12-19-afklaring-signal-loft.sql og en grøn rolletest.
 const dkDate=days=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen'}).format(new Date(Date.now()+days*86400000))
 const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),b=>b.toString(16).padStart(2,'0')).join('')
 const env=k=>Deno.env.get(k)
@@ -18,6 +20,9 @@ const id=new URL(req.url).searchParams.get('session_id')
 if(req.method!=='GET'||!/^cs_live_[a-zA-Z0-9]{20,150}$/.test(id))return fail()
 let step=0
 try{
+const ip=(req.headers.get('x-forwarded-for')||'').split(',')[0].trim()||'ukendt'
+const loft=await api(env('SUPABASE_URL')+'/rest/v1/rpc/afklaring_booking_loft','SUPABASE_SERVICE_ROLE_KEY',{ipkey:await sha('afklaring-booking:'+ip+':'+Math.floor(Date.now()/3600000))},{apikey:env('SUPABASE_SERVICE_ROLE_KEY')})
+if(loft!=='ok')return fail(429)
 const x=await api('https://api.stripe.com/v1/checkout/sessions/'+id+'?expand[]=payment_intent.latest_charge','STRIPE_LAES_NOEGLE')
 const pi=x.payment_intent,ch=pi?.latest_charge
 if(x.id!==id||x.livemode!==true||x.mode!=='payment'||x.status!=='complete'||x.payment_status!=='paid'||x.payment_link!=='plink_1UnyIBAgaTm6lsOTwjOygL6r'||x.amount_total!==349500||x.currency!=='dkk'||!/^pi_[a-zA-Z0-9]+$/.test(pi?.id)||pi.status!=='succeeded'||pi.amount_received!==349500||pi.currency!=='dkk'||ch?.paid!==true||ch.refunded!==false||ch.amount_refunded!==0||ch.disputed!==false)return fail()
