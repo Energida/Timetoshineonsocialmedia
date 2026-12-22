@@ -109386,8 +109386,17 @@ function dtRaekke(k, D) {
     uge7: (function () { const g = Date.now() - 7 * 864e5; let n = 0; aabne.forEach(function (id) { const t = D.sete && D.sete[id] ? new Date(D.sete[id]).getTime() : NaN; if (!isNaN(t) && t >= g) n++; }); return n; })()   /* kapløbet: åbne lektioner gjort færdige de sidste 7 dage (appens egen regel, samme som »Færdige af åbne«) */
   };
 }
-async function dtHent(tving) {
-  if (DT.henter) return; if (!tving && DT.kunder && Date.now() - DT.hentet < 5 * 60000) return;
+/* KAPLØBET TEGNES, NÅR KUNDERNE ER HENTET (REN FEJL, Idas skærmbillede 22/12, live 3922/3923: Backstage › Hjem › »Kapløbet« stod på »Henter dine kunder …« — Le Chef målte i Idas admin: DT.kunder 26, ingen fejl, flisen ikke tegnet igen).
+   ÅRSAG: Indbakkens tal (ibFbSikr, 18/12) startede hentningen, før Hjem blev tegnet; Hjems dagensTjekTegn kaldte dtHent, som straks vendte tilbage (DT.henter), og tegnede »Henter …«. Ingen tegnede flisen, da hentningen var færdig — kun minuttimeren, hvis den kørte.
+   NU: et kald midt i en hentning venter på DEN hentning (DT_LOFTE), og når kunderne er hentet, tegnes Hjems fliser (dtTegn) med det samme, uanset hvem der startede hentningen. Spærre: KAPHENT. */
+let DT_LOFTE = null;
+function dtHent(tving) {
+  if (DT.henter && DT_LOFTE) return DT_LOFTE;
+  if (!tving && DT.kunder && Date.now() - DT.hentet < 5 * 60000) return Promise.resolve();
+  DT_LOFTE = dtHentKoer().then(function () { try { dtTegn(); } catch (e) {} });
+  return DT_LOFTE;
+}
+async function dtHentKoer() {
   DT.henter = true; DT.fejlTekst = "";
   try {
     try { await hentDynKoder(); } catch (e) {}   /* NYE KUNDER KOMMER MED UDEN GENINDLÆSNING (Ida 2/12: »de nye der opretter sig kommer ikke frem her!!!«; Ny chefs fund 1: kartoteket blev kun hentet ved opstart) */
