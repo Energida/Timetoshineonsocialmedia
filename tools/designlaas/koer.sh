@@ -1902,6 +1902,16 @@ for SF12B in "390 844" "1440 940"; do
   echo "${UDSF12:-SELE SF12 FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDSF12" | grep -q "SELE SF12 OK $1" || HERO_OK=0
 done
+# SS12 (ren fejl 22/12, regel 6; 1:1 af SF12): storyens top, »Tekst 1 / + Tekst« og feltet med skraldespanden stod med 8 px mellem knapperne (laasen 17/12: 12 px).
+# probe-ss12.js kraever 12 px mellem synlige naboer i de tre raekker, og at storyen ikke springer ved Tekst. Faldt paa 3934, bestaar efter.
+KSS12=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ss12.js")
+for SS12B in "390 844" "1440 940"; do
+  set -- $SS12B
+  RAASS12=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSS12" 2>&1)
+  UDSS12=$(echo "$RAASS12" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SS12')
+  echo "${UDSS12:-SELE SS12 FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSS12" | grep -q "SELE SS12 OK $1" || HERO_OK=0
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do
