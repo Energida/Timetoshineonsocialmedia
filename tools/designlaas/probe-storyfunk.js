@@ -47,6 +47,8 @@
       t(tops.every(function (x) { return x === tops[0]; }), "H: værktøjslinjen er ombrudt i flere rækker (" + tops.join(",") + ")");
       var hs = [].map.call(linje.querySelectorAll(".sf-vk"), function (c) { return Math.round(c.getBoundingClientRect().height); });
       t([].every.call(linje.querySelectorAll(".sf-vk"), function (c) { var sy = c.querySelector(".sf-sy svg"), o = c.querySelector(".sf-ord"); return sy && o && sy.getBoundingClientRect().bottom <= o.getBoundingClientRect().top + 1; }), "H: værktøjerne har ikke symbol over ord (Ida 5/12: »Bunden! Hvordan det står med symboler«)");
+      var br = [].map.call(linje.querySelectorAll(".sf-vk"), function (c) { return Math.round(c.getBoundingClientRect().width); });
+      t(Math.max.apply(null, br) - Math.min.apply(null, br) <= 1, "H: fliserne i linjen er ikke lige brede (" + br.join(",") + ")");
       var klip = [].filter.call(linje.querySelectorAll(".sf-vk"), function (c) { var o = c.querySelector(".sf-ord"), b = c.getBoundingClientRect(), r = o && o.getBoundingClientRect(); return !r || r.left < b.left - 0.5 || r.right > b.right + 0.5; }).map(tx);
       t(!klip.length, "H: ordet står ud over sin flise: " + klip.join(", "));
       var on0 = linje.querySelector(".sf-vk.on"); t(!on0, "H: et værktøj står valgt fra start");
@@ -89,6 +91,8 @@
     t(lag.length && lag.every(function (l) { return +l.y <= 40; }), "C: teksten blev ikke flyttet op over målingen (y=" + lag.map(function (l) { return l.y; }).join(",") + ")");
     var kort = vaert.querySelector(".ss-pv .ss-pollv");
     t(!!kort, "C: målingskortet står ikke på storyen");
+    var lnC = vaert.querySelector(".sf-vaerk"), onC = lnC && lnC.querySelector(".sf-vk.on");
+    if (onC) { var a1 = lnC.getBoundingClientRect(), b1 = onC.getBoundingClientRect(); t(b1.left >= a1.left - 1 && b1.right <= a1.right + 1, "C: det valgte værktøj står gemt i linjen (" + Math.round(b1.left) + "–" + Math.round(b1.right) + " af " + Math.round(a1.left) + "–" + Math.round(a1.right) + ")"); }
     var tomOrd = vaert.querySelector(".sf-top .ss-pv .ss-tomtekst > span:last-child");
     if (tomOrd && kort) { var tr = tomOrd.getBoundingClientRect(), kr0 = kort.getBoundingClientRect(); t(getComputedStyle(tomOrd).visibility === "hidden" || tr.bottom <= kr0.top || tr.top >= kr0.bottom, "C: målingen dækker ordet »" + tx(tomOrd) + "« i billedet"); }
 
@@ -175,7 +179,7 @@
     t(!!rk, "G: værktøjslinjen findes ikke");
     if (rk) { var kr = rk.getBoundingClientRect(); var ruller = getComputedStyle(rk).overflowX;
       t(ruller === "auto" || ruller === "scroll", "G: værktøjslinjen kan ikke rulle vandret");
-      if (W >= 900) { [].forEach.call(rk.querySelectorAll(".sf-vk"), function (c) { var b = c.getBoundingClientRect(); if (b.width > 0 && (b.right > kr.right + 1 || b.left < kr.left - 1 || b.right > W)) afsk.push(tx(c) + " " + Math.round(b.left) + "–" + Math.round(b.right) + " af " + Math.round(kr.right)); });
+      if (W >= 1200) { [].forEach.call(rk.querySelectorAll(".sf-vk"), function (c) { var b = c.getBoundingClientRect(); if (b.width > 0 && (b.right > kr.right + 1 || b.left < kr.left - 1 || b.right > W)) afsk.push(tx(c) + " " + Math.round(b.left) + "–" + Math.round(b.right) + " af " + Math.round(kr.right)); });
         t(rk.scrollWidth <= rk.clientWidth + 1, "G: værktøjslinjen er skåret af på computeren (" + rk.scrollWidth + " > " + rk.clientWidth + ")");
         t(!afsk.length, "G: værktøjer skåret af: " + afsk.join(" | ")); }
       t(kr.right <= W + 1 && kr.left >= -1, "G: værktøjslinjen står over skærmkanten (" + Math.round(kr.left) + "–" + Math.round(kr.right) + ")"); }

@@ -13560,7 +13560,7 @@ html body #storySerie .ss-chips { display:flex; flex-wrap:nowrap; gap:8px; align
 html body #storySerie .ss-chips::-webkit-scrollbar { display:none; }
 /* STORYFUNK · billedet øverst, én værktøjslinje lige under, kun det valgte værktøj åbent (Idas lås 22/12) */
 html body #storySerie .ss-rk > .ss-el.sf-ny { flex:0 0 88% !important; display:flex; flex-direction:column; gap:12px; }
-@media (min-width:900px) { html body #storySerie .ss-rk > .ss-el.sf-ny { flex:0 0 840px !important; } html body #storySerie .ss-rk > .ss-el.sf-ny.dimmet { flex:0 0 360px !important; } }
+@media (min-width:900px) { html body #storySerie .ss-rk > .ss-el.sf-ny { flex:0 0 auto !important; width:auto; min-width:min(840px, 100%); max-width:100% !important; } html body #storySerie .ss-el.sf-ny > .sf-vaerk { max-width:100%; } html body #storySerie .ss-rk > .ss-el.sf-ny.dimmet { flex:0 0 360px !important; } }
 html body #storySerie .ss-el.sf-ny .ss-et { margin-bottom:0; }
 html body #storySerie .sf-top { display:flex; justify-content:center; }
 html body #storySerie .sf-top .ss-lr { position:relative; display:flex; justify-content:center; }
@@ -13568,7 +13568,8 @@ html body #storySerie .sf-top .ss-pv, html body #storySerie .sf-top .ss-pv.stb-p
 html body #storySerie .sf-top .ss-str { position:absolute; right:100%; top:0; bottom:0; width:40px; margin-right:4px; }
 html body #storySerie .sf-vaerk { display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; scrollbar-width:none; padding:1px 0; justify-content:flex-start; }
 html body #storySerie .sf-vaerk::-webkit-scrollbar { display:none; }
-html body #storySerie .sf-vaerk .sf-vk { flex:1 0 auto; min-width:72px; width:auto; height:56px; margin:0; padding:0 10px; border:1px solid #F8F8F8; border-radius:12px; background:#F8F8F8; display:grid; justify-items:center; align-content:center; gap:4px; font-family:Poppins,sans-serif; font-size:11px; font-weight:400; color:#686868; cursor:pointer; box-shadow:none; }
+html body #storySerie .sf-vaerk .sf-vk { flex:1 0 var(--sf-b, auto); min-width:72px; width:var(--sf-b, auto); height:56px; margin:0; padding:0 10px; border:1px solid #F8F8F8; border-radius:12px; background:#F8F8F8; display:grid; justify-items:center; align-content:center; gap:4px; font-family:Poppins,sans-serif; font-size:11px; font-weight:400; color:#686868; cursor:pointer; box-shadow:none; }
+html body #storySerie .sf-vaerk.sf-maal .sf-vk { flex:0 0 auto !important; width:auto !important; }
 html body #storySerie .sf-vaerk .sf-vk .sf-sy { width:22px; height:22px; display:grid; place-items:center; }
 html body #storySerie .sf-vaerk .sf-vk .sf-sy svg { width:22px; height:22px; }
 html body #storySerie .sf-vaerk .sf-vk .sf-ord { white-space:nowrap; line-height:1.2; }
@@ -33755,6 +33756,18 @@ function sfVaerk(i, id) {
   ssRerend(undefined, true);
   if (id === "billede" && !(Array.isArray(e.bl) && e.bl.length)) stbTilfoej(i);
 }
+/* FLISERNE ER ALTID LIGE BREDE (Ida 21/11): hver flise får den bredeste flises bredde; det valgte værktøj rulles ind i linjen (kun linjen ruller, aldrig karrusellen) */
+function sfLinjeMaal() {
+  document.querySelectorAll("#storySerie .sf-vaerk").forEach(function (l) {
+    l.classList.add("sf-maal"); let m = 0;
+    l.querySelectorAll(".sf-vk").forEach(function (c) { m = Math.max(m, Math.ceil(c.getBoundingClientRect().width)); });
+    l.classList.remove("sf-maal"); if (m) l.style.setProperty("--sf-b", m + "px");
+    const on = l.querySelector(".sf-vk.on"); if (!on) return;
+    const lr = l.getBoundingClientRect(), r = on.getBoundingClientRect();
+    if (r.left < lr.left) l.scrollLeft -= (lr.left - r.left) + 8; else if (r.right > lr.right) l.scrollLeft += (r.right - lr.right) + 8;
+  });
+}
+try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { try { sfLinjeMaal(); } catch (x) {} }); } catch (x) {}
 function sfUnder(i, id) { ssLaes(); SF_UND[i] = SF_UND[i] === id ? "" : id; ssRerend(undefined, true); }
 function sfFjern(i, id) { ssLaes(); if (id === "maaling") ssType(i, "Afstemning"); else if (id === "video") sfVideo(i); else if (id === "musik") ssMus(i); else if (id === "link") ssLink(i); SF_V[i] = ""; }
 function sfPanelHtml(e, i) {
@@ -33942,6 +33955,7 @@ function ssTxHoejde() {
 }
 function ssTegnAlle() {
   try { document.querySelectorAll("#storySerie .sf-manus-felt").forEach(sfManusHoejde); } catch (x) {}
+  try { sfLinjeMaal(); } catch (x) {}
   document.querySelectorAll("#storySerie canvas[data-ss]").forEach(function (c) {
     const i = +c.getAttribute("data-ss"), e = ssListe()[i]; if (!e || (!ssTxPaa(e) && !ssPollPaa(e) && !stbHar(e))) return;
     const d = ssTx(e), w = c.clientWidth || 200, r = Math.min(2, window.devicePixelRatio || 1), h = Math.round(w * 16 / 9);
