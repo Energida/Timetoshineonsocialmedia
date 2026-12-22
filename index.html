@@ -34027,13 +34027,15 @@ document.addEventListener("pointerdown", function (e) { try {
   if (andret) ssTegnAlle();
 } catch (x) {} }, true);
 function ssTxNed(e, i) {
-  const c = e.currentTarget, el = ssListe()[i]; if (!el || !c.__skala) return;
+  const c = e.currentTarget, el = ssListe()[i]; if (!el) return;
+  if (el.t !== "Tekst" && !stbHar(el)) { SS_DRAG = { i: i, ingen: true, x0: e.clientX, y0: e.clientY }; return; }   /* SFPLADS (Ida 22/12): uden tekst tegnes lærredet ikke, men et tryk på den tomme pladsholder åbner filvælgeren */
+  if (!c.__skala) return;
   if (el.t !== "Tekst") { if (stbHar(el)) { try { stbNed(e, i, false); } catch (x) {} } SS_DRAG = null; return; }   /* billedet kan flyttes, ogsaa naar der ikke er valgt tekst */
   const r = c.getBoundingClientRect(), px = (e.clientX - r.left) * c.__skala, py = (e.clientY - r.top) * c.__skala, W = c.width, H = c.height, m = W * 0.03;
   let hit = -1; (c.__bokse || []).forEach(function (b, k) { if (b && px >= b.x - m && px <= b.x + b.w + m && py >= b.y - m && py <= b.y + b.h + m) hit = k; });
   if (hit >= 0 && !String((ssTx(el).lag[hit] || {}).t || "").trim() && stbHar(el)) hit = -1;   /* en tom tekst kan ikke ligge i vejen for billederne */
   try { if (stbNed(e, i, hit >= 0)) { SS_DRAG = null; return; } } catch (x) {}   /* STORY-BYGGEREN: billederne tager trykket, naar teksten ikke rammes */
-  if (hit < 0) { SS_DRAG = { i: i, ingen: true }; return; }
+  if (hit < 0) { SS_DRAG = { i: i, ingen: true, x0: e.clientX, y0: e.clientY }; return; }
   e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
   const skift = hit !== (SS_TX.valgt[i] || 0) || !!SS_TX.ingen[i]; SS_TX.valgt[i] = hit; SS_TX.ingen[i] = false;
   const l = ssTx(el).lag[hit]; SS_DRAG = { i: i, dx: px - (l.x / 100) * W, dy: py - (l.y / 100) * H, skift: skift, flyttet: false };
@@ -34050,7 +34052,8 @@ function ssTxFlyt(e, i) {
 function ssTxOp(e, i) {
   try { if (stbOp(e, i)) { SS_DRAG = null; return; } } catch (x) {}
   const d = SS_DRAG; SS_DRAG = null; if (!d || d.i !== i) return;
-  if (d.ingen) { const el = ssListe()[i]; if (el && !(el.v && el.v.sti) && !stbHar(el)) { const f = document.getElementById("bf_ss_" + i + "_fil"); if (f) { f.value = ""; f.click(); } } return; }
+  if (d.ingen) { if (e.type === "pointercancel" || Math.abs((e.clientX || 0) - (d.x0 || 0)) > 10 || Math.abs((e.clientY || 0) - (d.y0 || 0)) > 10) return;   /* et stryg i karrusellen er ikke et tryk */
+    const el = ssListe()[i]; if (el && !(el.v && el.v.sti) && !stbHar(el)) { const f = document.getElementById("bf_ss_" + i + "_fil"); if (f) { f.value = ""; f.click(); } } return; }
   if (d.flyttet) ssGemSnart();
   if (d.skift || d.flyttet || STB.skift) { STB.skift = false; ssRerend(); }
 }

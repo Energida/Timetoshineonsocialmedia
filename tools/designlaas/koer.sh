@@ -3146,6 +3146,15 @@ for STORRB in "390 844" "1440 940"; do
   echo "${UDSTOR:-SELE STORYFUNK FEJL $1: ingen maaling}"
   echo "$UDSTOR" | grep -q "SELE STORYFUNK OK $1" || HERO_OK=0
 done
+# SFPLADS (Ida 22/12 ca. 23.35 via Le Chef, live 3937: »man skal kunne klikke på placeholderen af billedet og klikke opload«, REN FEJL): probe-sfplads.js paa 390 og 1440 som kunde — et tryk paa den tomme pladsholder aabner filvaelgeren (billede og video, samme som vaerktoejet Baggrund), ogsaa uden tekst; et stryg, et afbrudt tryk og en story med fil aabner den ikke
+KSFP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sfplads.js")
+for SFPB in "390 844" "1440 940"; do
+  set -- $SFPB
+  RAASFP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSFP" 2>&1)
+  UDSFP=$(echo "$RAASFP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SFPLADS')
+  echo "${UDSFP:-SELE SFPLADS FEJL $1: ingen maaling}"
+  echo "$UDSFP" | grep -q "SELE SFPLADS OK $1" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
