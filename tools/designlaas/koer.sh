@@ -3175,7 +3175,7 @@ for SFMB in "390 844" "1440 940"; do
   echo "$UDSFM" | grep -q "SELE SFMAAL OK $1" || HERO_OK=0
 done
 # STORYMENU storyen har sin egen ⋯-menu (REN FEJL 22/12, Ida paa storysiden »Opbygning til deling«: »kæmpe fejl her i story med de 3 prikker og alt indholdet deri«): ⋯ paa en story aabnede briefens menu »Briefen« med punkter, der intet gjorde.
-# probe-storymenu.js: menuen hedder »Storyen« med Tilføj kommentar · Ret titlen · Giv en opgave · Send til et teammedlem · Slet, hvert punkt goer noget synligt (der trykkes aldrig ja til Slet), og briefens egen menu er uaendret. Som kunden og som Ida inde hos kunden. Faldt paa live, bestaar.
+# probe-storymenu.js: menuen hedder »Storyen« med Tilføj kommentar · Del (Kopiér linket · Tilføj til møde) · Giv en opgave · Send til et teammedlem · Slet, hvert punkt goer noget synligt (der trykkes aldrig ja til Slet), og briefens egen menu er uaendret. Som kunden og som Ida inde hos kunden. Faldt paa live, bestaar.
 KSMN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storymenu.js")
 for SMNB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
   set -- $SMNB

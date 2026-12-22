@@ -1,6 +1,6 @@
 /* STORYMENU (REN FEJL 22/12, Ida på storysiden »Opbygning til deling«: »kæmpe fejl her i story med de 3 prikker og alt indholdet deri«): ⋯ på en story åbnede briefens menu »Briefen« med punkter, der intet gjorde på en story.
-   Prøven åbner en story (kun i appens liste, intet i basen) og kræver: menuen hedder »Storyen«, har præcis Tilføj kommentar · Ret titlen · Giv en opgave · Send til et teammedlem · Slet,
-   og hvert punkt gør noget synligt (kommentar-arket, titlen kan rettes, opgave-arket, send-arket, »Er du sikker?« — der trykkes ikke ja). Briefens egen ⋯ på et opslag er uændret (»Briefen«, med Del). */
+   Prøven åbner en story (kun i appens liste, intet i basen) og kræver: menuen hedder »Storyen«, har præcis Tilføj kommentar · Del (Kopiér linket · Tilføj til møde) · Giv en opgave · Send til et teammedlem · Slet (ingen »Ret titlen«: titlen er skabelonen, Idas regel 22/12),
+   og hvert punkt gør noget synligt (kommentar-arket, opgave-arket, send-arket, »Er du sikker?« — der trykkes ikke ja). Briefens egen ⋯ på et opslag er uændret (»Briefen«, med Del). */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0;
   var T = function (ok, t) { n++; if (!ok) fejl.push(t); };
@@ -21,7 +21,7 @@ setTimeout(async function () {
     if (prik) prik.click(); else briefBaandMereArk(); await V(600);
     var tt = menu() ? ((menu().querySelector('.ark-t, .bf3-ark-t, h3') || {}).textContent || '').trim() : '';
     T(tt === 'Storyen', 'Storyen: menuen hedder »' + tt + '« (skal hedde »Storyen«)');
-    var pk = punkter(), skal = ['Tilføj kommentar', 'Ret titlen', 'Giv en opgave', 'Send til et teammedlem', 'Slet'];
+    var pk = punkter(), skal = ['Tilføj kommentar', 'Del', 'Giv en opgave', 'Send til et teammedlem', 'Slet'];   /* ingen »Ret titlen«: titlen er skabelonen og skiftes med chipsene (Idas regel 22/12) */
     T(pk.join(' | ') === skal.join(' | '), 'Storyen: punkterne er »' + pk.join(' | ') + '« (skal være »' + skal.join(' | ') + '«)');
     await luk();
     var proev = async function (navn, krav, tekst) {
@@ -33,7 +33,12 @@ setTimeout(async function () {
       await luk(); if ((document.querySelector('.screen.active') || {}).id !== 'screen7' || String(BRIEF_ID) !== 'sm-st') await aabn('sm-st');
     };
     await proev('Tilføj kommentar', function () { return /Kommentar/.test(ark()); }, 'kommentar-arket skal åbne');
-    await proev('Ret titlen', function () { var a = document.activeElement; return !!a && (/INPUT|TEXTAREA/.test(a.tagName) || a.isContentEditable) && !!a.closest('#screen7'); }, 'titlen skal kunne rettes');
+    await proev('Del', function () { var p = punkter(); return p.join(' | ') === 'Kopiér linket | Tilføj til møde'; }, 'storyens Del skal have præcis Kopiér linket · Tilføj til møde, uden Print briefen og Send til godkendelse');
+    /* Tilføj til møde inde i storyens Del åbner mødevalget */
+    briefBaandMereArk(); await V(500); var dk = Array.prototype.find.call(menu() ? menu().querySelectorAll('button') : [], function (b) { return (b.getAttribute('aria-label') || b.textContent || '').trim() === 'Del'; }); if (dk) dk.click(); await V(800);
+    var tm = Array.prototype.find.call(menu() ? menu().querySelectorAll('button') : [], function (b) { return (b.textContent || '').trim() === 'Tilføj til møde'; }); var _mv = window.moedeVaelgArk, mvId = null; try { moedeVaelgArk = function (id) { mvId = String(id); }; } catch (e) {} if (tm) tm.click(); await V(600); try { moedeVaelgArk = _mv; } catch (e) {}   /* kaldet fanges: uden møder i kalenderen ville det skrive i basen */
+    T(!!tm && mvId === 'sm-st', 'Storyen: Del › Tilføj til møde gav ikke storyen videre til mødevalget (fik »' + mvId + '«)');
+    await luk(); if ((document.querySelector('.screen.active') || {}).id !== 'screen7' || String(BRIEF_ID) !== 'sm-st') await aabn('sm-st');
     await proev('Giv en opgave', function () { return /Giv en opgave/.test(ark()); }, 'opgave-arket skal åbne');
     await proev('Send til et teammedlem', function () { return /Send til et teammedlem/.test(ark()); }, 'send-arket skal åbne');
     await proev('Slet', function () { return /Er du sikker/.test(ark()); }, '»Er du sikker?« skal komme');
