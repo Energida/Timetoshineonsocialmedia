@@ -2282,6 +2282,16 @@ for IBKB in "390 844" "1440 940"; do
   echo "${UDIBK:-SELE IBK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIBK" | grep -q "SELE IBK OK $1" || HERO_OK=0
 done
+# IBKOMARKIV (REN FEJL, regel 6 · Fejltrådens bifund 22/12, sendt af Le Chef): »et arkiveret opslag med en kommentar står stadig i Indbakken under ›Kommentar fra …‹«. probe-ibkomarkiv.js lægger et aktivt og et arkiveret opslag
+# med en kollegas kommentar i hukommelsen og læser indbakkeRegn().orientering: det aktive står der, det arkiverede aldrig. Modprøvet: falder på live 3938 (77ed89de), består med rettelsen.
+KIBKA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibkomarkiv.js")
+for IBKAB in "390 844" "1440 940"; do
+  set -- $IBKAB
+  RAAIBKA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KIBKA" 2>&1)
+  UDIBKA=$(echo "$RAAIBKA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBKOMARKIV')
+  echo "${UDIBKA:-SELE IBKOMARKIV FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDIBKA" | grep -q "SELE IBKOMARKIV OK $1" || HERO_OK=0
+done
 # KALPLUS (Ida 21/12 med skærmbillede af computerens kalender, ordret: »Hvorfor helvede mangler mine plusser? Hvornår er dette design for min kalender nogensinde blevet godkendt?«): probe-kalplus.js paa kundens side —
 # 1440: hver dag har praecis eet plus (.uge-opret), ikke daekket, og trykket aabner netop den dag (kalOpret stubbet); 390: telefonens dage har intet plus (KALDAGTOP). Modproevet: falder paa live 3914, bestaar med rettelsen.
 KKPL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalplus.js")
