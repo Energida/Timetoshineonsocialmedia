@@ -48,6 +48,8 @@ setTimeout(async function () {
     await koer('Opslag (modprøve)', dag(2), { op: 'opslag', navn: 'Prøveopslag fra plusset' });
     /* OPBYGNING TIL DELING TIL ET OPSLAG PÅ DAGEN (kundetesten 22/12): storyen bindes til opslaget (forOpslag) og får klokkeslæt fire timer før — som idé-vejen (delingStoryOpret); anden gang genbruges den */
     var dO = dag(5), op = await ideAdd({ titel: '3 underholdningsideer til julens fest', type: 'Reel', soejle: '', status: 'Planlagt', dato: dO, brief: { tid: '19:00' } });
+    /* selens falske base giver id'et »sele-« + klokken — oprettes opslaget og plusset i samme øjeblik, får de samme id; prøvens opslag får sit eget */
+    if (op) op.id = 'sele-opslag-' + Math.random().toString(36).slice(2);
     var opslagVej = async function (navn) {
       var foerO = {}; (IDEER || []).forEach(function (x) { foerO[x.id] = 1; });
       kalOpret(dO); await V(900);
