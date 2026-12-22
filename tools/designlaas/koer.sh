@@ -3047,6 +3047,15 @@ for HJGVB in "390 844" "1440 940"; do
   echo "${UDHJGV:-SELE HJGVTOP FEJL $1: ingen maaling}"
   echo "$UDHJGV" | grep -q "SELE HJGVTOP OK $1" || HERO_OK=0
 done
+# KAPHENT kapløbet på Backstages Hjem tegnes, når kunderne er hentet (REN FEJL, Idas skærmbillede 22/12, live 3922/3923: »Henter dine kunder …« blev stående — Le Chef målte i Idas admin DT.kunder 26 uden fejl): probe-kaphent.js paa 390 og 1440 — Indbakkens tal starter hentningen, Hjem tegnes midt i den, og Hjem tegnes ikke igen (som hos Ida); Kapløbet skal vise kunderne, når hentningen er færdig, uden minuttimeren. Modprøvet: faldt paa live 3926 (»Henter dine kunder …« efter hentningen), bestaar.
+KKAPH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kaphent.js")
+for KAPHB in "390 844" "1440 940"; do
+  set -- $KAPHB
+  RAAKAPH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKAPH" 2>&1)
+  UDKAPH=$(echo "$RAAKAPH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KAPHENT')
+  echo "${UDKAPH:-SELE KAPHENT FEJL $1: ingen maaling}"
+  echo "$UDKAPH" | grep -q "SELE KAPHENT OK $1" || HERO_OK=0
+done
 # BRIEFGENVEJ (Ida 21/12 via Le Chef: »alt det der med hvis videoen allerede er optaget så man ikke skal bruge hele midterste del - og hele det med caption hvis man har den og den ikke skal deles op i 4 og alt det«): probe-briefgenvej.js paa 390 og 1440 som kunde — kontakten BRIEF_GENVEJ_TIL taendes kun i proeven. Slukket = ingen valg; »Videoen er allerede optaget« springer Fang dem, Fasthold og Optag over (idéen → captionen → Post); »Captionen er allerede skrevet« giver ét felt med mikrofon, captionen som den er; intet svar gaar tabt ved skift. Modproevet: faldt paa 3912, bestaar med bygningen (ogsaa med bred skrift).
 KBGV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefgenvej.js")
 for BGVB in "390 844" "1440 940"; do
