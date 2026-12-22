@@ -39,7 +39,7 @@ def koer(repo, prove=koer_prove, side=hent_side):
     ud = []
     for k, navn in NAVNE.items():
         fejl = d.get(k, [])
-        if fejl: ud.append(Resultat(18, navn, FEJLET, " · ".join(fejl)[:600] + (" — loftet er bygget slukket (grenen fejl-signalloft) og venter på, at Codex/Ida lægger det op" if k == "B4" else "")))
+        if fejl: ud.append(Resultat(18, navn, FEJLET, " · ".join(fejl)[:600] + (" — serveren har kørt loftet siden 19/12 (Idas betingelse 4), så repoets udgave har mistet det" if k == "B4" else "")))
         elif k == "B3" and d.get("_ikke"): ud.append(Resultat(18, navn, IKKE_TESTET, " · ".join(d["_ikke"])))
         else: ud.append(Resultat(18, navn, BESTAAET))
     return ud
