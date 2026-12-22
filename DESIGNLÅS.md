@@ -10,6 +10,13 @@
 > ═══════════════════════════════════════════════════════════════
 
 
+## LÅST · 22. december kl. ca. 23.10 · POPPINS-OVERSKRIFTER STÅR UDEN FOR BAGGRUNDSFLISEN, LIGE OVER DEN · ALLE SIDER (Ida 22/12 via Le Chef)
+- Idas ord ordret: »poppins overskrifterne skal også udenfor baggrundsrammen vil du ikke sørge for det står i designlåsen«.
+- Gælder alle Poppins-overskrifter: dagsoverskrifter (»I dag«, »Onsdag 23. december«), afsnitsoverskrifter og sektionsnavne. De står UDEN FOR baggrundsfliser og -rammer, lige over dem, og aldrig inde i dem.
+- Gælder alle sider i b2b og Backstage, på telefon og computer.
+- **UDVIDER** KALFLISE (20/12, kalenderens dage) og SEKTIONSFLISER (22/12) til en generel lås. Den seneste lås vinder.
+- **Spærre:** OVERSKRIFTUDE (grov prøve, som først kun advarer og lister stederne; de rettes én ad gangen og gøres så blokerende). Byggetråden, 22/12.
+
 ## LÅST · 22. december · STORYENS REDIGERING SOM CAPCUT OG EDITS: BILLEDET ØVERST · ÉN VÆRKTØJSLINJE LIGE UNDER · KUN DET VALGTE VÆRKTØJ ÅBENT (Ida 22/12 via Le Chef; bygget slukket bag STORYFUNK, ikke ude)
 - Idas ord: »hvis man skal redigere noget, så skal man hele tiden kunne se billedet lige over … CapCut og Edits, hvor man tydeligt kan se billedet øverst, og så de der redigeringslinjer under. Ikke på den der måde, det bliver alt for stort og uoverskueligt. Værktøjerne skal være på en linje lige under billedet.«
 - Storyens billede står øverst og er altid synligt, mens der redigeres. På computeren står billedet over værktøjerne, aldrig ved siden af en lang kolonne.
