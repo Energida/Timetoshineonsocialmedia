@@ -3567,6 +3567,15 @@ for VSHB in "390 844" "1440 940"; do
   echo "${UDVSH:-SELE VERSALHJEM FEJL $1: ingen maaling}"
   echo "$UDVSH" | grep -q "SELE VERSALHJEM OK $1" || HERO_OK=0
 done
+# RULLEBJAELKE (REN FEJL, UX-politiet 23/12, live 3938: graa lodret rullebjaelke til hoejre for fanerne paa Content kalenderen 390 — .hf-pchips kunne rulles 1 px lodret): probe-rullebjaelke.js paa 390 og 1440 som kunde — paa alle 17 kundesider kan ingen lille boks (under 200 px) med overflow auto/scroll rulles 1–8 px
+KRBJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-rullebjaelke.js")
+for RBJB in "390 844" "1440 940"; do
+  set -- $RBJB
+  RAARBJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRBJ" 2>&1)
+  UDRBJ=$(echo "$RAARBJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE RULLEBJAELKE')
+  echo "${UDRBJ:-SELE RULLEBJAELKE FEJL $1: ingen maaling}"
+  echo "$UDRBJ" | grep -q "SELE RULLEBJAELKE OK $1" || HERO_OK=0
+done
 # HØJREKLIK › »ÅBN I NY FANE« I BACKSTAGE (Ida 13/12: »kan vi gøre sådan at jeg kan højreklikke på mit admin fx på en af chips genvejene øverst - og så kan jeg sige åben i ny fane?«).
 # Chips på Hjem, menuens punkter og underpunkter og kunderne i CRM (listen og genvejene øverst) er <a> med en dyb adresse, der åbner siden eller kunden direkte; et almindeligt klik virker som før
 # uden genindlæsning, ctrl-/cmd-klik lader browseren åbne en ny fane, og kode i adressen køres aldrig. Intet skrives. Modprøvet: faldt på 6d17c446 (21 fund: chips og menu var <button>), består nu.
