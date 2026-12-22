@@ -2694,6 +2694,17 @@ for MO2B in "390 844" "1440 940"; do
   echo "${UDMO2:-SELE MAILOUT2 FEJL $1: ingen maaling}"
   echo "$UDMO2" | grep -q "SELE MAILOUT2 OK $1" || HERO_OK=0
 done
+# BYCHEFER (Idas valg 22/12 via Le Chef: »Det er Bychefer«): Mails via Outlook › Udvalgte har »Bychefer« som chip (ét tryk vælger alle Bychefer med mail), en ny mail starter med »Hej {fornavn},«,
+# »Må få mail« ændres ikke, og kvitteringen siger ærligt »Ingen fik mailen …«, når mail-outlook sprang alle over (før: »Mailen er sendt.«).
+# Modproevet: faldt paa 3921 (6 fund pr. bredde), bestaar med rettelsen (8 tjek, ogsaa med BREDSKRIFT). probe-bychefer.js paa 390 og 1440.
+KBYC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-bychefer.js")
+for BYCB in "390 844" "1440 940"; do
+  set -- $BYCB
+  RAABYC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KBYC" 2>&1)
+  UDBYC=$(echo "$RAABYC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BYCHEFER')
+  echo "${UDBYC:-SELE BYCHEFER FEJL $1: ingen maaling}"
+  echo "$UDBYC" | grep -q "SELE BYCHEFER OK $1" || HERO_OK=0
+done
 # MAILSNY (Ida 21/12: »Jeg har brug for et fuldstændig nyt design på mails … moderne, helt enkelt, overskueligt i hierarki … jeg kan stole på det« · »Alt er forskelligt«):
 # ét overblik på Mails (Sendte mails · Automatiske mails · Mere), hver automatisk mail med samme form, ét statusord fra serveren og samme kontakt; mails uden afsender kan ikke tændes. Slukket bag MAILS_NY_TIL.
 # Modproevet: faldt paa MAILOUT2-traeet (3 fund pr. bredde: tændt modulmail stod som »Afsendelsen mangler«, kvitteringen lovede »Der sendes ikke noget«), bestaar med rettelsen (25 tjek). probe-mailsny.js paa 390 og 1440.

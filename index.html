@@ -113299,10 +113299,14 @@ function mailOutUdvTegn() {
   mailOutEksTegn(); mailOutPilleTegn();
 }
 /* CRM-tags og produkter som chips under »Udvalgte«: ét tryk vælger alle med tagget/produktet (og fravælger dem igen, når alle er valgt) */
+/* BYCHEFER (Idas valg 22/12 via Le Chef: »Det er Bychefer«): kilden kan vælges med ét klik under »Udvalgte«, ved siden af tags og produkter. »Må få mail« ændres ikke:
+   mail-outlook springer stadig alle med Nej over. Spærre: BYCHEFER. */
+const MAILOUT_KILDER = ["Bychefer"];
 function mailOutGrpListe() { const alle = mailsUdvKontakter(); let tags = []; try { tags = crmTagNavne(); } catch (e) {}
   const pr = Array.from(new Set(alle.map(function (c) { return String(c.produkt || "").trim(); }).filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, "da"); });
-  return tags.map(function (t) { return { a: "tag", v: t }; }).concat(pr.map(function (p) { return { a: "produkt", v: p }; })); }
-function mailOutGrpIds(a, v) { return mailsUdvKontakter().filter(function (c) { if (a === "produkt") return String(c.produkt || "").trim() === v; let t = []; try { t = crmTagsPaa(c.id); } catch (e) {} return t.indexOf(v) >= 0; }).map(function (c) { return String(c.id); }); }
+  const kl = MAILOUT_KILDER.filter(function (k) { return alle.some(function (c) { return String(c.source || "").trim() === k; }); });
+  return kl.map(function (k) { return { a: "kilde", v: k }; }).concat(tags.map(function (t) { return { a: "tag", v: t }; })).concat(pr.map(function (p) { return { a: "produkt", v: p }; })); }
+function mailOutGrpIds(a, v) { return mailsUdvKontakter().filter(function (c) { if (a === "kilde") return String(c.source || "").trim() === v; if (a === "produkt") return String(c.produkt || "").trim() === v; let t = []; try { t = crmTagsPaa(c.id); } catch (e) {} return t.indexOf(v) >= 0; }).map(function (c) { return String(c.id); }); }
 function mailOutGrpHtml() { return mailOutGrpListe().map(function (x, i) { const ids = mailOutGrpIds(x.a, x.v), on = ids.length && ids.every(function (id) { return MAILOUT_UDV.indexOf(id) >= 0; });
   return '<button type="button" class="ark-chip mailout-grp' + (on ? ' on' : '') + '" onclick="mailOutGrp(' + i + ')">' + esc(x.v) + '</button>'; }).join(""); }
 function mailOutGrp(i) { const x = mailOutGrpListe()[i]; if (!x) return; const ids = mailOutGrpIds(x.a, x.v), alle = ids.length && ids.every(function (id) { return MAILOUT_UDV.indexOf(id) >= 0; });
@@ -113345,12 +113349,14 @@ async function mailOutProeve() {
 function mailOutUdvSkift(id) { const i = MAILOUT_UDV.indexOf(id); if (i >= 0) MAILOUT_UDV.splice(i, 1); else { MAILOUT_UDV.push(id); MAILOUT_Q = ""; const f = document.getElementById("mailoutSoeg"); if (f) f.value = ""; } mailOutUdvTegn(); }
 function mailOutSkrivHtml() { return '<div class="ark-chips i-fladen mailout-fornavn-rk"><button type="button" class="ark-chip mailout-fornavn" onmousedown="event.preventDefault()" onclick="mailOutIndsaetFornavn()">Indsæt fornavn</button></div><div class="mailout-eks" id="mailoutEks" hidden></div><button type="button" class="ark-knap ark-knap-graa mailout-proeve" onclick="mailOutProeve()">Send en prøve til mig</button>'; }
 function mailOutEksBind() { ["arkTekst", "arkTitel"].forEach(function (id) { const f = document.getElementById(id); if (f && !f.dataset.mailoutEks) { f.dataset.mailoutEks = "1"; f.addEventListener("input", mailOutEksTegn); } }); }
+/* BYCHEFER: en ny mail starter som en personlig mail (Le Chef 22/12: »Hej [fornavn]«). {fornavn} flettes pr. modtager; mangler navnet, står der »Hej,«. */
+const MAILOUT_START = "Hej {fornavn},\n\n";
 function mailOutNyArk() {
   MAILOUT_UDV = []; MAILOUT_Q = "";
   try { crmTagsHent().then(function () { const g = document.getElementById("mailoutGrp"); if (g) g.innerHTML = mailOutGrpHtml(); }); } catch (e) {}
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) fetchCustomers(); } catch (e) {}
   const til = MAILS_TIL;
-  arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: "", chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
+  arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: MAILOUT_START, chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
     ekstraAf: function (k) { if (!k) return ""; setTimeout(function () { mailOutArkDel(); mailOutPilleTegn(); mailOutEksBind(); mailOutEksTegn(); }, 0); const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem + mailOutSkrivHtml();
       return '<div class="mailout-udv"><div class="ark-chips i-fladen mailout-valgte" id="mailoutValgt">' + mailOutUdvValgtHtml() + '</div><div class="mailout-soeg-vaert"><input type="text" id="mailoutSoeg" class="ark-titel-felt mailout-soeg" autocomplete="off" placeholder="Søg på navn eller mail" value="' + esc(MAILOUT_Q) + '" oninput="MAILOUT_Q=this.value;mailOutUdvTegn()">' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="ark-rund ark-mik mailout-soeg-mik" id="taleKnap_mailoutSoeg" onclick="taleToggle(\'mailoutSoeg\')" title="Tal i stedet for at skrive" aria-label="Tal i stedet for at skrive">' + ARK_MIK_SVG + '</button>' : '') + '</div><div class="mailout-fundliste" id="mailoutFund">' + mailOutUdvFundHtml() + '</div><div class="ark-chips i-fladen mailout-grpe" id="mailoutGrp">' + mailOutGrpHtml() + '</div></div>' + hvem + mailOutSkrivHtml(); },
     gem: async function (t, k) {
@@ -113360,8 +113366,11 @@ function mailOutNyArk() {
       if (MAILOUT_KLAR === false) throw new Error("!" + MAILOUT_IKKE_KLAR + " Intet er sendt.");   /* MAILSTAEND: ærligt, til serverdelen er lagt op */
       let r = null; try { r = await sb.functions.invoke("mail-outlook", { body: { emne: emne, tekst: tekst, til: k, kontakter: ids } }); } catch (e) { r = null; }
       if (!r || r.error || !r.data || !r.data.ok) throw new Error("!" + await mailOutFejlTekst(r, "Mailen kunne ikke sendes. Prøv igen."));
+      /* BYCHEFER (ren fejl): sagde »Mailen er sendt.« også når ingen fik den (alle sprunget over). Nu siger den, hvor mange der fik den, og hvorfor resten ikke gjorde. */
+      const d = r.data, sp = d.sprunget || {}, ikke = (sp.ikkeJa || 0) + (sp.afmeldt || 0) + (sp.udenMail || 0);
+      if (!d.sendt) throw new Error("!Ingen fik mailen." + (sp.ikkeJa ? " " + sp.ikkeJa + " har ikke sagt ja til mails." : "") + (sp.afmeldt ? " " + sp.afmeldt + " er afmeldt." : "") + (sp.udenMail ? " " + sp.udenMail + " mangler en mail." : "") + (d.fejl ? " " + d.fejl + " kunne ikke sendes." : ""));
       setTimeout(function () { MAILOUT_AABEN = ""; mailsTegn(); }, 50);
-      return "Mailen er sendt.";
+      return d.sendt === 1 ? "Mailen er sendt." : "Mailen er sendt til " + d.sendt + "." + (ikke ? " " + ikke + " fik den ikke." : "");
     } });
 }
 function mailsUdvPasser(c) {
