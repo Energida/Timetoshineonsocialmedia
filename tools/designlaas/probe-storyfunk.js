@@ -100,6 +100,9 @@
     if (mf) {
       mf.value = "Hej! I dag viser jeg dig, hvordan jeg planlægger min uge."; mf.dispatchEvent(new Event("input", { bubbles: true })); ssLaes();
       t(e0().manus === mf.value, "D: manus blev ikke gemt i storyen");
+      mf.value = Array(4).join("Hej! I dag viser jeg dig, hvordan jeg planlægger min uge. "); mf.dispatchEvent(new Event("input", { bubbles: true }));
+      t(mf.scrollHeight <= mf.clientHeight + 4, "D: manusfeltet vokser ikke med teksten (" + mf.clientHeight + " af " + mf.scrollHeight + ")");
+      mf.value = "Hej! I dag viser jeg dig, hvordan jeg planlægger min uge."; mf.dispatchEvent(new Event("input", { bubbles: true })); ssLaes();
       t(String(e0().q || "").indexOf("planlægger min uge") < 0 && !(e0().tx.lag || []).some(function (l) { return String(l.t || "").indexOf("planlægger") > -1; }), "D: manus står på storyen");
       var opt = chip("Optag"); t(!!opt, "D: knappen Optag mangler");
       if (opt) { opt.click(); await V(400); var pb = document.getElementById("prompterBack");
