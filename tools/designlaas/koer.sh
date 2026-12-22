@@ -1923,6 +1923,16 @@ for OUB in "kunde 390 844" "dash 390 844" "kunde 1440 940" "dash 1440 940"; do
   UDOU=$(echo "$RAAOU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OVERSKRIFTUDE')
   echo "${UDOU:-SELE OVERSKRIFTUDE ADVARSEL $1 $2: ingen maaling fra chromium}" | cut -c1-400
 done
+# HFRKKANT (byggetraaden 22/12 paa live 3922; Le Chef: ren fejl, regel 6): paa kundens forside stod den graa linje over titlen 2 px over raekkens kant, naar titlen fyldte tre linjer
+# (raekken havde fast hoejde 80). probe-hfrkkant.js: al tekst i »I dag« mindst 6 px inde i raekken, og en kort raekke er stadig 80. Faldt paa 3923, bestaar efter.
+KHRK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hfrkkant.js")
+for HRKB in "390 844" "1440 940"; do
+  set -- $HRKB
+  RAAHRK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHRK" 2>&1)
+  UDHRK=$(echo "$RAAHRK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HFRKKANT')
+  echo "${UDHRK:-SELE HFRKKANT FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDHRK" | grep -q "SELE HFRKKANT OK $1" || HERO_OK=0
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do
