@@ -2244,17 +2244,6 @@ for KTTRB in "390 844 kunde" "1440 940 kunde" "1440 940 somkunde"; do
   echo "${UDKTTR:-SELE TITELRET FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
   echo "$UDKTTR" | grep -q "SELE TITELRET OK $1" || HERO_OK=0
 done
-# BSMOEDER (Ida 22/12 via Le Chef: »Det skal gerne fremgå under kommende aftaler, som jeg skal have inde på mit dashboard i mit backstage.« + »jeg vil gerne have, at jeg kan skrive det ind via aftalen på mit dashboard i administrator i stedet for.«):
-# probe-bsmoeder.js paa Backstage-Hjem — slukket: ingen moeder; taendt i proeven: UX-, Vaekst- og Contentmoedet staar i »Kommende aftaler« (soendag 27/12, saa fredage fra 8/1), et tryk aabner husets popup (navn, felt, mikrofon, »Gem«),
-# noten gemmes i moedets egen liste (ux_ / vaekst_ / content_fredagsnoter), staar som egen flise med swipe-slet, og listerne blandes ikke.
-KBSM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-bsmoeder.js")
-for KBSMB in "390 844" "1440 940"; do
-  set -- $KBSMB
-  RAAKBSM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?fil=index-sele.html&side=overblik&bred=$1&hoej=$2&kode=$KBSM" 2>&1)
-  UDKBSM=$(echo "$RAAKBSM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BSMOEDER')
-  echo "${UDKBSM:-SELE BSMOEDER FEJL $1: ingen maaling (admin)}" | sed "s/^/[admin $1] /"
-  echo "$UDKBSM" | grep -q "SELE BSMOEDER OK $1" || HERO_OK=0
-done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")

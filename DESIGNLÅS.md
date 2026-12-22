@@ -10,15 +10,6 @@
 > ═══════════════════════════════════════════════════════════════
 
 
-## LÅST · 22. december · MØDERNE UNDER »KOMMENDE AFTALER« PÅ BACKSTAGE-HJEM, MED NOTER (Idas »Ja, læg det ud« 22/12 via Le Chef, billedside e0c4f30c version 1797946514-3670)
-Idas ord: »Det skal gerne fremgå under kommende aftaler, som jeg skal have inde på mit dashboard i mit backstage.« · »jeg vil gerne have, at jeg kan skrive det ind via aftalen på mit dashboard i administrator i stedet for.« · »jeg vil gerne have, at det første møde hedder den 27. for mig.«
-
-- **Tre møder i »Kommende aftaler« på Backstages Hjem:** »UX-møde« kl. 08–09, »Vækstmøde« kl. 09–10, »Contentmøde« kl. 10–11. Første gang søndag 27/12 2026, derefter hver fredag fra 8/1 2027. Et møde står, til det er slut, og blandes med kundeaftalerne efter dato.
-- **Hver række står på én linje** (titel og tid afkortes med »…«), og teksten er aldrig højere end datokassen — også ved en lang kundeaftale, 390 og 1440.
-- **Et tryk åbner husets popup:** mødets navn som titel, skrivefeltet »Note til mødet …« med mikrofon, husets »Link« og »Billede«, ugens noter hver i sin flise med dato under (swipe-slet på telefonen) og den røde »Gem«. Ingen forklaringslinje.
-- **Noterne gemmes som Idas to-do** (skema_svar, kode ENERGIDA, navn Ida), én liste pr. møde: `ux_fredagsnoter`, `vaekst_fredagsnoter`, `content_fredagsnoter`. Ingen afklaringssamtaler, intet i Calendly.
-- Spærre: **BSMOEDER** (`tools/designlaas/probe-bsmoeder.js`, 390 og 1440).
-
 ## LÅST · 22. december · MIN NOTESBOG OG MINE REDSKABER KUN HOS YOU GOT THIS (REN FEJL, Ida 22/12 med skærmbillede af Acorns Studio-menuen)
 - Idas ord: »min kunde Acorns som er I GOT YOU kan se min notesbog og mine redskaber?! Det skal KUN være you got this kunder!!!«
 - »Min notesbog« og »Mine redskaber« står kun i menuen hos YOU GOT THIS-kunder (`ygtHold`: kursus med forløbet YOU GOT THIS, også »— DETAIL«, og Gratis kursusadgang). Computerens sidemenu, telefonens Mere og Profil.
