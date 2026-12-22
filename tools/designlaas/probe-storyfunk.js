@@ -1,7 +1,7 @@
 /* STORYFUNK (UX-tråden 22/12, Le Chefs ordre efter kundetesten storyserie-kundetest-22-12.md, løsning 3–7). SLUKKET bag STORYFUNK_TAENDT / ?storyfunk=1.
    Spærre: A slukket = storyserien som i dag · B (3) chippen »I Instagram« og »Kopiér målingen« efter Download · C (4) teksten rykker op, målingen kan trækkes og gemmes
    · D (5) chippen Video → Manus med mikrofonen i feltet, gemmes i e.manus, aldrig på storyen; Optag åbner teleprompteren med manus, uden »Optaget« · E (6) Før/Efter opslaget, klokkeslæt +10 min.
-   · F (7) én vej til baggrunden · G intet over skærmkanten. Prøven skriver aldrig til databasen: saveBrief er byttet ud mens den kører. */
+   · F (7) én vej til baggrunden · G intet over skærmkanten · H Idas lås 22/12: billedet øverst, ÉN værktøjslinje lige under, kun det valgte værktøj åbent. Prøven skriver aldrig til databasen: saveBrief er byttet ud mens den kører. */
 (async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, W = innerWidth;
   var t = function (ok, besked) { n++; if (!ok) fejl.push(besked); return ok; };
@@ -33,17 +33,48 @@
     }
 
     /* tændt */
-    STORYFUNK_TAENDT = true; nyStory(); await tegn();
-    var chip = function (navn) { return [].filter.call(vaert.querySelectorAll(".ss-chip"), function (c) { return tx(c) === navn || tx(c).indexOf(navn) === 0; })[0]; };
+    STORYFUNK_TAENDT = true; nyStory(); for (var k0 in SF_V) delete SF_V[k0]; for (var k1 in SF_UND) delete SF_UND[k1]; await tegn();
+    var vk = function (id) { return vaert.querySelector('.sf-vaerk .sf-vk[data-vk="' + id + '"]'); };
+
+    /* H · IDAS LÅS 22/12: billedet øverst, ÉN værktøjslinje lige under, kun det valgte værktøj åbent */
+    var el0 = vaert.querySelector(".ss-el.sf-ny"), top0 = el0 && el0.querySelector(".sf-top .ss-pv"), linje = el0 && el0.querySelector(".sf-vaerk");
+    t(!!el0 && !!top0 && !!linje, "H: storyen har ikke billedet øverst og værktøjslinjen");
+    if (top0 && linje) {
+      t(top0.getBoundingClientRect().bottom <= linje.getBoundingClientRect().top + 1 && linje.previousElementSibling && linje.previousElementSibling.classList.contains("sf-top"), "H: værktøjslinjen står ikke lige under billedet");
+      var navne = [].map.call(linje.querySelectorAll(".sf-vk"), tx);
+      t(navne.slice(0, 7).join("|") === "Før opslaget|Tekst|Billede|Meningsmåling|Video|Baggrund|Skabelon", "H: værktøjerne står ikke som Før opslaget · Tekst · Billede · Meningsmåling · Video · Baggrund · Skabelon (" + navne.join(" · ") + ")");
+      var tops = [].map.call(linje.querySelectorAll(".sf-vk"), function (c) { return Math.round(c.getBoundingClientRect().top); });
+      t(tops.every(function (x) { return x === tops[0]; }), "H: værktøjslinjen er ombrudt i flere rækker (" + tops.join(",") + ")");
+      var hs = [].map.call(linje.querySelectorAll(".sf-vk"), function (c) { return Math.round(c.getBoundingClientRect().height); });
+      t([].every.call(linje.querySelectorAll(".sf-vk"), function (c) { var sy = c.querySelector(".sf-sy svg"), o = c.querySelector(".sf-ord"); return sy && o && sy.getBoundingClientRect().bottom <= o.getBoundingClientRect().top + 1; }), "H: værktøjerne har ikke symbol over ord (Ida 5/12: »Bunden! Hvordan det står med symboler«)");
+      var klip = [].filter.call(linje.querySelectorAll(".sf-vk"), function (c) { var o = c.querySelector(".sf-ord"), b = c.getBoundingClientRect(), r = o && o.getBoundingClientRect(); return !r || r.left < b.left - 0.5 || r.right > b.right + 0.5; }).map(tx);
+      t(!klip.length, "H: ordet står ud over sin flise: " + klip.join(", "));
+      var on0 = linje.querySelector(".sf-vk.on"); t(!on0, "H: et værktøj står valgt fra start");
+      t(hs.every(function (x) { return x === hs[0]; }), "H: værktøjsknapperne er ikke lige høje (" + hs.join(",") + ")");
+      t(!el0.querySelector(".sf-panel"), "H: et værktøj står åbent, før kunden har valgt et");
+      t(!vaert.querySelector(".ss-el.sf-ny .stb-skab, .ss-el.sf-ny .ss-farver, .ss-el.sf-ny .ss-svar"), "H: Skrift/Effekt/Farve/Svar står fremme uden valgt værktøj");
+      vk("tekst").click(); await V(400);
+      t(vaert.querySelectorAll(".sf-panel").length === 1 && vaert.querySelector('.sf-panel[data-vk="tekst"] #bf_ss_0_tx'), "H: Tekst åbner ikke netop sit eget felt");
+      var onT = vaert.querySelector(".sf-vk.on"), csT = onT && getComputedStyle(onT); t(!!onT && csT.backgroundColor === "rgb(255, 255, 255)" && csT.borderTopColor === "rgb(222, 222, 222)" && [].every.call(vaert.querySelectorAll(".sf-vk:not(.on)"), function (c) { return getComputedStyle(c).backgroundColor === "rgb(248, 248, 248)"; }), "H: felterne står ikke lysegrå med det valgte hvidt med grå kant (" + (csT && csT.backgroundColor + " / " + csT.borderTopColor) + ")");
+      t(!vaert.querySelector(".sf-panel .sf-valg"), "H: Skrift/Effekt/Farve står åbne på én gang i Tekst");
+      var und = function (n2) { return [].filter.call(vaert.querySelectorAll(".sf-under .ss-chip"), function (c) { return tx(c).indexOf(n2) === 0; })[0]; };
+      if (und("Skrift")) { und("Skrift").click(); await V(300); } if (und("Effekt")) { und("Effekt").click(); await V(300); }
+      t(vaert.querySelectorAll(".sf-panel .sf-valg").length === 1, "H: mere end ét af Skrift/Effekt/Farve er åbent (" + vaert.querySelectorAll(".sf-panel .sf-valg").length + ")");
+      var pvH = vaert.querySelector(".sf-top .ss-pv").getBoundingClientRect(), lnH = vaert.querySelector(".sf-vaerk").getBoundingClientRect();
+      t(pvH.top >= 0 && lnH.bottom <= innerHeight, "H: billedet og værktøjslinjen står ikke på skærmen, mens der redigeres (" + Math.round(pvH.top) + "–" + Math.round(lnH.bottom) + " af " + innerHeight + ")");
+      vk("tekst").click(); await V(300); t(!vaert.querySelector(".sf-panel"), "H: Tekst lukker ikke igen ved andet tryk");
+    }
+    var chip = function (navn) { return [].filter.call(vaert.querySelectorAll(".ss-chip, .sf-vk"), function (c) { return tx(c) === navn || tx(c).indexOf(navn) === 0; })[0]; };
 
     /* F (7) · baggrunden */
     var fil = vaert.querySelector("#bf_ss_0_fil");
     t(!!fil, "F: filvælgeren til baggrunden mangler");
-    if (vaert.querySelector(".ss-el.bred")) {   /* en story med tekst har højre side med valgene, også på telefonen */
-      var bg = vaert.querySelector(".sf-bg");
-      t(!!bg && tc(bg.querySelector(".ss-sek")) === "Baggrund", "F: gruppen »Baggrund« mangler i højre side");
-      var sk = vaert.querySelector(".stb-sk, .stb-panel, [class*='stb-']");
-      if (bg && sk) t(bg.compareDocumentPosition(sk) & Node.DOCUMENT_POSITION_FOLLOWING, "F: »Baggrund« står ikke over »Skabelon«");
+    if (vaert.querySelector(".ss-el.bred")) {
+      t(vk("baggrund") && vk("skabelon") && (vk("baggrund").compareDocumentPosition(vk("skabelon")) & Node.DOCUMENT_POSITION_FOLLOWING), "F: »Baggrund« står ikke før »Skabelon« i værktøjslinjen");
+      if (vk("baggrund")) { vk("baggrund").click(); await V(400); }
+      fil = vaert.querySelector("#bf_ss_0_fil");
+      var bg = vaert.querySelector(".sf-panel .sf-bg");
+      t(!!bg && tc(bg.querySelector(".ss-sek")) === "Baggrund", "F: værktøjet Baggrund åbner ikke sin gruppe");
       var klikket = false; if (fil) fil.click = function () { klikket = true; };
       var up = bg && bg.querySelector(".ss-chip"); if (up) up.click(); t(klikket, "F: Upload under Baggrund åbner ikke filvælgeren");
     } else {
@@ -52,12 +83,14 @@
     }
 
     /* C (4) · målingen tændes: teksten rykker op */
-    ssType(0, "Afstemning"); await V(500);
+    vk("maaling").click(); await V(500);
     t(!!e0().pOn, "C: målingen blev ikke tændt");
     var lag = (e0().tx && e0().tx.lag) || [];
     t(lag.length && lag.every(function (l) { return +l.y <= 40; }), "C: teksten blev ikke flyttet op over målingen (y=" + lag.map(function (l) { return l.y; }).join(",") + ")");
     var kort = vaert.querySelector(".ss-pv .ss-pollv");
     t(!!kort, "C: målingskortet står ikke på storyen");
+    var tomOrd = vaert.querySelector(".sf-top .ss-pv .ss-tomtekst > span:last-child");
+    if (tomOrd && kort) { var tr = tomOrd.getBoundingClientRect(), kr0 = kort.getBoundingClientRect(); t(getComputedStyle(tomOrd).visibility === "hidden" || tr.bottom <= kr0.top || tr.top >= kr0.bottom, "C: målingen dækker ordet »" + tx(tomOrd) + "« i billedet"); }
 
     /* B (3) · I Instagram */
     var ig = kort && kort.querySelector(".sf-ig");
@@ -115,6 +148,7 @@
     }
 
     /* E (6) · før/efter opslaget */
+    if (vk("naar")) { vk("naar").click(); await V(400); }
     var naar = vaert.querySelector(".sf-naar");
     t(!!naar, "E: Før opslaget / Efter opslaget mangler");
     if (naar) {
@@ -136,11 +170,15 @@
     t(document.documentElement.scrollWidth <= W, "G: siden ruller til siden (" + document.documentElement.scrollWidth + ")");
     t(!over.length, "G: " + over.length + " dele står over skærmkanten (fx " + (over[0] && (over[0].className || over[0].tagName)) + ")");
     /* tilføj-rækken: hver chip står helt inde i storyen, og rækken ruller ikke (Le Chef 22/12: »+ Video« skåret af på 1440) */
-    var rk = vaert.querySelector(".ss-el .ss-tilfoej"), afsk = [];
-    t(!!rk, "G: tilføj-rækken findes ikke");
-    if (rk) { var kr = rk.getBoundingClientRect(); [].forEach.call(rk.querySelectorAll(".ss-chip"), function (c) { var b = c.getBoundingClientRect(); if (b.width > 0 && (b.right > kr.right + 1 || b.left < kr.left - 1 || b.right > W)) afsk.push(tx(c) + " " + Math.round(b.left) + "–" + Math.round(b.right) + " af " + Math.round(kr.right)); });
-      t(rk.scrollWidth <= rk.clientWidth + 1, "G: tilføj-rækken ruller til siden (" + rk.scrollWidth + " > " + rk.clientWidth + ")");
-      t(!afsk.length, "G: chips skåret af i tilføj-rækken: " + afsk.join(" | ")); }
+    /* værktøjslinjen (Idas lås 22/12): på computeren står hver knap helt fremme; på telefonen ruller linjen vandret, men siden ruller aldrig */
+    var rk = vaert.querySelector(".ss-el.sf-ny .sf-vaerk"), afsk = [];
+    t(!!rk, "G: værktøjslinjen findes ikke");
+    if (rk) { var kr = rk.getBoundingClientRect(); var ruller = getComputedStyle(rk).overflowX;
+      t(ruller === "auto" || ruller === "scroll", "G: værktøjslinjen kan ikke rulle vandret");
+      if (W >= 900) { [].forEach.call(rk.querySelectorAll(".sf-vk"), function (c) { var b = c.getBoundingClientRect(); if (b.width > 0 && (b.right > kr.right + 1 || b.left < kr.left - 1 || b.right > W)) afsk.push(tx(c) + " " + Math.round(b.left) + "–" + Math.round(b.right) + " af " + Math.round(kr.right)); });
+        t(rk.scrollWidth <= rk.clientWidth + 1, "G: værktøjslinjen er skåret af på computeren (" + rk.scrollWidth + " > " + rk.clientWidth + ")");
+        t(!afsk.length, "G: værktøjer skåret af: " + afsk.join(" | ")); }
+      t(kr.right <= W + 1 && kr.left >= -1, "G: værktøjslinjen står over skærmkanten (" + Math.round(kr.left) + "–" + Math.round(kr.right) + ")"); }
 
     vaert.remove(); BRIEF_ID = bid0; BRIEF_STATE = bs0; STORYFUNK_TAENDT = false;
     IDEER = IDEER.filter(function (x) { return x.id !== OP && x.id !== ST; });

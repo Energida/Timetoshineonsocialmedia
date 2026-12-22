@@ -10,6 +10,15 @@
 > ═══════════════════════════════════════════════════════════════
 
 
+## LÅST · 22. december · STORYENS REDIGERING SOM CAPCUT OG EDITS: BILLEDET ØVERST · ÉN VÆRKTØJSLINJE LIGE UNDER · KUN DET VALGTE VÆRKTØJ ÅBENT (Ida 22/12 via Le Chef; bygget slukket bag STORYFUNK, ikke ude)
+- Idas ord: »hvis man skal redigere noget, så skal man hele tiden kunne se billedet lige over … CapCut og Edits, hvor man tydeligt kan se billedet øverst, og så de der redigeringslinjer under. Ikke på den der måde, det bliver alt for stort og uoverskueligt. Værktøjerne skal være på en linje lige under billedet.«
+- Storyens billede står øverst og er altid synligt, mens der redigeres. På computeren står billedet over værktøjerne, aldrig ved siden af en lang kolonne.
+- ÉN vandret linje med værktøjerne lige under billedet: Før opslaget/Efter opslaget (kun ved en story til et opslag) · Tekst · Billede · Meningsmåling · Video · Baggrund · Skabelon · Musik · Link. Symbol over ord som CapCut og Edits (Ida 5/12 kl. ca. 17.30 afviste chips-linjen: »Bunden! Hvordan det står med symboler«; buddet `_bud/vaerktoejslinjer.html` 7/12): hvert værktøj i sin egen lige brede, lysegrå flise #F8F8F8 (56 høj, grå tekst) som Idas forbillede fra Edits (`bud/story-4-12/punkt-2-idas-forbillede-edits.png`, 4/12), men lyst, aldrig mørkt; det valgte står hvidt med grå kant #DEDEDE og sort tekst (bud 2). Kun husets egne symboler (uret, T-symbolet, billedet, listen, kameraet, upload-symbolet, storyen, noden, linket); intet nyt er tegnet. På telefonen ruller linjen vandret; den ombrydes aldrig i flere rækker. På computeren står hvert felt helt fremme.
+- Kun det valgte værktøjs felter står under linjen; alt andet er lukket. Samme værktøj igen lukker det. I Tekst står kun feltet fremme; Skrift, Effekt og Farve åbnes én ad gangen. Intet står åbent, før kunden vælger.
+- På telefonen ruller det valgte værktøjs felter i deres egen flade (højst 40 % af skærmen), så billedet og linjen bliver stående. Storyerne står i en vandret karrusel, og derfor kan billedet ikke klæbe til skærmens top.
+- **VÆLTER** storyens to kolonner (billedet til venstre og en lang liste med Tekster, Skrift, Effekt, Farve, Spørgsmål og Svar til højre) og tilføj-rækken med »+«-chips, når STORYFUNK tændes.
+- **Spærre:** STORYFUNK del H (`tools/designlaas/probe-storyfunk.js`, 390 og 1440): billedet over linjen, rækkefølgen, symbol over ord, én række, lige høje felter, lysegrå felter med det valgte hvidt med grå kant, intet åbent eller valgt fra start, ét felt ad gangen, ét af Skrift/Effekt/Farve, og billedet og linjen står på skærmen, mens der redigeres. Del G: linjen står helt fremme på computeren og aldrig over skærmkanten.
+
 ## LÅST · 22. december · MIN NOTESBOG OG MINE REDSKABER KUN HOS YOU GOT THIS (REN FEJL, Ida 22/12 med skærmbillede af Acorns Studio-menuen)
 - Idas ord: »min kunde Acorns som er I GOT YOU kan se min notesbog og mine redskaber?! Det skal KUN være you got this kunder!!!«
 - »Min notesbog« og »Mine redskaber« står kun i menuen hos YOU GOT THIS-kunder (`ygtHold`: kursus med forløbet YOU GOT THIS, også »— DETAIL«, og Gratis kursusadgang). Computerens sidemenu, telefonens Mere og Profil.
