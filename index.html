@@ -28544,6 +28544,7 @@ async function briefSoejleArkStart(id) {
   /* FRA PLUSSET PÅ EN DAG I KALENDEREN BLIVER MAN I KALENDEREN (Ida 23/11: »Jeg synes faktisk ikke briefen skal åbne der. nogle gange kan man godt bare lige ville oprette noget uden at gå igang med briefen«) — mærket sættes af kalOpret og læses HER, før arket lukkes */
   const blivIKal = !!(window.__FTF_BLIV && String(window.__FTF_BLIV) === String(id));
   F.slut = true;   /* PLUSSTORY 22/12: sidste trin — nu skrives også svaret »Story« (se briefFtfSkriv) */
+  delingAutoFej(900);   /* DELINGALLE 22/12: et opslag, der står Planlagt efter plussets trin, får sin story nu */
   /* OPBYGNING TIL DELING FRA PLUSSET = IDÉ-VEJENS STORY (Le Chef 22/12 efter kundetesten storyserie-kundetest-22-12.md: storyen fra plusset manglede forOpslag og klokkeslæt, så et tryk åbnede en opslagsbrief).
      Er »Opbygning til deling« og et opslag på dagen valgt, laves storyen med den samme funktion som »Tilføj › Idé til opbygning til deling« (delingStoryOpret: type og søjle Story, forOpslag, fire timer før opslaget);
      har opslaget allerede en story (delingStory), bruges den, så der aldrig kommer to. Plussets tomme række fjernes (den har intet navn — som når arket lukkes). Samme tabel og samme regler som idé-vejen. */
@@ -33647,8 +33648,26 @@ async function delingStoryOpret(it, serie) {
    Kaldes KUN fra ideaStatusSet, når statussen ER gemt, og kun ved skiftet »Klar til godkendelse« (vises som Forslag) → »Planlagt«. Findes der allerede en story til opslaget (en idé er lagt ind før), oprettes ingen.
    MÆRKET: opslagets brief får delingAuto = true, når storyen er oprettet af sig selv (nyt felt i briefens JSON i samme række, ingen ny kolonne). Mærket er det, der holder sikring 1 og 2.
    INTET SLETTES AF SIG SELV: går opslaget tilbage til Forslag eller Idé, bliver storyen stående. Fejler oprettelsen, rulles statusskiftet IKKE tilbage; husets fejlbesked vises, og mærket sættes ikke, så næste skift prøver igen. */
+/* ALLE VEJE TIL PLANLAGT (REN FEJL DELINGALLE 22/12, Idas skærmbillede: fire opslag Planlagt 28/12–1/1 uden story · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?« · Idas ja 26/11 »Opbygningsstory også ved nyt opslag med dato«):
+   storyen kom KUN ved skiftet Forslag → Planlagt. Nu kommer den ved hvert skift til Planlagt (fra Idé, Brief i gang, Forslag …), når et opslag oprettes som Planlagt (plusset på en dag, contentmødet),
+   og ved indlæsning for opslag, der allerede står Planlagt i dag eller frem uden story. De tre sikringer er de samme: ét pr. opslag (mærket), fire timer før med opslagets titel, og sletter kunden storyen, kommer den ikke igen (mærket bliver stående; se ideDelete). */
+function delingAutoSkal(it) {
+  if (!it || ssEr(it) || it.status !== "Planlagt" || !it.dato) return false;
+  if (String(it.dato).slice(0, 10) < datoDK(new Date())) return false;
+  if (it.brief && it.brief.delingAuto) return false;
+  try { const F = window.__FTF; if (F && !F.slut && window.__FTF_NY && String(window.__FTF_NY) === String(it.id)) return false; } catch (e) {}   /* et opslag midt i plussets trin får storyen, når trinnene er færdige */
+  if ((IDEER || []).some(function (x) { return x && ssEr(x) && x.brief && String(x.brief.forOpslag || "") === String(it.id); })) return false;   /* også en arkiveret story tæller: den kommer ikke igen */
+  return true;
+}
+let DELING_FEJ_T = 0;
+function delingAutoFej(ms) { try { clearTimeout(DELING_FEJ_T); DELING_FEJ_T = setTimeout(delingAutoFejNu, ms == null ? 300 : ms); } catch (e) {} }
+async function delingAutoFejNu() {
+  if (window.__DELING_I_GANG) { delingAutoFej(500); return; }
+  const kandidater = (IDEER || []).filter(delingAutoSkal);
+  for (const it of kandidater) { try { if (delingAutoSkal(it)) await delingAutoVedPlanlagt(it.id, "", "Planlagt"); } catch (e) {} }
+}
 async function delingAutoVedPlanlagt(id, fra, til) {
-  if (fra !== "Klar til godkendelse" || til !== "Planlagt") return false;
+  if (til !== "Planlagt" || fra === "Planlagt") return false;
   const it = (IDEER || []).find(function (x) { return String(x.id) === String(id); }); if (!it || ssEr(it)) return false;
   const S = (typeof BRIEF_STATE !== "undefined" && BRIEF_STATE && String(BRIEF_ID) === String(it.id)) ? BRIEF_STATE : null;
   if ((it.brief && it.brief.delingAuto) || (S && S.delingAuto)) return false;
@@ -73813,6 +73832,7 @@ async function refreshIdeer() {
     IDEER = loadLocalIdeer();
   }
   renderIdeas(); renderCalendar();
+  delingAutoFej(800);   /* opslag, der allerede står Planlagt i dag eller frem uden story, får den nu (DELINGALLE 22/12) */
   try { if (CUSTOMER_NAV) renderHome(); } catch(e) {}   // onboarding-trinnene afhænger af idéerne — gentegn forsiden, når de er landet (Task 4b)
   /* DELELINKET (?brief=…) — se noten ved godkVisAaben(). Åbnes FOERST her, fordi
      briefen ikke kan findes, foer idéerne er hentet. Kun een gang: uden flaget
@@ -73881,7 +73901,7 @@ async function ideAdd(rec, opt) {
   if (ideerShared() && !navigator.onLine) {
     rec.id = newId(); IDEER.push(rec); try { ibSkrollTilNyStart(rec.id); } catch (e) {}   /* Idebanken staar paa den soejle, hvor den nye ide ligger (SOS 9/10: Rene saa den ikke — Uden plads er den sidste kolonne) */
     try { ideKoeLaeg(rec.id, { __ny: true }); localStorage.setItem(nsKey("ideer_cache"), JSON.stringify(IDEER)); ideKladdeStatus(); } catch (e) {}
-    renderIdeas(); renderCalendar(); return rec;
+    renderIdeas(); renderCalendar(); if (rec && rec.status === "Planlagt") delingAutoFej(); return rec;
   }
   if (ideerShared()) {
     try {
@@ -73898,7 +73918,7 @@ async function ideAdd(rec, opt) {
           } catch(e) { try { visSyncFejl(); } catch(e2) {} try { ideKoeLaeg(data.id, { brief: rec.brief }); } catch (e3) {} }   /* briefen i koeen, saa den sendes igen (29/9) */
         }
         IDEER.push(m); try { ibSkrollTilNyStart(m.id); } catch (e) {}   /* Idébanken staar paa den soejle, hvor den nye ide ligger (SOS 9/10) */
-        try { renderIdeas(); renderCalendar(); } catch (e) {} return m;
+        try { renderIdeas(); renderCalendar(); } catch (e) {} if (m && m.status === "Planlagt") delingAutoFej(); return m;
       }
       /* SIG DET MED DET SAMME (Ida 25/8). Foer faldt en afvist oprettelse tavst ned i
          linjen nedenfor: opslaget fik et LOKALT id, saa det ud som oprettet, og forsvandt
@@ -73911,7 +73931,7 @@ async function ideAdd(rec, opt) {
   rec.id = newId(); IDEER.push(rec); try { ibSkrollTilNyStart(rec.id); } catch (e) {}   /* Idebanken staar paa den soejle, hvor den nye ide ligger (SOS 9/10: Rene saa den ikke — Uden plads er den sidste kolonne) */
   /* AFVIST OPRETTELSE LANDER I KOEEN (Hinges Hus 29/9): foer fik den kun et lokalt id og blev aldrig sendt igen — naeste genindlaesning slettede den. Nu sendes den, naar login/net er tilbage. */
   if (ideerShared()) { try { ideKoeLaeg(rec.id, { __ny: true }); localStorage.setItem(nsKey("ideer_cache"), JSON.stringify(IDEER)); ideKladdeStatus(); } catch (e) {} }
-  try { saveLocalIdeer(); } catch (e) {} try { renderIdeas(); renderCalendar(); } catch (e) {} return rec;   /* kladden er gemt, selv om en gentegning fejler (21/9) */
+  try { saveLocalIdeer(); } catch (e) {} try { renderIdeas(); renderCalendar(); } catch (e) {} if (rec && rec.status === "Planlagt") delingAutoFej(); return rec;   /* kladden er gemt, selv om en gentegning fejler (21/9) */
 }
 
 /* EN GAMMEL UDGAVE MAA ALDRIG OVERSKRIVE EN NYERE (Ida 7/10, SOS: »det her må IKKE kunne ske« — Freja udfyldte en brief; Idas aabne, aeldre udgave i admin gemte sit gamle indhold ovenpaa, og det udfyldte forsvandt).
@@ -74057,6 +74077,7 @@ async function ideUpdate(id, patch) {
   else saveLocalIdeer();
   renderIdeas(); renderCalendar();
   talNed();
+  if (gemt !== false && patch && patch.status === "Planlagt") delingAutoFej();   /* alle veje til Planlagt (DELINGALLE 22/12) */
   return gemt;
 }
 
@@ -74071,6 +74092,9 @@ async function ideDelete(id) {
     if (!ok) { if (gl) IDEER.push(gl); try { husBesked("Opslaget blev ikke slettet. Prøv igen."); } catch (e) {} renderIdeas(); renderCalendar(); return false; }
   }
   else saveLocalIdeer();
+  /* SLETTER KUNDEN OPSLAGETS DELINGSSTORY, KOMMER DEN IKKE IGEN (DELINGALLE 22/12): opslaget får mærket, så den heller ikke kommer af sig selv bagefter. */
+  try { if (gl && ssEr(gl) && gl.brief && gl.brief.forOpslag) { const op = IDEER.find(function (x) { return String(x.id) === String(gl.brief.forOpslag); });
+    if (op && !ssEr(op) && !(op.brief && op.brief.delingAuto)) { const S = (typeof BRIEF_STATE !== "undefined" && BRIEF_STATE && String(BRIEF_ID) === String(op.id)) ? BRIEF_STATE : null; op.brief = Object.assign({}, op.brief || {}, { delingAuto: true }); if (S) S.delingAuto = true; ideUpdate(op.id, { brief: S ? Object.assign({}, op.brief, S) : op.brief }); } } } catch (e) {}
   renderIdeas(); renderCalendar();
   try { if (typeof renderHome === "function") renderHome(); } catch (e) {}
   try { if (typeof hjemFacitTegn === "function" && document.body.classList.contains("hjem-facit")) hjemFacitTegn(); } catch (e) {}
@@ -79388,7 +79412,7 @@ async function ideaStatusSet(id, st) {
     try { if (String(BRIEF_ID) === String(id)) { const df = document.getElementById("bf_dato"); if (df) df.value = patch.dato; } } catch (e) {}   /* briefens eget gem ved Tilbage maa ikke skrive den tomme dato tilbage */
   }
   /* FORSLAG → PLANLAGT: opslagets story til »Opbygning til deling« oprettes af sig selv, én gang (Ida 22/11) — efter at statussen ER gemt; se delingAutoVedPlanlagt */
-  if (gammel && gammel.status === "Klar til godkendelse" && st === "Planlagt") { try { await delingAutoVedPlanlagt(id, gammel.status, st); } catch (e) {} }
+  if (gammel && gammel.status !== "Planlagt" && st === "Planlagt") { try { await delingAutoVedPlanlagt(id, gammel.status, st); } catch (e) {} }
   return true;
 }
 function godkendIdea(id) { ideUpdate(id, { status: "Godkendt" }); }
