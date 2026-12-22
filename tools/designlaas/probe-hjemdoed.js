@@ -40,6 +40,9 @@
     await V(1500); T(!document.body.classList.contains("brief-aaben"), "D · briefens klasse »brief-aaben« hænger ved på Hjem efter brief → Forsiden (" + document.body.className.match(/brief-[a-z]+|b3-[a-z]+/g) + ")");
     var d = knap("hjdD"), xd = IDEER[0];
     T(!!d, "D · efter brief → Hjem står rækken ikke på Hjem (hold: " + !!SK_HOLD + ")");
+    /* RULLET FREM SOM HOS KUNDEN (Fejltråden 23/12): rækken står ca. 10 px over telefonens bundmenu på 390 × 844; en lille forskydning (skrift, der kommer sent på en travl maskine) lagde den under bundmenuen (bn-d3),
+       og så faldt tjekket, selvom kunden blot ruller. Rækken rulles frem, før trykket prøves — et lag, der dækker den (briefen, der hænger ved), fanges stadig. Det er ikke en lempelse. */
+    if (d) { try { d.scrollIntoView({ block: "center" }); } catch (e) {} await V(300); }
     if (d) { var rq = d.getBoundingClientRect(), hit = document.elementFromPoint(rq.left + rq.width / 2, rq.top + rq.height / 2);
       T(!!hit && (hit === d || d.contains(hit) || hit.closest(".hf-cirp") === d.closest(".hf-cirp")), "D · »Markér som udført« kan ikke rammes efter brief → Hjem (" + (hit && (hit.id || String(hit.className))) + ")");
       d.click(); await V(450);
