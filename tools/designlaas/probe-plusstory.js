@@ -73,6 +73,8 @@ setTimeout(async function () {
     var nyO2 = await opslagVej('anden');
     /* to tryk på »Opret«, mens basen svarer, giver aldrig to stories (1:1 22/12) */
     var dD = dag(7), opD = await ideAdd({ titel: 'Opslag til dobbelttrykket', type: 'Reel', soejle: '', status: 'Planlagt', dato: dD, brief: { tid: '19:00' } }); if (opD) opD.id = 'sele-dobbelt-' + Math.random().toString(36).slice(2);
+    /* basen svarer langsomt (300 ms), så det andet tryk kommer, mens det første venter — som på en travl telefon */
+    var _ideAdd = window.ideAdd; window.ideAdd = async function () { await V(300); return _ideAdd.apply(this, arguments); };
     kalOpret(dD); await V(900);
     for (var sd = 0; sd < 8 && window.__FTF; sd++) { var FD = window.__FTF, tD = FD.trin[FD.i];
       if (tD === 'opstory') briefFtfOpStoryVaelg('story');
@@ -81,6 +83,7 @@ setTimeout(async function () {
       else briefFtfNaeste();
       await V(900); }
     await V(1500);
+    window.ideAdd = _ideAdd;
     var stD = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(opD.id); });
     T(stD.length === 1, 'To tryk på »Opret«: ' + stD.length + ' stories bundet til opslaget (skal være 1)');
     var stO2 = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(op.id); });
