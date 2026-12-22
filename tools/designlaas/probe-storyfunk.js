@@ -54,13 +54,17 @@
       var on0 = linje.querySelector(".sf-vk.on"); t(!on0, "H: et værktøj står valgt fra start");
       t(hs.every(function (x) { return x === hs[0]; }), "H: værktøjsknapperne er ikke lige høje (" + hs.join(",") + ")");
       t(!el0.querySelector(".sf-panel"), "H: et værktøj står åbent, før kunden har valgt et");
+      var bredde0 = el0.getBoundingClientRect().width, pvX0 = top0.getBoundingClientRect().left, cw0 = document.documentElement.clientWidth, rende = function (e) { var r = 0; for (var x = e.parentElement; x; x = x.parentElement) r += Math.max(0, Math.round(x.getBoundingClientRect().width) - x.clientWidth - (parseFloat(getComputedStyle(x).borderLeftWidth) || 0) - (parseFloat(getComputedStyle(x).borderRightWidth) || 0)); return r; }, rende0 = rende(el0); /* 1:1 22/12: storyen sprang 1069 → 1392 og billedet 161,5 px ved Tekst › Skrift på 1440 */
       t(!vaert.querySelector(".ss-el.sf-ny .stb-skab, .ss-el.sf-ny .ss-farver, .ss-el.sf-ny .ss-svar"), "H: Skrift/Effekt/Farve/Svar står fremme uden valgt værktøj");
       vk("tekst").click(); await V(400);
       t(vaert.querySelectorAll(".sf-panel").length === 1 && vaert.querySelector('.sf-panel[data-vk="tekst"] #bf_ss_0_tx'), "H: Tekst åbner ikke netop sit eget felt");
       var onT = vaert.querySelector(".sf-vk.on"), csT = onT && getComputedStyle(onT); t(!!onT && csT.backgroundColor === "rgb(255, 255, 255)" && csT.borderTopColor === "rgb(222, 222, 222)" && [].every.call(vaert.querySelectorAll(".sf-vk:not(.on)"), function (c) { return getComputedStyle(c).backgroundColor === "rgb(248, 248, 248)"; }), "H: felterne står ikke lysegrå med det valgte hvidt med grå kant (" + (csT && csT.backgroundColor + " / " + csT.borderTopColor) + ")");
       t(!vaert.querySelector(".sf-panel .sf-valg"), "H: Skrift/Effekt/Farve står åbne på én gang i Tekst");
       var und = function (n2) { return [].filter.call(vaert.querySelectorAll(".sf-under .ss-chip"), function (c) { return tx(c).indexOf(n2) === 0; })[0]; };
-      if (und("Skrift")) { und("Skrift").click(); await V(300); } if (und("Effekt")) { und("Effekt").click(); await V(300); }
+      var springTjek = function (hvor) { var e = vaert.querySelector(".ss-el.sf-ny"), p0 = vaert.querySelector(".sf-top .ss-pv"); if (!e || !p0) return; var rb = Math.abs(document.documentElement.clientWidth - cw0) + Math.abs(rende(e) - rende0); /* kun rullebjælker, der kommer eller går i storyens forfædre (fx prøvens værtsflade på 390), trækkes fra — selve storyen må højst flytte 1 px */
+        t(Math.abs(e.getBoundingClientRect().width - bredde0) <= 1 + rb && Math.abs(p0.getBoundingClientRect().left - pvX0) <= 1 + rb, "H: storyen springer i bredden ved " + hvor + " (bredde " + Math.round(bredde0) + " → " + Math.round(e.getBoundingClientRect().width) + ", billedet " + Math.round(p0.getBoundingClientRect().left - pvX0) + " px)"); };
+      springTjek("Tekst");
+      if (und("Skrift")) { und("Skrift").click(); await V(300); springTjek("Tekst › Skrift"); } if (und("Effekt")) { und("Effekt").click(); await V(300); springTjek("Tekst › Effekt"); }
       t(vaert.querySelectorAll(".sf-panel .sf-valg").length === 1, "H: mere end ét af Skrift/Effekt/Farve er åbent (" + vaert.querySelectorAll(".sf-panel .sf-valg").length + ")");
       var pvH = vaert.querySelector(".sf-top .ss-pv").getBoundingClientRect(), lnH = vaert.querySelector(".sf-vaerk").getBoundingClientRect();
       t(pvH.top >= 0 && lnH.bottom <= innerHeight, "H: billedet og værktøjslinjen står ikke på skærmen, mens der redigeres (" + Math.round(pvH.top) + "–" + Math.round(lnH.bottom) + " af " + innerHeight + ")");
