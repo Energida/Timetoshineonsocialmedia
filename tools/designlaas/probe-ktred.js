@@ -20,6 +20,7 @@ setTimeout(async function () {
     window.kursusGem = async function () { return true; }; try { window.skemaSvarSkriv = async function () { return true; }; } catch (e) {} try { window.aktForslagSend = async function () {}; } catch (e) {}
     KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (x) { x.video = x.video || 'x'; }); }); window.pubErPubliceret = function () { return true; };
     CURRENT_DEF = Object.assign({}, CURRENT_DEF || {}, { type: 'kursus', forloeb: 'YOU GOT THIS', alt_aabent: true });
+    try { buildBottomNav(CURRENT_DEF); } catch (e) {}   /* MREDKUNYGT 22/12: selens kunde (HINGES2026, forløb) har ikke Mine redskaber; menuen bygges for YOU GOT THIS-kunden, så body.mred-paa står som hos en rigtig YOU GOT THIS-kunde ved login */
     tjek(KTRED === true, 'kontakten KTRED er ikke tændt (Idas klik »Ja, læg det ud« 17/12)'); KTRED = false;   /* slukket-tilstanden måles stadig */
     if (!rdLek('synlig') || !rdLek('farve')) {   /* portens kunde har ikke Studios opgaver: prøven lægger 2.3 og 2.4 på Modul 2's første lektioner (som probe-farvekilde.js) */
       var m2 = KURSUS_MODULER.find(function (x) { return (x.lektioner || []).some(function (l) { return String(l.id).split('-')[0] === EB_MODUL; }); });
