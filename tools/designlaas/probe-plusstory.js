@@ -7,6 +7,8 @@ setTimeout(async function () {
   var T = function (ok, t) { n++; if (!ok) fejl.push(t); };
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
+    /* DELINGALLE 22/12: storyen, der kommer af sig selv, når et opslag står Planlagt, er DELINGALLE's prøve. Her tælles kun plussets egne rækker, så den slås fra (ingen af denne prøves tjek er ændret). */
+    if (typeof delingAutoFej === 'function') { window.delingAutoFej = function () {}; try { delingAutoFej = function () {}; } catch (e) {} }
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__TUR_SET = true; window.__FT_SET = true;
     try { showTab(8); } catch (e) {} await V(800);
     /* selens falske base kan ikke slette rækker (ideDelete lægger rækken tilbage); her lykkes sletningen som i den rigtige base, så det er appens egen vej (bsFlytLuk), der måles */
