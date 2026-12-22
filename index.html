@@ -33710,7 +33710,7 @@ function ssSpoegHtml(i) {
 function ssHtml() {
   if (!ssErStory()) return "";
   const a = ssListe(), ak = ssAktIdx(), bred = ssBred();
-  setTimeout(function () { try { ssHentVideoer(); ssTegnAlle(); } catch (e) {} }, 150);
+  setTimeout(function () { try { ssHentVideoer(); ssTegnAlle(); } catch (e) {} try { ssTxHoejde(); } catch (e) {} try { if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(function () { try { ssTxHoejde(); } catch (e) {} }); } catch (e) {} }, 150);   /* måles igen, når Poppins er hentet (1:1 22/12) */
   try { if (a.some(function (e) { return ssTxPaa(e); })) { cvFontHent(); if (!CV_FAV) cvFavHent().then(function () { try { if (document.getElementById("storySerie")) ssRerend(undefined, true); } catch (e) {} }); } } catch (e) {}
   let rk = "";
   if (bred) { rk = ssElHtml(a[ak], ak, a.length, false) + (ak + 1 < a.length ? ssElHtml(a[ak + 1], ak + 1, a.length, true) : ssSpoegHtml(ak + 1)); }
@@ -33739,7 +33739,7 @@ function ssRerend(vis, bare) {
   try { ssPrik(); } catch (e) {}
   if (bare !== true) { try { briefAutosavePlan(); } catch (e) {} }
 }
-window.addEventListener("resize", function () { try { const h = document.getElementById("storySerie"); if (h && (ssBred() ? "1" : "0") !== h.getAttribute("data-bred")) { ssLaes(); ssRerend(undefined, true); } else ssTegnAlle(); } catch (e) {} });
+window.addEventListener("resize", function () { try { const h = document.getElementById("storySerie"); if (h && (ssBred() ? "1" : "0") !== h.getAttribute("data-bred")) { ssLaes(); ssRerend(undefined, true); } else { ssTegnAlle(); try { ssTxHoejde(); } catch (e) {} } } catch (e) {} });
 function ssPv(i, v) { const p = document.getElementById("bf_ss_" + i + "_pv"); if (p) p.textContent = v; }
 /* MENINGSMÅLINGEN STÅR OVEN PÅ STORYEN (Ida 4/12: »den kan ikke vise det på samme tid«): et hvidt kort med spørgsmålet og svarene over billedet og teksten. Kun visning — det tegnes ikke ind i Download (målingen lægges i Instagram). */
 function ssPollPaaHtml(e, i) {
@@ -33758,6 +33758,16 @@ function ssSlet(i) { if (!arkOk("ssSlet", arguments, { titel: "Fjern storyen?", 
 function ssSvarNy(i) { ssLaes(); const e = ssListe()[i]; if (e && e.s.length < 4) e.s.push(""); ssRerend(); }
 function ssSvarSlet(i, k) { if (!arkOk("ssSvarSlet", arguments, { titel: "Fjern svaret?", jaTekst: "Ja, fjern" })) return; ssLaes(); const e = ssListe()[i]; if (e && e.s.length > 2) e.s.splice(k, 1); ssRerend(); }
 /* ---- TEKST PAA SKAERMEN = COVERETS TEGNEMOTOR (cvTegn) paa en 9:16-flade over storyens fil ---- */
+/* STORYTX (ren fejl 22/12, regel 6; UX-tråden på live): feltet under »Tekster« blev tegnet én linje højt og voksede først, når kunden skrev — på 390 stod »Hvordan planlægger du din uge?« halvt skåret over.
+   Det gik galt, hver gang storyserien blev tegnet igen (fx »Efter opslaget« eller »+ Meningsmåling«): briefens autoGro måler kun ved åbning. Nu får hvert felt sin højde, når storyserien tegnes og ved ny skærmbredde: efter teksten, eller efter pladsholderen, når feltet er tomt. Over 160 px kan feltet rulles. */
+function ssTxHoejde() {
+  document.querySelectorAll("#storySerie textarea.ss-tx").forEach(function (ta) {
+    if (!ta.getClientRects().length) return;
+    const tom = !ta.value; if (tom) ta.value = ta.placeholder || "";
+    ta.style.height = "auto"; const h = ta.scrollHeight + 2; if (tom) ta.value = "";   /* + 2: feltets kant (box-sizing border-box), som autoGro */
+    ta.style.height = Math.min(160, h) + "px"; ta.style.overflowY = h > 160 ? "auto" : "hidden";
+  });
+}
 function ssTegnAlle() {
   document.querySelectorAll("#storySerie canvas[data-ss]").forEach(function (c) {
     const i = +c.getAttribute("data-ss"), e = ssListe()[i]; if (!e || (!ssTxPaa(e) && !ssPollPaa(e) && !stbHar(e))) return;
@@ -33771,7 +33781,7 @@ function ssTegnAlle() {
   try { stbTegnAlle(); } catch (x) {}
 }
 function ssHarTekst(e) { try { return ssTx(e).lag.some(function (l) { return String((l && l.t) || "").trim(); }); } catch (x) { return false; } }
-function ssTxInd(i, ta) { const l = ssTxLag(i); if (!l) return; try { const el0 = document.querySelector("#storySerie .ss-el[data-i=\"" + i + "\"]"); if (el0) el0.classList.toggle("ss-har-tx", !!String(ta.value || "").trim() || ssTx(ssListe()[i]).lag.some(function (x) { return x !== l && String(x.t || "").trim(); })); } catch (x) {} if (SS_TX.ingen[i]) { SS_TX.ingen[i] = false; try { const el = document.querySelector("#storySerie .ss-el[data-i=\"" + i + "\"]"); if (el) el.classList.remove("ss-ingen"); } catch (x) {} } l.t = ta.value; l.rettet = true; ssTxSynk(i); try { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; } catch (x) {} ssTegnAlle(); ssGemSnart(); }
+function ssTxInd(i, ta) { const l = ssTxLag(i); if (!l) return; try { const el0 = document.querySelector("#storySerie .ss-el[data-i=\"" + i + "\"]"); if (el0) el0.classList.toggle("ss-har-tx", !!String(ta.value || "").trim() || ssTx(ssListe()[i]).lag.some(function (x) { return x !== l && String(x.t || "").trim(); })); } catch (x) {} if (SS_TX.ingen[i]) { SS_TX.ingen[i] = false; try { const el = document.querySelector("#storySerie .ss-el[data-i=\"" + i + "\"]"); if (el) el.classList.remove("ss-ingen"); } catch (x) {} } l.t = ta.value; l.rettet = true; ssTxSynk(i); try { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight + 2) + "px"; ta.style.overflowY = ta.scrollHeight + 2 > 160 ? "auto" : "hidden";   /* STORYTX: + 2 for kanten, ellers manglede 2 px; over 160 px kan der rulles */ } catch (x) {} ssTegnAlle(); ssGemSnart(); }
 function ssLagVaelg(i, k) { ssLaes(); SS_TX.valgt[i] = k; SS_TX.ingen[i] = false; ssRerend(); }
 function ssLagNy(i) { ssLaes(); const e = ssListe()[i]; const d = ssTx(e); const fav = (CV_FAV && CV_FAV[0]) || "Modern"; d.lag.push({ t: "", x: 50, y: 62, s: fav, e: "skygge", f: (e.v && e.v.sti) ? "#FFFFFF" : "#1A1A1A", z: 0.06, rettet: true }); SS_TX.valgt[i] = d.lag.length - 1; SS_TX.ingen[i] = false; ssRerend(); ssGemSnart(); setTimeout(function () { const t = document.getElementById("bf_ss_" + i + "_tx"); if (t) t.focus(); }, 60); }
 function ssLagSlet(i) {

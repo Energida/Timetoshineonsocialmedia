@@ -1863,6 +1863,16 @@ for HFL in "390 844" "1440 940"; do
   echo "${UDHFL:-SELE HFLAVET FEJL $1: ingen maaling}"
   echo "$UDHFL" | grep -q "SELE HFLAVET OK $1" || HERO_OK=0
 done
+# STORYTX (ren fejl 22/12, regel 6; UX-traaden paa live): feltet under »Tekster« i storyserien skar teksten over paa 390 (et felt paa en linje, der foerst voksede ved skrivning).
+# probe-storytx.js aabner en story-brief med lang tekst og lang pladsholder og kraever, at hvert felt viser hele teksten. Faldt paa 3925, bestaar efter.
+KSTX=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storytx.js")
+for STXB in "390 844" "1440 940"; do
+  set -- $STXB
+  RAASTX=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTX" 2>&1)
+  UDSTX=$(echo "$RAASTX" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYTX')
+  echo "${UDSTX:-SELE STORYTX FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSTX" | grep -q "SELE STORYTX OK $1" || HERO_OK=0
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do
