@@ -1,6 +1,6 @@
 /* PLUSSTORY (REN FEJL, Ida 22/12 ordret: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«).
    Plusset på en dag i kalenderen → »Story« → typen (Daglig check-in · Opbygning til deling med nyt navn) → Opret: der gemmes ÉT nyt indhold med type Story, søjlen »Story«,
-   et navn, dagen og status Planlagt — aldrig et opslag uden navn og søjle. Modprøve: »Opslag« gemmer stadig et opslag (ikke Story). 390 og 1440, som kunde og som Ida hos kunden (#somkunde).
+   et navn, dagen og status Planlagt — aldrig et opslag uden navn og søjle. Modprøve: »Opslag« gemmer stadig et opslag (ikke Story). Lukkes arket efter »Story« uden »Opret«, står intet tilbage; Story → Tilbage → Opslag giver et rent opslag. 390 og 1440, som kunde og som Ida hos kunden (#somkunde).
    Modprøvet: falder på live 3922 (typen tom), består med rettelsen. Prøvedata i selen, intet gemmes. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0;
@@ -9,6 +9,8 @@ setTimeout(async function () {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} try { ftSlut(); } catch (e) {} window.__TUR_SET = true; window.__FT_SET = true;
     try { showTab(8); } catch (e) {} await V(800);
+    /* selens falske base kan ikke slette rækker (ideDelete lægger rækken tilbage); her lykkes sletningen som i den rigtige base, så det er appens egen vej (bsFlytLuk), der måles */
+    var SLETTET = []; window.ideDelete = async function (id) { SLETTET.push(String(id)); IDEER = (IDEER || []).filter(function (x) { return String(x.id) !== String(id); }); try { renderCalendar(); } catch (e) {} return true; };
     var dag = function (i) { var d = new Date(); d.setDate(d.getDate() + 10 + i); return energidaKalDato(d); };
     var koer = async function (navn, d, svar) {
       var foer = {}; (IDEER || []).forEach(function (x) { foer[x.id] = 1; });
@@ -44,7 +46,52 @@ setTimeout(async function () {
     await koer('Story · Daglig check-in', dag(0), { op: 'story', type: 'Check-in' });
     await koer('Story · Opbygning til deling', dag(1), { op: 'story', type: 'Opbygning til deling', navn: 'Prøvestory med nyt navn' });
     await koer('Opslag (modprøve)', dag(2), { op: 'opslag', navn: 'Prøveopslag fra plusset' });
+    /* OPBYGNING TIL DELING TIL ET OPSLAG PÅ DAGEN (kundetesten 22/12): storyen bindes til opslaget (forOpslag) og får klokkeslæt fire timer før — som idé-vejen (delingStoryOpret); anden gang genbruges den */
+    var dO = dag(5), op = await ideAdd({ titel: '3 underholdningsideer til julens fest', type: 'Reel', soejle: '', status: 'Planlagt', dato: dO, brief: { tid: '19:00' } });
+    var opslagVej = async function (navn) {
+      var foerO = {}; (IDEER || []).forEach(function (x) { foerO[x.id] = 1; });
+      kalOpret(dO); await V(900);
+      for (var so = 0; so < 8 && window.__FTF; so++) { var FO = window.__FTF, tO = FO.trin[FO.i];
+        if (tO === 'opstory') briefFtfOpStoryVaelg('story');
+        else if (tO === 'storytype') { briefFtfStorytypeVaelg('Opbygning til deling'); await V(300); briefFtfNaeste(); }
+        else if (tO === 'titel') { briefFtfStoryOpslag(op.titel); await V(200); briefFtfNaeste(); }
+        else briefFtfNaeste();
+        await V(900); }
+      await V(1500);
+      return (IDEER || []).filter(function (x) { return x && !foerO[x.id] && x.status !== 'Arkiveret'; });
+    };
+    var nyO = await opslagVej('første');
+    var stO = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(op.id); });
+    T(nyO.length === 1, 'Opbygning til opslaget: ' + nyO.length + ' nye rækker (skal være 1: storyen, ingen tom plus-række)');
+    T(stO.length === 1, 'Opbygning til opslaget: ' + stO.length + ' stories bundet til opslaget (forOpslag, skal være 1)');
+    var s0 = stO[0] || {};
+    T(String(s0.soejle || '') === 'Story' && String(s0.dato || '') === dO && s0.status === 'Planlagt', 'Opbygning til opslaget: søjle »' + (s0.soejle || '') + '«, dag ' + (s0.dato || '') + ', status »' + (s0.status || '') + '«');
+    T(String((s0.brief || {}).tid || '') === '15:00', 'Opbygning til opslaget: klokkeslættet er »' + ((s0.brief || {}).tid || '') + '« (skal være 15:00, fire timer før 19.00)');
+    T(!!(s0.brief && /opbygning/i.test(String(s0.brief.storytype || ''))), 'Opbygning til opslaget: storytypen er »' + ((s0.brief || {}).storytype || '') + '«');
+    var nyO2 = await opslagVej('anden');
+    var stO2 = (IDEER || []).filter(function (x) { return x && x.status !== 'Arkiveret' && String(x.type || '') === 'Story' && x.brief && String(x.brief.forOpslag || '') === String(op.id); });
+    T(nyO2.length === 0 && stO2.length === 1, 'Opbygning til opslaget anden gang: ' + nyO2.length + ' nye rækker og ' + stO2.length + ' stories (skal være 0 og 1: den eksisterende bruges)');
+    /* lukkes arket efter »Story« uden »Opret«, findes storyen ikke (Idas regel 4/11) — krydset og et tryk ved siden af går begge gennem bsFlytLuk */
+    var foer2 = {}; (IDEER || []).forEach(function (x) { foer2[x.id] = 1; });
+    kalOpret(dag(3)); await V(900); briefFtfOpStoryVaelg('story'); await V(900); briefFtfStorytypeVaelg('Check-in'); await V(500); bsFlytLuk(); await V(1500);
+    var tilbage = (IDEER || []).filter(function (x) { return x && !foer2[x.id] && x.status !== 'Arkiveret'; });
+    T(tilbage.length === 0, 'Story lukket uden »Opret«: ' + tilbage.length + ' række(r) står tilbage (' + tilbage.map(function (x) { return '»' + (x.titel || '') + '« ' + (x.type || '-'); }).join(', ') + ')');
+    /* Story → Tilbage → Opslag: det færdige opslag bærer intet fra storyen */
+    var foer3 = {}; (IDEER || []).forEach(function (x) { foer3[x.id] = 1; });
+    kalOpret(dag(4)); await V(900); briefFtfOpStoryVaelg('story'); await V(900); briefFtfTilbage(); await V(500);
+    for (var s3 = 0; s3 < 8 && window.__FTF; s3++) { var F3 = window.__FTF, t3 = F3.trin[F3.i];
+      if (t3 === 'opstory') briefFtfOpStoryVaelg('opslag');
+      else if (t3 === 'format') { briefFtfFormatVaelg((FTF_FORMATER || ['Reel'])[0]); await V(300); if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'format') briefFtfNaeste(); }
+      else if (t3 === 'soejle') { var sj3 = soejleSort((strategyPillars || []).filter(function (x) { return !!soejleModel(x); })); if (sj3.length) briefSoejleArkVaelg(sj3[0].navn || sj3[0].name || sj3[0]); await V(200); if (window.__FTF && window.__FTF.trin[window.__FTF.i] === 'soejle') briefFtfNaeste(); }
+      else if (t3 === 'titel') { FTF_TITEL = 'Opslag efter skift'; var f3 = document.getElementById('ftfTitel'); if (f3) f3.value = FTF_TITEL; briefFtfNaeste(); }
+      else briefFtfNaeste();
+      await V(900); }
+    await V(1200);
+    var ny3 = (IDEER || []).filter(function (x) { return x && !foer3[x.id] && x.status !== 'Arkiveret'; }), i3 = ny3[0] || {};
+    T(ny3.length === 1, 'Story → Opslag: ' + ny3.length + ' nye rækker (skal være 1)');
+    T(String(i3.type || '') !== 'Story' && String(i3.soejle || '') !== 'Story' && !/^Story \d+$/.test(String(i3.titel || '')), 'Story → Opslag: opslaget bærer storyens felter (type »' + (i3.type || '') + '«, søjle »' + (i3.soejle || '') + '«, navn »' + (i3.titel || '') + '«)');
+    try { bsFlytLuk(); } catch (e) {}
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   fejl.forEach(function (f) { console.log('SELE PLUSSTORY FEJL ' + B + ': ' + f); });
-  console.log('SELE PLUSSTORY ' + (fejl.length ? 'FEJLET ' + fejl.length + ' ' + B : 'OK ' + B + ': ' + n + ' tjek — Story fra plusset gemmes som story'));
+  console.log('SELE PLUSSTORY ' + (fejl.length ? 'FEJLET ' + fejl.length + ' ' + B : 'OK ' + B + ': ' + n + ' tjek — Story fra plusset gemmes som story, bundet til opslaget'));
 }, 2500);

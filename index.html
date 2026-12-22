@@ -28507,6 +28507,23 @@ async function briefSoejleArkStart(id) {
   const foer = it.soejle;
   /* FRA PLUSSET PÅ EN DAG I KALENDEREN BLIVER MAN I KALENDEREN (Ida 23/11: »Jeg synes faktisk ikke briefen skal åbne der. nogle gange kan man godt bare lige ville oprette noget uden at gå igang med briefen«) — mærket sættes af kalOpret og læses HER, før arket lukkes */
   const blivIKal = !!(window.__FTF_BLIV && String(window.__FTF_BLIV) === String(id));
+  F.slut = true;   /* PLUSSTORY 22/12: sidste trin — nu skrives også svaret »Story« (se briefFtfSkriv) */
+  /* OPBYGNING TIL DELING FRA PLUSSET = IDÉ-VEJENS STORY (Le Chef 22/12 efter kundetesten storyserie-kundetest-22-12.md: storyen fra plusset manglede forOpslag og klokkeslæt, så et tryk åbnede en opslagsbrief).
+     Er »Opbygning til deling« og et opslag på dagen valgt, laves storyen med den samme funktion som »Tilføj › Idé til opbygning til deling« (delingStoryOpret: type og søjle Story, forOpslag, fire timer før opslaget);
+     har opslaget allerede en story (delingStory), bruges den, så der aldrig kommer to. Plussets tomme række fjernes (den har intet navn — som når arket lukkes). Samme tabel og samme regler som idé-vejen. */
+  try { if (ftfNyPlus(it) && FTF_OPSTORY === "story" && storyTypeNoegle(FTF_STORYTYPE) === "Opbygning til deling" && !FTF_NYTNAVN) {
+    const oid = briefFtfStoryOpslagId(it, FTF_TITEL), op = oid ? (IDEER || []).find(function (x) { return String(x.id) === oid; }) : null;
+    if (op) {
+      let st = delingStory(op); if (!st) st = await delingStoryOpret(op, []);
+      if (!st || !st.id) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+      window.__FTF = null; window.__FTF_NY = null; SOEJLE_ARK_VALG = ""; window.__SOEJLE_ARK_SET = String(st.id);
+      try { bsFlytLuk(); } catch (e) {}
+      try { await ideDelete(it.id); } catch (e) {}
+      try { if (typeof renderCalendar === "function") renderCalendar(); } catch (e) {}
+      if (blivIKal) { try { husKvit("Gemt"); } catch (e) {} return; }
+      openBriefSide(st.id); return;
+    }
+  } } catch (e) {}
   const skrevet = await briefFtfSkriv(it, F);
   window.__SOEJLE_ARK_SET = String(id); SOEJLE_ARK_VALG = "";
   /* ARKET STÅR, TIL BRIEFEN ER FREMME (Ida 22/11: efter sidste trin »kommer [man] lige først retur i contentkalenderen inden man så lander på briefen«). MÅLT i selen 1440: arket lukkede, og kalenderen
@@ -28531,7 +28548,7 @@ async function briefFtfSkriv(it, F) {
   if ((F.trin.indexOf("hvad") > -1 || (F.ny && FTF_FRA_PLUS)) && FTF_HVAD) { const st = FTF_HVAD === "ide" ? "Idé" : (FTF_HVAD === "forslag" ? "Klar til godkendelse" : "Planlagt"); if (it.status !== st) { it.status = st; opd.status = st; } if (FTF_HVAD === "ide" && it.dato) { it.dato = null; opd.dato = null; } }
   if (F.trin.indexOf("soejle") > -1 && SOEJLE_ARK_VALG && SOEJLE_ARK_VALG !== "__ingen") { it.soejle = SOEJLE_ARK_VALG; opd.soejle = SOEJLE_ARK_VALG; }
   /* STORY FRA PLUSSET (REN FEJL, Ida 22/12 ordret: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): vælges »Story« på trinnet »Hvad vil du lave?«, springes formattrinnet over (PLUS_OPSTORY 10/12) — og typen blev aldrig skrevet: storyen blev gemt som et opslag uden navn og søjle. Svaret på »Opslag eller Story« tæller nu som formatet. Spærre: PLUSSTORY. */
-  const fmtTrin = F.trin.indexOf("format") > -1 || (F.trin.indexOf("opstory") > -1 && FTF_OPSTORY === "story" && /^story$/i.test(String(FTF_FORMAT || "")));
+  const fmtTrin = F.trin.indexOf("format") > -1 || (F.slut && F.trin.indexOf("opstory") > -1 && FTF_OPSTORY === "story" && /^story$/i.test(String(FTF_FORMAT || "")));   /* kun ved »Opret« (F.slut): lukkes arket før, er rækken stadig tom og fjernes af bsFlytLuk (Idas regel 4/11: en ny story, der lukkes uden »Opret«, findes ikke) — og et skift tilbage til Opslag efterlader ingen story */
   if (fmtTrin && FTF_FORMAT && FTF_FORMAT !== "__ingen") { it.brief.format = FTF_FORMAT; it.type = FTF_FORMAT; opd.type = FTF_FORMAT; opd.brief = it.brief; if (BRIEF_ID === id && BRIEF_STATE) BRIEF_STATE.format = FTF_FORMAT; }
   if (ftfNyPlus(it) && fmtTrin && /^story$/i.test(String(FTF_FORMAT || ""))) {   /* som plussets »Story« (opretOpslag): søjlen »Story« og navnet »Story N« for dagen, til kunden vælger et opslag */
     if (it.soejle !== "Story") { it.soejle = "Story"; opd.soejle = "Story"; }
