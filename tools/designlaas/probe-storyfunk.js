@@ -93,30 +93,11 @@
     t(!!e0().pOn, "C: målingen blev ikke tændt");
     var lag = (e0().tx && e0().tx.lag) || [];
     t(lag.length && lag.every(function (l) { return +l.y <= 40; }), "C: teksten blev ikke flyttet op over målingen (y=" + lag.map(function (l) { return l.y; }).join(",") + ")");
-    var kort = vaert.querySelector(".ss-pv .ss-pollv");
-    t(!!kort, "C: målingskortet står ikke på storyen");
+    /* SFMAAL (Ida 22/12 ca. 23.40: »meningsmålingen må ikke komme frem på billedet da det skal tilføjes manuelt efter! direkte på insta for at det virker«): målingskortet, »I Instagram« på kortet og trækket er taget af storyen; spørgsmål og svar står kun som noter under værktøjet */
+    t(!vaert.querySelector(".ss-pv .ss-pollv"), "C: målingen står på storybilledet (Ida 22/12: den sættes på i Instagram)");
     var lnC = vaert.querySelector(".sf-vaerk"), onC = lnC && lnC.querySelector(".sf-vk.on");
     if (onC) { var a1 = lnC.getBoundingClientRect(), b1 = onC.getBoundingClientRect(); t(b1.left >= a1.left - 1 && b1.right <= a1.right + 1, "C: det valgte værktøj står gemt i linjen (" + Math.round(b1.left) + "–" + Math.round(b1.right) + " af " + Math.round(a1.left) + "–" + Math.round(a1.right) + ")"); }
-    var tomOrd = vaert.querySelector(".sf-top .ss-pv .ss-tomtekst > span:last-child");
-    if (tomOrd && kort) { var tr = tomOrd.getBoundingClientRect(), kr0 = kort.getBoundingClientRect(); t(getComputedStyle(tomOrd).visibility === "hidden" || tr.bottom <= kr0.top || tr.top >= kr0.bottom, "C: målingen dækker ordet »" + tx(tomOrd) + "« i billedet"); }
-
-    /* B (3) · I Instagram */
-    var ig = kort && kort.querySelector(".sf-ig");
-    t(!!ig && tx(ig) === "I Instagram", "B: chippen »I Instagram« mangler på målingskortet");
-    if (ig) { var cs = getComputedStyle(ig); t(["rgb(104, 104, 104)"].indexOf(cs.color) > -1 && cs.backgroundColor === "rgb(248, 248, 248)", "B: chippen har farver uden for manualen (" + cs.color + " på " + cs.backgroundColor + ")"); }
-
-    /* C (4) · trækkes */
-    if (kort) {
-      var pv = kort.closest(".ss-pv"), r = pv.getBoundingClientRect(), kr = kort.getBoundingClientRect();
-      t(kr.top - r.top > r.height * 0.4, "C: målingskortet står ikke i den nederste del");
-      var y = r.top + r.height * 0.3, gemFoer = gemt;
-      var ev = function (type, yy) { var x = new PointerEvent(type, { bubbles: true, pointerId: 7, clientX: kr.left + kr.width / 2, clientY: yy, isPrimary: true }); kort.dispatchEvent(x); };
-      ev("pointerdown", kr.top + kr.height / 2); ev("pointermove", y); ev("pointerup", y);
-      var py = e0().py;
-      t(py != null && Math.abs(py - (30 - kr.height / r.height * 50)) < 6, "C: målingen fulgte ikke fingeren (py=" + py + ")");
-      await V(1200); t(gemt > gemFoer, "C: placeringen blev ikke gemt");
-      await tegn(); var k2 = vaert.querySelector(".ss-pv .ss-pollv"); t(k2 && Math.abs(parseFloat(k2.style.top) - py) < 0.2, "C: placeringen holdt ikke efter ny tegning");
-    }
+    t(!!vaert.querySelector("#bf_ss_0_q"), "C: spørgsmålet til målingen kan ikke skrives under værktøjet");
 
     /* B (3) · Kopiér målingen efter Download */
     var q = vaert.querySelector("#bf_ss_0_q"); if (q) { q.value = "Hvad vil du helst se?"; q.dispatchEvent(new Event("input", { bubbles: true })); }
