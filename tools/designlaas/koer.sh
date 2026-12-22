@@ -2209,6 +2209,18 @@ for KKPLB in "390 844" "1440 940"; do
   echo "${UDKKPL:-SELE KALPLUS FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDKKPL" | grep -q "SELE KALPLUS OK $1" || HERO_OK=0
 done
+# TITELRET (Ida 22/12 med skærmbilleder af briefen i Acorns.dks Content Studio, ordret: »3 forskellige fejl - men vigtigst - så kan jeg ikke rette titlen!«): probe-titelret.js —
+# en brief med lang titel: titlen og blyanten staar inde i topkortet, blyanten er ikke daekket, et tryk goer titlen skrivbar, den nye titel gemmes og staar i kortet bagefter, og titlen er ikke rullet.
+# Som kunden og som Ida inde hos kunden (#somkunde). Modproevet: falder paa live 3919 paa 1280/1440/1920 (blyanten paa x 1656, uden for kortet), bestaar med rettelsen.
+KTTR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-titelret.js")
+for KTTRB in "390 844 kunde" "1440 940 kunde" "1440 940 somkunde"; do
+  set -- $KTTRB
+  KTTRH=""; [ "$3" = "somkunde" ] && KTTRH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAAKTTR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026$KTTRH&bred=$1&hoej=$2&kode=$KTTR" 2>&1)
+  UDKTTR=$(echo "$RAAKTTR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TITELRET' | grep -av 'SELE TITELRET INFO')
+  echo "${UDKTTR:-SELE TITELRET FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
+  echo "$UDKTTR" | grep -q "SELE TITELRET OK $1" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
