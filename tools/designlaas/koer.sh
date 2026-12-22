@@ -1154,6 +1154,15 @@ for KUNB in "390 844"; do
   echo "${UDKUN:-SELE KALUGENU FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDKUN" | grep -q "SELE KALUGENU OK $1" || HERO_OK=0
 done
+# HAKLOADER loaderen blinker aldrig ved et langsomt skift (REN FEJL 22/12, hakjægeren hos GitHub 3926 og 3929, rigtig-tid-2 »Kalenderen → brief med cover«: »loaderen (markbilledet) blinker i 313–367 ms«; paa Macen paa 3929 vist fra 1069 ms i 377 ms): de 450 ms taelles fra foerste billede med loaderen, ikke fra det oejeblik den saettes paa siden. probe-hakloader.js paa 390 og 1440 — skiftet holdes, siden er blokeret 200 ms foer loaderen males, og slippes skiftet straks efter, ses den stadig i mindst 400 ms. Modproevet: faldt paa live 3929 (240 ms), bestaar.
+KHAKL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hakloader.js")
+for HAKLB in "390 844" "1440 940"; do
+  set -- $HAKLB
+  RAAHAKL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHAKL" 2>&1)
+  UDHAKL=$(echo "$RAAHAKL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HAKLOADER')
+  echo "${UDHAKL:-SELE HAKLOADER FEJL $1: ingen maaling}"
+  echo "$UDHAKL" | grep -q "SELE HAKLOADER OK $1" || HERO_OK=0
+done
 # POPSLOER (Ida 17/12: »havde vi ikke aftalt at når der var pop up skulle baggrunden blive mørkere?« · hvid på hvid = tydelig skygge · »Vælg aktivitet« som samme liste som »Vælg kategori«): »Hvad lavede du her?« står paa husets sloer,
 # kortet har hvid ramme og husets tydelige skygge, aktivitetslisten har kategorilistens raekker, og husets spoergeark staar paa sloer. probe-popsloer.js paa 390 og 1440. Faldt paa live 3811.
 KPSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-popsloer.js")
