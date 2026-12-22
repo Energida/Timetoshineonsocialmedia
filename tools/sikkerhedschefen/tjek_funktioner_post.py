@@ -17,6 +17,8 @@ AABNE = {
     # 19/12 (Le Chef, løfte 18): Codex' to afklaringsfunktioner fra 18/12 er bevidst offentlige — et anonymt POST skal afvises med 403.
     "afklaring-booking": ({403}, "Stripes tilbagesendelse efter betaling — kun GET med en betalt live-session"),
     "afklaring-signal": ({403}, "samtykket fra landingssiden (som en pixel) — kun Origin energida.dk, formatet tjekkes"),
+    # 22/12 (løfte 18, Mails-tråden): sporingspixel og klik i mails fra mail-outlook — et anonymt POST afvises med 401, før noget læses.
+    "mail-spor": ({401}, "pixel og klik i mails — kræver underskrift for præcis den modtagerrække"),
 }
 REF = "eikcvvppuphnananxcvp"
 
@@ -82,7 +84,7 @@ def funktioner_uden_vagt(mappe):
         if f in AABNE or not os.path.exists(p): continue
         s = open(p, encoding="utf-8").read(); s = s[max(0, s.find("Deno.serve")):]
         krop = min([x for x in (s.find("req.json()"), s.find("req.text()"), s.find("req.formData()")) if x >= 0] or [10 ** 9])
-        vagt = min([x for x in (s.find('headers.get("Authorization")'), s.find('headers.get("x-ur-noegle")')) if x >= 0] or [10 ** 9])
+        vagt = min([x for x in (s.find('headers.get("Authorization")'), s.find('headers.get("x-ur-noegle")'), s.find("headers.get('x-ur-noegle')")) if x >= 0] or [10 ** 9])   # 22/12: profil-mail skriver med enkelte anførselstegn
         if not vagt < krop: ud.append(f)
     return ud
 

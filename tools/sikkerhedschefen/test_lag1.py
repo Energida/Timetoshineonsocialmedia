@@ -452,6 +452,10 @@ class TestAiFunktionerKraeverLogin(unittest.TestCase):
     def test_funktion_uden_vagt_fanges(self):
         from sikkerhedschefen.tjek_funktioner_post import funktioner_uden_vagt
         self.assertEqual(funktioner_uden_vagt(self.mappe(GAMMEL_FN)), ["ai-kollega"]); self.assertEqual(funktioner_uden_vagt(self.mappe(NY_FN)), [])
+    def test_urnoegle_med_enkelte_anfoerselstegn(self):   # 22/12 (løfte 18): profil-mail skriver headers.get('x-ur-noegle')
+        from sikkerhedschefen.tjek_funktioner_post import funktioner_uden_vagt
+        self.assertEqual(funktioner_uden_vagt(self.mappe("Deno.serve(async(req)=>{if(!samme(String(req.headers.get('x-ur-noegle')||''),key))return svar({},401);const b=await req.json();});")), [])
+        self.assertEqual(funktioner_uden_vagt(self.mappe("Deno.serve(async(req)=>{const b=await req.json();if(!samme(String(req.headers.get('x-ur-noegle')||''),key))return svar({},401);});")), ["ai-kollega"])
     def test_app_med_offentlig_noegle_fanges(self):
         from sikkerhedschefen.tjek_funktioner_post import app_kalder_med_offentlig_noegle as f
         gammel = 'const res = await fetch(window.SUPABASE_URL + "/functions/v1/ai-kollega", {\n  method: "POST",\n  headers: { "Authorization": "Bearer " + window.SUPABASE_ANON_KEY, "apikey": window.SUPABASE_ANON_KEY },'

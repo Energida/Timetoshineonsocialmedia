@@ -1,0 +1,180 @@
+// MAIL-OUTLOOK · Edge Function "mail-outlook"   (Hurtigsporet 19/12 — IKKE lagt op; rolletesten i 4-rolletest.md er defineret før deploy)
+//
+// Ida 19/12 via Le Chef, ordret: »den største drøm for mig er faktisk at mails bliver funktionelt for mig, så jeg kan sende en mail via mails i systemet og så tracke på dem! Men hvor kunden oplever at det er en almindelig outlook!!«
+// Backstage › Mails › »Mails via Outlook« sender som Idas egen Microsoft 365-postkasse (kontakt@energida.dk) via Microsoft Graph: hendes afsender, ingen »via«, ingen skabelon,
+// mailen ligger i Sendt, svar lander i hendes Outlook. Brevo-vejen (mail-udsend) er urørt.
+//
+// Deploy: af den tråd, der må lægge op. Verify JWT TIL — aldrig --no-verify-jwt.
+//
+// SIKKERHEDSKONTRAKTENS SEKS LINJER (§3):
+//   1. Verify JWT: TIL.
+//   2. Hvem må kalde den: kun administratorer (er_admin() spurgt SOM kalderen, §4 — mønsteret fra mail-udsend/kunde-admin).
+//   3. Egen authorization: ja — kalderens token → getUser + er_admin() skal svare true, ellers 401/403. Modtagerne vælges ALDRIG som frie adresser:
+//      kalderen sender kontakt-id'er (uuid), og adresserne slås op i contacts SOM kalderen (RLS). »til: mig« sender kun til kalderens egen login-mail.
+//   4. Service-role: NEJ til data. SUPABASE_SERVICE_ROLE_KEY bruges KUN som hemmelighed til at underskrive pixel-/link-adresser (HMAC),
+//      så mail-spor kan bevise, at adressen kom fra os. Den forlader aldrig funktionen.
+//   5. Når (som kalderen, under RLS): contacts (læse id, email, status, source, kontaktperson, kunde, mail_ok, spor_ok), mail_afmeldt (læse),
+//      mail_outlook (skrive én række pr. mail), mail_spor (skrive/opdatere én række pr. modtager), mail_signatur (læse de fem signaturbilleder). Microsoft Graph med GRAPH_TENANT_ID/GRAPH_CLIENT_ID/
+//      GRAPH_CLIENT_SECRET (sat af Ida; Claude ser dem aldrig) og KUN Exchange-rollerne »Application Mail.Send« og »Application Mail.ReadBasic« afgrænset til
+//      kontakt@energida.dk: sendMail, og læsning af afsender/tid/samtale-id i Sendt og Indbakke — aldrig mailenes indhold.
+//   6. Direkte omkostning: nej — Graph er med i Microsoft 365. Lofter: 250 modtagere pr. kald, 280 pr. døgn (målt i mail_spor), én mail ad gangen (Exchange tillader 30/min).
+//
+// Tilstande:  { emne, tekst, til, kontakter: [uuid] }  → sender, svarer { ok, mail_id, sendt, sprunget, fejl }
+//             { proev: true, til, kontakter }         → sender intet, svarer med hvor mange der får den, og hvor mange der spores
+//             { art: "proeve", emne, tekst, kontakter: [uuid?] } → sender KUN til kalderens egen login-mail, flettet med den første kontakts fornavn; intet gemmes (MAILOUT2, Ida 21/12)
+//             { art: "svar", mail_id }                → læser Idas indbakke via Graph og sætter svaret_at (kun afsender + tid)
+// UKENDELIG FRA OUTLOOK (Ida 19/12: »kunden må på ingen måde kunne se det ikke er en outlook mail og signaturen skal være ens«): mailen bygges i krop.js som Outlook selv
+//   (Aptos 12 pt, én <div> pr. linje), Idas signatur 1:1 med inline cid-billeder, klik og pixel over b2b.energida.dk/l/… (Cloudflare-proxy), ingen List-Unsubscribe,
+//   ingen afmeldingslink og ingen stop-sætning (Ida 21/12: »intet sted skal man kunne se, at den er sendt ud til flere, eller den er automatisk«). Graph sendMail sætter ingen X-Mailer; afsender er postkassens eget navn.
+// SPORING (Idas svar 21/12 via Le Chef: »Klik hos alle kunder«): omskrevne links (klik og besøg på hjemmesiden) hos ALLE modtagere; pixlen (åbninger) KUN hos
+//   contacts.spor_ok === true (»Må spores« på CRM-kortet, standard nej). mail_spor.spores = kopi af spor_ok i afsendelsesøjeblikket og styrer kun åbninger.
+// ============================================================================
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { bygMail, SIGNATUR, SIGNATUR_CID } from "./krop.js";
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { ...cors, "Content-Type": "application/json" } }); }
+const POSTKASSE = "kontakt@energida.dk", AFSENDER = "Ida Jessen - Energida";   /* som i Idas egne mails (Le Chef 19/12) */
+const LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang"];
+const MAKS_KALD = 250, MAKS_DOEGN = 280;
+const UUID = /^[0-9a-f-]{36}$/i;
+
+async function hmac(tekst: string) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const s = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(tekst)));
+  return Array.from(s).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+function rens(t: string) { return String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string)); }
+
+/* IDAS SIGNATUR 1:1 (Ida 19/12: »signaturen skal være ens«): HTML'en står ordret i krop.js (SIGNATUR, fra hendes mail 17/12). De fem billeder lægger Ida ind én gang
+   i Mails via Outlook › Signatur (tabellen mail_signatur, kun admin under RLS — læses her SOM kalderen). De sættes på som inline-vedhæftninger med samme cid, som Outlook
+   selv gør. Mangler ét billede: intet sendes. */
+async function signaturHent(db: any) {
+  const { data, error } = await db.from("mail_signatur").select("navn,type,data").in("navn", SIGNATUR_CID);
+  if (error || !Array.isArray(data)) return null;
+  const bilag: any[] = [];
+  for (const c of SIGNATUR_CID) {
+    const r = (data as any[]).find((x) => x.navn === c);
+    if (!r || !/^image\/(png|jpeg)$/.test(String(r.type)) || !/^[A-Za-z0-9+/=]{100,}$/.test(String(r.data))) return null;
+    bilag.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: c + (r.type === "image/png" ? ".png" : ".jpg"), contentType: r.type, contentBytes: r.data, isInline: true, contentId: c });
+  }
+  return { html: SIGNATUR, bilag };
+}
+
+async function graphToken() {
+  const t = Deno.env.get("GRAPH_TENANT_ID"), c = Deno.env.get("GRAPH_CLIENT_ID"), s = Deno.env.get("GRAPH_CLIENT_SECRET");
+  if (!t || !c || !s) return null;
+  const r = await fetch("https://login.microsoftonline.com/" + encodeURIComponent(t) + "/oauth2/v2.0/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: c, client_secret: s, scope: "https://graph.microsoft.com/.default", grant_type: "client_credentials" }) });
+  if (!r.ok) return null; const j = await r.json(); return j.access_token as string;
+}
+const G = "https://graph.microsoft.com/v1.0/users/" + encodeURIComponent(POSTKASSE);
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return svar({ fejl: "Brug POST." }, 405);
+  const jwt = String(req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return svar({ fejl: "Du er ikke logget ind." }, 401);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + jwt } } });
+  const { data: bruger, error: bFejl } = await db.auth.getUser(jwt);
+  if (bFejl || !bruger?.user) return svar({ fejl: "Du er ikke logget ind." }, 401);
+  const { data: erAdmin, error: aFejl } = await db.rpc("er_admin");
+  if (aFejl) return svar({ fejl: "Kunne ikke slå din adgang op." }, 401);
+  if (erAdmin !== true) return svar({ fejl: "Kun administratorer kan sende mails." }, 403);
+
+  let krop: any = {}; try { krop = await req.json(); } catch (_e) { return svar({ fejl: "Mailen manglede." }, 400); }
+
+  /* SVAR: læs Idas indbakke (kun afsender, tid og samtale) — Mail.ReadBasic */
+  if (krop.art === "svar") {
+    const mailId = String(krop.mail_id || ""); if (!UUID.test(mailId)) return svar({ fejl: "Ukendt mail." }, 400);
+    const { data: rk } = await db.from("mail_spor").select("id,email,graph_samtale_id,svaret_at,sendt_at").eq("mail_id", mailId).not("graph_samtale_id", "is", null).is("svaret_at", null);
+    if (!rk || !rk.length) return svar({ ok: true, nye: 0 }, 200);
+    const tok = await graphToken(); if (!tok) return svar({ fejl: "ikke-klar" }, 503);
+    let nye = 0;
+    for (const r of rk as any[]) {
+      const q = G + "/messages?$select=from,receivedDateTime&$top=10&$filter=" + encodeURIComponent("conversationId eq '" + String(r.graph_samtale_id).replace(/'/g, "''") + "'");
+      const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } }); if (!g.ok) continue;
+      const j = await g.json(); const fra = (j.value || []).find((m: any) => String(m?.from?.emailAddress?.address || "").toLowerCase() === String(r.email).toLowerCase());
+      if (fra) { const u = await db.from("mail_spor").update({ svaret_at: fra.receivedDateTime }).eq("id", r.id).select("id"); if (u.data && u.data.length) nye++; }
+    }
+    return svar({ ok: true, nye }, 200);
+  }
+
+  const emne = String(krop.emne || "").replace(/[\r\n]/g, " ").trim().slice(0, 200);
+  const tekst = String(krop.tekst || "").trim();
+  const til = String(krop.til || "");
+  if (!emne || !tekst || tekst.length > 50000) return svar({ fejl: "Mailen manglede emne eller tekst." }, 400);
+  const fornavn = (k: any) => String(k?.kontaktperson || "").trim().split(/\s+/)[0] || "";
+
+  /* PRØVE TIL IDA SELV (MAILOUT2): kun til kalderens egen login-mail, flettet med den første kontakts fornavn (slået op SOM kalderen under RLS); ingen sporing, intet i mail_outlook/mail_spor */
+  if (krop.art === "proeve") {
+    const mig = String(bruger.user.email || "").toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mig)) return svar({ fejl: "Din login-mail mangler." }, 400);
+    const id = (Array.isArray(krop.kontakter) ? krop.kontakter : []).map((v: unknown) => String(v)).find((v: string) => UUID.test(v));
+    let navn = "Ida"; if (id) { const { data: kk } = await db.from("contacts").select("kontaktperson").eq("id", id).maybeSingle(); navn = fornavn(kk); }
+    const tok = await graphToken(); if (!tok) return svar({ fejl: "ikke-klar" }, 503);
+    const sig = await signaturHent(db); if (!sig) return svar({ fejl: "Læg de fem billeder i Signatur først. Intet er sendt." }, 503);
+    const { html } = bygMail({ tekst, navn, gruppe: false, signatur: sig.html, spor: null });
+    const r = await fetch(G + "/sendMail", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: { subject: emne, from: { emailAddress: { name: AFSENDER, address: POSTKASSE } }, body: { contentType: "HTML", content: html }, toRecipients: [{ emailAddress: { address: mig } }], attachments: sig.bilag }, saveToSentItems: false }) });
+    return r.status === 202 ? svar({ ok: true, proeve: true }, 200) : svar({ fejl: "graph " + r.status }, 502);
+  }
+
+  let ud: any[] = []; const sprunget = { udenMail: 0, afmeldt: 0, ikkeJa: 0 };
+  if (til === "mig") {
+    ud = [{ id: null, email: String(bruger.user.email || "").toLowerCase(), navn: "Ida", spores: false }];
+  } else {
+    const ids = Array.from(new Set((Array.isArray(krop.kontakter) ? krop.kontakter : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x))));
+    if (!ids.length) return svar({ fejl: "Ingen modtagere." }, 400);
+    if (ids.length > MAKS_KALD) return svar({ fejl: "Højst " + MAKS_KALD + " modtagere ad gangen." }, 400);
+    const { data: kontakter, error: kFejl } = await db.from("contacts").select("id,email,status,source,kontaktperson,kunde,mail_ok,spor_ok").in("id", ids);
+    if (kFejl) return svar({ fejl: "Kunne ikke læse kontakterne." }, 500);
+    const { data: afm } = await db.from("mail_afmeldt").select("email"); const afmeldt = new Set((afm || []).map((x: any) => String(x.email).toLowerCase()));
+    const sete = new Set<string>();
+    for (const k of (kontakter || []) as any[]) {
+      const e = String(k.email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { sprunget.udenMail++; continue; }
+      if (sete.has(e)) continue; sete.add(e);
+      if (afmeldt.has(e)) { sprunget.afmeldt++; continue; }
+      const erLead = LEAD_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) >= 0 && String(k.source || "").trim() !== "Gamle kunder";
+      if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }
+      ud.push({ id: k.id, email: e, navn: fornavn(k), spores: k.spor_ok === true });   /* kun fornavnet — aldrig firmanavnet i »Hej {fornavn}« (MAILOUT2) */
+    }
+  }
+  if (krop.proev) return svar({ ok: true, proev: true, faar: ud.length, spores: ud.filter((m) => m.spores).length, sprunget }, 200);
+  if (!ud.length) return svar({ ok: true, sendt: 0, sprunget, fejl: 0 }, 200);
+
+  const doegn = new Date(Date.now() - 864e5).toISOString();
+  const { count } = await db.from("mail_spor").select("id", { count: "exact", head: true }).not("sendt_at", "is", null).gte("sendt_at", doegn);
+  if ((count || 0) + ud.length > MAKS_DOEGN) return svar({ fejl: "Det sidste døgn er der sendt " + (count || 0) + " mails via Outlook. Send resten i morgen." }, 429);
+
+  const tok = await graphToken(); if (!tok) return svar({ fejl: "ikke-klar" }, 503);
+  const sig = await signaturHent(db); if (!sig) return svar({ fejl: "Læg de fem billeder i Signatur først. Intet er sendt." }, 503);
+  const gruppe = til !== "udvalgte" && til !== "mig";   /* 1:1-mail: ingen afmeldingssætning (Le Chef 19/12) */
+  const ny = await db.from("mail_outlook").insert({ emne, tekst, til, antal: ud.length }).select("id").single();
+  if (ny.error || !ny.data) return svar({ fejl: "Mailen kunne ikke gemmes." }, 500);
+  const mailId = ny.data.id as string;
+
+  let sendt = 0, fejl = 0;
+  for (const m of ud) {
+    const rk = await db.from("mail_spor").insert({ mail_id: mailId, kontakt_id: m.id, navn: m.navn, email: m.email, spores: m.spores }).select("id").single();
+    if (rk.error || !rk.data) { fejl++; continue; }
+    const sid = rk.data.id as string, t = await hmac("spor:" + sid);
+    const { html, links } = bygMail({ tekst, navn: m.navn, gruppe, signatur: sig.html, spor: { sid, t, pixel: m.spores === true } });
+    const foer = new Date(Date.now() - 5000).toISOString();
+    const r = await fetch(G + "/sendMail", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: { subject: emne, from: { emailAddress: { name: AFSENDER, address: POSTKASSE } }, body: { contentType: "HTML", content: html }, toRecipients: [{ emailAddress: { address: m.email } }], attachments: sig.bilag }, saveToSentItems: true }) });
+    if (r.status !== 202) { fejl++; await db.from("mail_spor").update({ fejl: "graph " + r.status }).eq("id", sid); continue; }
+    sendt++;
+    /* Find den sendte mail i Sendt (Mail.ReadBasic: kun afsender, modtager, tid og samtale-id) for at kunne se svar */
+    let samtale: string | null = null, beskedId: string | null = null;
+    try {
+      await new Promise((x) => setTimeout(x, 1500));
+      const q = G + "/mailFolders/sentitems/messages?$select=conversationId,internetMessageId,toRecipients,subject,sentDateTime&$top=10&$orderby=sentDateTime desc&$filter=" + encodeURIComponent("sentDateTime ge " + foer);
+      const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } });
+      if (g.ok) { const j = await g.json(); const f = (j.value || []).find((x: any) => x.subject === emne && (x.toRecipients || []).some((y: any) => String(y?.emailAddress?.address || "").toLowerCase() === m.email)); if (f) { samtale = f.conversationId; beskedId = f.internetMessageId; } }
+    } catch (_e) { /* svar kan så ikke ses for denne modtager; mailen er sendt */ }
+    await db.from("mail_spor").update({ sendt_at: new Date().toISOString(), graph_samtale_id: samtale, graph_besked_id: beskedId, links }).eq("id", sid);
+  }
+  return svar({ ok: true, mail_id: mailId, sendt, sprunget, fejl }, 200);
+});

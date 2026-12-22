@@ -19,17 +19,30 @@
 //   4. Service-role: JA, men først EFTER verificeret hemmelighed (§4: der er ingen bruger at spørge som).
 //   5. Når: virksomhedskoder (læse kode, forloeb, aktiv) · lektion_oevelser (læse »ygt:dage«) · skema_svar (læse kunde_def + ygt_start pr. kode og
 //      ENERGIDA/Ida/mail_tekster) · auth.users (læse e-mail, navn og kode via listUsers) · mail_afmeldt (læse) ·
-//      mail_log (læse + skrive én række pr. sendt mail). Skriver intet andet.
+//      lektioner (læse id, video_link og skjult, kun som indholdsstop) · mail_log (læse + skrive én række pr. sendt mail). Skriver intet andet.
 //   6. Direkte omkostning: nej — Brevo Free (300 mails/dag delt). Loft: 200 pr. kald og 280 sendte pr. døgn
 //      målt i mail_log. Samme modul sendes aldrig to gange til samme adresse (unikt indeks mail_log_en_gang).
 // ============================================================================
 
 // 11/12: kunde_def.test udelukkes før modtagerlisten. Fejl ved opslag stopper kørslen.
 // Eksisterende seks sikkerhedslinjer, cron-adgang og omkostningslofter er uændrede.
+// 19/12 (Hurtigsporet flettede Codex 10/12 ind): {modulnummer} i tekst og knap erstattes med kundens modulnummer, knappen linker til modulets første synlige lektion,
+//   og intet sendes om et modul uden synlig video (indholdsstop: lektioner læses). Linje 5 har fået »lektioner«; de øvrige fem linjer er uændrede.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { mailErTester } from "../_shared/mail-kunder.ts";
 
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { "Content-Type": "application/json" } }); }
+
+function modulMailData(nr: string, lektionId?: string) {
+  const k = String(nr || ""); if (!/^(?:[1-9]|10|11)$/.test(k)) return null;
+  const id = String(lektionId || k + "-1"); if (!/^\d+-[A-Za-z0-9_-]+$/.test(id) || id.split("-")[0] !== k) return null;
+  return { nummer: String(Math.max(0, Number(k) - 1)), url: "https://b2b.energida.dk/#lektion=" + encodeURIComponent(id) };
+}
+function modulMailHarIndhold(lektioner: any[], def: any, nr: string) {
+  if (!modulMailData(nr) || !Array.isArray(lektioner)) return false;
+  const adg = Array.isArray(def && def.lektion_adgang) && def.lektion_adgang.length ? new Set(def.lektion_adgang) : null;
+  return lektioner.some((l: any) => String(l.id || "").split("-")[0] === String(nr) && l.skjult !== true && !!String(l.video_link || "").trim() && (!adg || adg.has(l.id)));
+}
 
 /* Samme tal som YGT_DAG i index.html (modul 1 og 2 på dag 0, derefter et modul hver 7. dag). Modul 3 = »Modul 2« for kunden (modulVisNr). */
 const YGT_DAG: Record<string, number> = { "1": 0, "2": 0, "3": 7, "4": 14, "5": 21, "6": 28, "7": 35, "8": 42, "9": 49, "10": 56, "11": 63 };
@@ -67,7 +80,7 @@ function mailsTekstHtml(t, midt, ekstra) {
   /* KURSIV · LINK · PUNKTER (Idas klik 15/11): *ord* = kursiv, [ord](https://…) = link (kun https), en blok, hvor hver linje starter med »- « = punkter. Alt andet er tekst. */
   const fmt = function (x) { return esc(x).replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)<>"]+)\)/g, '<a href="$2" style="color:#FC2404;text-decoration:underline;">$1</a>').replace(/\*\*([^*\n]+)\*\*/g, '<b style="font-weight:600;">$1</b>').replace(/(^|[\s(>])\*([^*\n]+)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>'); };
   return String(t || "").split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) {
-    const l = p.split("\n"); if (l.every(function (x) { return /^\s*[-•]\s+/.test(x); })) return '<ul style=""margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:left;' + ekstra + '">' + l.map(function (x) { return '<li style="margin:0 0 4px;">' + fmt(x.replace(/^\s*[-•]\s+/, "")) + '</li>'; }).join("") + '</ul>';
+    const l = p.split("\n"); if (l.every(function (x) { return /^\s*[-•]\s+/.test(x); })) return '<ul style="margin:0 0 12px;padding-left:22px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:left;' + ekstra + '">' + l.map(function (x) { return '<li style="margin:0 0 4px;">' + fmt(x.replace(/^\s*[-•]\s+/, "")) + '</li>'; }).join("") + '</ul>';
     return '<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#1A1A1A;text-align:' + al + ';' + ekstra + '">' + fmt(p).replace(/\n/g, "<br>") + '</p>';
   }).join("");
 }
@@ -208,13 +221,18 @@ Deno.serve(async (req) => {
   /* Startdatoerne (config · ygt_start, tidligste dato pr. kode — som ygtStartHent) og kursus-typen (kunde_def) */
   const { data: cfg, error: cfgFejl } = await db.from("skema_svar").select("kode,skema,svar").eq("navn", "config").in("skema", ["ygt_start", "kunde_def"]).in("kode", ygt);
   if (cfgFejl) return svar({ fejl: "Kunne ikke læse kundeopsætningen." }, 500);
+  const kundeDefs: Record<string, any> = {};
   const start: Record<string, string> = {}, kursus: Record<string, boolean> = {}, testere: Record<string, boolean> = {};
   for (const r of (cfg || []) as any[]) {
     const k = String(r.kode || "").toUpperCase();
-    if (r.skema === "kunde_def") { if (r.svar && r.svar.type === "kursus") kursus[k] = true; if (mailErTester(r.svar)) testere[k] = true; continue; }
+    if (r.skema === "kunde_def") { kundeDefs[k] = r.svar || {}; if (r.svar && r.svar.type === "kursus") kursus[k] = true; if (mailErTester(r.svar)) testere[k] = true; continue; }
     const d = String((r.svar && r.svar.dato) || "");
     if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!start[k] || d < start[k])) start[k] = d;
   }
+
+  /* En dato alene betyder ikke, at kunden har et modul at åbne. Samme video-/skjult-/adgangsfilter som kundeappens aktive lektioner. */
+  const { data: lektioner, error: lekFejl } = await db.from("lektioner").select("id,video_link,skjult,sortering");
+  if (lekFejl || !Array.isArray(lektioner)) return svar({ fejl: "Kunne ikke kontrollere modulindholdet." }, 500);
 
   /* Hvilket modul åbner (+ dage) i dag — eller i går, hvis uret missede en time (aldrig to gange: mail_log) */
   const igaar = plusDage(nu.dato, -1);
@@ -223,6 +241,7 @@ Deno.serve(async (req) => {
     if (testere[k] || !kursus[k] || !start[k]) continue;
     for (const nr of Object.keys(YGT_DAG)) {
       if (YGT_DAG[nr] === 0) continue;   /* modul 0 og 1 er åbne fra start — dem siger velkomstmailen */
+      if (!modulMailHarIndhold(lektioner, kundeDefs[k], nr)) continue;
       if (EFTER[nr]) continue;   /* åbner ved gennemførelse, ikke på en dag */
       const aab = DATO[nr] ? (DATO[nr] < start[k] ? start[k] : DATO[nr]) : plusDage(start[k], YGT_DAG[nr]);   /* samme regel som kundens lås (ygtAabnerFra) */
       const dag = plusDage(aab, dage);
@@ -250,10 +269,12 @@ Deno.serve(async (req) => {
     if (brugere.length < 200) break;
   }
 
-  const { data: afm } = await db.from("mail_afmeldt").select("email");
+  const { data: afm, error: afmFejl } = await db.from("mail_afmeldt").select("email");
+  if (afmFejl || !Array.isArray(afm)) return svar({ fejl: "Kunne ikke kontrollere mailhistorik eller afmeldinger." }, 500);
   const afmeldt = new Set((afm || []).map((x: any) => String(x.email).toLowerCase()));
   const ids = Array.from(new Set(modtagere.map((x) => "modul-" + x.nr)));
-  const { data: tidl } = await db.from("mail_log").select("email,mail_id").in("mail_id", ids).eq("status", "sendt");
+  const { data: tidl, error: tidlFejl } = await db.from("mail_log").select("email,mail_id").in("mail_id", ids).eq("status", "sendt");
+  if (tidlFejl || !Array.isArray(tidl)) return svar({ fejl: "Kunne ikke kontrollere mailhistorik eller afmeldinger." }, 500);
   const sendtFoer = new Set((tidl || []).map((x: any) => x.mail_id + "|" + String(x.email).toLowerCase()));
   const ud = modtagere.filter((x) => !afmeldt.has(x.email) && !sendtFoer.has("modul-" + x.nr + "|" + x.email));
   const sprunget = { afmeldt: modtagere.filter((x) => afmeldt.has(x.email)).length, alleredeSendt: modtagere.length - ud.length - modtagere.filter((x) => afmeldt.has(x.email)).length };
@@ -262,7 +283,8 @@ Deno.serve(async (req) => {
   if (!ud.length) return svar({ ok: true, sendt: 0, sprunget }, 200);
 
   const doegn = new Date(Date.now() - 864e5).toISOString();
-  const { count } = await db.from("mail_log").select("id", { count: "exact", head: true }).eq("status", "sendt").gte("created_at", doegn);
+  const { count, error: countFejl } = await db.from("mail_log").select("id", { count: "exact", head: true }).eq("status", "sendt").gte("created_at", doegn);
+  if (countFejl || count == null || !Number.isSafeInteger(count) || count < 0) return svar({ fejl: "Kunne ikke kontrollere mailhistorik eller afmeldinger." }, 500);
   const plads = Math.max(0, Math.min(MAKS_KALD, MAKS_DOEGN - (count || 0)));
   const noegle = Deno.env.get("BREVO_API_KEY"); if (!noegle) return svar({ fejl: "ikke-klar" }, 503);
 
@@ -274,8 +296,13 @@ Deno.serve(async (req) => {
     const krav = await db.from("mail_log").insert({ email: x.email, mail_id: mailId, emne: m.emne, status: "sendt" }).select("id");
     if (krav.error || !krav.data || !krav.data.length) continue;
     const rid = krav.data[0].id;
-    const mx = { ...m, fliser: x.kode ? m.fliser : m.fliser.filter((f: any) => !(f && f.harKode)) };
-    const html = maerk(mailsHtml(mx, { navn: x.navn, kollegakode: x.kode, knapUrl: "https://b2b.energida.dk/" }), mailId);
+    const adg = Array.isArray(kundeDefs[x.kode]?.lektion_adgang) && kundeDefs[x.kode].lektion_adgang.length ? new Set(kundeDefs[x.kode].lektion_adgang) : null;
+    const foerste = (lektioner || []).filter((l: any) => String(l.id || "").split("-")[0] === x.nr && l.skjult !== true && !!String(l.video_link || "").trim() && (!adg || adg.has(l.id))).sort((a: any, b: any) => (Number(a.sortering) || 0) - (Number(b.sortering) || 0) || String(a.id).localeCompare(String(b.id), "da", { numeric: true }))[0];
+    const modul = foerste ? modulMailData(x.nr, foerste.id) : null; if (!modul) continue;
+    const modulTekst = (t: any) => String(t || "").replace(/\{modulnummer\}/g, modul.nummer);
+    const modulFliser = m.fliser.map((f: any) => ({ ...f, tekst: modulTekst(f.tekst), et: modulTekst(f.et), knap: modulTekst(f.knap), ...(String(f.knap || "").includes("{modulnummer}") ? { knapLink: modul.url } : {}), ...(f.t === "knap" && String(f.tekst || "").includes("{modulnummer}") ? { link: modul.url } : {}) }));
+    const mx = { ...m, fliser: x.kode ? modulFliser : modulFliser.filter((f: any) => !(f && f.harKode)) };
+    const html = maerk(mailsHtml(mx, { navn: x.navn, kollegakode: x.kode, knapUrl: modul.url }), mailId);
     let ok = false, besked: string | null = null, brevoId: string | null = null;
     try {
       const r = await fetch("https://api.brevo.com/v3/smtp/email", {
