@@ -2315,6 +2315,17 @@ for DLAB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDDLA:-SELE DELINGALLE FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDDLA" | grep -q "SELE DELINGALLE OK" || HERO_OK=0
 done
+# SLETBLIV man bliver, hvor man slettede (REN FEJL 22/12, Ida: »når jeg sletter et opslag så ryger det i indbakken?«): »Slet opslaget« i kalenderens og Idébankens menu arkiverede opslaget og kastede kunden over i Indbakken (indbakkenAaben → showTab(23)).
+# probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
+KSLB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sletbliv.js")
+for SLBB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $SLBB
+  SLBH=""; [ "$3" = "somkunde" ] && SLBH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAASLB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSLB$SLBH" 2>&1)
+  UDSLB=$(echo "$RAASLB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SLETBLIV')
+  echo "${UDSLB:-SELE SLETBLIV FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDSLB" | grep -q "SELE SLETBLIV OK" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
