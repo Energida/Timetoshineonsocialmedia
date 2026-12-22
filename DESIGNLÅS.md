@@ -9,6 +9,13 @@
 > **INGEN VERSALER (Ida 11/12: »jeg vil gerne have at alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«):** alle etiketter i versaler med spatiering (fx »OPGAVE 2.4 · 2 AF 2«, »FORTSÆT HVOR DU SLAP«, »LEKTIONERNE«, ugedagene i kalendere, »EKSEMPEL«, »UGE 50«) skrives i Poppins med almindeligt stort begyndelsesbogstav og uden spatiering, som b2b-dashboardets overskrifter (»I dag«). Aldrig `text-transform:uppercase`, aldrig `letter-spacing` på etiketter. Spærre: VERSALER.
 > ═══════════════════════════════════════════════════════════════
 
+
+## LÅST · 22. december · MIN NOTESBOG OG MINE REDSKABER KUN HOS YOU GOT THIS (REN FEJL, Ida 22/12 med skærmbillede af Acorns Studio-menuen)
+- Idas ord: »min kunde Acorns som er I GOT YOU kan se min notesbog og mine redskaber?! Det skal KUN være you got this kunder!!!«
+- »Min notesbog« og »Mine redskaber« står kun i menuen hos YOU GOT THIS-kunder (`ygtHold`: kursus med forløbet YOU GOT THIS, også »— DETAIL«, og Gratis kursusadgang). Computerens sidemenu, telefonens Mere og Profil.
+- Alle andre kunder (Content Planner som ACORNS2026 og IDAENERGIDA, forløb som HINGES2026 og ENERGIDA, forløb med lektionsadgang) har menuen fra før 15/12.
+- **VÆLTER** »alle forløbskunder« (Le Chef 15/12, `mredForloebKunde`).
+- **Spærre:** MREDKUNYGT (`tools/designlaas/probe-mredkunygt.js`, 390 og 1440): fem kunder, to skal have punkterne, tre må ikke. Falder på live 3919 og består med rettelsen.
 ## LÅST · 21. december · MAILS I BACKSTAGE: ÉT OVERBLIK · NY MAIL I TRE FLISER · KLIK HOS ALLE (Idas »Ja, læg det ud« 21/12 via Le Chef, billedside 1797849632-8732)
 Kortets spørgsmål ordret: »Skal det nye Mails i Backstage tages i brug? Billederne viser det nye overblik, Ny mail med fornavn og »Send en prøve til mig« og en sendt mail med åbnet, klik og svar. Det er kun dig, der ser Backstage.«
 Baggrund (Ida 21/12): »Vi skal simpelthen have 100% styr på mails … intet sted skal man kunne se, at den er sendt ud til flere, eller den er automatisk … Alt er forskelligt. Jeg har brug for et fuldstændig nyt design på mails«.
