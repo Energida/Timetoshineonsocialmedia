@@ -85,6 +85,7 @@
     try { await ssDownload(0); } finally { setTimeout(function () { HTMLAnchorElement.prototype.click = a0; }, 1500); }
     var kv = document.getElementById("husKvit"), kb = kv && kv.querySelector(".hus-kvit-fortryd");
     t(!!kb && tx(kb) === "Kopiér målingen", "B: kvitteringen efter Download giver ikke »Kopiér målingen« (" + tx(kv) + ")");
+    if (kb) { var kbr = kb.getBoundingClientRect(), kvr = kv.getBoundingClientRect(); t(kbr.left >= 0 && kbr.right <= W && kbr.right <= kvr.right + 1, "B: »Kopiér målingen« står uden for kvitteringen eller skærmen (" + Math.round(kbr.left) + "–" + Math.round(kbr.right) + " af " + W + ")"); }
     window.__SF_KOPI = null; if (kb) kb.click(); await V(400);
     t(window.__SF_KOPI === "Hvad vil du helst se?\nBag kulisserne\nTips", "B: målingen blev ikke kopieret med spørgsmål og svar (" + JSON.stringify(window.__SF_KOPI) + ")");
 
