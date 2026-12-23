@@ -2366,6 +2366,17 @@ for KPSTB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somku
   echo "${UDKPST:-SELE PLUSSTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
   echo "$UDKPST" | grep -q "SELE PLUSSTORY OK $1" || HERO_OK=0
 done
+# NYTOPSLAG (REN FEJL, UX-trådens mobil-runde 23/12 fund 1 · Le Chefs afgørelse »Opret først ved Opret«): probe-nytopslag.js — plussets »Nyt opslag« og dagens plus i kalenderen: intet nyt opslag og ingen INSERT,
+# mens guiden står, og efter den er lukket på trin 2; »Opret« giver præcis ét med navn og dag. Som kunden og som Ida inde hos kunden (#somkunde). Faldt paa live 3944 (390 og 1440).
+KNYO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-nytopslag.js")
+for NYOB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $NYOB
+  NYOH=""; [ "$3" = "somkunde" ] && NYOH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAANYO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026$NYOH&bred=$1&hoej=$2&kode=$KNYO" 2>&1)
+  UDNYO=$(echo "$RAANYO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NYTOPSLAG')
+  echo "${UDNYO:-SELE NYTOPSLAG FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
+  echo "$UDNYO" | grep -q "SELE NYTOPSLAG OK [0-9]* $1" || HERO_OK=0
+done
 # DELINGALLE storyen »Opbygning til deling« kommer ved alle veje til Planlagt (REN FEJL 22/12, Idas skaermbillede: fire opslag Planlagt 28/12-1/1 uden story · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?« · Idas ja 26/11): probe-delingalle.js med sin egen base i hukommelsen.
 # Ide, Brief i gang og oprettet som Planlagt giver EN story (titel, type, fire timer foer, mærket); opslag, der allerede staar Planlagt frem, faar den ved indlaesning; frem og tilbage = stadig en; slettet (ogsaa kundens egen) kommer ikke igen; ikke for en gaaet dag, en story eller et opslag midt i plussets trin. Faldt paa live (5 fund), bestaar.
 KDLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-delingalle.js")

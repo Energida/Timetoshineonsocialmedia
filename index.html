@@ -28262,7 +28262,7 @@ function ftfHjulHtml() {
   const UD = ["Søn.", "Man.", "Tirs.", "Ons.", "Tors.", "Fre.", "Lør."], MD = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."];
   const nu = new Date(); nu.setHours(12, 0, 0, 0); let dage = "";
   for (let i = 0; i < 366; i++) { const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() + i, 12); dage += '<div class="hj-i" data-v="' + ftfIso(d) + '">' + UD[d.getDay()] + " " + d.getDate() + ". " + MD[d.getMonth()] + '</div>'; }
-  if (!FTF_DATO || FTF_DATO < ftfIso(nu)) FTF_DATO = ftfIso(nu);
+  if (!FTF_DATO || FTF_DATO < ftfIso(nu)) { FTF_DATO = ftfIso(nu); window.__FTF_DATO_STD = FTF_DATO; }   /* hjulets egen dag — ikke et svar (NYTOPSLAG 1:1 23/12) */
   let tm = "", mi = ""; for (let h = 0; h < 24; h++) tm += '<div class="hj-i" data-v="' + String(h).padStart(2, "0") + '">' + String(h).padStart(2, "0") + '</div>'; for (let q = 0; q < 60; q += 5) mi += '<div class="hj-i" data-v="' + String(q).padStart(2, "0") + '">' + String(q).padStart(2, "0") + '</div>';
   return '<div class="ftf-hjul' + (FTF_KLOK ? ' med' : '') + '"><div class="hj-baand"></div><div class="hj-kol hj-dato" data-hj="dato">' + dage + '</div>' + (FTF_KLOK ? '<div class="hj-kol hj-tal" data-hj="time">' + tm + '</div><div class="hj-kol hj-tal" data-hj="min">' + mi + '</div>' : '') + '</div>'
     + '<input type="hidden" id="ftfDato" value="' + esc(FTF_DATO) + '"><input type="hidden" id="ftfTid" value="' + esc(FTF_KLOK ? (FTF_TID || "") : "") + '">'
@@ -28539,7 +28539,7 @@ function briefSoejleArkVaelg(navn) {
 async function briefSoejleArkStart(id) {
   const F = window.__FTF || { trin: ["soejle"], i: 0 };
   if (F.trin.indexOf("soejle") > -1 && !SOEJLE_ARK_VALG) { try { husKvit("Vælg en indholdssøjle først."); } catch (e) {} return; }
-  const it = (IDEER || []).find(x => String(x.id) === String(id)); if (!it) { bsFlytLuk(); return; }
+  let it = (IDEER || []).find(x => String(x.id) === String(id)); try { const k = window.__SOEJLE_ARK_IT; if (!it && erKladdeId(id) && k && String(k.id) === String(id)) it = k; } catch (e) {} if (!it) { bsFlytLuk(); return; }
   const foer = it.soejle;
   /* FRA PLUSSET PÅ EN DAG I KALENDEREN BLIVER MAN I KALENDEREN (Ida 23/11: »Jeg synes faktisk ikke briefen skal åbne der. nogle gange kan man godt bare lige ville oprette noget uden at gå igang med briefen«) — mærket sættes af kalOpret og læses HER, før arket lukkes */
   const blivIKal = !!(window.__FTF_BLIV && String(window.__FTF_BLIV) === String(id));
@@ -28563,7 +28563,15 @@ async function briefSoejleArkStart(id) {
       openBriefSide(st.id); return;
     }
   } } catch (e) {}
-  const skrevet = await briefFtfSkriv(it, F);
+  let skrevet;
+  if (erKladdeId(it.id)) {   /* NYTOPSLAG: svarene lægges på kladden, og først nu skrives opslaget i basen */
+    if (window.__FTF_OPRETTER) return; window.__FTF_OPRETTER = true; let ny = null;
+    try { await briefFtfSkriv(it, F); const kb = (it.brief && Object.keys(it.brief).length) ? it.brief : undefined;
+      ny = await ideAdd({ titel: String(it.titel || ""), type: it.type || "", soejle: it.soejle || "", status: it.status || "Idé", dato: it.dato || null, brief: kb }, { ftf: true }); } catch (e) { ny = null; } finally { window.__FTF_OPRETTER = false; }
+    if (!ny || !ny.id) { F.slut = false; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+    if (window.__FTF_NY && String(window.__FTF_NY) === String(it.id)) window.__FTF_NY = ny.id;
+    window.__SOEJLE_ARK_IT = ny; it = ny; id = ny.id; skrevet = true;
+  } else skrevet = await briefFtfSkriv(it, F);
   window.__SOEJLE_ARK_SET = String(id); SOEJLE_ARK_VALG = "";
   /* ARKET STÅR, TIL BRIEFEN ER FREMME (Ida 22/11: efter sidste trin »kommer [man] lige først retur i contentkalenderen inden man så lander på briefen«). MÅLT i selen 1440: arket lukkede, og kalenderen
      stod alene i 400 ms (holdet), før briefen kom. Kommer man fra en anden side end briefen i kundeappen, lukkes arket nu først, når sideskiftet slipper (samme billede som briefen); ellers som før. */
@@ -73777,6 +73785,25 @@ function mapIdeRow(r) { return { id:r.id, titel:r.titel, type:r.type, soejle:r.s
    Gem-reglen (4/8): koeen sletter aldrig noget — den baerer kun det, hun selv skrev. */
 /* ET OPSLAG UDEN ID GEMMES ALDRIG (MÅLT 19/10 i Backstage · Fejl fra kunderne: Acorns' telefon fik 14 gange den røde bjælke »content_ideer.update: invalid input syntax for type uuid: "null"« fra 12/10 til 19/10).
    En brief åbnet med id'et "null" lagde hvert tastetryk i køen under "null", og køen sendte det igen ved hver opstart — basen afviste, og bjælken kom igen. */
+/* NYT OPSLAG OPRETTES FØRST VED »OPRET« (REN FEJL, UX-trådens mobil-runde 23/12, fund 1 · Le Chefs afgørelse): et nyt opslag fra plusset blev skrevet i basen, før guidens første trin, så det stod som »Uden titel · Planlagt« på Hjem
+   under guiden og blev liggende, når guiden blev lukket på en anden måde end Annullér (eller siden blev genindlæst). Nu er det en kladde med et lokalt id (»kl…«), som kun findes i guiden — ideUpdate og ideDelete rører ikke basen
+   for en kladde — og briefSoejleArkStart skriver det i basen ved »Opret«. Spærre: NYTOPSLAG. */
+function ftfSvarAftryk() { try { return JSON.stringify([FTF_HVAD, FTF_FORMAT, SOEJLE_ARK_VALG, SOEJLE_ARK_MG, String(FTF_TITEL || "").trim(), FTF_DATO, FTF_TID, (FTF_PLATFORM || []).join(","), FTF_STORYTYPE, FTF_OPSTORY]); } catch (e) { return ""; } }
+async function ftfKladdeGem(it, F, ctx) {   /* guiden lukket uden »Opret«, men med svar: opslaget gemmes med svarene, og briefen åbnes ikke */
+  if (!it || !F || window.__FTF_OPRETTER) return null; window.__FTF_OPRETTER = true; let ny = null;
+  /* DATOEN ER KUN ET SVAR, NÅR KUNDEN HAR GIVET DEN (1:1 23/12): telefonens hjul står på en dag fra start — er kunden ikke nået forbi »Hvornår«, og er datoen ikke ændret, skrives den ikke */
+  let Fs = F; try { const pi = F.trin.indexOf("postes"); if (pi > -1 && pi >= (F.i || 0)) { try { if (F.trin[F.i] === "postes") briefFtfDatoLaes(); } catch (e) {} } if (pi > -1 && pi >= (F.i || 0) && (FTF_DATO === window.__KLADDE_DATO0 || FTF_DATO === window.__FTF_DATO_STD)) { Fs = Object.assign({}, F, { trin: F.trin.filter(function (t) { return t !== "postes"; }) }); window.__KLADDE_TIDKUN = (String(FTF_TID || "") !== String(window.__KLADDE_TID0 || "")) ? FTF_TID : null; } } catch (e) {}
+  try { await briefFtfSkriv(it, Fs);
+    if (Fs !== F && window.__KLADDE_TIDKUN) { it.brief = it.brief || {}; it.brief.tid = window.__KLADDE_TIDKUN; } window.__KLADDE_TIDKUN = null;
+    const kb = (it.brief && Object.keys(it.brief).length) ? it.brief : undefined;   /* et tidspunkt valgt på »Hvornår« uden Næste er et svar, selv uden dag (efterkontrol 2) */
+    if (Fs !== F && !it.dato && it.status === "Planlagt") it.status = "Idé";   /* uden en dag er det ikke planlagt */
+    ny = await ideAdd({ titel: String(it.titel || ""), type: it.type || "", soejle: it.soejle || "", status: it.status || "Idé", dato: it.dato || null, brief: kb }, { ftf: true }); } catch (e) { ny = null; } finally { window.__FTF_OPRETTER = false; }
+  if (!ny || !ny.id) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {}   /* svarene står stadig på kladden: guiden åbnes igen med dem, så der er noget at prøve igen med (1:1 23/12) */
+    try { const c = ctx || {}; window.__FTF_NY = it.id; window.__FTF_FRA_PLUS = !!c.fraPlus; window.__FTF_FRA_KAL = !!c.fraKal; window.__FTF_BLIV = c.bliv || null;   /* samme guide, som kunden forlod */
+      briefSoejleArkVis(it); const F2 = window.__FTF; if (F2 && typeof c.i === "number") { if (c.trin && c.trin.length) F2.trin = c.trin.slice(); F2.i = Math.min(c.i, F2.trin.length - 1); F2.forbi = c.forbi || 0; briefSoejleArkDropTegn(); } window.__KLADDE_START = null; } catch (e) {} }
+  return ny;
+}
+function erKladdeId(id) { return /^kl\d/.test(String(id == null ? "" : id)); }
 function erIdeId(id) { return id != null && ["", "null", "undefined", "NaN"].indexOf(String(id).trim()) < 0; }
 function ideKoeLaes() { try { return JSON.parse(localStorage.getItem(nsKey("ide_koe")) || "{}") || {}; } catch (e) { return {}; } }
 function ideKoeSkriv(k) { try { localStorage.setItem(nsKey("ide_koe"), JSON.stringify(k)); } catch (e) {} }
@@ -74081,6 +74108,7 @@ function udenIdSpor(patch) {
   return " · felter: " + (felter || "-") + " · kaldt fra: " + (kald.join(" ← ") || "ukendt") + " · brief åben: " + brief;
 }
 async function ideUpdate(id, patch) {
+  if (erKladdeId(id)) { try { const k = window.__SOEJLE_ARK_IT; if (k && String(k.id) === String(id) && patch) Object.assign(k, patch); } catch (e) {} return true; }   /* NYTOPSLAG: en kladde findes kun i guiden */
   if (!erIdeId(id)) { try { fejlTilIda("uden_id", "ideUpdate uden id (" + String(id) + ")" + udenIdSpor(patch)); } catch (e) {} return false; }   /* ingen kald til basen med id "null" (19/10) */
   const it = IDEER.find(x => x.id === id); if (it) Object.assign(it, patch);
   try { if (patch && patch.status === "Klar til post" && it) ibSetMark(ksKlarNoegle(it)); } catch (e) {}   /* den, der selv sætter Klar til post, får ikke sin egen besked i Indbakken (19/10) */
@@ -74134,6 +74162,7 @@ async function ideUpdate(id, patch) {
 }
 
 async function ideDelete(id) {
+  if (erKladdeId(id)) { IDEER = IDEER.filter(function (x) { return String(x.id) !== String(id); }); return true; }   /* NYTOPSLAG: en kladde er aldrig skrevet i basen */
   /* GEM KRAEVER KVITTERING (haard regel): sletningen maales med .select() — 0 raekker = ikke slettet, og saa siges det (Ida 21/9 kl. 13.25:
      »fik kvitteringen. men den blev ikke slettet«). Og Hjem tegnes om, saa opslaget ikke staar der, til man genindlaeser. */
   const gl = IDEER.find(x => String(x.id) === String(id));
@@ -74423,12 +74452,12 @@ async function opretOpslag(dato, soejle, type, titelTekst) {   /* titelTekst: de
   /* MAN BLIVER UDE PAA KALENDEREN, TIL DE TRE TRIN I POPUPPEN ER UDFYLDT (Ida 9/11: »jeg vil gerne at man bliver ude på kalenderen indtil man har udfyldt disse 3 trin i pop-uppen«) — kun et nyt opslag uden søjle (og en story) møder arket; briefen åbnes først, når sidste trin er gemt (briefSoejleArkStart → openBriefSide), Annullér fjerner det tomme opslag og man står stadig, hvor plusset blev trykket */
   const skalArk = (!soejle || String(type || "") === "Story");
   if (!skalArk) showTab(2);
-  const rec = await ideAdd({ titel: (titelTekst && String(titelTekst).trim()) ? storStart(String(titelTekst).trim().slice(0, 90)) : storyNavn, type: type || "", soejle: soejle || "", status: (dato ? "Planlagt" : "Idé"), dato: dato || null }, { ftf: true });   /* OPRETTET I KALENDEREN MED EN DATO = PLANLAGT (Ida 9/11: »automatisk planlagt, hvis ikke andet end titlen og fakta er udfyldt«); Brief i gang først, når man begynder på »Hvad er idéen?« (briefHarSkrevetIFaser) */   /* INTET FORVALG (HAARD 31/8; Ida 22/9 kl. 08.25: »den har altid forvalgt reel — det duer ikke«) — formatet vaelges i First thing first */
+  const nyRec = { titel: (titelTekst && String(titelTekst).trim()) ? storStart(String(titelTekst).trim().slice(0, 90)) : storyNavn, type: type || "", soejle: soejle || "", status: (dato ? "Planlagt" : "Idé"), dato: dato || null };
+  const rec = (skalArk && typeof briefSoejleArkVis === "function") ? Object.assign({ id: "kl" + Date.now() + Math.floor(Math.random() * 1000), brief: {} }, nyRec) : await ideAdd(nyRec, { ftf: true });   /* NYTOPSLAG: guiden får en kladde; basen først ved »Opret« */   /* OPRETTET I KALENDEREN MED EN DATO = PLANLAGT (Ida 9/11: »automatisk planlagt, hvis ikke andet end titlen og fakta er udfyldt«); Brief i gang først, når man begynder på »Hvad er idéen?« (briefHarSkrevetIFaser) */   /* INTET FORVALG (HAARD 31/8; Ida 22/9 kl. 08.25: »den har altid forvalgt reel — det duer ikke«) — formatet vaelges i First thing first */
   if (rec && rec.id && skalArk && typeof briefSoejleArkVis === "function") {
     window.__FTF_NY = rec.id; window.__FTF_FRA_KAL = true; if (fra != null) BRIEF_FRA = fra;
-    const itK = (IDEER || []).find(function (x) { return String(x.id) === String(rec.id); }) || rec;
-    try { if (typeof renderCalendar === "function") renderCalendar(); } catch (e) {}
-    briefSoejleArkVis(itK);
+    briefSoejleArkVis(rec);
+    try { if (erKladdeId(rec.id)) { window.__KLADDE_START = ftfSvarAftryk(); window.__KLADDE_DATO0 = FTF_DATO; window.__KLADDE_TID0 = FTF_TID; } } catch (e) {}   /* udgangspunktet: lukkes guiden uden ændringer herfra, gemmes intet */
     return;
   }
   if (rec && rec.id) { window.__FTF_NY = rec.id;   /* det nye, tomme opslag — Annullér paa foerste trin fjerner det igen (bsFlytLuk, revision 6/10) */
@@ -76999,6 +77028,7 @@ async function bsDoerSlet(noegle, side) {
   try { bsSideGaa(side); } catch (e) {} try { dsbDoereTegn(); } catch (e) {}
 }
 function bsFlytLuk() {
+  const blivFoer = window.__FTF_BLIV;   /* NYTOPSLAG: med til en genåbning, hvis gemningen ved luk fejler */
   window.__FTF_BLIV = null;   /* 23/11: »bliv i kalenderen« gælder kun det forløb, dagens plus lige har åbnet (briefSoejleArkStart læser mærket, før arket lukkes) */
   try { const m0 = document.getElementById("bsFlytMenu"); if (m0 && m0.style.display && m0.style.display !== "none") window.__POPUP_LUKKET = performance.now(); } catch (e) {}   /* v3434-bud: se arkAabn (intet blink ved skift af popup) */
   try { if (MEMO_OPT && MEMO_OPT.tilst === "optager") memoStop(); } catch (e) {} const m = document.getElementById("bsFlytMenu"); try { if (m && m.querySelector(".dato-ark") && typeof datoArkFraFtf === "function" && datoArkFraFtf()) { datoArkTilbageTilFtf(null); return; } } catch (e) {}   /* swipe ned paa dato-arket fra First thing first = tilbage til First thing first (30/9) */
@@ -77008,6 +77038,17 @@ function bsFlytLuk() {
      PAA ALLE TRIN, NAAR NAVNET MANGLER (18/10): formatet er nu foerste trin og navnet andet (7/10), saa »kun trin 1« efterlod et »Uden titel«, naar man lukkede ved navnet. Uden navn findes opslaget ikke (10/10). */
   try {
     const itN = window.__SOEJLE_ARK_IT, FN = window.__FTF;
+    if (m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && erKladdeId(itN.id)) {   /* NYTOPSLAG: en kladde, der lukkes før »Opret«, uden svar har aldrig fandtes — intet at gemme eller slette */
+      /* KUNDENS SVAR GÅR ALDRIG TABT (Le Chefs afgørelse 23/12, 1:1-note C): er der skrevet et navn eller svaret noget i guiden, gemmes opslaget med de svar, der er givet, når guiden lukkes uden »Opret«. Er intet udfyldt, efterlades intet.
+         En ny story fra plusset gemmes stadig først ved »Opret« (Idas regel 4/11). Spærre: NYTOPSLAG (tilfældene »luk med svar«). */
+      try { const fT = document.getElementById("ftfTitel"); if (fT) FTF_TITEL = fT.value; } catch (e) {}
+      const story0 = FTF_OPSTORY === "story" || /^story$/i.test(String(FTF_FORMAT || ""));
+      if (FN && !story0 && ((FN.forbi || 0) > 0 || ftfSvarAftryk() !== window.__KLADDE_START || String(FTF_TITEL || "").trim() || String(itN.titel || "").trim())) ftfKladdeGem(itN, FN, { fraPlus: FTF_FRA_PLUS, fraKal: window.__FTF_FRA_KAL, bliv: blivFoer, i: FN.i, forbi: FN.forbi, trin: (FN.trin || []).slice() });   /* et navn skrevet i plussets felt tæller også (1:1 23/12) */
+      window.__KLADDE_START = null;
+      m.style.display = "none"; window.__FTF_NY = null; window.__FTF = null; window.__SOEJLE_ARK_IT = null;
+      try { if (window.__FTF_FRA_KAL && typeof renderCalendar === "function") renderCalendar(); } catch (e) {} window.__FTF_FRA_KAL = false;
+      return;
+    }
     if (m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && window.__FTF_NY && String(window.__FTF_NY) === String(itN.id) && FN && ((!String(FTF_TITEL || "").trim() && !String(itN.titel || "").trim()) || (FN.trin && FN.trin.length === 1 && FN.trin[0] === "storytype" && !String((itN.brief && itN.brief.storytype) || "").trim()) || (ftfNyPlus(itN) && FTF_OPSTORY === "story" && !FN.slut))) {   /* en ny story, der lukkes uden »Opret«, findes ikke (Ida 4/11) — heller ikke når navnet er valgt (22/12) */
       m.style.display = "none"; window.__FTF_NY = null;
       (async function () { if (!window.__FTF_FRA_KAL) { try { await briefTilbage(); } catch (e) {} } try { await ideDelete(itN.id); } catch (e) {} try { if (window.__FTF_FRA_KAL && typeof renderCalendar === "function") renderCalendar(); } catch (e) {} window.__FTF_FRA_KAL = false; })();
@@ -78284,7 +78325,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3954";
+const APP_VERSION = "3955";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -120166,7 +120207,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3954</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3955</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
