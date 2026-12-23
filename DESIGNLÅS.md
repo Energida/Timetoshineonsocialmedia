@@ -31,6 +31,28 @@ Idas ord: »Det skal gerne fremgå under kommende aftaler, som jeg skal have ind
 - **UDVIDER** KALFLISE (20/12, kalenderens dage) og SEKTIONSFLISER (22/12) til en generel lås. Den seneste lås vinder.
 - **Spærre:** OVERSKRIFTUDE (grov prøve, som først kun advarer og lister stederne; de rettes én ad gangen og gøres så blokerende). Byggetråden, 22/12.
 
+## LÅST · 23. december · CAPCUT-REDIGERINGSRUMMET ER KUNDENS STORY-REDIGERING (Idas »Ja, læg det ud« på kundeport-kortet) · INGEN MIKROFON I BILLEDREDIGERINGEN · SMÅ SYMBOLER SOM CAPCUT (Ida 23/12 via Le Chef, »Ret noget« på storyens billeder)
+- Idas ord ordret: »lav alle de andre rettelser også! Og fjern microfonen fra alle disse redigeringsværktøjer. symbolerne er stadig alt for store«.
+- **Ingen mikrofon i billedredigeringen:** storyens tekstfelter, coverbilledets tekst, karrusel-sliden og noten til billedet har ingen mikrofon. **Undtagelse fra mikrofon-låsen 20/11, kun i billedredigeringen** — alle andre fritekstfelter beholder mikrofonen.
+- **Værktøjslinjen som CapCut:** symbol 22 px med ordet 11 px under, ingen flise om hvert værktøj, tæt linje; det valgte værktøj står mørkt og fedt. Upload-symbolet i pladsholderen 28 px, skraldespanden 36 px.
+- **Krydset (hjælpelinjerne) ses kun, mens teksten trækkes.** Størrelsesskyderen fylder ikke: på telefonen knibes teksten, på computeren ses skyderen, når musen er over billedet.
+- **Den næste story** står som en stiplet 9:16-ramme med plus lige til højre for billedet, i billedets højde.
+- **Godkendt og låst 23/12:** Ida klikkede på kundeport-kortet med parret »Tekst med Skrift åben« (390 + 1440). Spørgsmålet sluttede »Er du sikker på, at kunden skal se det nu?«, og hun svarede ordret »Ja, læg det ud«. REDRUM_TAENDT er tændt. Alle syv værktøjer står på telefonen uden rul (ordet 10 px under 380 px). Spærre: REDRUM (del G, L, M, N, O).
+
+## PRÆCISERING AF 22/12 · 23. december · ÉT REDIGERINGSRUM SOM CAPCUT, OVERALT HVOR KUNDEN ARBEJDER MED ET BILLEDE (Ida 23/12 via Le Chef, med skærmbillede fra CapCut; bygget SLUKKET bag REDRUM_TAENDT / ?redrum=1, venter på Idas klik på det byggede)
+Idas ord ordret: »det er meget mere det her layout jeg vil have når man arbejder med et billede ift tekst osv. ligesom coverbillede, story osv!«
+
+- **Ét fælles redigeringsrum** til story, coverbillede, karrusel-slide og billedværktøjet. Rummet åbnes med et tryk på et værktøj.
+- **Øverst:** kun luk (×) til venstre og ÉN primær rød knap til højre (på storyen: Download).
+- **Billedet** står i midten og fylder det meste af skærmen, uden fliser og rammer omkring. Det krymper, når tastaturet eller et værktøj er åbent, men er altid synligt.
+- **Nederst:** ÉN vandret, swipebar værktøjslinje med symbol over ét ord. Kun appens egne symboler og ord: Tekst · Meningsmåling · Video · Baggrund · Skabelon · Musik · Link (storyen) …
+- **Et tryk på et værktøj** åbner kun det værktøjs felter mellem billedet og linjen.
+- **Husets farver:** hvid flade, ingen sorte flader, kun én rød knap, mikrofon i tekstfelter, ingen grå hjælpelinjer.
+- **På computeren** er det samme opbygning: billedet øverst og centreret, linjen under, alle værktøjer synlige og ingen lang kolonne ved siden af. Appens sidemenu bliver stående.
+- **Tekst på billedet** er som standard en hvid boks med mørk tekst, så den kan læses på alle billeder (byggetråden 23/12 fra Idas billeder hos Acorns).
+- **Skrifterne** er Edits' egne i Edits' rækkefølge: Classic · Modern · Neon · Typewriter · Strong · Elegant · Literature · Directional · Bubble · Editor · Poster · Squeeze · Deco · Signature.
+- **Spærre:** REDRUM.
+
 ## LÅST · 22. december · STORYENS REDIGERING SOM CAPCUT OG EDITS: BILLEDET ØVERST · ÉN VÆRKTØJSLINJE LIGE UNDER · KUN DET VALGTE VÆRKTØJ ÅBENT (Ida 22/12 via Le Chef; bygget slukket bag STORYFUNK, ikke ude)
 - Idas ord: »hvis man skal redigere noget, så skal man hele tiden kunne se billedet lige over … CapCut og Edits, hvor man tydeligt kan se billedet øverst, og så de der redigeringslinjer under. Ikke på den der måde, det bliver alt for stort og uoverskueligt. Værktøjerne skal være på en linje lige under billedet.«
 - Storyens billede står øverst og er altid synligt, mens der redigeres. På computeren står billedet over værktøjerne, aldrig ved siden af en lang kolonne.

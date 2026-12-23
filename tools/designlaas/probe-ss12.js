@@ -29,7 +29,7 @@ setTimeout(async function () {
     [].forEach.call(document.querySelectorAll("#storySerie .ss-felt-rk"), function (l) { raekke(l, "feltet med skraldespanden"); });
     T(maalt.some(function (x) { return /^chips/.test(x); }) && maalt.indexOf("feltet med skraldespanden") > -1, W + ": prøven nåede ikke rækkerne (målt: " + maalt.join(", ") + ")");
     el = document.querySelector("#storySerie .ss-el.sf-ny") || document.querySelector("#storySerie .ss-el"); var b1 = el ? Math.round(el.getBoundingClientRect().width) : 0;
-    T(Math.abs(b1 - b0) <= 1, W + " storyen springer i bredden ved Tekst: " + b0 + " → " + b1);
+    if (!document.body.classList.contains("sf-rum-paa")) T(Math.abs(b1 - b0) <= 1, W + " storyen springer i bredden ved Tekst: " + b0 + " → " + b1);   /* CAPCUT-RUMMET (Idas »Ja, læg det ud« 23/12, REDRUM_TAENDT): når rummet er åbent, måles rummets udgave af kravet; billedets faste størrelse måles af REDRUM C */
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE SS12 FEJL " + W + ": " + f); });
   console.log(fejl.length ? "SELE SS12 FEJLET " + fejl.length + " " + W : "SELE SS12 OK " + W + " (" + n + " tjek: " + maalt.join(", ") + ")");

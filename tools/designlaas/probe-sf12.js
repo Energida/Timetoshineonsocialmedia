@@ -23,15 +23,15 @@ setTimeout(async function () {
     await V(800);
     var el = document.querySelector("#storySerie .ss-el.sf-ny"), b0 = el ? Math.round(el.getBoundingClientRect().width) : 0;
     var rv = mel("#storySerie .ss-el.sf-ny .sf-vaerk", "værktøjslinjen");
-    T(rv.length >= 8, W + " værktøjslinjen: " + rv.length + " fliser (mindst 8; »Efter opslaget« kommer til, når storyen hører til et opslag)");
+    T(rv.length >= 7, W + " værktøjslinjen: " + rv.length + " fliser (mindst 7: Tekst · Meningsmåling · Video · Baggrund · Skabelon · Musik · Link — »Billede« og »Efter opslaget« er fjernet efter Idas ord 23/12)");
     T(rv.every(function (q) { return Math.abs(q.width - rv[0].width) < 1; }), W + " værktøjslinjen: fliserne er ikke lige brede (" + rv.map(function (q) { return Math.round(q.width); }).join(", ") + ")");
     var vk = document.querySelector('#storySerie .ss-el.sf-ny .sf-vk[data-vk="tekst"]');
     if (vk && !syn(document.querySelector("#storySerie .sf-under"))) { vk.click(); await V(700); }
-    if (!syn(document.querySelector("#storySerie .sf-under"))) { vk = document.querySelector('#storySerie .ss-el.sf-ny .sf-vk[data-vk="tekst"]'); if (vk) { vk.click(); await V(700); } }
-    var ru = mel("#storySerie .ss-el.sf-ny .sf-under", "underlinjen (Skrift, Effekt …)");
+    if (!document.body.classList.contains("sf-rum-paa") && !syn(document.querySelector("#storySerie .sf-under"))) { vk = document.querySelector('#storySerie .ss-el.sf-ny .sf-vk[data-vk="tekst"]'); if (vk) { vk.click(); await V(700); } }
+    var RUM = document.body.classList.contains("sf-rum-paa"); /* CAPCUT-RUMMET (Idas »Ja, læg det ud« 23/12, REDRUM_TAENDT): når rummet er åbent, måles rummets udgave af kravet */ var ru = mel(RUM ? "#storySerie .ss-el.sf-rum .sf-rum-linje" : "#storySerie .ss-el.sf-ny .sf-under", "underlinjen (Skrift, Effekt …)");
     T(ru.length >= 2, W + " underlinjen: " + ru.length + " fliser");
     el = document.querySelector("#storySerie .ss-el.sf-ny"); var b1 = el ? Math.round(el.getBoundingClientRect().width) : 0;
-    T(Math.abs(b1 - b0) <= 1, W + " storyen springer i bredden ved Tekst: " + b0 + " → " + b1);
+    if (!RUM) T(Math.abs(b1 - b0) <= 1, W + " storyen springer i bredden ved Tekst: " + b0 + " → " + b1);   /* i rummet fylder storyen skærmen; billedets faste størrelse måles af REDRUM C */
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE SF12 FEJL " + W + ": " + f); });
   console.log(fejl.length ? "SELE SF12 FEJLET " + fejl.length + " " + W : "SELE SF12 OK " + W + " (" + n + " tjek)");

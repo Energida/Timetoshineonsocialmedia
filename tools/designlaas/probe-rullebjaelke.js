@@ -25,8 +25,12 @@ setTimeout(async function () {
   ["lektion", function () { OB_SKEMA = true; showTab(12); visLektion(KURSUS_LEKTIONER[0].id); }],   /* skemaet sendt, ellers maales laasens ark (28/9) */
   ["spoergsmaalsboblen", function () { var k = currentKode; currentKode = "ACORNS2026"; SBB.afs = "karina_p"; SBB.q = "Hvordan vasker jeg uldtrøjen, så den holder formen?"; sbbAabn(); currentKode = k; }]   /* kun hos Acorns (Ida 19/11) — sidst, saa koden ikke smitter af paa de andre sider */
 ];
+    /* STORYMOBIL (Le Chef 23/12): storyens værktøj Tekst kunne rulles 7 px — storyen med åbent værktøj er med her */
+    SIDER.push(["storyens tekst", function () { var d = new Date(); d = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      IDEER.push({ id: "proeve-rullebjaelke-story", titel: "Prøvestory", type: "Story", soejle: "Story", status: "Planlagt", dato: d, brief: { format: "Story", storytype: "Check-in" } }); openBriefSide("proeve-rullebjaelke-story");
+      setTimeout(function () { var el = [].filter.call(document.querySelectorAll("#storySerie .ss-el.sf-ny"), function (x) { return x.getClientRects().length; })[0]; var b = el && [].filter.call(el.querySelectorAll(".sf-vk"), function (x) { return /Tekst/.test(x.textContent); })[0]; if (b && !el.querySelector(".sf-panel")) b.click(); }, 900); }]);
     for (var k = 0; k < SIDER.length; k++) {
-      try { SIDER[k][1](); } catch (e) { fejl.push(SIDER[k][0] + ": kunne ikke åbnes"); continue; } await V(1800);
+      try { SIDER[k][1](); } catch (e) { fejl.push(SIDER[k][0] + ": kunne ikke åbnes"); continue; } await V(SIDER[k][0] === "storyens tekst" ? 3000 : 1800);
       var set = {};
       [].forEach.call(document.querySelectorAll("body *"), function (el) {
         if (!el.getClientRects().length) return; var r = el.getBoundingClientRect(); if (r.width < 20 || r.height < 10 || r.right < 0 || r.left > innerWidth) return;

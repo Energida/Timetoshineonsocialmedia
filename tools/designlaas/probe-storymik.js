@@ -20,8 +20,9 @@ setTimeout(async function () {
       if (!syn(f)) return; maalt.push(navn);
       var vt = f.parentElement;
       T(!!vt && vt.classList.contains("ark-mik-vaert"), W + " " + navn + ": feltet står ikke i husets mikrofon-vært (.ark-mik-vaert)");
-      if (!kanTale) return;
       var m = vt && [].find.call(vt.children, function (c) { return c.classList && c.classList.contains("ark-mik-felt"); });
+      if (document.body.classList.contains("redrum-til")) { /* CAPCUT-RUMMET (Idas »Ja, læg det ud« 23/12, REDRUM_TAENDT): når rummet er åbent, måles rummets udgave af kravet */ T(!m || !syn(m), W + " " + navn + ": mikrofonen står i billedredigeringen (lås 23/12: »fjern microfonen fra alle disse redigeringsværktøjer«)"); return; }
+      if (!kanTale) return;
       T(!!m && syn(m), W + " " + navn + ": mikrofonen mangler");
       if (!m || !syn(m)) return;
       var q = m.getBoundingClientRect(), fq = f.getBoundingClientRect(), pr = parseFloat(getComputedStyle(f).paddingRight) || 0;

@@ -1943,6 +1943,56 @@ for SF12B in "390 844" "1440 940"; do
   echo "${UDSF12:-SELE SF12 FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDSF12" | grep -q "SELE SF12 OK $1" || HERO_OK=0
 done
+# STORYMOBIL (REN FEJL, UX-traaden 23/12 i mobil-runden paa live 3943; Le Chefs fordeling; Idas laas 22/12 »man skal hele tiden kunne se billedet«): paa telefonen laa storyens aabne vaerktoej under bundmenuen,
+# billedet rullede vaek, naar man skrev, vaerktoejets flade kunne rulles 7 px (graa bjaelke), og linjen blev skaaret af inde i kortet. probe-storymobil.js aabner en rigtig story i appen. Faldt paa 3944, bestaar efter.
+KSTMB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storymobil.js")
+for STMBB in "390 844" "1440 940"; do
+  set -- $STMBB
+  RAASTMB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTMB" 2>&1)
+  UDSTMB=$(echo "$RAASTMB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYMOBIL')
+  echo "${UDSTMB:-SELE STORYMOBIL FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSTMB" | grep -q "SELE STORYMOBIL OK $1" || HERO_OK=0
+done
+# SLIDEMOBIL (REN FEJL, UX-traaden 23/12 i mobil-runden paa live 3943; Le Chefs fordeling; Idas laas 22/12 »billedet altid synligt oeverst og vaerktoejerne paa en linje lige under, kun det valgte aabent«): paa telefonen stod
+# karrusellens Tekster, felt, note, Skrift, Effekt og Farve aabne paa en gang, saa billedet rullede vaek; tekstfeltet og noten havde ingen mikrofon og et traekhaandtag. Faldt paa 3944, bestaar efter.
+KSLMB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-slidemobil.js")
+for SLMBB in "390 844" "1440 940"; do
+  set -- $SLMBB
+  RAASLMB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSLMB" 2>&1)
+  UDSLMB=$(echo "$RAASLMB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SLIDEMOBIL')
+  echo "${UDSLMB:-SELE SLIDEMOBIL FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSLMB" | grep -q "SELE SLIDEMOBIL OK $1" || HERO_OK=0
+done
+# STORYRYD (UX-traaden 23/12, Le Chefs ordre med Idas ord »det her foer og efter opslaget skal helt fjernes!!«, »billede skal ogsaa fjernes det uploader man jo direkte i placeholderen« og »Fjern det der Opslaget deles i instagram??«):
+# storyen har intet Foer/Efter opslaget, intet Billede i linjen, ingen maerkat paa billedet og »Story 1« uden versaler; tryk paa billedet giver Byt billede/Slet og Skift baggrund. Faldt paa 3944, bestaar efter.
+KSTRY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storyryd.js")
+for STRYB in "390 844" "1440 940"; do
+  set -- $STRYB
+  RAASTRY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTRY" 2>&1)
+  UDSTRY=$(echo "$RAASTRY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYRYD')
+  echo "${UDSTRY:-SELE STORYRYD FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSTRY" | grep -q "SELE STORYRYD OK $1" || HERO_OK=0
+done
+# STORYKNIB (REN FEJL 23/12; Ida via byggetraaden: »naar jeg proever at knibe teksten sammen gaar det helt galt«): to fingre (touch) paa storyens tekst knibes mindre/spredes stoerre,
+# teksten staar stille, ingen filvaelger, intet vaerktoejsskift, en finger flytter stadig. Faldt paa STORYRYD, bestaar efter.
+KSTKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storyknib.js")
+for STKNB in "390 844" "1440 940"; do
+  set -- $STKNB
+  RAASTKN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSTKN" 2>&1)
+  UDSTKN=$(echo "$RAASTKN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STORYKNIB')
+  echo "${UDSTKN:-SELE STORYKNIB FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDSTKN" | grep -q "SELE STORYKNIB OK $1" || HERO_OK=0
+done
+# REDRUM (SLUKKET nyt design, UX-traaden 23/12; Le Chef med Idas ord »det er meget mere det her layout jeg vil have naar man arbejder med et billede«): redigeringsrummet som CapCut,
+# slukket = som i dag; taendt = x og Download oeverst, billedet i midten, det aabne vaerktoej, EEN linje nederst, Edits' skrifter, hvid boks, x lukker.
+KRDRM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-redrum.js")
+for RDRMB in "390 844" "1440 940"; do
+  set -- $RDRMB
+  RAASRDRM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRDRM" 2>&1)
+  UDRDRM=$(echo "$RAASRDRM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE REDRUM')
+  echo "${UDRDRM:-SELE REDRUM FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDRDRM" | grep -q "SELE REDRUM OK $1" || HERO_OK=0
+done
 # SS12 (ren fejl 22/12, regel 6; 1:1 af SF12): storyens top, »Tekst 1 / + Tekst« og feltet med skraldespanden stod med 8 px mellem knapperne (laasen 17/12: 12 px).
 # probe-ss12.js kraever 12 px mellem synlige naboer i de tre raekker, og at storyen ikke springer ved Tekst. Faldt paa 3934, bestaar efter.
 KSS12=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ss12.js")
