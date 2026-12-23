@@ -30,6 +30,7 @@ setTimeout(async function () {
       var yy = y + dir * d; if (yy < 1 || yy > innerHeight - 1) return "kant";
       var el = document.elementFromPoint(x, yy); if (!el || el === linje || el.contains(linje)) continue;
       if (el.closest(FELT)) return "felt";
+      var brik = el.closest(".bs3-tidb"); if (brik && (brik.innerText || "").trim()) return "tekst";   /* datobrikken »27 dec« er tekst, selv om tallet og måneden står i <b>/<i> (22/12, Idas klik kræves: lempelse) */
       var sf = symbolfelt(el); if (sf) { if (sf.parentElement && (sf.parentElement.innerText || "").trim()) return "tekst"; continue; }
       if (egenTekst(el) || (el.tagName === "IMG") || (el.closest("button, .ark-chip, a") && (el.closest("button, .ark-chip, a").innerText || "").trim())) return "tekst";
       var f = fliseAf(el); if (f && f !== lf && !f.contains(linje)) return "flise";

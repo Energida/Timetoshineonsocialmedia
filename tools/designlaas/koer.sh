@@ -2454,6 +2454,17 @@ for SLBB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDSLB:-SELE SLETBLIV FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDSLB" | grep -q "SELE SLETBLIV OK" || HERO_OK=0
 done
+# BSMOEDER (Ida 22/12 via Le Chef: »Det skal gerne fremgå under kommende aftaler, som jeg skal have inde på mit dashboard i mit backstage.« + »jeg vil gerne have, at jeg kan skrive det ind via aftalen på mit dashboard i administrator i stedet for.«):
+# probe-bsmoeder.js paa Backstage-Hjem — slukket: ingen moeder; taendt i proeven: UX-, Vaekst- og Contentmoedet staar i »Kommende aftaler« (soendag 27/12, saa fredage fra 8/1), et tryk aabner husets popup (navn, felt, mikrofon, »Gem«),
+# noten gemmes i moedets egen liste (ux_ / vaekst_ / content_fredagsnoter), staar som egen flise med swipe-slet, og listerne blandes ikke.
+KBSM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-bsmoeder.js")
+for KBSMB in "390 844" "1440 940"; do
+  set -- $KBSMB
+  RAAKBSM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?fil=index-sele.html&side=overblik&bred=$1&hoej=$2&kode=$KBSM" 2>&1)
+  UDKBSM=$(echo "$RAAKBSM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BSMOEDER')
+  echo "${UDKBSM:-SELE BSMOEDER FEJL $1: ingen maaling (admin)}" | sed "s/^/[admin $1] /"
+  echo "$UDKBSM" | grep -q "SELE BSMOEDER OK $1" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
