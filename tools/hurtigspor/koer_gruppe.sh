@@ -88,7 +88,8 @@ fund() {  # fundlinjerne i en log, som noter() ser dem, normaliseret til sammenl
   { grep -a "FEJL" "$1" | grep -v "fund staar ovenfor\|afvigelser staar ovenfor\|maalingen sagde ikke OK\|i alt:\|maales i en anden gruppe";
     grep -a "SELE [A-ZÆØÅ0-9-]* " "$1" | grep -v " OK\|OK:\|RAPPORT\|SELE chromium\| SUM 0 \|FEJL"; } \
   | grep -av "^HURTIGSPOR TID" | sed -E 's/^[0-9T:.Z-]+ //; s/[0-9]+([.,][0-9]+)? ?(ms|sek\.?|s)\b/#t/g' \
-  | sed -E "s/\b${VER_U:-x}\b/VER/g; s/\b${VER_L:-x}\b/VER/g" | awk '!s[$0]++'
+  | sed -E "s/\b${VER_U:-x}\b/VER/g; s/\b${VER_L:-x}\b/VER/g" | awk '!s[$0]++' \
+  | { local t; t=$(mktemp); cat > "$t"; python3 "$ROD/tools/hurtigspor/regel3_nye.py" fund "$t"; rm -f "$t"; } | grep -av '^$'   # REGEL3-HUL 23/12: oversigtslinjer (»SELE X SUM … fund«) er ikke fund
 }
 regel3() {  # UDLÆGNINGSREGLEN 21/12 pkt. 3 (Idas klik »Ja, sådan«): »Kun NYE fejl stopper. Porten måler live og udgaven, og en fejl, der også findes på live, stopper ikke, men bliver sin egen rettelse.«
   # $1 = udgavens log (andet forsøg). Samme gruppe, samme (udgavens) prøver, men sidens filer fra live (origin/produktion). Exit 0 = alle fund findes også på live.
@@ -110,6 +111,12 @@ regel3() {  # UDLÆGNINGSREGLEN 21/12 pkt. 3 (Idas klik »Ja, sådan«): »Kun N
   U=$(fund "$1"); local LV; LV=$(fund "$ARB/live.log")
   local NYE; NYE=$(echo "$U" | grep -vxF -f <(echo "$LV"))
   local GAMLE; GAMLE=$(echo "$U" | grep -xF -f <(echo "$LV"))
+  # REGEL3-HUL 23/12: et fund fra en spærre, udgaven selv har lagt ind eller ændret (nye »+«-linjer i koer.sh, nye/ændrede prøver og kilde-tjek), er altid NYT —
+  # en ny spærre falder altid på live, så »findes også på live« siger intet om den.
+  local TG="$ARB/egne-tags.txt" FU="$ARB/fund-udgave.txt"
+  { git -C "$ROD" diff origin/produktion HEAD -- tools/designlaas/koer.sh | grep -a '^+' ; git -C "$ROD" diff --name-only origin/produktion HEAD -- tools/designlaas tools/sikkerhedschefen | grep -a '\.\(js\|py\|mjs\)$' | while IFS= read -r f; do [ -f "$ROD/$f" ] && cat "$ROD/$f"; done; } | grep -ao 'SELE [A-ZÆØÅ0-9-]*' | sort -u > "$TG"
+  echo "$GAMLE" > "$FU"; local EGNE; EGNE=$(python3 "$ROD/tools/hurtigspor/regel3_nye.py" egne "$FU" "$TG" | grep -av '^$')
+  if [ -n "$EGNE" ]; then NYE=$(printf "%s\n%s" "$NYE" "$EGNE" | grep -av '^$'); GAMLE=$(echo "$GAMLE" | grep -vxF -f <(echo "$EGNE")); fi
   local GF="$ROD/../gamle-fejl-$G.md"   # står i kørslens resumé og som ::error (læses af byggetråden via annotationerne)
   if [ -n "$NYE" ]; then
     echo "$NYE" | head -25 | while IFS= read -r l; do echo "::error title=$OVS — NY FEJL (findes ikke på live v$VER_L)::$l"; done

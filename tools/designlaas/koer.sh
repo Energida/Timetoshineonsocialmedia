@@ -475,6 +475,10 @@ echo "$UDSW" | grep -q "SWIPE OK" || HERO_OK=0
 # så HERO_OK blev 0 uden et ord. okmoenster-kilde.py læser koer.sh og prøverne og melder hver blok, hvor prøvens OK-linje ikke har bredden lige efter »OK «. Faldt på 3955, består med rettelsen.
 UDOKM=$(python3 "$ROD/tools/designlaas/okmoenster-kilde.py" "$ROD" 2>&1); echo "$UDOKM"
 echo "$UDOKM" | grep -q "SELE OKMOENSTER OK" || HERO_OK=0
+# REGEL3HUL: ET STILLE FALD ELLER EN NY SPÆRRES FALD HEDDER ALDRIG GAMMEL FEJL (spærre 23/12, Fejltråden efter Hurtigsporets mistanke: 3966 gik grønt med MEDIEHENT-blokkens stille fald, fordi »SELE SYNLIG SUM … fund«-linjer
+# også stod på live, og regel 3 kaldte faldet gammelt). tjek_regel3.py kører koer_gruppe.sh's fund() og regel3_nye.py. Faldt på 3969, består med rettelsen.
+UDR3=$(python3 "$ROD/tools/hurtigspor/tjek_regel3.py" "$ROD" 2>&1); echo "$UDR3"
+echo "$UDR3" | grep -q "SELE REGEL3HUL OK" || { echo "SELE REGEL3HUL FEJL: tjekket sagde ikke OK"; HERO_OK=0; }
 # STJERNE SIDST I EN VÆLGER (spærre for fejlen 10/12: rødtekst-reglen sluttede på » *« og gjorde kalenderen 15–18 % tungere hos GitHub). stjerne-kilde.py læser index.html.
 UDST=$(python3 "$ROD/tools/designlaas/stjerne-kilde.py" "$ROD/index.html"); echo "$UDST"
 echo "$UDST" | grep -q "STJERNE OK" || HERO_OK=0
