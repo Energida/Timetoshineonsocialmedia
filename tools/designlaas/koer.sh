@@ -863,6 +863,18 @@ for STB in "390 844" "1440 940"; do
   echo "$UDST2" | grep -q "SELE STARTET OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-startet" "$MAAL/sb-stub.js"
+# INGEN VERSALER PAA KUNDENS SIDE I BACKSTAGE (REN FEJL, laast 11/12 · Ida 23/12 via Le Chef med billede af »STJERNER OG FEEDBACK«): afsnitsnavne og talfliser uden
+# text-transform og spatiering, og »Stjerner og feedback« staar over flisen (laast 22/12). probe-versalks.js med den huskende base, Backstage paa 390 og 1440.
+KVK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-versalks.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-versalks" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+for VK in "390 844" "1440 940"; do
+  set -- $VK
+  RAAVK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/versalks-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KVK" 2>&1)
+  UDVK=$(echo "$RAAVK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VERSALKS')
+  echo "${UDVK:-SELE VERSALKS FEJL $1: ingen maaling}"
+  echo "$UDVK" | grep -q "SELE VERSALKS OK $1" || HERO_OK=0
+done
+mv "$MAAL/sb-stub.js.foer-versalks" "$MAAL/sb-stub.js"
 # CRM's SOEGEFELT ER EEN PILLE, OG E-MAILEN STAAR I LISTEN (spaerre for fejlen 8/12, Idas billede: hvid kasse oven paa den graa pille, naar hun skriver). probe-crmsoeg.js, Backstage 390 og 1440.
 KCSG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-crmsoeg.js")
 for CSGM in "390 844" "1440 940"; do
