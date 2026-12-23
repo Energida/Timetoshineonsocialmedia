@@ -822,6 +822,16 @@ for PHFN in "390 844" "1440 940"; do
   echo "${UDHFN:-SELE HJFANER FEJL $1: ingen maaling}"
   echo "$UDHFN" | grep -q "SELE HJFANER OK $1" || HERO_OK=0
 done
+# UDVNYESTE (Ida 23/12 via Le Chef: »To-do bliver som nu. Kun Udvikling får nyeste øverst.«): probe-udvnyeste.js, Backstages Hjem paa 390 og 1440 med prøvedata —
+# fanen Udvikling: punkter med frist først efter frist, punkter uden frist med det nyeste øverst; et lige tilføjet punkt står øverst under fristerne. To-do er uændret (v2705).
+KUNY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-udvnyeste.js")
+for PUNY in "390 844" "1440 940"; do
+  set -- $PUNY
+  RAAUNY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUNY" 2>&1)
+  UDUNY=$(echo "$RAAUNY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UDVNYESTE')
+  echo "${UDUNY:-SELE UDVNYESTE FEJL $1: ingen maaling}"
+  echo "$UDUNY" | grep -q "SELE UDVNYESTE OK [0-9]* $1" || HERO_OK=0
+done
 # »ENERGIDAS IDEBANK« ER ET VALG I TOEM HOVEDET I BACKSTAGE (Ida 9/12, klik »ja, byg det«): probe-toemegbank.js gaar vejen som Ida med den huskende base paa 390 og 1440 —
 # valget staar een gang, arket gemmer, praecis een ny KLADDE (udgivet = false) i energida_idebank, kvitteringen vises, og intet skrives i cs_ideer.
 KTE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-toemegbank.js")
