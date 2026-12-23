@@ -1618,7 +1618,7 @@ for MAKTIVF in "390 844" "1440 940"; do
   echo "${UDAKTIVF:-SELE AKTIVFLISE FEJL $1: ingen maaling}"
   echo "$UDAKTIVF" | grep -q "SELE AKTIVFLISE OK $1" || HERO_OK=0
 done
-# SBBCHAT (Idas »Ja, læg det ud« 19/12 via Le Chef: Spørgsmålsboblen som chat med video, kun ACORNS2026): probe-sbbchat.js paa 390 og 1440 — kun ACORNS2026 åbner side 34, seks fliser, én rød knap, mikrofon i felterne, intet over kanten, forløbet prikker → boble på lærredet, »Hent video« giver en video.
+# SBBCHAT (Idas klik 23/12 ›Den gamle tilbage‹; Annette, Acorns: »Kan jeg få den tilbage?«): probe-sbbchat.js paa 390 og 1440 kræver nu den GAMLE Spørgsmålsboble fra 20/11 — chatten er slukket (SBBCHAT_TAENDT false, sbcTil() false, ingen .sbc-*), kun ACORNS2026 åbner side 34 og ser døren i Skabeloner, fliserne Afsender · Initialer i cirklen · Spørgsmål · Sådan ser den ud, »Hent som PNG« er husets knap fra 20/11 (ingen anden rød knap) og giver et PNG, intet over kanten. Faldt på 3946 og 3979 (chatten), bestaar på 3980 (lagt ud af Hurtigsporet oven på 3979). (Før: Idas »Ja, læg det ud« 19/12 krævede chatten med video.)
 KSBBCHAT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbbchat.js")
 for MSBBCHAT in "390 844" "1440 940"; do
   set -- $MSBBCHAT

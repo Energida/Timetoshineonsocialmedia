@@ -155,6 +155,7 @@ Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er 
 - Mikrofonen står i hvert skrivefelt. Kundens eget baggrundsbillede bliver i browseren. Intet gemmes, intet sendes.
 - **Afløser** de fire fliser fra 19/11 (Afsender · Initialer i cirklen · Spørgsmål · Sådan ser den ud, PNG).
 - Spærre: probe-sbbchat.js (SBBCHAT), 390 og 1440.
+- **VÆLTET 23/12 af Idas klik ›Den gamle tilbage‹ (Annette: ›Kan jeg få den tilbage?‹): Spørgsmålsboblen er igen billedet fra 20/11; chatten er slukket.** (`SBBCHAT_TAENDT = false`; chatkoden ligger slukket. Spærren SBBCHAT kræver nu de fire fliser Afsender · Initialer i cirklen · Spørgsmål · Sådan ser den ud og »Hent som PNG«, og ingen .sbc-*.)
 
 ## LÅST · 18. december · SET ÉN GANG = ALTID SET (Ida 18/12 via Le Chef, ordret: »Så hvis kunden har set den en gang er det vigtigt de ser den forsat som set«)
 - En lektion, kunden har set én gang, står **altid** som set hos kunden: fluebenet i lektionslisten, fremdriften (antal sete lektioner) og adgangen til næste lektion.
