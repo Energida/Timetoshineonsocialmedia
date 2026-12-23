@@ -471,6 +471,10 @@ echo "$UDKR" | grep -q "KAPRAEKKE OK" || HERO_OK=0
 # SWIPE OP MAA IKKE RULLE SIDEN BAGVED (spaerre for fejlen 9/12, Ida: »swiper op på 1. side … tøm hovedet … virker det ikke ved første klik«). swipe-kilde.py laeser index.html.
 UDSW=$(python3 "$ROD/tools/designlaas/swipe-kilde.py" "$ROD/index.html"); echo "$UDSW"
 echo "$UDSW" | grep -q "SWIPE OK" || HERO_OK=0
+# OKMOENSTER: EN BLOK FINDER ALTID SIN OK-LINJE (spærre for fejlen 23/12, Fejltråden: 3955 faldt hos GitHub i design-14 »uden en FEJL-linje«). POSTCAPTION krævede »OK $1«, men prøven skriver »OK 13 390:«,
+# så HERO_OK blev 0 uden et ord. okmoenster-kilde.py læser koer.sh og prøverne og melder hver blok, hvor prøvens OK-linje ikke har bredden lige efter »OK «. Faldt på 3955, består med rettelsen.
+UDOKM=$(python3 "$ROD/tools/designlaas/okmoenster-kilde.py" "$ROD" 2>&1); echo "$UDOKM"
+echo "$UDOKM" | grep -q "SELE OKMOENSTER OK" || HERO_OK=0
 # STJERNE SIDST I EN VÆLGER (spærre for fejlen 10/12: rødtekst-reglen sluttede på » *« og gjorde kalenderen 15–18 % tungere hos GitHub). stjerne-kilde.py læser index.html.
 UDST=$(python3 "$ROD/tools/designlaas/stjerne-kilde.py" "$ROD/index.html"); echo "$UDST"
 echo "$UDST" | grep -q "STJERNE OK" || HERO_OK=0
@@ -3227,7 +3231,7 @@ for PCAPB in "390 844" "1440 940"; do
   RAAPCAP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPCAP" 2>&1)
   UDPCAP=$(echo "$RAAPCAP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE POSTCAPTION')
   echo "${UDPCAP:-SELE POSTCAPTION FEJL $1: ingen maaling}"
-  echo "$UDPCAP" | grep -q "SELE POSTCAPTION OK $1" || HERO_OK=0
+  echo "$UDPCAP" | grep -q "SELE POSTCAPTION OK [0-9][0-9]* $1:" || { echo "SELE POSTCAPTION FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }   # 23/12: prøven skriver »OK 13 390:« — »OK $1« fandt aldrig noget og slog gruppen ned uden en FEJL-linje (3955 design-14)
 done
 # STORYFUNK STORYFUNK (UX-tråden 22/12, slukket): storyseriens løsning 3–7 fra kundetesten — I Instagram/Kopiér målingen, teksten over målingen og målingen flytbar, Video med Manus og Optag, Før/Efter opslaget, én vej til baggrunden
 KSTOR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storyfunk.js")
