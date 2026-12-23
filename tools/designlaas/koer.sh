@@ -3075,6 +3075,17 @@ for MPLB in "390 844" "1440 940"; do
   echo "${UDMPL:-SELE MAILSPLUS FEJL $1: ingen maaling}"
   echo "$UDMPL" | grep -q "SELE MAILSPLUS OK $1" || HERO_OK=0
 done
+# MAILSPLUSSIDE (23/12, Hurtigsporets 1:1 af 3973): bundmenuens plus paa telefonen foelger computerens plus — »Ny mail« kun paa Mails-overblikket; paa en enkelt mails side
+# og i »Ret mailen« (intet plus paa computeren) aabner det Toem hovedet. Foer stod det skjulte plus med »Ny mail«/»Tilføj« og blev trykket (bsBundPlus) — dødt eller forkert.
+# Modproevet: faldt paa 3973 (4 fund paa 390), bestaar med rettelsen. probe-mailsplusside.js paa 390 og 1440.
+KMPS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsplusside.js")
+for MPSB in "390 844" "1440 940"; do
+  set -- $MPSB
+  RAAMPS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMPS" 2>&1)
+  UDMPS=$(echo "$RAAMPS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSPLUSSIDE')
+  echo "${UDMPS:-SELE MAILSPLUSSIDE FEJL $1: ingen maaling}"
+  echo "$UDMPS" | grep -q "SELE MAILSPLUSSIDE OK $1" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).
