@@ -1933,6 +1933,16 @@ for HRKB in "390 844" "1440 940"; do
   echo "${UDHRK:-SELE HFRKKANT FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDHRK" | grep -q "SELE HFRKKANT OK $1" || HERO_OK=0
 done
+# VERSALUGE (ren fejl 22/12, regel 6; byggetraadens designkontrol paa live 3925): »UGE 52« stod i versaler med spatiering over datostriben paa kundens forside — laasen 11/12 INGEN VERSALER.
+# VERSALHJEM maalte kun Backstages Hjem. probe-versaluge.js maaler forsiden (denne og naeste uge) og Opgave 1's roede forside (titlen i Didot uden versaler; kun »Opgave N« maa). Faldt paa 3925, bestaar efter.
+KVSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-versaluge.js")
+for VSKB in "390 844" "1440 940"; do
+  set -- $VSKB
+  RAAVSK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KVSK" 2>&1)
+  UDVSK=$(echo "$RAAVSK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VERSALUGE')
+  echo "${UDVSK:-SELE VERSALUGE FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDVSK" | grep -q "SELE VERSALUGE OK $1" || HERO_OK=0
+done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
 for OM in "390 844" "1440 940"; do

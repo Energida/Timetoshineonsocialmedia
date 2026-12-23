@@ -16,7 +16,7 @@ setTimeout(async function () {
     var tegn = async function () { try { document.body.classList.remove("hjem-facit"); } catch (e) {} showTab(3); renderHome(); try { renderAftaler(); } catch (e) {} try { renderKundeOpgaver(); } catch (e) {} try { hjemFacitTegn(); } catch (e) {} try { hjemUgeTegn(); } catch (e) {} await vent(1500); };
     /* HJEM = UGESTRIMLEN OG DAGEN (Idas valg 25/9, bud 5 + djaevlens advokat STbDzj4hKY7tMKaZaJgWbJ) — de gamle loefter (I dag-listen, Kommende aktiviteter, Denne uge) er afloest i SAMME commit */
     /* NY FORSIDE (Ida 1.–2/12, tegning v129, DESIGNLÅS 2/12; Idas »Ja, læg 3499 ud«): løfterne er skrevet om i SAMME commit som forsiden.
-       Ugen mandag–søndag med syv datofliser (i dag fyldt rød) · »Uge N« og to pile på computeren · »I dag« · »Det skal gøres« med rullemenu · »Kommende opslag«
+       Ugen mandag–søndag med syv datofliser (i dag fyldt rød) · to pile på computeren (»Uge N« fjernet efter Idas »Ja, ud nu« 23/12) · »I dag« · »Det skal gøres« med rullemenu · »Kommende opslag«
        · telefonen i rækkefølgen strib, I dag, Det skal gøres, Kommende opslag · ingen vandret rulning. YOU GOT THIS-kunder før modul 8 ser deres egen forside (hfAktiv). */
     var maal = function (tilstand) {
       var r = document.querySelector(tlf ? ".hf.hf-tlf" : ".hf");
@@ -26,7 +26,7 @@ setTimeout(async function () {
       var idag = r.querySelector(".hf-strib .hf-dag.idag");
       if (!idag) F(tilstand + ": i dag er ikke markeret"); else if (!/252,\s*36,\s*4/.test(getComputedStyle(idag).backgroundColor)) F(tilstand + ": i dag er ikke fyldt roed (" + getComputedStyle(idag).backgroundColor + ")");
       if (!tlf) {
-        var sek = r.querySelector(".hf-uge-rk .hf-sek"); if (!synlig(sek) || !/^Uge \d+$/i.test(sek.textContent.trim())) F(tilstand + ": »Uge N« mangler over ugen");
+        var sek = r.querySelector(".hf-uge-rk .hf-sek"); if (sek && /uge\s*\d+/i.test(sek.textContent)) F(tilstand + ": »Uge N« står stadig over ugen (VERSALUGE 2, Idas »Ja, ud nu« 23/12: ugenummeret fjernes helt)");
         var pile = [].filter.call(r.querySelectorAll(".hf-pile .hf-pil"), synlig); if (pile.length !== 2) F(tilstand + ": pilene ved ugen er " + pile.length + ", ikke 2");
       }
       var bl = { idag: r.querySelector(".hf-blok.hf-idag"), dsg: r.querySelector(".hf-blok.hf-dsg"), kop: r.querySelector(".hf-blok.hf-kop") };
