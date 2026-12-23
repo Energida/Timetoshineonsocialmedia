@@ -28565,7 +28565,9 @@ async function briefSoejleArkStart(id) {
   } } catch (e) {}
   let skrevet;
   if (erKladdeId(it.id)) {   /* NYTOPSLAG: svarene lægges på kladden, og først nu skrives opslaget i basen */
-    if (window.__FTF_OPRETTER) return; window.__FTF_OPRETTER = true; let ny = null;
+    if (window.__FTF_OPRETTER) return;
+    if (ftfRedErGemt(it.id)) { ftfRedLukHvisGemt(); return; }   /* FTFREDNING 1:1 afvigelse 1: kladden er allerede gemt i en anden fane */
+    window.__FTF_OPRETTER = true; let ny = null;
     try { await briefFtfSkriv(it, F); const kb = (it.brief && Object.keys(it.brief).length) ? it.brief : undefined;
       ny = await ideAdd({ titel: String(it.titel || ""), type: it.type || "", soejle: it.soejle || "", status: it.status || "Idé", dato: it.dato || null, brief: kb }, { ftf: true }); } catch (e) { ny = null; } finally { window.__FTF_OPRETTER = false; }
     if (!ny || !ny.id) { F.slut = false; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
@@ -73828,7 +73830,9 @@ function mapIdeRow(r) { return { id:r.id, titel:r.titel, type:r.type, soejle:r.s
    for en kladde — og briefSoejleArkStart skriver det i basen ved »Opret«. Spærre: NYTOPSLAG. */
 function ftfSvarAftryk() { try { return JSON.stringify([FTF_HVAD, FTF_FORMAT, SOEJLE_ARK_VALG, SOEJLE_ARK_MG, String(FTF_TITEL || "").trim(), FTF_DATO, FTF_TID, (FTF_PLATFORM || []).join(","), FTF_STORYTYPE, FTF_OPSTORY]); } catch (e) { return ""; } }
 async function ftfKladdeGem(it, F, ctx) {   /* guiden lukket uden »Opret«, men med svar: opslaget gemmes med svarene, og briefen åbnes ikke */
-  if (!it || !F || window.__FTF_OPRETTER) return null; window.__FTF_OPRETTER = true; let ny = null;
+  if (!it || !F || window.__FTF_OPRETTER) return null;
+  if (window.__SOEJLE_ARK_IT === it && ftfRedErGemt(it.id)) return null;   /* 1:1 afvigelse 1: en anden fane har gemt netop denne kladde */
+  window.__FTF_OPRETTER = true; let ny = null;
   /* DATOEN ER KUN ET SVAR, NÅR KUNDEN HAR GIVET DEN (1:1 23/12): telefonens hjul står på en dag fra start — er kunden ikke nået forbi »Hvornår«, og er datoen ikke ændret, skrives den ikke */
   let Fs = F; try { const pi = F.trin.indexOf("postes"); if (pi > -1 && pi >= (F.i || 0)) { try { if (F.trin[F.i] === "postes") briefFtfDatoLaes(); } catch (e) {} } if (pi > -1 && pi >= (F.i || 0) && (FTF_DATO === window.__KLADDE_DATO0 || FTF_DATO === window.__FTF_DATO_STD)) { Fs = Object.assign({}, F, { trin: F.trin.filter(function (t) { return t !== "postes"; }) }); window.__KLADDE_TIDKUN = (String(FTF_TID || "") !== String(window.__KLADDE_TID0 || "")) ? FTF_TID : null; } } catch (e) {}
   try { await briefFtfSkriv(it, Fs);
@@ -73841,6 +73845,58 @@ async function ftfKladdeGem(it, F, ctx) {   /* guiden lukket uden »Opret«, men
       briefSoejleArkVis(it); const F2 = window.__FTF; if (F2 && typeof c.i === "number") { if (c.trin && c.trin.length) F2.trin = c.trin.slice(); F2.i = Math.min(c.i, F2.trin.length - 1); F2.forbi = c.forbi || 0; briefSoejleArkDropTegn(); } window.__KLADDE_START = null; } catch (e) {} }
   return ny;
 }
+/* SVARENE TABES HELLER IKKE, NÅR SIDEN FORLADES (REN FEJL 23/12, Le Chef efter NYTOPSLAG: »svar må heller ikke gå tabt, hvis siden forlades eller genindlæses med guiden åben … samme regel«):
+   en genindlæsning, et lukket faneblad eller en app, telefonen lukker i baggrunden, kalder aldrig bsFlytLuk — så svarene i en kladde forsvandt. Nu lægges guidens svar på telefonen,
+   hver gang siden skjules (visibilitychange/pagehide), og fjernes igen, når siden er synlig (guiden lever stadig i hukommelsen). Næste gang appen åbnes, gemmes opslaget med de svar
+   efter samme regel som ved luk uden »Opret« (ftfKladdeGem): navn eller svar → gemt; intet udfyldt → intet. En story fra plusset gemmes stadig kun ved »Opret« (Idas regel 4/11). Spærre: FTFREDNING. */
+function ftfRedNoegle() { try { return nsKey("ftf_redning"); } catch (e) { return "ftf_redning"; } }
+function ftfRedRyd(tvang) {   /* 1:1 afvigelse 2: en side rydder kun en redning, den selv har lagt — en redning fra før genindlæsningen fjernes kun af ftfRedGenskab */
+  if (!tvang && !window.__FTF_RED_EGEN) return; window.__FTF_RED_EGEN = false; try { localStorage.removeItem(ftfRedNoegle()); } catch (e) {}
+}
+function ftfRedGemtNoegle() { try { return nsKey("ftf_kladde_gemt"); } catch (e) { return "ftf_kladde_gemt"; } }
+function ftfRedErGemt(id) {   /* 1:1 afvigelse 1: en anden fane har allerede gemt denne kladde fra redningen */
+  try { const g = JSON.parse(localStorage.getItem(ftfRedGemtNoegle()) || "null"); return !!(g && id != null && String(g.kl) === String(id) && g.kode === currentKode && Date.now() - (g.t || 0) < 864e5); } catch (e) { return false; }
+}
+function ftfRedLukHvisGemt() {   /* fanen kommer frem igen, og dens kladde er gemt i en anden fane: guiden lukkes uden at gemme igen */
+  try {
+    const m = document.getElementById("bsFlytMenu"), itN = window.__SOEJLE_ARK_IT;
+    if (!(m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && erKladdeId(itN.id) && ftfRedErGemt(itN.id))) return false;
+    window.__KLADDE_START = null; m.style.display = "none"; window.__FTF_NY = null; window.__FTF = null; window.__SOEJLE_ARK_IT = null; window.__FTF_RED_EGEN = false;
+    try { if (typeof refreshIdeer === "function") refreshIdeer(); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+function ftfRedLaeg() {
+  try {
+    const m = document.getElementById("bsFlytMenu"), itN = window.__SOEJLE_ARK_IT, FN = window.__FTF;
+    if (!(m && m.style.display !== "none" && m.querySelector(".ftf-ark") && itN && erKladdeId(itN.id) && FN && !window.__FTF_OPRETTER)) { ftfRedRyd(); return; }
+    try { const fT = document.getElementById("ftfTitel"); if (fT) FTF_TITEL = fT.value; } catch (e) {}
+    try { if (FN.trin && FN.trin[FN.i] === "postes") briefFtfDatoLaes(); } catch (e) {}
+    const story0 = FTF_OPSTORY === "story" || /^story$/i.test(String(FTF_FORMAT || ""));
+    if (story0 || !((FN.forbi || 0) > 0 || ftfSvarAftryk() !== window.__KLADDE_START || String(FTF_TITEL || "").trim() || String(itN.titel || "").trim())) { ftfRedRyd(); return; }
+    localStorage.setItem(ftfRedNoegle(), JSON.stringify({ kode: currentKode, t: Date.now(), it: itN, F: { trin: (FN.trin || []).slice(), i: FN.i, forbi: FN.forbi || 0 },
+      s: { hvad: FTF_HVAD, format: FTF_FORMAT, valg: SOEJLE_ARK_VALG, mg: SOEJLE_ARK_MG, titel: FTF_TITEL, dato: FTF_DATO, tid: FTF_TID, platform: FTF_PLATFORM, hvem: FTF_HVEM, lyd: FTF_LYD, storytype: FTF_STORYTYPE, opstory: FTF_OPSTORY, nytnavn: FTF_NYTNAVN, fraPlus: FTF_FRA_PLUS },
+      d0: window.__KLADDE_DATO0, std: window.__FTF_DATO_STD, tid0: window.__KLADDE_TID0, ctx: { fraPlus: FTF_FRA_PLUS, fraKal: !!window.__FTF_FRA_KAL, bliv: window.__FTF_BLIV || null } }));
+    window.__FTF_RED_EGEN = true;
+  } catch (e) {}
+}
+async function ftfRedGenskab() {
+  if (window.__FTF_RED_TJEKKET) return; window.__FTF_RED_TJEKKET = true;
+  let r = null; try { r = JSON.parse(localStorage.getItem(ftfRedNoegle()) || "null"); } catch (e) { r = null; }
+  if (!r || !r.it || !r.F || !currentKode || r.kode !== currentKode) return;
+  if (window.__FTF || window.__FTF_OPRETTER) return;   /* en guide er allerede åben: den gemmer selv */
+  const s = r.s || {};
+  try { FTF_HVAD = s.hvad || ""; FTF_FORMAT = s.format || ""; SOEJLE_ARK_VALG = s.valg || ""; SOEJLE_ARK_MG = s.mg || ""; FTF_TITEL = s.titel || ""; FTF_DATO = s.dato || ""; FTF_TID = s.tid || "";
+    FTF_PLATFORM = Array.isArray(s.platform) ? s.platform : []; FTF_HVEM = Array.isArray(s.hvem) ? s.hvem : []; FTF_LYD = Array.isArray(s.lyd) ? s.lyd : []; FTF_STORYTYPE = s.storytype || ""; FTF_OPSTORY = s.opstory || ""; FTF_NYTNAVN = !!s.nytnavn; FTF_FRA_PLUS = !!s.fraPlus;
+    window.__KLADDE_DATO0 = r.d0; window.__FTF_DATO_STD = r.std; window.__KLADDE_TID0 = r.tid0; window.__SOEJLE_ARK_IT = r.it; window.__FTF = r.F; } catch (e) { return; }
+  ftfRedRyd(true);   /* ét forsøg pr. redning: fejler det, åbner ftfKladdeGem guiden igen med svarene (og et nyt skjul lægger dem her igen) */
+  const kl0 = r.it.id;
+  let ny = null; try { ny = await ftfKladdeGem(r.it, r.F, Object.assign({}, r.ctx || {}, { i: r.F.i, forbi: r.F.forbi, trin: r.F.trin })); } catch (e) { ny = null; }
+  if (ny && ny.id) { try { localStorage.setItem(ftfRedGemtNoegle(), JSON.stringify({ kl: kl0, kode: currentKode, t: Date.now() })); } catch (e) {}
+    try { const m = document.getElementById("bsFlytMenu"); if (!(m && m.style.display !== "none" && m.querySelector(".ftf-ark"))) { window.__FTF = null; window.__SOEJLE_ARK_IT = null; } } catch (e) {} try { renderIdeas(); renderCalendar(); } catch (e) {} }
+}
+try { document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") ftfRedLaeg(); else { ftfRedLukHvisGemt(); ftfRedRyd(); } }); window.addEventListener("pagehide", ftfRedLaeg);
+  window.addEventListener("storage", function (ev) { if (ev && ev.key === ftfRedGemtNoegle()) ftfRedLukHvisGemt(); }); } catch (e) {}
 function erKladdeId(id) { return /^kl\d/.test(String(id == null ? "" : id)); }
 function erIdeId(id) { return id != null && ["", "null", "undefined", "NaN"].indexOf(String(id).trim()) < 0; }
 function ideKoeLaes() { try { return JSON.parse(localStorage.getItem(nsKey("ide_koe")) || "{}") || {}; } catch (e) { return {}; } }
@@ -73966,6 +74022,7 @@ async function refreshIdeer() {
     } catch (e) {}
     try { ideKoeSend(); } catch (e) {}
     try { ideGamleDatoerRyd(); } catch (e) {}
+    try { setTimeout(function () { try { ftfRedGenskab(); } catch (e) {} }, 0); } catch (e) {}   /* FTFREDNING: svar fra en guide, siden blev forladt med */
     try { noteKoeSend(); } catch (e) {}
     try { hjemKoeSend(); } catch (e) {}
   } else {
@@ -78387,7 +78444,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3961";
+const APP_VERSION = "3962";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -120281,7 +120338,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3961</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3962</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {

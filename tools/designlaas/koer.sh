@@ -2381,6 +2381,16 @@ for NYOB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDNYO:-SELE NYTOPSLAG FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
   echo "$UDNYO" | grep -q "SELE NYTOPSLAG OK [0-9]* $1" || HERO_OK=0
 done
+# FTFREDNING svar i guiden overlever, at siden forlades (REN FEJL 23/12, Le Chef efter NYTOPSLAG): probe-ftfredning.js — siden skjult/forladt med navn og svar → ved næste åbning præcis ét opslag med svarene; uden svar intet; synlig igen = redningen væk; en ny story kun ved »Opret«.
+KFRD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ftfredning.js")
+for FRDB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $FRDB
+  FRDH=""; [ "$3" = "somkunde" ] && FRDH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAAFRD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=150000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026$FRDH&bred=$1&hoej=$2&kode=$KFRD" 2>&1)
+  UDFRD=$(echo "$RAAFRD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FTFREDNING')
+  echo "${UDFRD:-SELE FTFREDNING FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
+  echo "$UDFRD" | grep -q "SELE FTFREDNING OK [0-9]* $1" || HERO_OK=0
+done
 # DELINGALLE storyen »Opbygning til deling« kommer ved alle veje til Planlagt (REN FEJL 22/12, Idas skaermbillede: fire opslag Planlagt 28/12-1/1 uden story · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?« · Idas ja 26/11): probe-delingalle.js med sin egen base i hukommelsen.
 # Ide, Brief i gang og oprettet som Planlagt giver EN story (titel, type, fire timer foer, mærket); opslag, der allerede staar Planlagt frem, faar den ved indlaesning; frem og tilbage = stadig en; slettet (ogsaa kundens egen) kommer ikke igen; ikke for en gaaet dag, en story eller et opslag midt i plussets trin. Faldt paa live (5 fund), bestaar.
 KDLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-delingalle.js")
