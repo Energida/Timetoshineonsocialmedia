@@ -2,12 +2,14 @@
    Hver Backstage-side måles direkte og lige efter Mails. Reglen: har siden skjult sit plus (#bf3RumKnap display:none), åbner bundplusset Tøm hovedet — aldrig et skjult
    plus' gamle handling og aldrig ingenting. Har siden sit eget plus, kalder bundplusset netop det. Mails: »Ny mail« kun på overblikket. Direkte og efter Mails er ens.
    Intet gemmes, intet sendes: alle ark-funktioner er stubbet og tæller kun kaldet. */
-setTimeout(async function () {
+setTimeout(async function () { try {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); };
   var W = innerWidth, fejl = [], tjek = 0, sidefejl = [];
-  var ok = function (b, t) { tjek++; if (!b) fejl.push(t); };
+  var skriv = function (t) { fejl.push(t); try { console.log("SELE MAILSPLUSSIDE FEJL " + W + ": " + t); } catch (e) {} };   /* hver fejl skrives straks: går prøven ned senere, ses faldet stadig */
+  var ok = function (b, t) { tjek++; if (!b) skriv(t); };
   var fang = function (e) { sidefejl.push(String((e && (e.message || (e.reason && e.reason.message))) || e)); };
   if (W >= 900) { console.log("SELE MAILSPLUSSIDE OK " + W + ": 0 tjek — computeren har intet bundplus"); return; }
+  console.log("SELE MAILSPLUSSIDE SIDE " + W + ": 0/22 startet (22 sider kræver --virtual-time-budget=240000 som i koer.sh)");
   addEventListener("error", fang); addEventListener("unhandledrejection", fang);
   var KALDT = [], GL = {}, glG = vaneGemRow;
   var TOEM = "bf3ToemFotoAabn";
@@ -40,14 +42,14 @@ setTimeout(async function () {
     try { dagensKortLuk(); } catch (e) {}
     for (var i = 0; i < SIDER.length; i++) {
       var s = SIDER[i], a, bb;
-      try { visDashSide("overblik"); await V(700); s[1](); await V(1600); a = await maal(); } catch (e) { a = { ingen: true }; fejl.push(s[0] + ": siden åbnede ikke (" + e.message + ")"); }
-      try { mrGaaTil("mails"); await V(900); MAILS_SIDE = ""; await mailsTegn(); await V(900); s[1](); await V(1600); bb = await maal(); } catch (e) { bb = { ingen: true }; fejl.push(s[0] + " efter Mails: siden åbnede ikke (" + e.message + ")"); }
+      try { visDashSide("overblik"); await V(700); s[1](); await V(1600); a = await maal(); } catch (e) { a = { ingen: true }; skriv(s[0] + ": siden åbnede ikke (" + e.message + ")"); }
+      try { mrGaaTil("mails"); await V(900); MAILS_SIDE = ""; await mailsTegn(); await V(900); s[1](); await V(1600); bb = await maal(); } catch (e) { bb = { ingen: true }; skriv(s[0] + " efter Mails: siden åbnede ikke (" + e.message + ")"); }
+      try { console.log("SELE MAILSPLUSSIDE SIDE " + W + ": " + (i + 1) + "/" + SIDER.length + " " + s[0]); } catch (e) {}
       tjekSide(s[0], "direkte", a, s[2] === "mails"); tjekSide(s[0], "efter Mails", bb, s[2] === "mails");
       ok(a.tryk === bb.tryk, s[0] + ": bundplusset gør noget andet lige efter Mails (»" + (a.tryk || "ingenting") + "« mod »" + (bb.tryk || "ingenting") + "«)");
     }
     ok(!sidefejl.length, "siden fejlede: " + sidefejl.join(" · "));
-  } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
+  } catch (e) { skriv("prøven fejlede: " + (e && e.message)); }
   finally { Object.keys(GL).forEach(function (n) { window[n] = GL[n]; }); vaneGemRow = glG; luk(); removeEventListener("error", fang); removeEventListener("unhandledrejection", fang); }
-  fejl.forEach(function (f) { console.log("SELE MAILSPLUSSIDE FEJL " + W + ": " + f); });
   console.log(fejl.length ? "SELE MAILSPLUSSIDE FEJLET " + fejl.length + " " + W : "SELE MAILSPLUSSIDE OK " + W + ": " + tjek + " tjek på " + SIDER.length + " Backstage-sider — skjult plus giver Tøm hovedet, eget plus virker, »Ny mail« kun på Mails-overblikket, ens efter Mails");
-}, 4000);
+} catch (e) { console.log("SELE MAILSPLUSSIDE FEJL " + innerWidth + ": prøven gik ned: " + (e && e.message)); console.log("SELE MAILSPLUSSIDE FEJLET 1 " + innerWidth); } }, 4000);

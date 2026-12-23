@@ -3084,6 +3084,9 @@ for MPSB in "390 844" "1440 940"; do
   set -- $MPSB
   RAAMPS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=240000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMPS" 2>&1)
   UDMPS=$(echo "$RAAMPS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSPLUSSIDE')
+  SIDEMPS=$(echo "$UDMPS" | grep -a 'SELE MAILSPLUSSIDE SIDE' | tail -1); UDMPS=$(echo "$UDMPS" | grep -av 'SELE MAILSPLUSSIDE SIDE')
+  echo "$UDMPS" | grep -qa "SELE MAILSPLUSSIDE \(OK\|FEJLET\)" || UDMPS="$UDMPS${UDMPS:+
+}SELE MAILSPLUSSIDE FEJL $1: proeven blev ikke faerdig (sidst naaet: ${SIDEMPS#*: })"
   echo "${UDMPS:-SELE MAILSPLUSSIDE FEJL $1: ingen maaling}"
   echo "$UDMPS" | grep -q "SELE MAILSPLUSSIDE OK $1" || HERO_OK=0
 done
