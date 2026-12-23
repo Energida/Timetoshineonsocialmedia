@@ -2577,6 +2577,16 @@ done
 # Modproevet: faldt paa 3709 (162 px), bestaar med rettelsen.
 UDFO=$(CHROME="$C" python3 "$ROD/tools/designlaas/frysover.py" "$ROD" 2>&1 | grep -a "SELE FRYSOVER"); echo "${UDFO:-SELE FRYSOVER FEJL: ingen maaling}"
 echo "$UDFO" | grep -q "SELE FRYSOVER OK" || HERO_OK=0
+# DATOSTRIBEN FOELGER FINGEREN (REN FEJL, Ida 23/12 via Le Chef: »jeg kan ikke scrolle naturligt i datoerne øverst«): telefonens Content kalender; et roligt vandret traek paa
+# datostriben flytter striben med fingeren og skifter uge ved slip; kort og lodret traek skifter ikke, og et tryk vaelger stadig dagen. probe-knswipe.js som kunde paa 390 (1440: kun telefonen).
+KKN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-knswipe.js")
+for KN in "390 844" "1440 940"; do
+  set -- $KN
+  RAAKN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKN" 2>&1)
+  UDKN=$(echo "$RAAKN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KNSWIPE')
+  echo "${UDKN:-SELE KNSWIPE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDKN" | grep -q "SELE KNSWIPE OK $1" || HERO_OK=0
+done
 # KALDAGTOP kalenderens dagfliser på telefonen (DESIGNLÅS 20/12, Ida via Le Chef: overskriften står ikke i flisen, ingen plus/tilføj i dagene, man tilføjer via »Tilføj« nederst).
 # probe-kaldagtop.js med kunde2-dataene: slukket er det gamle urørt; tændt står hver dags overskrift over flisen, og ingen dag har plus- eller tilføj-knap. Alle ugedage (mandag vælges).
 UDKDT=$(CHROME="$C" python3 "$ROD/tools/designlaas/kaldagtop.py" "$ROD" 2>&1 | grep -a "SELE KALDAGTOP"); echo "${UDKDT:-SELE KALDAGTOP FEJL: ingen maaling}"

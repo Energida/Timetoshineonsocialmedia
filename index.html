@@ -66961,7 +66961,7 @@ function kalNyTlfHtml() {
 function kalNySwipeBind() {
   const el = document.getElementById("contentFacit"); if (!el || el.__knSwipe) return; el.__knSwipe = true;
   let x0 = null, y0 = null, t0 = 0, ok = false;
-  const start = function (e, x, y) { x0 = x; y0 = y; t0 = Date.now(); ok = true; try { let n = e.target; while (n && n !== el) { if (n.matches && n.matches(".hf-chs, .hf-pchips, .hf-rul") && n.scrollWidth > n.clientWidth + 1) { ok = false; break; } if (n.matches && n.matches("select, input, textarea")) { ok = false; break; } n = n.parentElement; } } catch (x) {} };   /* rækker, der selv ruller sidelæns (chips), skifter ikke uge */
+  const start = function (e, x, y) { x0 = x; y0 = y; t0 = Date.now(); ok = true; try { if (e.target.closest && e.target.closest(".kn-strib") && e.pointerType !== "mouse") { ok = false; x0 = null; return; } } catch (x) {} try { let n = e.target; while (n && n !== el) { if (n.matches && n.matches(".hf-chs, .hf-pchips, .hf-rul") && n.scrollWidth > n.clientWidth + 1) { ok = false; break; } if (n.matches && n.matches("select, input, textarea")) { ok = false; break; } n = n.parentElement; } } catch (x) {} };   /* rækker, der selv ruller sidelæns (chips), skifter ikke uge */
   const slut = function (x, y) {
     if (x0 === null) return; const dx = x - x0, dy = y - y0, godt = ok; x0 = null;
     if (!godt || !document.body.classList.contains("kal-ny-tlf") || Math.abs(dx) < 56 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - t0 > 900) return;
@@ -66972,6 +66972,31 @@ function kalNySwipeBind() {
   el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button === 0) start(e, e.clientX, e.clientY); });
   el.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") slut(e.clientX, e.clientY); });
   el.addEventListener("click", function (e) { if (window.__knSwipet && Date.now() - window.__knSwipet < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+  /* DATOSTRIBEN FØLGER FINGEREN (REN FEJL, Ida 23/12 via Le Chef, ordret: »jeg kan ikke scrolle naturligt i datoerne øverst«). Før skiftede ugen først, når fingeren slap, og kun ved et træk
+     under 0,9 sek. og næsten helt vandret — et roligt træk blev ikke til noget, og striben stod stille under fingeren. Nu: så snart trækket er vandret, låses det, striben følger fingeren 1:1,
+     og ved slip skiftes uge, når den er trukket en fjerdedel af bredden (eller slynget); ellers glider den tilbage. Lodret træk ruller siden som før. Spærre: KNSWIPE (probe-knswipe.js). */
+  let sx = null, sy = null, st = 0, sLaas = "", sEl = null, sDx = 0;
+  el.addEventListener("touchstart", function (e) { const s0 = e.target.closest && e.target.closest(".kn-strib"); if (!s0 || e.touches.length !== 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); sLaas = ""; sEl = s0; sDx = 0; s0.style.transition = "none"; }, { passive: true });
+  el.addEventListener("touchmove", function (e) {
+    if (sx === null || !sEl || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+    if (!sLaas) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; sLaas = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; }
+    if (sLaas !== "x") return;
+    if (e.cancelable) e.preventDefault();   /* et vandret træk på striben ruller ikke siden */
+    sDx = dx; sEl.style.transform = "translateX(" + dx + "px)";
+  }, { passive: false });
+  const sSlut = function () {
+    if (sx === null || !sEl) { sx = null; return; } const s0 = sEl, dx = sDx, laas = sLaas, tid = Math.max(1, Date.now() - st); sx = null; sEl = null;
+    if (laas !== "x") { s0.style.transform = ""; return; }
+    window.__knSwipet = Date.now();
+    const b = s0.getBoundingClientRect().width || 320, skift = Math.abs(dx) > b / 4 || (Math.abs(dx) > 30 && Math.abs(dx) / tid > 0.5);
+    if (!skift) { s0.style.transition = "transform .18s ease-out"; s0.style.transform = ""; setTimeout(function () { s0.style.transition = "none"; }, 220); return; }   /* glider tilbage; står altid på plads efter 220 ms */
+    window.__knStribSkift = (window.__knStribSkift || 0) + 1;
+    s0.style.transition = "transform .14s ease-out"; s0.style.transform = "translateX(" + (dx < 0 ? -b : b) + "px)";
+    setTimeout(function () { kalNyUge(dx < 0 ? 1 : -1); }, 140);
+  };
+  el.addEventListener("touchend", sSlut, { passive: true });
+  el.addEventListener("touchcancel", function () { if (sEl) { sEl.style.transform = ""; } sx = null; sEl = null; }, { passive: true });
 }
 /* står en titel på to linjer, forsvinder chipsene (status og klokkeslæt bliver) — Idas klik 2/12 */
 function hfTilpas(rod) { try { [].forEach.call((rod || document).querySelectorAll(".hf-rk:not(.hf-opg)"), function (r) { const b = r.querySelector(".hf-rt b"), to = !!(b && b.getBoundingClientRect().height > 21); [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { c.style.display = to ? "none" : ""; }); }); } catch (e) {} }   /* 6/12 (DESIGNLÅS 2/12 »linjen under titlen«): titel på to linjer = ingen chips; ellers står alle chips og klippes ved kanten (telefon: swipe) — ingen chip skjules, fordi den ikke kan stå hel */
@@ -78259,7 +78284,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3948";
+const APP_VERSION = "3949";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -120008,6 +120033,8 @@ html body.kal-ny-tlf:not(.dash-mode) .kn .kn-dyb { box-shadow:var(--hf-loeft); }
 html body .kn .kn-uge { padding:16px 12px 12px; }   /* mindre luft (Ida 12/12: »hvad laver alt det luft øverst«) */
 html body .kn .kn-ugetop { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:24px; padding-left:4px; margin-bottom:8px; }
 html body .kn .kn-strib { display:flex; gap:4px; }
+html body .kn .kn-uge { overflow-x:clip; }   /* KNSWIPE (Ida 23/12): striben, der følger fingeren, klippes ved ugens flise */
+html body .kn .kn-strib { touch-action:pan-y; will-change:transform; }   /* KNSWIPE: det vandrette træk er appens, det lodrette er sidens */
 html body .kn .kn-sd { flex:1; min-width:0; height:68px; border:1px solid #DEDEDE; border-radius:14px; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font:400 13px/16px Poppins,sans-serif; color:#686868; padding:0; cursor:pointer; text-decoration:none; }
 html body .kn .kn-sd b { font-weight:400; font-size:18px; line-height:22px; color:#1A1A1A; }
 html body .kn .kn-sd.idag b { color:#FC2404; }
@@ -120139,7 +120166,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3948</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3949</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
