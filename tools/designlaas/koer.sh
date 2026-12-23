@@ -3486,6 +3486,16 @@ for IBFB in "390 844" "1440 940"; do
   echo "${UDIBF:-SELE IBFILHENT FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
   echo "$UDIBF" | grep -q "SELE IBFILHENT OK [0-9][0-9]* $1:" || HERO_OK=0
 done
+# DREJEBOG12 (REN FEJL 23/12, fundet af REGLER2 som ACORNS2026 paa Drejebogen): det lille ark »Drejebogen« har 12 px mellem »Åbn spørgsmålene«, »Lav Drejebogen« og »Annullér« (var 8 og 16; laasen 17/12).
+# probe-drejebog12.js paa 390 og 1440 som ACORNS2026. Faldt paa 3980, bestaar med rettelsen.
+KDJB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-drejebog12.js")
+for DJBB in "390 844" "1440 940"; do
+  set -- $DJBB
+  RAADJB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kode=$KDJB" 2>&1)
+  UDDJB=$(echo "$RAADJB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE DREJEBOG12')
+  echo "${UDDJB:-SELE DREJEBOG12 FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDDJB" | grep -q "SELE DREJEBOG12 OK [0-9][0-9]* $1:" || { echo "SELE DREJEBOG12 FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
