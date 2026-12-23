@@ -2613,6 +2613,15 @@ for KTTRB in "390 844 kunde" "1440 940 kunde" "1440 940 somkunde"; do
   echo "${UDKTTR:-SELE TITELRET FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
   echo "$UDKTTR" | grep -q "SELE TITELRET OK $1" || HERO_OK=0
 done
+# TITEL4 (REN FEJL, UX-traadens mobil-runde 23/12, fund 15): storyens titel klippes ved 3 linjer (2 paa computeren), men toppen af naeste linje stak frem under »…« (polstringen .22em fra 4/11). probe-titel4.js regner paa blaekket i titlens egen skrift: sidste linjes haler (g y j) inden for klippet, naeste linjes top under det. Story lang og kort, 390 og 1440. Modproevet: faldt paa 3944 (3,2 og 6,6 px frem), bestaar med rettelsen.
+KTT4=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-titel4.js")
+for TT4B in "390 844" "1440 940"; do
+  set -- $TT4B
+  RAATT4=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KTT4" 2>&1)
+  UDTT4=$(echo "$RAATT4" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TITEL4')
+  echo "${UDTT4:-SELE TITEL4 FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDTT4" | grep -q "SELE TITEL4 OK [0-9]* $1" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
