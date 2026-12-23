@@ -200,7 +200,7 @@ Holdes af `probe-ktflise.js` (ord delt over to linjer, første ord helt eller in
 - **VÆLTER:** »Knaprækken på telefonen: Forrige · Jeg gør det senere · Videre på én linje« (13/12), KTFLISE's »de tre små knapper på én linje på 390«, og »Fortryd« til venstre for »Slet dag« i »Slet dag?«.
 Holdes af `probe-ktpop.js` (360/390/1440, museklik på koordinaterne) og `probe-opgknap.js` (360/390: fuld bredde, ingen to på samme linje, rækkefølgen) i `koer.sh`.
 
-**UDVIDET 17/12 · ALLE POPUPS, OGSÅ PÅ 1440** (Ida 17/12, videregivet af Le Chef 23/12: »knapper brede og centrerede i alle popups, også på 1440«). Reglen om lange, centrerede knapper gælder ikke kun popupkortene i opgaverne, men ALLE husets popups og ark, på 390 og på 1440: den røde øverst i kortets fulde indre bredde, den hvide under, 12 imellem, tekstknapper centreret nederst. Aldrig smalle knapper side om side i højre hjørne af en popup.
+**UDVIDET 17/12 · ALLE POPUPS, OGSÅ PÅ 1440** (Le Chef 17/12 efter Idas ord 14/12: »knapper i pop up skal altid være de lange og centreret« og »knapper på mobilen skal også altid være de brede og stå over hinanden«). Reglen om lange, centrerede knapper gælder ikke kun popupkortene i opgaverne, men ALLE husets popups og ark, på 390 og på 1440: den røde øverst i kortets fulde indre bredde, den hvide under, 12 imellem, tekstknapper centreret nederst. Aldrig smalle knapper side om side i højre hjørne af en popup.
 
 ## LÅST · 14. december · KALENDEREN I 2.3: »GEM ÆNDRINGER« · ÉN SKRIFTSTØRRELSE · HELE LINJER · INGEN LYSEBLÅ POST (Ida 14/12 om live: »jeg mangler gem ændringer som knap! og hvad sker der for en million forskellige tekststørrelser ikl de blå??«)
 
