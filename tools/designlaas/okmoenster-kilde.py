@@ -9,7 +9,8 @@ s = open(os.path.join(dl, "koer.sh"), encoding="utf-8").read()
 BREDDE = ("w", "b", "innerwidth", "bred", "bredde", "window.innerwidth")
 fund, n = [], 0
 for blok in s.split("\n# "):
-    for navn in re.findall(r'grep -q "SELE ([A-Z0-9ÆØÅ-]+) OK \$1"', blok):
+    # 23/12 aften (skærpet efter 3965/MEDIEHENT): også »OK $1:« og »OK $1 « — før så spærren kun »OK $1"«
+    for navn in re.findall(r'grep -q "SELE ([A-Z0-9ÆØÅ-]+) OK \$1[: ]?"', blok):
         for f in sorted(set(re.findall(r"probe-[a-z0-9æøå-]+\.js", blok))):
             fp = os.path.join(dl, f)
             if not os.path.exists(fp):

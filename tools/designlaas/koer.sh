@@ -3364,7 +3364,7 @@ for MHTB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   RAAMHT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMHT$MHTH" 2>&1)
   UDMHT=$(echo "$RAAMHT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEDIEHENT')
   echo "${UDMHT:-SELE MEDIEHENT FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
-  echo "$UDMHT" | grep -q "SELE MEDIEHENT OK $1:" || HERO_OK=0
+  echo "$UDMHT" | grep -q "SELE MEDIEHENT OK [0-9][0-9]* $1:" || { echo "SELE MEDIEHENT FEJL $1: linjen sagde ikke OK med antal og bredde ($3)"; HERO_OK=0; }   # 23/12: prøven skriver »OK 23 390:« (3965 faldt i design-13 uden FEJL-linje)
 done
 # IBFILHENT (REN FEJL 23/12, 1:1 af MEDIEHENT: »vedhæftede filer i beskeder (Indbakken) … på iPhone åbnes de i Safari/Filer«): probe-ibfilhent.js paa 390 og 1440 i Backstage (kun Ida ser Indbakkens vedhæftede filer).
 # Telefonen (iPhone): et vedhæftet billede, et HEIC-foto, en video og en video uden navn naar Del-arket (evt. via »Gem …«), aldrig kun et link, aldrig »gemt« foer det er sket; en pdf og Android: linket. Computeren: alt via linket som foer. Faldt paa MEDIEHENT-traeet, bestaar med rettelsen.
