@@ -3332,6 +3332,18 @@ for DLDB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDDLD:-SELE DOWNLOAD FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDDLD" | grep -q "SELE DOWNLOAD OK" || HERO_OK=0
 done
+# MEDIEHENT (REN FEJL 23/12, Le Chef efter DOWNLOAD: »download af video/medier på selve opslaget (signeret link, Filer i stedet for Fotos)«): probe-mediehent.js paa 390 og 1440, som kunden og som Ida inde hos kunden.
+# Telefonen (iPhone): storyens video, opslagets færdige video, opslagets video uden tekst og coverbilledet skal hver naa Del-arket (evt. via »Gem …« i kvitteringen), aldrig kun et link, og aldrig »gemt« foer det er sket.
+# Computeren: filen hentes via det signerede link som foer. Lageret er proevens egne filer (kun laesning). Faldt paa 3958, bestaar med rettelsen.
+KMHT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mediehent.js")
+for MHTB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $MHTB
+  MHTH=""; [ "$3" = "somkunde" ] && MHTH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAAMHT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMHT$MHTH" 2>&1)
+  UDMHT=$(echo "$RAAMHT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEDIEHENT')
+  echo "${UDMHT:-SELE MEDIEHENT FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDMHT" | grep -q "SELE MEDIEHENT OK $1:" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

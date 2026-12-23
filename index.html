@@ -34543,8 +34543,23 @@ async function ssHentVideoer() {
     if (u) el.src = (el.tagName === "VIDEO" && el.closest(".op-video") && u.indexOf("#") < 0) ? u + "#t=0.1" : u;   /* v3440 (Ida 22/11: »så man kan se den i stedet for sort«): iPhone tegner først et billede, når videoen er spolet et øjeblik frem */
   }
 }
+/* MEDIEHENT (REN FEJL 23/12, Le Chef efter DOWNLOAD): på iPhone åbnede et signeret link videoen i Safari/Filer i stedet for at gemme den i Fotos.
+   Filen hentes nu som fil fra det lukkede lager og går gennem hentFiler (Del-arket → »Gem video«); på computeren er det signerede link uændret. */
+const MH_HENTER = {};   /* ét tryk ad gangen pr. fil (1:1 23/12): en stor video tager længere end kvitteringen står */
+async function medieHentTlf(sti, navn, type, ord) {
+  try { husKvit("Henter " + ord.toLowerCase() + " …"); } catch (x) {}
+  if (MH_HENTER[sti]) return false;
+  MH_HENTER[sti] = 1;
+  try {
+    let blob = null; try { const r = await sb.storage.from(CV_LAGER).download(sti); blob = r && r.data; } catch (x) {}
+    if (!blob) { try { husBesked(ord + " kunne ikke hentes. Prøv igen."); } catch (x) {} return false; }
+    const t = type || blob.type || "", f = new File([blob], navn || (/^video\//i.test(t) ? "video.mp4" : "billede.jpg"), { type: t });
+    return await hentFiler([f]);
+  } finally { delete MH_HENTER[sti]; }
+}
 async function ssVideoDownload(i) {
   const e = ssListe()[i]; if (!e || !e.v || !sb) return;
+  if (hentErTlf()) return medieHentTlf(e.v.sti, e.v.navn || "story", e.v.type, /^image\//i.test(e.v.type || "") ? "Billedet" : "Videoen");
   let u = null; try { const r = await sb.storage.from(CV_LAGER).createSignedUrl(e.v.sti, 120, { download: e.v.navn || true }); u = r && r.data && r.data.signedUrl; } catch (x) {}
   if (!u) { try { husBesked("Videoen kan ikke hentes lige nu."); } catch (x) {} return; }
   const a = document.createElement("a"); a.href = u; a.download = e.v.navn || "story"; document.body.appendChild(a); a.click(); a.remove();
@@ -34632,6 +34647,7 @@ async function opVideoVaelg(inp) {
 }
 async function opVideoDownload() {
   const v = BRIEF_STATE && BRIEF_STATE.faerdigVideo; if (!v || !sb) return;
+  if (hentErTlf()) return medieHentTlf(v.sti, v.navn || "video.mp4", v.type || "video/mp4", "Videoen");
   let u = null; try { const r = await sb.storage.from(CV_LAGER).createSignedUrl(v.sti, 120, { download: v.navn || true }); u = r && r.data && r.data.signedUrl; } catch (x) {}
   if (!u) { try { husBesked("Videoen kan ikke hentes lige nu."); } catch (x) {} return; }
   const a = document.createElement("a"); a.href = u; a.download = v.navn || "video.mp4"; document.body.appendChild(a); a.click(); a.remove();
@@ -34702,6 +34718,7 @@ async function opMedieVaelg(inp, type) {
 function opMedieTitel(type, n, v) { const e = opMedieListe(type)[n]; if (!e) return; e.it.titel = String(v || "").trim(); try { saveBrief(true); } catch (x) {} }
 async function opMedieDownload(type, n) {
   const e = opMedieListe(type)[n]; if (!e || !sb) return; const m = e.it;
+  if (hentErTlf()) return medieHentTlf(m.sti, m.navn || (type === "video" ? "video.mp4" : "billede.jpg"), m.type || (type === "video" ? "video/mp4" : "image/jpeg"), type === "video" ? "Videoen" : "Billedet");
   let u = null; try { const r = await sb.storage.from(CV_LAGER).createSignedUrl(m.sti, 120, { download: m.navn || true }); u = r && r.data && r.data.signedUrl; } catch (x) {}
   if (!u) { try { husBesked((type === "video" ? "Videoen" : "Billedet") + " kan ikke hentes lige nu."); } catch (x) {} return; }
   const a = document.createElement("a"); a.href = u; a.download = m.navn || (type === "video" ? "video.mp4" : "billede.jpg"); document.body.appendChild(a); a.click(); a.remove();
@@ -78444,7 +78461,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3964";
+const APP_VERSION = "3965";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -120338,7 +120355,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3964</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3965</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
