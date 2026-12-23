@@ -206,6 +206,18 @@ class TestR5Funktioner(unittest.TestCase):
         self.assertEqual(r.tilstand, BESTAAET, r.detalje)
         r = tjek_funktioner(d, lambda url: (405, ""), post=lambda url, k: (400, "") if url.endswith("/mail-afmeld") else (kendt[url.rsplit("/", 1)[1]], ""))
         self.assertEqual(r.tilstand, IKKE_TESTET); self.assertIn("mail-afmeld", r.detalje)
+    # 23/12 (løfte 18 FEJLET 10.11): mail-spors pixel på GET godtages kun som præcis GIF og kun med 401 på det anonyme POST
+    def test_mail_spor_pixel(self):
+        from sikkerhedschefen.tjek_funktioner import tjek_funktioner
+        d = fn_mappe(); os.makedirs(os.path.join(d, "supabase", "functions", "mail-spor")); open(os.path.join(d, "supabase", "functions", "mail-spor", "index.ts"), "w").write("")
+        gif = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x01D\x00;"
+        hent = lambda url: (200, gif) if url.endswith("/mail-spor") else (401, "")
+        r = tjek_funktioner(d, hent, post=lambda url, k: (401, ""))
+        self.assertEqual(r.tilstand, BESTAAET, r.detalje); self.assertIn("mail-spor pixel→POST 401", r.detalje)
+        self.assertEqual(tjek_funktioner(d, hent, post=lambda url, k: (200, "{}")).tilstand, FEJLET)
+        self.assertEqual(tjek_funktioner(d, hent, post=lambda url, k: (500, "")).tilstand, IKKE_TESTET)
+        self.assertEqual(tjek_funktioner(d, lambda url: (200, '{"data":[1,2,3]}') if url.endswith("/mail-spor") else (401, ""), post=lambda url, k: (401, "")).tilstand, FEJLET)
+        self.assertEqual(tjek_funktioner(d, lambda url: (200, gif) if url.endswith("/kunde-admin") else (401, ""), post=lambda url, k: (401, "")).tilstand, FEJLET)
     def test_invoke_kommer_paa_listen(self):
         from sikkerhedschefen.tjek_funktioner import funktioner
         f = funktioner(fn_mappe('sb.functions.invoke("mail-send", {body: {}}); await sb.functions.invoke( \'push-send\' );'))

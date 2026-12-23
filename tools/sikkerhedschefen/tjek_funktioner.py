@@ -5,6 +5,10 @@ import os, re, urllib.request, urllib.error
 from .resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
 # Funktioner, der bevidst ikke kræver login, og hvad de skal gøre uden gyldig nøgle/signatur:
 AABNE = {"app-kalender-feed": "uden gyldigt feed-token: ingen kalender", "stripe-koeb": "uden Stripe-signatur: afvist"}
+# 23/12 (løfte 18 FEJLET 10.11, Mails-tråden): mail-spor svarer bevidst 200 med en 1×1-GIF på GET uden underskrift — mailprogrammer henter pixel
+# uden login, og intet læses eller skrives (v2 22/12). Det godtages KUN, når svaret er præcis den lille GIF, og et anonymt POST bagefter afvises med 401.
+PIXEL = {"mail-spor"}
+def _er_pixel(body): return body.startswith("GIF89a") and len(body) <= 60
 
 def funktioner(repo):
     s = open(os.path.join(repo, "index.html"), encoding="utf-8").read()
@@ -43,6 +47,13 @@ def tjek_funktioner(repo, hent=hent, post=_post):
         try: st, body = hent(f"{m.group(1)}/functions/v1/{f}")
         except Exception as e: ikke.append(f"{f} kunne ikke nås ({type(e).__name__})"); continue
         svar.append(f"{f} {st}")
+        if 200 <= st < 300 and f in PIXEL and _er_pixel(body):
+            try: pst, _ = post(f"{m.group(1)}/functions/v1/{f}", noegle)
+            except Exception as e: ikke.append(f"{f} gav pixel, og POST kunne ikke nås ({type(e).__name__})"); continue
+            svar[-1] = f"{f} pixel→POST {pst}"
+            if 200 <= pst < 300: aabne_fejl.append(f"{f} svarede {pst} på et anonymt POST"); continue
+            if pst != 401: ikke.append(f"{f} gav pixel og {pst} på POST, adgangen er ikke bevist")
+            continue
         if 200 <= st < 300:
             if f not in AABNE or len(body.strip()) > 40: aabne_fejl.append(f"{f} svarede {st} uden login")
             continue
