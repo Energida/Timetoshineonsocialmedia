@@ -10,6 +10,12 @@
 > ═══════════════════════════════════════════════════════════════
 
 
+## LÅST · 23. december kl. 13.10 · GRÅ RAMME OM FLISERNE IGEN: 1 PX #DEDEDE OG TYDELIG SKYGGE (HÅRD, Ida 23/12 i byggetråden, ordret: »NEJ der SKAL være grå rammer om fliserne!! … HVORFOR HELVEDE ER DER INGEN GRÅ RAMMER om fliserne«)
+- **Hver flise har en 1 px grå ramme #DEDEDE og husets tydelige skygge** (`--hvidramme-skygge`). Fladen er hvid. Uden grå ramme kan fliserne ikke ses.
+- **VÆLTER rammens farve** i låsen 17/12 »INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER« og den hvide kant (`--hvidramme-kant` #FFFFFF) for fliser i låsen 17/12 »HUSETS BAGGRUNDSRAMME ER HVID«. Den hvide flade og den tydelige skygge fra de låse gælder fortsat. Reglen har skiftet tre gange (grå 14/12 → hvid 17/12 → grå 23/12); denne er den nyeste.
+- **Koden følger efter:** `--hvidramme-kant` står stadig #FFFFFF, og `probe-hvidramme.js` (HVIDRAMME) kræver stadig ingen #DEDEDE-kant på kundens baggrundsrammer. Ombygningen er sin egen udgave og skal vises med billeder. Nyt bygges med grå ramme fra nu af.
+- Holdes indtil videre af `probe-caphash.js` (CAPTIONHASHTAG, 3976): captionflisen på Post er hvid med 1 px #DEDEDE og husets skygge, målt på alle fire sider.
+
 ## LÅST · 22. december · MØDERNE UNDER »KOMMENDE AFTALER« PÅ BACKSTAGE-HJEM, MED NOTER (Idas »Ja, læg det ud« 22/12 via Le Chef, billedside e0c4f30c version 1797946514-3670)
 Idas ord: »Det skal gerne fremgå under kommende aftaler, som jeg skal have inde på mit dashboard i mit backstage.« · »jeg vil gerne have, at jeg kan skrive det ind via aftalen på mit dashboard i administrator i stedet for.« · »jeg vil gerne have, at det første møde hedder den 27. for mig.«
 
@@ -179,6 +185,7 @@ Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er 
 - Spærre: probe-naesteslukt.js (NAESTESLUKT), 390 og 1440.
 
 ## LÅST · 17. december · HUSETS BAGGRUNDSRAMME ER HVID MED TYDELIG SKYGGE · KODEN ER ÆNDRET (HÅRD, Ida 17/12 via Le Chef, ordret: »alle disse grå baggrundsrammer skal laves hvide og det er vigtigt det bliver justeret i designlåsen og at der kommer tydelige skygger«)
+- **VÆLTET 23/12 for fliserne:** den hvide kant (`--hvidramme-kant` #FFFFFF) om fliser er vendt af låsen »GRÅ RAMME OM FLISERNE IGEN« øverst (1 px #DEDEDE + skygge). Fladen og skyggen gælder fortsat.
 - **Husets afsnitsramme/baggrundsflise** (låst 25/11 som #F8F8F8 · kant #DEDEDE · hjørne 20 · polstring 20/16) er nu **HVID: flade #FFFFFF, hvid kant (eller ingen kant) og en TYDELIG skygge.** Hjørne 20 og polstring 20/16 er uændrede. En hvid flise i en hvid ramme adskilles med tydelig skygge, aldrig med en grå kant.
 - **Ét sted i koden:** tokens på `:root` — `--hvidramme-flade` (#FFFFFF), `--hvidramme-kant` (#FFFFFF), `--hvidramme-skygge` (b2b-forsidens låste dybe skygge: `0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07)`) og `--hvidramme-skygge-lille` til små fliser i en ramme. Nye rammer og andre tråde (fx Mine redskabers Shinebarometer) bruger de samme tokens.
 - **Gælder kundens sider i YOU GOT THIS:** Forløbet (dele og moduler), Forsiden, lektionerne, opgaverne, kontoudtogets flise og aktivitetsfliser, aktivitetsvalget og aktivitetsfliserne (forslag C), Mine redskaber og Værktøjskassen. Backstage er ikke rørt nu.
@@ -188,7 +195,7 @@ Baggrund: Ida spurgte om 3.2: »kan du fortælle mig hvorfor opgaven til 3.2 er 
 - **VÆLTER** #F8F8F8 · kant #DEDEDE for afsnitsrammen på kundens sider (25/11 og »FORLØBET I FIRE DELE« 17/12) og »Koden ændres IKKE nu« i låsen nedenfor. Låsen 15/12 om aktivitetsfliserne (»hvid flise med grå ramme«) er nu hvid ramme.
 - Holdes af `probe-hvidramme.js` (HVIDRAMME) på 390 og 1440: ingen baggrundsramme på kundens sider har #F8F8F8-flade eller #DEDEDE-kant, og hver ramme har en skygge. Faldt på 3804 (16 af 36) og består med rettelsen. FLDELE, MINEREDSKABER, AKTDD og AKTVALG er rettet til den nye lås.
 
-## LÅST · 17. december · INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER (Ida 17/12 via Le Chef, ordret: »jeg vil ikke have en grå ramme! Jeg vil have hvid ramme om alt med tydelige skygger!!! men fokuser ikke på backstage nu. fokuser på at få kundens you got this til at spille!!«)
+## VÆLTET 23/12 (rammens farve) af låsen »GRÅ RAMME OM FLISERNE IGEN« øverst · LÅST · 17. december · INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER (Ida 17/12 via Le Chef, ordret: »jeg vil ikke have en grå ramme! Jeg vil have hvid ramme om alt med tydelige skygger!!! men fokuser ikke på backstage nu. fokuser på at få kundens you got this til at spille!!«)
 - **Ingen grå ramme.** Fliser får hvid ramme med tydelige skygger. Det gælder hele appen.
 - **VÆLTER** låsen 14/12 om »1px #DEDEDE om hver flise« (fliseramme-versaler, som aldrig kom ud og er taget ud af køen 17/12). Låsen 13/12 (»hver hvid flise på hvid har grå ramme«) og andre steder med 1 px #DEDEDE om fliser er vendt af de samme ord. De rettes, når de bygges om.
 - **Koden ændres IKKE nu.** (VÆLTET samme dag for kundens sider i YOU GOT THIS af låsen »HUSETS BAGGRUNDSRAMME ER HVID« ovenfor.) Det tages senere, bygges slukket og vises med billeder. Prøverne, der måler grå ramme (fx HVIDFLISE, EGENFLISE), bliver stående, til ombygningen er godkendt.
