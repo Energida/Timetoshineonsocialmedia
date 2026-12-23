@@ -1933,6 +1933,15 @@ for HRKB in "390 844" "1440 940"; do
   echo "${UDHRK:-SELE HFRKKANT FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDHRK" | grep -q "SELE HFRKKANT OK $1" || HERO_OK=0
 done
+# UGENSCM (Ida flere gange, 23/12 via Le Chef: »Ugens møde« skal hedde »Ugens contentmøde«): møde-arket og aftale-arket fra plusset har chippen »Ugens contentmøde« og ingen synlig »Ugens møde«. Faldt paa 3946, bestaar efter.
+KUCM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ugenscm.js")
+for UCMB in "390 844" "1440 940"; do
+  set -- $UCMB
+  RAAUCM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KUCM" 2>&1)
+  UDUCM=$(echo "$RAAUCM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UGENSCM')
+  echo "${UDUCM:-SELE UGENSCM FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDUCM" | grep -q "SELE UGENSCM OK $1" || HERO_OK=0
+done
 # VERSALUGE (ren fejl 22/12, regel 6; byggetraadens designkontrol paa live 3925): »UGE 52« stod i versaler med spatiering over datostriben paa kundens forside — laasen 11/12 INGEN VERSALER.
 # VERSALHJEM maalte kun Backstages Hjem. probe-versaluge.js maaler forsiden (denne og naeste uge) og Opgave 1's roede forside (titlen i Didot uden versaler; kun »Opgave N« maa). Faldt paa 3925, bestaar efter.
 KVSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-versaluge.js")

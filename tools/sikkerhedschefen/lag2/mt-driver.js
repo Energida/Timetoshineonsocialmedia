@@ -178,7 +178,7 @@
       await film("Forsiden: dagen tilbage", function () { var e = find("[onclick*='hjemDagSkift(-1)']") || dagVed(-1); if (!e) return false; e.click(); });
       await film("Plusset: åbn", K("plusArk"));
       await film("Plusset → Aftale", K("plusArkVaelg", "akt"));
-      await film("Aftale → Ugens møde", klik("#aftPlusChips .ark-chip, .aft-plus-chips .ark-chip", /Ugens møde/));
+      await film("Aftale → Ugens møde", klik("#aftPlusChips .ark-chip, .aft-plus-chips .ark-chip", /Ugens (content)?møde/));
       await film("Møde-arket → Månedens møde", klik(".pm-type .ark-chip", /Månedens møde/));
       await film("Møde-arket: luk", function () { ryd(); });
       await film("Plusset: åbn igen", K("plusArk"));
