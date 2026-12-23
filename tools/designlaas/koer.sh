@@ -3403,6 +3403,15 @@ for PCAPB in "390 844" "1440 940"; do
   echo "${UDPCAP:-SELE POSTCAPTION FEJL $1: ingen maaling}"
   echo "$UDPCAP" | grep -q "SELE POSTCAPTION OK [0-9][0-9]* $1:" || { echo "SELE POSTCAPTION FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }   # 23/12: prøven skriver »OK 13 390:« — »OK $1« fandt aldrig noget og slog gruppen ned uden en FEJL-linje (3955 design-14)
 done
+# CAPTIONHASHTAG (REN FEJL, Ida 23/12: »når man klikker på jeg har skrevet caption, så skal hashtagmuligheden også forsvinde« · »Baggrunden på caption skal heller ikke være blå!!!«): probe-caphash.js paa 390 og 1440 som kunde. Med »Captionen er allerede skrevet« ingen hashtags paa Post, i kopien eller i Skriv; captionfeltet hvid flise m. hvid ramme og skygge; ingen lyseblaa flade paa Post (symbolfelter og hjaelpeflise i briefen er laast lyseblaa); »Caption« som ord. Guiden igen = hashtags tilbage, intet slettet.
+KCHT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-caphash.js")
+for CHTB in "390 844" "1440 940"; do
+  set -- $CHTB
+  RAACHT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KCHT" 2>&1)
+  UDCHT=$(echo "$RAACHT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CAPTIONHASHTAG')
+  echo "${UDCHT:-SELE CAPTIONHASHTAG FEJL $1: ingen maaling}"
+  echo "$UDCHT" | grep -q "SELE CAPTIONHASHTAG OK [0-9][0-9]* $1:" || { echo "SELE CAPTIONHASHTAG FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }   # 23/12 (Hurtigsporet): prøven skriver »OK 20 390:« — OKMOENSTER fangede, at blokken krævede »OK $1«
+done
 # STORYFUNK STORYFUNK (UX-tråden 22/12, slukket): storyseriens løsning 3–7 fra kundetesten — I Instagram/Kopiér målingen, teksten over målingen og målingen flytbar, Video med Manus og Optag, Før/Efter opslaget, én vej til baggrunden
 KSTOR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storyfunk.js")
 for STORRB in "390 844" "1440 940"; do
