@@ -867,6 +867,17 @@ for STB in "390 844" "1440 940"; do
   echo "$UDST2" | grep -q "SELE STARTET OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-startet" "$MAAL/sb-stub.js"
+# UGEBS (REN FEJL, Idas »Ja, ud nu« 23/12 til at fjerne ugenummeret helt, via Le Chef): ingen » · Uge N« paa Backstages Hjem, »Se alle« uden versaler,
+# og rullemenuen i »Det skal goeres« siger kun datoerne i naeste uge. probe-ugebs.js, Backstage og kundens forside paa 390 og 1440.
+KUB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ugebs.js")
+for UB in "390 844 dash" "1440 940 dash" "390 844 kunde" "1440 940 kunde"; do
+  set -- $UB
+  UBQ="vis=dash&side=overblik&fil=index-sele.html"; [ "$3" = "kunde" ] && UBQ="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"
+  RAAUB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$UBQ&bred=$1&hoej=$2&kode=$KUB" 2>&1)
+  UDUB=$(echo "$RAAUB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UGEBS')
+  echo "${UDUB:-SELE UGEBS FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
+  echo "$UDUB" | grep -q "SELE UGEBS OK $1" || HERO_OK=0
+done
 # INGEN VERSALER PAA KUNDENS SIDE I BACKSTAGE (REN FEJL, laast 11/12 · Ida 23/12 via Le Chef med billede af »STJERNER OG FEEDBACK«): afsnitsnavne og talfliser uden
 # text-transform og spatiering, og »Stjerner og feedback« staar over flisen (laast 22/12). probe-versalks.js med den huskende base, Backstage paa 390 og 1440.
 KVK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-versalks.js")
