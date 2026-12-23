@@ -6,10 +6,11 @@ setTimeout(async function () {
     for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
     await V(1500); try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {}
     var mig = String((typeof CURRENT_HILSEN !== 'undefined' && CURRENT_HILSEN) || (typeof CURRENT_NAVN !== 'undefined' && CURRENT_NAVN) || 'Selen').trim().split(' ')[0] || 'Selen';
-    try { BRIEF_PERSONER = ['Annette Holm', 'Bo']; BRIEF_PERSONER_KODE = String(currentKode || '').toUpperCase(); } catch (e) {}
+    try { BRIEF_PERSONER = ['Annette Holm', 'Bo', 'Ida']; BRIEF_PERSONER_KODE = String(currentKode || '').toUpperCase(); } catch (e) {}
     var idag = huIso(new Date());
     var opg = [{ id: 'opgp-a', titel: 'OPGP Annettes opgave fra briefen', ansvarlig: 'Annette Holm', deadline: idag, done: false, aktiv: true, brief_id: 'opgp-brief' },
                { id: 'opgp-b', titel: 'OPGP Bos opgave', ansvarlig: 'Bo', deadline: idag, done: false, aktiv: true },
+               { id: 'opgp-i', titel: 'OPGP Idas huskeseddel', ansvarlig: 'Ida (mig)', deadline: idag, done: false, aktiv: true },
                { id: 'opgp-m', titel: 'OPGP min egen opgave', ansvarlig: (typeof CURRENT_NAVN !== 'undefined' && CURRENT_NAVN) || mig, deadline: idag, done: false, aktiv: true }];
     OPGAVER = (Array.isArray(OPGAVER) ? OPGAVER : []).concat(opg);
     showTab(3); await V(1200);
@@ -24,6 +25,10 @@ setTimeout(async function () {
     T(!!b && b.indexOf('OPGP Bos opgave') > -1 && b.indexOf('OPGP Annettes opgave') < 0, 'chippen »Bo« viser ikke kun Bos opgave');
     var al = await vaelg('*');
     T(!!al && al.indexOf('OPGP Annettes opgave') > -1 && al.indexOf('OPGP Bos opgave') > -1, '»Alle« viser ikke hele teamets opgaver');
+    T(!!al && al.indexOf('OPGP Idas huskeseddel') < 0 && a.indexOf('OPGP Idas huskeseddel') < 0 && b.indexOf('OPGP Idas huskeseddel') < 0, 'Idas egen huskeseddel (»Ida (mig)«) står for kunden');
+    var ic = pl.filter(function (x) { return /^ida\b/i.test(x); })[0]; if (ic) { var iv = await vaelg(ic); T(!iv || iv.indexOf('OPGP Idas huskeseddel') < 0, 'chippen »Ida« viser Idas egen huskeseddel'); }
+    var egen = hfMig(pl); if (egen) { var ev = await vaelg(egen); T(!!ev && ev.indexOf('OPGP min egen opgave') > -1 && ev.indexOf('OPGP Annettes opgave') < 0 && ev.indexOf('OPGP Bos opgave') < 0, 'egen chip viser ikke kun egne opgaver'); }
+    else { HF_PERSON = ''; var ev2 = await vaelg(''); T(!!ev2 && ev2.indexOf('OPGP Idas huskeseddel') < 0, 'uden valgt chip står Idas egen huskeseddel'); }
     OPGAVER = OPGAVER.filter(function (o) { return !/^opgp-/.test(String(o.id)); }); try { HF_PERSON = ''; hjemUgeTegn(); } catch (e) {}
   } catch (e) { fejl.push('scriptfejl: ' + (e && e.message)); }
   console.log('SELE OPGPERSON ' + (fejl.length ? 'FEJL ' + B + ': ' + fejl.join(' ## ') + '\nSELE OPGPERSON FEJLET ' + fejl.length + ' ' + B : 'OK ' + n + ' ' + B + ': personens chip viser personens opgaver'));
