@@ -1698,6 +1698,16 @@ for TUB in "390 844" "1440 940"; do
   echo "${UDTU:-SELE TUR FEJL $1: ingen maaling}"
   echo "$UDTU" | grep -q "SELE TUR OK $1" || HERO_OK=0
 done
+# FEJNING (Le Chef 23/12 med Idas »det er galt ALLE steder«): fejeprøven over Backstage; porten fejer kun de rettede, låste sider (FEJNING_LAAST: Indbakken), og en låst side må intet fund have
+# (a løse rækker i baggrundsflisen · b Poppins-overskrift inde i baggrundsflisen · c versaler/spatiering · d flise uden 1 px #DEDEDE + skygge · e grå hjælpesætning · f over 12 px mellem fliser). probe-fejning.js, 390 og 1440.
+KFEJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('var FEJNING_PORT = 1;\n' + open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-fejning.js")
+for FEJB in "390 844" "1440 940"; do
+  set -- $FEJB
+  RAAFEJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 --screenshot="$MAAL/fejning-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFEJ" 2>&1)
+  UDFEJ=$(echo "$RAAFEJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FEJNING')
+  echo "${UDFEJ:-SELE FEJNING FEJL $1: ingen maaling}"
+  echo "$UDFEJ" | grep -q "SELE FEJNING OK backstage $1" || HERO_OK=0
+done
 # INDBAKKEN I BACKSTAGE (Ida 8/12: »To Do skal kun være under get shit done og ikke i indbakken! … jeg skal kunne handle på alle ting … slette dem også og lave ALT den navigation«): fire rammer, ingen to-do, rullemenu med slet og vej videre på hver flise, beskedfeltet fremme. probe-indbakke2.js, 390 og 1440.
 KIB2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke2.js")
 for IB2B in "390 844" "1440 940"; do

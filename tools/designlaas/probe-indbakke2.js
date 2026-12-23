@@ -1,3 +1,5 @@
+/* FEJNING 23/12 (lås 22/12 kl. 23.10): overskriften står lige OVER rammen (søskende før .ib2-ramme) eller som før inde i den.
+*/
 /* INDBAKKEN I BACKSTAGE (Ida 8/12: »byg indbakken nu … To Do skal kun være under get shit done og ikke i indbakken! og husk jeg skal kunne handle på alle ting i indbakken mm - inkl skrive beskeder til kunder« · klik »Ja, sådan« på artifact VwQiBbb2rYCqC2PDuyQzh3).
    1) Fire rammer: Opgaver fra kunder · Beskeder til kunder · Jeg skal bare have skrevet det ned · Mangler et produkt. 2) Ingen to-do i Indbakken. 3) Hver flise har rullemenu med handling, vej videre (»Åbn opslaget«, »Gå til kunden«) og »Slet«/»Fjern fra Indbakken« (Ida 8/12: »jeg skal kunne slette dem også og lave ALT den navigation jeg har brug for«).
    4) Beskedfeltet står fremme med kundevælger og skrivefelt, og intet automatisk plus dækker det. 5) Vedhæft er ikke med (kræver sikkerhedskontrakten). 6) Ingen vandret rul; på computer er de to spalter lige brede.
@@ -24,7 +26,7 @@
     try { visDashSide("indbakke"); } catch (e) {} await V(1500); try { await indbakkeTegn(); } catch (e) { fejl.push("indbakkeTegn fejlede: " + (e && e.message)); } await V(900);
     var rod = document.querySelector("#bsIndbakke .ib2");
     if (!rod) fejl.push("den nye Indbakke er ikke tegnet (#bsIndbakke .ib2 mangler)"); else {
-      var ram = [].slice.call(rod.querySelectorAll(".ib2-ramme")), tit = ram.map(function (e) { return (function (h) { if (!h) return e.textContent; var c = h.cloneNode(true); [].forEach.call(c.querySelectorAll(".ib2-antal"), function (x) { x.remove(); }); return c.textContent; })(e.querySelector(":scope > .ib2-ovs") || e.querySelector(".bs3-ver")).replace(/\s*·.*$/, "").trim()   /* overskriften er .ib2-ovs med antallet i .ib2-antal siden v3570 (10/12) */; }); n++;
+      var ram = [].slice.call(rod.querySelectorAll(".ib2-ramme")), tit = ram.map(function (e) { return (function (h) { if (!h) return e.textContent; var c = h.cloneNode(true); [].forEach.call(c.querySelectorAll(".ib2-antal"), function (x) { x.remove(); }); return c.textContent; })((e.querySelector(":scope > .ib2-ovs") || (e.previousElementSibling && e.previousElementSibling.matches(".ib2-ovs") ? e.previousElementSibling : null)) || e.querySelector(".bs3-ver")).replace(/\s*·.*$/, "").trim()   /* overskriften er .ib2-ovs med antallet i .ib2-antal siden v3570 (10/12) */; }); n++;
       ["Opgaver fra kunder", "Beskeder til kunder", "Jeg skal bare have skrevet det ned", "Mangler et produkt"].forEach(function (t) { if (tit.indexOf(t) < 0) fejl.push("rammen »" + t + "« mangler (har: " + tit.join(" | ") + ")"); });
       if (/PRØVE-TODO-MÅ-IKKE-SES/.test(rod.textContent)) fejl.push("en to-do står i Indbakken (hører kun til under Get shit done)"); n++;
       ram.forEach(function (e, i) {

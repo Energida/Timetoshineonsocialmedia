@@ -1,3 +1,5 @@
+/* FEJNING 23/12 (lås 22/12 kl. 23.10): overskriften står lige OVER rammen (søskende før .ib2-ramme) eller som før inde i den.
+*/
 /* 9/12 · INDBAKKEN SOM IDÉBANKEN (Ida 9/12: »Jeg vil meget hellere have designet lidt ligesom idé banken … overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«).
    Kræver i Backstage › Indbakken på den bredde, vinduet har: hvert afsnit er en hvid flise med skygge (ingen grå flade) · overskriften står i almindelige bogstaver
    (ikke versaler), mindst 24 px · fliserne inde i afsnittene er hvide med skygge og ramme 1px — hvid efter låsen 17/12 (13/12: grå #DEDEDE; før: uden kant). Køres af koer.sh i Backstage-selen på 390 og 1440. */
@@ -19,11 +21,13 @@ setTimeout(async function () {
       var c = getComputedStyle(r), navn = (r.querySelector(".ib2-ovs, .bs3-ver") || r).textContent.trim().slice(0, 30); N++;
       if (rgb(c.backgroundColor) !== "rgb(255,255,255)") fejl.push("»" + navn + "«: afsnittet er ikke hvidt (" + rgb(c.backgroundColor) + ")");
       if (!c.boxShadow || c.boxShadow === "none") fejl.push("»" + navn + "«: afsnittet har ingen skygge");
-      var h = r.querySelector(":scope > .ib2-ovs");
+      var h = (r.querySelector(":scope > .ib2-ovs") || (r.previousElementSibling && r.previousElementSibling.matches(".ib2-ovs") ? r.previousElementSibling : null));
       if (!h) { fejl.push("»" + navn + "«: ingen stor overskrift (.ib2-ovs) — stod som lille etiket"); return; }
       var hc = getComputedStyle(h);
       if (hc.textTransform === "uppercase") fejl.push("»" + navn + "«: overskriften står i versaler");
       if (parseFloat(hc.fontSize) < 24) fejl.push("»" + navn + "«: overskriften er " + hc.fontSize + " (mindst 24)");
+      /* 23/12 (Hurtigsporets 1:1 af FEJNING · INDBAKKEN): overskriften over rammen står 8 px fra den som på husets andre sider (Profil, Målsætninger, Tema), ikke 12 */
+      if (h !== r.querySelector(":scope > .ib2-ovs")) { var lu = Math.round(r.getBoundingClientRect().top - h.getBoundingClientRect().bottom); N++; if (Math.abs(lu - 8) > 1) fejl.push("»" + navn + "«: overskriften står " + lu + " px over rammen (skal være 8)"); }
       [].slice.call(r.querySelectorAll(".bs3-fl:not(.bs3-roed)")).forEach(function (f) {
         var fc = getComputedStyle(f); N++;
         if (rgb(fc.backgroundColor) !== "rgb(255,255,255)") fejl.push("»" + navn + "«: en flise er ikke hvid");
