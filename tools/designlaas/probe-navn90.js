@@ -44,6 +44,27 @@ setTimeout(async function () {
         var L2 = LANG + ' og lidt mere'; try { BRIEF_ID = x.id; ssTitelGem(L2, true); } catch (e) {} await V(600);
         T(x.titel === L2, 'briefens titel (ssTitelGem) gemte ' + String(x.titel).length + ' af ' + L2.length + ' tegn'); }
     }
+    /* 1:1 23/12: de fire andre steder, kunden selv skriver navnet */
+    try { bsFlytLuk(); } catch (e) {} await V(400);
+    var mal = (IDEER || []).find(function (y) { return y && !/^story$/i.test(String(y.type || '')) && y.status !== 'Arkiveret'; });
+    T(!!mal, 'intet opslag at omdøbe — prøven måler ikke omdøb');
+    if (mal) { var L3 = LANG + ' omdøbt'; var fo = document.createElement('input'); fo.id = 'ibOmdoebFelt'; fo.value = L3; document.body.appendChild(fo);
+      try { await ibIdeOmdoebGem(mal.id); } catch (e) {} fo.remove(); await V(400);
+      T(mal.titel === storStart(L3), 'Idébankens omdøb gemte ' + String(mal.titel).length + ' af ' + L3.length + ' tegn'); }
+    var L4 = LANG + ' ny idé', ft = document.createElement('input'); ft.id = 'arkTitel'; ft.value = L4; document.body.appendChild(ft);
+    try { await kundeArkGem('Tekst til idéen', 'ide'); } catch (e) {} try { ft.remove(); } catch (e) {} await V(800);
+    var y4 = (IDEER || []).find(function (y) { return y && y !== mal && /ny idé$|^Sådan planlægger du en hel måned med indhold på én eftermiddag uden at gå i stå undervejs$/i.test(String(y.titel || '')) && String(y.titel || '').indexOf(L4.slice(0, 30)) === 0; }) || (IDEER || []).find(function (y) { return y && y !== mal && String(y.titel || '').indexOf(L4.slice(0, 30)) === 0 && String(y.titel || '').indexOf(' omdøbt') < 0 && String(y.titel || '').indexOf(' fra plusset') < 0 && y.titel !== LANG; });
+    T(!!y4, '»Ny idé« med eget navn gav ingen idé');
+    if (y4) T(y4.titel === storStart(L4), '»Ny idé« gemte navnet med ' + String(y4.titel).length + ' af ' + L4.length + ' tegn');
+    try { bsFlytLuk(); } catch (e) {} await V(400);
+    var L5 = LANG + ' fra plusset'; try { window.__FTF_FRA_PLUS = true; await opretOpslag(iso, '', undefined, L5); } catch (e) {} await V(1500);
+    var k5 = window.__SOEJLE_ARK_IT, y5 = (k5 && / fra plusset$/.test(String(k5.titel || '')) || (k5 && String(k5.titel || '').length && String(k5.titel).indexOf(L5.slice(0, 30)) === 0 && k5 !== mal)) ? k5 : (IDEER || []).find(function (y) { return y && y !== mal && y !== y4 && String(y.titel || '').indexOf(L5.slice(0, 30)) === 0 && y.titel !== LANG; });
+    T(!!y5, 'plussets felt: opslaget fik ikke navnet fra feltet');
+    if (y5) T(y5.titel === storStart(L5), 'plussets felt gav navnet ' + String(y5.titel).length + ' af ' + L5.length + ' tegn');
+    try { bsFlytLuk(); } catch (e) {} await V(600);
+    var hs = document.createElement('div'); try { hs.innerHTML = ssTitelHtml(); } catch (e) { hs.innerHTML = ''; } var sf = hs.querySelector('#ssTitelFelt');
+    T(!!sf, 'storyens titelfelt (ssTitelHtml) blev ikke tegnet — prøven måler det ikke');
+    if (sf) T(!graense(sf), 'storyens titelfelt har en grænse på ' + graense(sf) + ' tegn');
   } catch (e) { fejl.push('scriptfejl: ' + (e && e.message)); }
   try { bsFlytLuk(); } catch (e) {}
   console.log('SELE NAVN90 ' + (fejl.length ? 'FEJL ' + B + ': ' + fejl.join(' ## ') + '\nSELE NAVN90 FEJLET ' + fejl.length + ' ' + B : 'OK ' + n + ' ' + B + ': navnet klippes aldrig'));
