@@ -3687,6 +3687,16 @@ for CHTB in "390 844" "1440 940"; do
   echo "${UDCHT:-SELE CAPTIONHASHTAG FEJL $1: ingen maaling}"
   echo "$UDCHT" | grep -q "SELE CAPTIONHASHTAG OK [0-9][0-9]* $1:" || { echo "SELE CAPTIONHASHTAG FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }   # 23/12 (Hurtigsporet): prøven skriver »OK 20 390:« — OKMOENSTER fangede, at blokken krævede »OK $1«
 done
+# TRINBANNER (REN FEJL, UX-traadens mobil-runde 23/12, fund 11): efter »Naeste« i briefen laa trinlinjen (Fakta · Idéen · Fang dem · Fasthold · Handle) over det synlige — som Ida hos kunden halvt under admin-banneret. probe-trinbanner.js: rullet ned, Naeste gennem trinene → trinlinjen helt under det synlige omraades top; fra toppen staar skaermen stille (Ida 17/9). Som kunden og som Ida inde hos kunden (#somkunde). Modproevet: faldt paa 3944 som somkunde 390 (81 og 41 px over), bestaar med rettelsen.
+KTRB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-trinbanner.js")
+for TRBB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $TRBB
+  TRBH=""; [ "$3" = "somkunde" ] && TRBH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAATRB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026$TRBH&bred=$1&hoej=$2&kode=$KTRB" 2>&1)
+  UDTRB=$(echo "$RAATRB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TRINBANNER')
+  echo "${UDTRB:-SELE TRINBANNER FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
+  echo "$UDTRB" | grep -q "SELE TRINBANNER OK [0-9]* $1" || HERO_OK=0
+done
 # STORYFUNK STORYFUNK (UX-tråden 22/12, slukket): storyseriens løsning 3–7 fra kundetesten — I Instagram/Kopiér målingen, teksten over målingen og målingen flytbar, Video med Manus og Optag, Før/Efter opslaget, én vej til baggrunden
 KSTOR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storyfunk.js")
 for STORRB in "390 844" "1440 940"; do
