@@ -2539,6 +2539,15 @@ for KTTRB in "390 844 kunde" "1440 940 kunde" "1440 940 somkunde"; do
   echo "${UDKTTR:-SELE TITELRET FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
   echo "$UDKTTR" | grep -q "SELE TITELRET OK $1" || HERO_OK=0
 done
+# OPGPERSON (REN FEJL, Ida 23/12: opgaven givet fra briefen til Annette stod ikke under chippen »Annette«): probe-opgperson.js giver opgaver til Annette, Bo og den, der er logget ind, og vaelger hver chip. 390 og 1440.
+KOGP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgperson.js")
+for OGPB in "390 844" "1440 940"; do
+  set -- $OGPB
+  RAAOGP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOGP" 2>&1)
+  UDOGP=$(echo "$RAAOGP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGPERSON')
+  echo "${UDOGP:-SELE OPGPERSON FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDOGP" | grep -q "SELE OPGPERSON OK [0-9]* $1" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")

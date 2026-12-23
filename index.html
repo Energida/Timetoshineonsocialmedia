@@ -67141,8 +67141,18 @@ function hfOpgaver(tlf) {
     if (pv && pv !== "*") { const l = huHvemListe(x).map(function (n) { return n.toLowerCase(); }); if (l.length && l.indexOf("alle") < 0 && l.indexOf(pv.toLowerCase()) < 0) return; }
     rk.push({ d: x.dato, h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="openBriefSide(\'' + esc(String(x.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();openBriefSide(\'' + esc(String(x.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som udført" onclick="event.stopPropagation();hfOpslagLavet(\'' + esc(String(x.id)) + '\')"></button></span><div class="hf-rt"><b>' + esc((String(x.type || "") === "Reel" ? "Du skal optage: " : "Du skal lave: ") + (x.titel || "Uden titel")) + '</b><span class="hf-chs">' + (fl ? dagT(x.dato) : '') + '<em class="hf-ch">' + esc(String(x.type || "Opslag")) + '</em>' + (fl && huHvemTekst(x) ? '<em class="hf-ch">' + esc(huHvemTekst(x)) + '</em>' : '') + '</span></div></div>' });   /* flisformen (Idas ord/klik 9/12): titel + ÉN linje — dagen som grå tekst forrest ved Denne uge/Alle, så type og person som chips */
   });
-  if (!pv || pv === "*" || pv === hfMig(pl)) { (OPGAVER || []).forEach(function (o) {
-    if (!o || o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
+  /* OPGPERSON (REN FEJL, Ida 23/12: »på denne har jeg oprettet en opgave - men det kan jeg hverken se på opgaven eller på dashboardet under annettes opgaver??«): med en andens chip valgt (»Annette«) blev ALLE opgaver sprunget over,
+     og opgaveErTilMig skjulte også Annettes opgave for den, der kiggede. Nu viser personens chip de opgaver, personen er ansvarlig for (og dem til alle); »Alle« viser også teamets personers opgaver; egen chip som før. Spærre: OPGPERSON */
+  const hfSamme = function (a, n) { a = String(a || "").trim().toLowerCase(); n = String(n || "").trim().toLowerCase(); return !!a && !!n && (a === n || a.indexOf(n + " ") === 0 || n.indexOf(a + " ") === 0); };
+  const hfOpgVis = function (o) {
+    const a = String((o && o.ansvarlig) || "").trim();
+    if (!pv || pv === hfMig(pl)) return typeof opgaveErTilMig !== "function" || opgaveErTilMig(o);
+    if (!a) return true;
+    if (pv === "*") return (typeof opgaveErTilMig === "function" && opgaveErTilMig(o)) || pl.some(function (n) { return hfSamme(a, n); });
+    return hfSamme(a, pv);
+  };
+  { (OPGAVER || []).forEach(function (o) {
+    if (!o || o.done || o.aktiv === false || !hfOpgVis(o)) return;
     const iso = o.deadline ? String(o.deadline).slice(0, 10) : ""; if (!iVindue(iso, true)) return;
     rk.push({ d: iso || "9999", h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="haengRetAabn(\'' + esc(String(o.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();haengRetAabn(\'' + esc(String(o.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som gjort" onclick="event.stopPropagation();hjemUgeDone(\'' + esc(String(o.id)) + '\', this)"></button></span><div class="hf-rt"><b>' + esc(o.titel || "") + '</b>' + (fl && dagT(iso) ? '<span class="hf-chs">' + dagT(iso) + '</span>' : '') + '</div></div>' });
   }); }
