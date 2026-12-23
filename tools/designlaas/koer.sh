@@ -2654,6 +2654,15 @@ for FRDB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDFRD:-SELE FTFREDNING FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-600
   echo "$UDFRD" | grep -q "SELE FTFREDNING OK [0-9]* $1" || HERO_OK=0
 done
+# NAVN90 (REN FEJL, UX-trådens mobil-runde 23/12 fund 2): probe-navn90.js — navnet, kunden selv skriver, klippes aldrig (guidens »Giv opslaget et navn« og briefens titelfelter uden grænse; 140 tegn gemmes helt). Faldt paa live 3944 (390 og 1440).
+KN90=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-navn90.js")
+for N90B in "390 844" "1440 940"; do
+  set -- $N90B
+  RAAN90=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KN90" 2>&1)
+  UDN90=$(echo "$RAAN90" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE NAVN90')
+  echo "${UDN90:-SELE NAVN90 FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDN90" | grep -q "SELE NAVN90 OK [0-9]* $1" || HERO_OK=0
+done
 # DELINGALLE storyen »Opbygning til deling« kommer ved alle veje til Planlagt (REN FEJL 22/12, Idas skaermbillede: fire opslag Planlagt 28/12-1/1 uden story · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?« · Idas ja 26/11): probe-delingalle.js med sin egen base i hukommelsen.
 # Ide, Brief i gang og oprettet som Planlagt giver EN story (titel, type, fire timer foer, mærket); opslag, der allerede staar Planlagt frem, faar den ved indlaesning; frem og tilbage = stadig en; slettet (ogsaa kundens egen) kommer ikke igen; ikke for en gaaet dag, en story eller et opslag midt i plussets trin. Faldt paa live (5 fund), bestaar.
 KDLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-delingalle.js")
