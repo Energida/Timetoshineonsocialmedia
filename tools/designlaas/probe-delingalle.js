@@ -1,6 +1,6 @@
 /* DELINGALLE (REN FEJL 22/12, Idas skærmbillede af live-kalenderen på 1440: fire opslag Planlagt 28/12–1/1 uden story »Opbygning til deling« · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?«).
    Storyen kom kun ved skiftet Forslag → Planlagt. Prøven bruger sin egen lille base i hukommelsen (selens base er tom), og kræver:
-   A Idé → Planlagt giver én story · B Brief i gang → Planlagt · C oprettet direkte som Planlagt · D opslag, der allerede står Planlagt frem uden story, får en ved indlæsning ·
+   A Idé → Planlagt giver én story · B Brief i gang → Planlagt · C oprettet direkte som Planlagt · D opslag, der allerede står Planlagt frem uden story, får INGEN ved indlæsning (løfte 32), men én, når kunden planlægger ·
    storyen er bundet til opslaget, har opslagets titel, typen »Opbygning til deling« og står fire timer før (15:00 → 11:00) · opslaget får mærket ·
    E frem og tilbage giver stadig kun én · F sletter kunden storyen (også en, hun selv har lavet), kommer den ikke igen · G intet for en dag, der er gået · H ingen story til en story · I et opslag midt i plussets trin får først storyen bagefter ·
    J intet for et opslag uden navn · K to enheder (langsom base) giver stadig én · L kundens idé tabes ikke, mens en story oprettes af sig selv. */
@@ -46,7 +46,11 @@ setTimeout(async function () {
         g = raa('Gammelt opslag', 'Planlagt', dag(-2), 'Reel', t15), h = raa('Story 1', 'Planlagt', dag(6), 'Story', { format: 'Story', storytype: 'Check-in' }), ii = raa('Plusset i gang', 'Planlagt', dag(9), 'Reel', t15);
     window.__FTF = { slut: false }; window.__FTF_NY = ii;   /* opslaget står midt i plussets trin */
     await hent();
-    godStory('D (stod allerede Planlagt frem)', d, 'Sidste chance nytår reminder');
+    /* D (LØFTE 32, Le Chef 23/12): et opslag, der allerede står Planlagt frem uden story, får INGEN ved indlæsning — appen skriver aldrig af sig selv; storyen kommer, når kunden selv planlægger */
+    await V(1500); await hent();
+    tjek(stories(d).length === 0 && !(raekke(d).brief && raekke(d).brief.delingAuto), 'D: appen skrev storyen ved indlæsning uden et tryk (løfte 32)');
+    await ideaStatusSet(d, 'Brief i gang'); await V(400); await ideaStatusSet(d, 'Planlagt'); await V(2000);
+    godStory('D (planlagt med kundens tryk)', d, 'Sidste chance nytår reminder');
     tjek(stories(g).length === 0, 'G: en dag, der er gået, fik en story');
     tjek(stories(h).length === 0 && !RAEKKER.some(function (r) { return r.type === 'Story' && r.brief && String(r.brief.forOpslag || '') === String(h); }), 'H: en story fik en story');
     tjek(stories(ii).length === 0, 'I: opslaget midt i plussets trin fik en story, før trinnene var færdige');
