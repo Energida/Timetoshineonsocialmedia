@@ -28414,7 +28414,16 @@ function briefFtfSvaret() {
 function briefFtfNaeste() {
   const F = window.__FTF; if (!F) return;
   if (!briefFtfSvaret()) { try { husKvit("Vælg først."); } catch (e) {} return; }
-  if (F.i >= F.trin.length - 1) { const it = window.__SOEJLE_ARK_IT; briefSoejleArkStart(it ? it.id : null); return; }
+  if (F.i >= F.trin.length - 1) {
+    /* OPRET VENTER SYNLIGT (REN FEJL, UX-trådens mobil-runde 23/12, fund 3): efter »Opret« stod arket i ca. 2 sek. uden svar, mens opslaget blev gemt og briefen hentet. Husets ventetilstand (som »Opretter …« i Backstage):
+       knappen slukkes og siger »Opretter …«/»Gemmer …«, til arket er væk; et ekstra tryk gør intet. Går det galt, og arket står, får knappen sit ord igen. Spærre: OPRETVENT. */
+    const kn = (function () { try { return [].find.call(document.querySelectorAll('#bsFlytMenu .ftf-ark .ark-knap-roed'), function (b) { return /briefFtfNaeste\(\)/.test(b.getAttribute("onclick") || ""); }) || null; } catch (e) { return null; } })();
+    if (kn && kn.disabled) return;
+    const ord = kn ? kn.textContent : ""; if (kn) { kn.disabled = true; kn.setAttribute("aria-busy", "true"); kn.textContent = /^opret/i.test(String(ord).trim()) ? "Opretter …" : "Gemmer …"; }
+    const it = window.__SOEJLE_ARK_IT;
+    Promise.resolve().then(function () { return briefSoejleArkStart(it ? it.id : null); }).catch(function () {}).then(function () { try { if (kn && kn.isConnected) { kn.disabled = false; kn.removeAttribute("aria-busy"); kn.textContent = ord; } } catch (e) {} });
+    return;
+  }
   briefFtfGemDelvis();   /* svaret er gemt, foer naeste trin vises (29/9) */
   F.i++; F.forbi = (F.forbi || 0) + 1; briefSoejleArkDropTegn();   /* v3419: forbi = trin, kunden har været igennem — tælleren går aldrig baglæns, når listen regnes om (gennemgangen 21/11: 1 af 3 → 2 af 3 → 1 af 2) */
 }

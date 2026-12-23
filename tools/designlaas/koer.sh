@@ -2663,6 +2663,15 @@ for N90B in "390 844" "1440 940"; do
   echo "${UDN90:-SELE NAVN90 FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDN90" | grep -q "SELE NAVN90 OK [0-9]* $1" || HERO_OK=0
 done
+# OPRETVENT (REN FEJL, UX-trådens mobil-runde 23/12 fund 3): probe-opretvent.js — med en langsom base er »Opret«/»Gem« på guidens sidste trin straks slukket og siger »Opretter …«/»Gemmer …«; et ekstra tryk giver ikke et ekstra opslag; går det galt, får knappen sit ord igen. Faldt paa live 3944 (390 og 1440).
+KOPV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opretvent.js")
+for OPVB in "390 844" "1440 940"; do
+  set -- $OPVB
+  RAAOPV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOPV" 2>&1)
+  UDOPV=$(echo "$RAAOPV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPRETVENT')
+  echo "${UDOPV:-SELE OPRETVENT FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDOPV" | grep -q "SELE OPRETVENT OK [0-9]* $1" || HERO_OK=0
+done
 # DELINGALLE storyen »Opbygning til deling« kommer ved alle veje til Planlagt (REN FEJL 22/12, Idas skaermbillede: fire opslag Planlagt 28/12-1/1 uden story · »vi havde da også aftalt at når et opslag blev planlagt skulle der automatisk komme en opbygning til deling?« · Idas ja 26/11): probe-delingalle.js med sin egen base i hukommelsen.
 # Ide, Brief i gang og oprettet som Planlagt giver EN story (titel, type, fire timer foer, mærket); opslag, der allerede staar Planlagt frem, faar den ved indlaesning; frem og tilbage = stadig en; slettet (ogsaa kundens egen) kommer ikke igen; ikke for en gaaet dag, en story eller et opslag midt i plussets trin. Faldt paa live (5 fund), bestaar.
 KDLA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-delingalle.js")
