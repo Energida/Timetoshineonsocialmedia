@@ -28,7 +28,7 @@ setTimeout(async function () {
     ok(r && /Kan ikke sende endnu/.test(r.textContent), "listen og mailens side siger ikke det samme om »Klar til post«");
     LAGER.mail_tekster = { modul: { emne: "Nyt modul", aktiv: true, fliser: [{ et: "", tekst: "Hej {navn}" }] } };
     t = await side("modul");
-    ok(t && ren(t.querySelector(".bs3-n").textContent) === "Tændt", "»Ugens modul er åbent« står ikke som tændt");
+    ok(t && ren(t.querySelector(".bs3-n").textContent) === "Kører", "»Ugens modul er åbent« står ikke som Kører (samme ord som listen)");
     ok(t && ren(t.querySelector(".bs3-s").textContent) === MAILS_AFSENDER.modul.naar, "den tændte modulmail siger ikke, hvornår den sendes (" + (t ? ren(t.querySelector(".bs3-s").textContent) : "") + ")");
     ok(t && !/Der sendes ikke noget til kunder/.test(t.textContent), "den tændte modulmail siger stadig »Der sendes ikke noget til kunder endnu«");
     LAGER.mail_tekster = {};
