@@ -2402,6 +2402,16 @@ for GOPB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDGOP:-SELE GAMLEOPSLAG FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDGOP" | grep -q "SELE GAMLEOPSLAG OK" || HERO_OK=0
 done
+# OFFLINESTORY storyen følger opslaget, når det får sit rigtige id (REN FEJL 23/12, 1:1 af GAMLEOPSLAG · Le Chef: »tag den efter FTFREDNING«): probe-offlinestory.js — uden net planlægges et opslag (storyen kommer af sig selv); når nettet kommer, peger storyen på opslagets nye id i IDEER og i basen, med opslaget eller storyen først i køen.
+KOFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-offlinestory.js")
+for OFSB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $OFSB
+  OFSH=""; [ "$3" = "somkunde" ] && OFSH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAAOFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOFS$OFSH" 2>&1)
+  UDOFS=$(echo "$RAAOFS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OFFLINESTORY')
+  echo "${UDOFS:-SELE OFFLINESTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDOFS" | grep -q "SELE OFFLINESTORY OK" || HERO_OK=0
+done
 # SLETBLIV man bliver, hvor man slettede (REN FEJL 22/12, Ida: »når jeg sletter et opslag så ryger det i indbakken?«): »Slet opslaget« i kalenderens og Idébankens menu arkiverede opslaget og kastede kunden over i Indbakken (indbakkenAaben → showTab(23)).
 # probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om; briefens »Slet opslaget« fra alle veje lander paa Hjem (Idas laas 7/10), aldrig paa Indbakken. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
 KSLB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sletbliv.js")
