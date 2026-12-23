@@ -2613,7 +2613,7 @@ for KTTRB in "390 844 kunde" "1440 940 kunde" "1440 940 somkunde"; do
   echo "${UDKTTR:-SELE TITELRET FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
   echo "$UDKTTR" | grep -q "SELE TITELRET OK $1" || HERO_OK=0
 done
-# TITEL4 (REN FEJL, UX-traadens mobil-runde 23/12, fund 15): storyens titel klippes ved 3 linjer (2 paa computeren), men toppen af naeste linje stak frem under »…« (polstringen .22em fra 4/11). probe-titel4.js regner paa blaekket i titlens egen skrift: sidste linjes haler (g y j) inden for klippet, naeste linjes top under det. Story lang og kort, 390 og 1440. Modproevet: faldt paa 3944 (3,2 og 6,6 px frem), bestaar med rettelsen.
+# TITEL4 (REN FEJL, UX-traadens mobil-runde 23/12, fund 15 + 1:1): storyens titel klippes ved 3 linjer (2 paa computeren); toppen af naeste linje (og ringen paa Å) stak frem under »…«. Nu kortes teksten i koden (mbTitelKlip) ved et helt ord, saa der ingen naeste linje findes. probe-titel4.js: lang, lang med Å/Ø/É og kort titel — praecis sine linjer, »…«, halerne uden tolerance, data og retteteksten hele titlen. 390 og 1440.
 KTT4=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-titel4.js")
 for TT4B in "390 844" "1440 940"; do
   set -- $TT4B
