@@ -20,6 +20,11 @@
       });
       tjek(t + ": intet ændret eller slettet uden et tryk (" + a.length + " rækker)", !aendret.length, aendret.join(" · "));
     });
+    /* RYTMEN (23/12): kunden har »Din faste rytme« slået til i datasættet — ingen nye møder må opstå i kunde_aftaler uden et tryk (rytmeUdrul) */
+    var nyeMoeder = (efter.kunde_aftaler || []).filter(function (y) { return !(foer.kunde_aftaler || []).some(function (x) { return String(x.id) === String(y.id); }); });
+    tjek("kunde_aftaler: ingen nye møder uden et tryk, selv med kundens faste rytme slået til", !nyeMoeder.length, nyeMoeder.map(function (y) { return (y.titel || "") + " " + (y.dato || ""); }).join(" · "));
+    var rytSkriv = (window.__SELE_SKRIV || []).filter(function (s) { return /kunde_aftaler/.test(s) && /^insert|^update|^upsert|^delete/.test(s); });
+    tjek("Ingen oprettede eller flyttede møder uden et tryk (rytmen)", !rytSkriv.length, rytSkriv.join(", "));
     var skriv = (window.__SELE_SKRIV || []).filter(function (s) { return /content_ideer|kunde_aftaler|kunde_opgaver/.test(s) && !/^insert|^select/.test(s); });
     tjek("Ingen skrivninger til kundens idéer, aftaler og opgaver uden et tryk", !skriv.length, skriv.join(", "));
   } catch (e) { r.fejl = String(e && e.message || e); }

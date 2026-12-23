@@ -13,7 +13,10 @@ def SAA():
     return {"content_ideer": [ide(1, "Planlagt i går", "Planlagt", _d(-1), {"hook": "Se her", "tid": "19:00"}), ide(2, "Brief i gang sidste uge", "Brief i gang", _d(-7), {"beskrivelse": "Kort"}),
                               ide(3, "Planlagt i morgen", "Planlagt", _d(1), {}), ide(4, "Idé uden dato", "Idé", None, {}), ide(5, "Postet i forgårs", "Postet", _d(-2), {})],
             "kunde_aftaler": [{"id": "sa1", "kode": K, "titel": "Planlægningsmøde", "dato": _d(-3), "tid": "10:00", "created_at": nu}],
-            "kunde_opgaver": [{"id": "so1", "kode": K, "titel": "Ring til leverandør", "dato": _d(-2), "status": "aaben", "created_at": nu}]}
+            "kunde_opgaver": [{"id": "so1", "kode": K, "titel": "Ring til leverandør", "dato": _d(-2), "status": "aaben", "created_at": nu}],
+            # RYTMEN (1:1 af LØFTE32 23/12 · Le Chef: »lav datasættet med rytme i tjek_selvslet.py, så det måles«): kunden har selv slået »Din faste rytme« til
+            # (ugentligt contentmøde onsdag 09.00 + community fredag 10.00). rytmeUdrul må ikke oprette eller flytte møder i kunde_aftaler uden et tryk.
+            "skema_svar": [{"id": "sr1", "kode": K, "navn": "config", "skema": "maalsaetninger", "svar": {"rytme": {"uge": {"d": 3, "t": "09:00"}, "community": {"d": 5, "t": "10:00"}}}, "created_at": nu}]}
 
 def koer(repo=REPO):
     c = chromium()
