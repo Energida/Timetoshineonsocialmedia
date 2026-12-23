@@ -33,7 +33,7 @@ setTimeout(async function () {
         T(o.getAttribute('aria-label') === fuldT, hvad + ': hele titlen står ikke i aria-label');
         /* retter man titlen, står hele titlen i feltet — aldrig den kortede */
         try { ssTitelRet(); } catch (e) {} await V(300);
-        T(o.getAttribute('contenteditable') !== 'true' || o.textContent === fuldT, hvad + ': titlen, man retter, er den kortede (»' + o.textContent.slice(-20) + '«)');
+        T(o.getAttribute('contenteditable') === 'true' && o.textContent === fuldT, hvad + ': titlen, man retter, er den kortede (»' + o.textContent.slice(-20) + '«)');
         try { o.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (e) {} await V(400);
       } else T(tekst === fuldT, hvad + ': den korte titel er ændret (»' + tekst + '«)');
       try { bsFlytLuk(); } catch (e) {} try { showTab(3); } catch (e) {} await V(800);
