@@ -72,7 +72,8 @@ Idas ord ordret: »det er meget mere det her layout jeg vil have når man arbejd
 Kortets spørgsmål ordret: »Skal det nye Mails i Backstage tages i brug? Billederne viser det nye overblik, Ny mail med fornavn og »Send en prøve til mig« og en sendt mail med åbnet, klik og svar. Det er kun dig, der ser Backstage.«
 Baggrund (Ida 21/12): »Vi skal simpelthen have 100% styr på mails … intet sted skal man kunne se, at den er sendt ud til flere, eller den er automatisk … Alt er forskelligt. Jeg har brug for et fuldstændig nyt design på mails«.
 
-- **Overblikket på Backstage › Mails** står i tre hvide fliser med overskriften inde i flisen: **Sendte mails · Automatiske mails · Mere** (Nyhedsbrev, Rapporter, Signatur). Der er ét plus øverst, »Ny mail«.
+- **Overblikket på Backstage › Mails** har tre afsnit: **Sendte mails · Automatiske mails · Mere** (Nyhedsbrev, Rapporter, Signatur). Der er ét plus, »Ny mail«: husets røde runde plus øverst til højre på computeren og bundmenuens plus på telefonen.
+  - **VÆLTET 22/12 kl. 23.10 + 13/12 (MAILSLISTE, skubbet som 3970):** »tre hvide fliser med overskriften inde i flisen« gælder ikke længere. Overskriften står uden for, lige over fliserne, og hver mail og hvert punkt er sin egen hvide flise med 1 px #DEDEDE og dyb skygge, 8 px imellem. Den grå pille »+ Ny mail« er væk. Spærre: MAILSLISTE.
 - **Hver automatisk mail har samme form:** navn, hvornår, ét statusord fra serveren (**Kører · Slukket · Kan ikke sende endnu**) og husets kontakt.
   - Kontakten er **rød, når den er tændt**, aldrig grøn i Mails (farvemanualen).
   - En mail uden afsender på serveren kan ikke tændes.
