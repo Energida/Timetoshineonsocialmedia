@@ -2989,6 +2989,18 @@ for MORDB in "390 844" "1440 940"; do
   echo "${UDMORD:-SELE MAILSORD FEJL $1: ingen maaling}"
   echo "$UDMORD" | grep -q "SELE MAILSORD OK $1" || HERO_OK=0
 done
+# MAILSLISTE (REN FEJL 23/12, Le Chef: Mails-listen brød låsene): overskrifterne står uden for fliserne (LÅST 22/12 23.10), hver mail og hvert punkt er sin egen hvide flise
+# med 1 px #DEDEDE og dyb skygge, 8 px imellem, ingen streger (LÅST 13/12), fliserne er lige brede og plusset er husets røde runde plus på linje med første overskrift
+# (lås 21/11, ÉT PLUS 18/11), og på telefonen står kontakt + pil på titlens linje med statusordet under titlen (LÅST 13/12).
+# Modproevet: faldt paa 3959+MAILSORD (8 fund paa 390, 10 paa 1440), bestaar med rettelsen. probe-mailsliste.js paa 390 og 1440.
+KMLST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsliste.js")
+for MLSTB in "390 844" "1440 940"; do
+  set -- $MLSTB
+  RAAMLST=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMLST" 2>&1)
+  UDMLST=$(echo "$RAAMLST" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSLISTE')
+  echo "${UDMLST:-SELE MAILSLISTE FEJL $1: ingen maaling}"
+  echo "$UDMLST" | grep -q "SELE MAILSLISTE OK $1" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).

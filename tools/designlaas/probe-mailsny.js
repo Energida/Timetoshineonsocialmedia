@@ -2,7 +2,7 @@
    »når jeg klikker på automatiske mails, så er der nogen, hvor der står aktiveret, og så er der nogen, hvor jeg skal lave sådan skyder. Alt er forskelligt«).
    Kun med MAILS_NY_TIL. Prøvedata, intet sendes, intet skrives.
    1 · slukket: Mails er som i dag (dørene).
-   2 · tændt: én side med Sendte mails · Automatiske mails · Mere, hver i sin hvide baggrundsflise med overskriften inde i flisen.
+   2 · tændt: én side med Sendte mails · Automatiske mails · Mere; overskriften står uden for fliserne, og hver række er sin egen hvide flise (MAILSLISTE 23/12, LÅST 22/12 23.10 + 13/12).
    3 · Automatiske mails: hver række har samme form — navn, hvornår, ét statusord (Kører · Slukket · Kan ikke sende endnu) og den samme kontakt.
        Statusordet følger serveren: login og velkomst kører; »Ugens modul er åbent« kører, når den er tændt (modul-mail findes); mails uden afsender kan ikke tændes.
    4 · Sendte mails viser åbnet/klikket/svaret pr. mail og åbner mailen; plusset skriver en Outlook-mail. */
@@ -47,7 +47,9 @@ setTimeout(async function () {
     ok(o.join("|") === "Sendte mails|Automatiske mails|Mere", "siden står ikke som Sendte mails · Automatiske mails · Mere (" + o.join(" | ") + ")");
     ok(![].some.call(document.querySelectorAll("#mailsHost .bs3-doer"), synlig), "dørene står der stadig — der skal være ét overblik");
     afd.forEach(function (a) { var cs = getComputedStyle(a), h = a.querySelector(".mailout-afd-o"), ar = a.getBoundingClientRect(), hr = h.getBoundingClientRect();
-      ok(cs.backgroundColor === "rgb(255, 255, 255)" && cs.boxShadow !== "none" && hr.top >= ar.top + 8 && getComputedStyle(h).textTransform !== "uppercase", "»" + ren(h.textContent) + "« er ikke en hvid baggrundsflise med overskriften inde i flisen"); });
+      /* MAILSLISTE 23/12: overskriften står UDEN FOR fliserne, lige over dem (LÅST 22/12 23.10 vælter »overskriften inde i flisen« fra 21/12); hver række er selv en hvid flise med skygge */
+      var r0 = a.querySelector(".mailout-r"), rc = r0 && getComputedStyle(r0);
+      ok(cs.boxShadow === "none" && rc && rc.backgroundColor === "rgb(255, 255, 255)" && rc.boxShadow !== "none" && r0.getBoundingClientRect().top >= hr.bottom && getComputedStyle(h).textTransform !== "uppercase", "»" + ren(h.textContent) + "« står ikke uden for fliserne med hver række som hvid flise under sig"); });
 
     /* 3 · automatiske: samme form */
     var rk = [].filter.call(document.querySelectorAll("#mailsHost .mailsny-auto .mailout-r"), synlig);
