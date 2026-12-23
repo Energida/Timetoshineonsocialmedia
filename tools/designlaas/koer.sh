@@ -2901,6 +2901,17 @@ for MTDB in "390 844" "1440 940"; do
   echo "${UDMTD:-SELE MAILSTAEND FEJL $1: ingen maaling}"
   echo "$UDMTD" | grep -q "SELE MAILSTAEND OK $1" || HERO_OK=0
 done
+# MAILSIDESTATUS (REN FEJL 23/12, Idas »hvorfor kan jeg ikke … arbejde ordentlig i mails?« via Le Chef): mailens egen side siger det samme som listen under Automatiske mails.
+# »Klar til post« og de andre uden afsender: »Kan ikke sende endnu« med låst kontakt, også med emne og tekst; en tændt mail med afsender siger, hvornår den sendes.
+# Modproevet: faldt paa live 3949 (6 fund pr. bredde), bestaar med rettelsen (12 tjek, ogsaa med GitHubs bredere skrift). probe-mailsidestatus.js paa 390 og 1440.
+KMSS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsidestatus.js")
+for MSSB in "390 844" "1440 940"; do
+  set -- $MSSB
+  RAAMSS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMSS" 2>&1)
+  UDMSS=$(echo "$RAAMSS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSIDESTATUS')
+  echo "${UDMSS:-SELE MAILSIDESTATUS FEJL $1: ingen maaling}"
+  echo "$UDMSS" | grep -q "SELE MAILSIDESTATUS OK $1" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).

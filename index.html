@@ -78325,7 +78325,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3955";
+const APP_VERSION = "3956";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -113472,6 +113472,16 @@ function mailsRammePas(f) {
   try { const d = f.contentDocument; if (!d) return; f.style.height = "10px"; f.style.height = Math.max(200, d.documentElement.scrollHeight) + "px"; } catch (e) {}
 }
 /* MAILENS SIDE: kontakten og tidspunktet (tre valg: udloeseren staar i flisen over, her dage og klokkeslaet) */
+/* MAILSIDESTATUS (REN FEJL 23/12, Idas »hvorfor kan jeg ikke … arbejde ordentlig i mails?« via Le Chef): mailens egen side følger nu samme status som listen (MAILSNY 21/12: »statusordet
+   følger serveren«). Før stod der en kontakt, der så ud til at kunne trykkes, og »Mailen kan ikke tændes, før den har et emne og en tekst« — men en mail uden afsender
+   (fx »Klar til post«) kan aldrig tændes, og en tændt mail med afsender sagde »Der sendes ikke noget til kunder endnu«, selv om den sender. Spærre: MAILSIDESTATUS. */
+function mailsSideStatus(m) {
+  const a = MAILS_NY_TIL ? MAILS_AFSENDER[m.id] : null;
+  if (MAILS_NY_TIL && !a) { const st = mailsNyStatus(m); return '<div class="mails-kontaktrk"><div class="bs3-n">' + esc(st.s) + '</div>' + mailsNyKontakt(m, st) + '</div><div class="bs3-s">Afsendelsen er ikke lagt op.</div>'; }
+  const til = mailsErTaendt(m);
+  return '<div class="mails-kontaktrk"><div class="bs3-n">' + (til ? "Tændt" : "Slået fra") + '</div>' + mailsKontaktHtml(m) + '</div>'
+    + '<div class="bs3-s">' + esc(til ? (a && a.naar ? a.naar : "Sendes automatisk, når afsendelsen er lagt ind. Der sendes ikke noget til kunder endnu.") : (mailsHarTekst(m) && String(m.emne || "").trim() ? "Mailen er slået fra." : "Mailen kan ikke tændes, før den har et emne og en tekst.")) + '</div>';
+}
 function mailsTidHtml(m) {
   if (m.egen || m.kilde === "supabase") return '';
   let dage = ""; for (let d = 0; d <= 30; d++) dage += '<option value="' + d + '"' + (+m.tid.dage === d ? " selected" : "") + '>' + (d === 0 ? "Samme dag" : d === 1 ? "1 dag efter" : d + " dage efter") + '</option>';
@@ -113480,8 +113490,7 @@ function mailsTidHtml(m) {
     + '<div class="mails-kontaktrk"><div class="bs3-n">' + (mailsErTaendt(m) ? "Tændt" : "Slået fra") + '</div>' + mailsKontaktHtml(m) + '</div>'
     + '<div class="bs3-s">' + esc(mailsErTaendt(m) ? "Sendes med det samme, når kunden har oprettet sin profil. Hver kunde får den én gang." : (mailsHarTekst(m) && String(m.emne || "").trim() ? "Mailen er slået fra. Tændt sendes den med det samme, når kunden har oprettet sin profil." : "Mailen kan ikke tændes, før den har et emne og en tekst.")) + '</div></div></div>';
   return '<div class="mails-blok"><div class="mails-e">Sendes</div><div class="bs3-fl mails-tid">'
-    + '<div class="mails-kontaktrk"><div class="bs3-n">' + (mailsErTaendt(m) ? "Tændt" : "Slået fra") + '</div>' + mailsKontaktHtml(m) + '</div>'
-    + '<div class="bs3-s">' + esc(mailsErTaendt(m) ? "Sendes automatisk, når afsendelsen er lagt ind. Der sendes ikke noget til kunder endnu." : (mailsHarTekst(m) && String(m.emne || "").trim() ? "Mailen er slået fra." : "Mailen kan ikke tændes, før den har et emne og en tekst.")) + '</div>'
+    + mailsSideStatus(m)
     + '<div class="mails-tidrk"><div><label class="mails-lbl" for="mailsDage">Hvornår</label><select class="bs3-felt mails-input" id="mailsDage" onchange="mailsTidGem(\'' + m.id + '\',{dage:+this.value})" aria-label="Antal dage efter udløseren">' + dage + '</select></div>'
     + '<div><label class="mails-lbl" for="mailsTime">Klokkeslæt</label><input type="time" class="bs3-felt mails-input" id="mailsTime" value="' + esc(m.tid.time) + '" onchange="mailsTidGem(\'' + m.id + '\',{time:this.value})" aria-label="Klokkeslæt"></div></div></div></div>';
 }
@@ -120207,7 +120216,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3955</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3956</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
