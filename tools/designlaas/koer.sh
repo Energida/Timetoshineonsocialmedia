@@ -3291,6 +3291,16 @@ for SMNB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDSMN:-SELE STORYMENU FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDSMN" | grep -q "SELE STORYMENU OK" || HERO_OK=0
 done
+# DOWNLOAD (REN FEJL 23/12, Annette fra Soft Rebels paa iPhone: »Jeg kan ikke Downloade forsiden og story billede«; Ida: »HVORFOR KAN HUN IKKE DET!!!!«): probe-download.js paa 390 og 1440, som kunden og som Ida inde hos kunden — paa telefonen naar coverbilledet og storybilledet Del-arket (iPhone gemmer aldrig en <a download> fra hjemmeskaermen, og Del-arket kraever et frisk tryk), og der staar aldrig »gemt«, foer det er sket; paa computeren hentes filen som foer. Faldt paa live 3951, bestaar.
+KDLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-download.js")
+for DLDB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
+  set -- $DLDB
+  DLDH=""; [ "$3" = "somkunde" ] && DLDH="&hash=%23somkunde%3DHINGES2026%26fane%3D8"
+  RAADLD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KDLD$DLDH" 2>&1)
+  UDDLD=$(echo "$RAADLD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE DOWNLOAD')
+  echo "${UDDLD:-SELE DOWNLOAD FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDDLD" | grep -q "SELE DOWNLOAD OK" || HERO_OK=0
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do

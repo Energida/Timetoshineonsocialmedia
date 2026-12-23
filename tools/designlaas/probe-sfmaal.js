@@ -10,7 +10,7 @@
     if (typeof ssHtml !== "function" || typeof ssDownload !== "function") { console.log("SELE SFMAAL FEJL " + W + ": storyserien findes ikke i koden"); return; }
     window.saveBrief = function () { return Promise.resolve(true); };
     HTMLAnchorElement.prototype.click = function () {};
-    var billeder = []; HTMLCanvasElement.prototype.toBlob = function (cb) { try { billeder.push(this.toDataURL("image/png")); } catch (x) { billeder.push("fejl"); } };
+    var billeder = []; HTMLCanvasElement.prototype.toBlob = function (cb) { try { billeder.push(this.toDataURL("image/png")); } catch (x) { billeder.push("fejl"); } try { if (typeof cb === "function") setTimeout(function () { cb(null); }, 0); } catch (x) {} };   /* svarer tilbage som den rigtige toBlob (DOWNLOAD 23/12 venter på svaret); null = intet hentes i prøven */
     var OP = "sfmaal-proeve-opslag", ST = "sfmaal-proeve-story";
     IDEER = (IDEER || []).filter(function (x) { return x && x.id !== OP && x.id !== ST; });
     IDEER.push({ id: OP, titel: "Prøveopslag", type: "Opslag", status: "Planlagt", brief: { tid: "18:00" } });

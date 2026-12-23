@@ -30112,6 +30112,26 @@ async function cvBilledFil(k, n, kar) {
   navn = String(navn).toLowerCase().replace(/[æ]/g, "ae").replace(/[ø]/g, "oe").replace(/[å]/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "coverbillede";
   return new File([blob], navn + (kar ? "-slide-" + (n + 1) : "-cover") + ".jpg", { type: "image/jpeg" });
 }
+/* DOWNLOAD PÅ TELEFONEN (REN FEJL 23/12 · Annette, Soft Rebels: »Jeg kan ikke Downloade forsiden og story billede«; Ida: »HVORFOR KAN HUN IKKE DET!!!!«):
+   iPhone gemmer aldrig en fil via <a download> fra hjemmeskærmen, og Del-arket må kun åbnes lige efter et tryk — mens billedet laves, glemmer iPhone trykket.
+   Telefonen: Del-arket (»Gem billede«); har iPhone glemt trykket, giver kvitteringen »Gem billedet«, hvis tryk åbner Del-arket med det samme. »Gemt« siges først, når det er sket. */
+function hentErTlf() { try { return /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } }   /* kun iPhone/iPad: Android og computeren henter filen direkte som før (1:1 23/12) */
+async function hentFiler(filer, efter) {
+  const video = filer.some(function (f) { return /^video\//i.test(f.type || ""); }), flere = filer.length > 1;
+  const ord = video ? (flere ? "Filerne" : "Videoen") : (flere ? "Billederne" : "Billedet");
+  const kvit = efter || function () { try { husKvit(ord + " er gemt"); } catch (e) {} };
+  let kanDele = false; try { kanDele = hentErTlf() && !!navigator.share && !!navigator.canShare && navigator.canShare({ files: filer }); } catch (e) {}
+  if (kanDele) {
+    try { await navigator.share({ files: filer }); kvit(); return true; }
+    catch (e) {
+      if (e && e.name === "AbortError") return false;
+      try { window.__KVIT_HANDLING = { tekst: "Gem " + ord.toLowerCase(), varig: 15000, klik: function () { navigator.share({ files: filer }).then(kvit).catch(function () {}); } }; husKvit(ord + " er klar"); } catch (x) {}
+      return false;
+    }
+  }
+  filer.forEach(function (f, i) { setTimeout(function () { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }, i * 350); });
+  kvit(); return true;
+}
 async function cvGemAlle(nogler) {
   const mangler = (BRIEF_STATE && BRIEF_STATE.__fri) ? [] : nogler.filter(function (k) { return !cvFotoUrl(k) && !(cvDesign(k, false).bg); });
   if (mangler.length) { if (CV) { cvSlide(mangler[0]); } else cvAabn(mangler[0]); cvFotoVaelg(); return; }
@@ -30119,12 +30139,7 @@ async function cvGemAlle(nogler) {
   const kar = (BRIEF_STATE || {}).format === "Karrusel";
   let filer = [];
   try { for (let n = 0; n < nogler.length; n++) filer.push(await cvBilledFil(nogler[n], n, kar)); } catch (e) { try { husBesked("Billedet kunne ikke laves — prøv igen."); } catch (x) {} return; }
-  const tlf = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
-  if (tlf && navigator.canShare && navigator.share) {
-    try { if (navigator.canShare({ files: filer })) { await navigator.share({ files: filer }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
-  }
-  filer.forEach(function (f, i) { setTimeout(function () { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }, i * 350); });
-  try { husKvit(filer.length > 1 ? "Billederne er gemt" : "Billedet er gemt"); } catch (e) {}
+  await hentFiler(filer);
 }
 /* SPRING DIREKTE TIL ET FELT fra forsiden: find feltets afsnit (data-bside) og blad frem til det trin, hvor feltet er synligt */
 function briefMbVisFelt(sel) {
@@ -34439,13 +34454,28 @@ async function ssBlobUrl(sti) {
   return SS_BLOB[sti] || "";
 }
 function ssBilledeObj(url) { return new Promise(function (ok) { if (!url) return ok(null); const im = new Image(); im.onload = function () { ok(im); }; im.onerror = function () { ok(null); }; im.src = url; }); }
-async function ssDownload(i) {
+async function ssDownload(i) {   /* ÉT TRYK AD GANGEN (1:1 23/12): en video på op til 100 MB tager tid — nye tryk venter, til den er hentet */
+  if (window.__SS_HENTER) return; window.__SS_HENTER = true;
+  try { return await ssDownloadNu(i); } finally { window.__SS_HENTER = false; }
+}
+async function ssDownloadNu(i) {
   ssLaes(); const e = ssListe()[i]; if (!e) return; const d = ssTx(e);
-  if (!d.lag.some(function (l) { return String(l.t || "").trim(); }) && !stbHar(e)) { try { husKvit("Skriv teksten først."); } catch (x) {} return; }
+  const harTekst = d.lag.some(function (l) { return String(l.t || "").trim(); });
+  const harFil = !!(e.v && e.v.sti), erBillede = harFil && /^image\//i.test(String(e.v.type || "")), erVideo = harFil && !erBillede;
+  /* STORYEN UDEN TEKST HENTES OGSÅ (DOWNLOAD 23/12, Acorns' story: video 47 MB og billede 2268×4032 uden tekst gav ingen fil og ingen besked): kun en helt tom story beder om teksten */
+  if (!harTekst && !stbHar(e) && !harFil) { try { husKvit("Skriv teksten først."); } catch (x) {} return; }
+  const filer = [];
+  if (erVideo) {   /* VIDEOEN SOM ORIGINALFIL (samme lukkede lager og regler som visningen; ingen ny regel) — teksten kommer som sit eget billede ved siden af, hvis der er tekst */
+    try { husKvit("Henter videoen …"); } catch (x) {}
+    let vb = null; try { const r = await sb.storage.from(CV_LAGER).download(e.v.sti); vb = r && !r.error ? r.data : null; } catch (x) {}
+    if (!vb) { try { husBesked("Videoen kunne ikke hentes. Prøv igen."); } catch (x) {} return; }
+    const endelse = (String(e.v.navn || "").match(/\.[a-z0-9]{2,5}$/i) || [""])[0] || (/quicktime/i.test(String(e.v.type || "")) ? ".mov" : ".mp4");
+    filer.push(new File([vb], "story-" + (i + 1) + endelse.toLowerCase(), { type: String(e.v.type || vb.type || "video/mp4") }));
+  }
+  if (erVideo && !harTekst) return hentFiler(filer);
   const W = 1080, H = 1920, tc = document.createElement("canvas"); tc.width = W; tc.height = H;
   try { await cvFontKlar(d); } catch (x) {}
   cvTegn(tc.getContext("2d"), W, H, d, "story", false, -1);
-  const harFil = !!(e.v && e.v.sti), erBillede = harFil && /^image\//i.test(String(e.v.type || ""));
   let ud = tc;
   if (!harFil || erBillede) {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
@@ -34456,8 +34486,12 @@ async function ssDownload(i) {
       stbTegnPaa(lc.getContext("2d"), W, H, e, -1, null); x.drawImage(lc, 0, 0); }
     x.drawImage(tc, 0, 0); ud = c;
   }
-  if (sfTil() && ssPollPaa(e)) { try { window.__KVIT_HANDLING = { tekst: "Kopiér målingen", klik: function () { sfKopierMaaling(i); } }; husKvit("Billedet er hentet."); } catch (x) {} }
-  ud.toBlob(function (b) { if (!b) return; const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "story-" + (i + 1) + (harFil && !erBillede ? "-tekst" : "") + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 2000); }, "image/png");
+  const navn = "story-" + (i + 1) + (harFil && !erBillede ? "-tekst" : "") + ".png";
+  const blob = await new Promise(function (ok) { try { ud.toBlob(ok, "image/png"); } catch (x) { ok(null); } });
+  if (!blob) { try { husBesked("Billedet kunne ikke laves. Prøv igen."); } catch (x) {} return; }
+  const maaling = sfTil() && ssPollPaa(e);
+  filer.push(new File([blob], navn, { type: "image/png" }));
+  await hentFiler(filer, function () { try { if (maaling) window.__KVIT_HANDLING = { tekst: "Kopiér målingen", klik: function () { sfKopierMaaling(i); } }; husKvit(maaling ? "Billedet er hentet." : (filer.length > 1 ? "Filerne er gemt" : "Billedet er gemt")); } catch (x) {} });
 }
 /* VIDEO SOM STORY-ELEMENT (Idas klik 2/11 »Upload i appen«): filen ligger i det LUKKEDE lager »brief-filer« under <virksomhed>/<brief>/story-<n>-<tid>.<endelse> — samme mappe og policies som coverfotoet
    og lydmemoen (kun kundens egen virksomhed + admin). Intet nyt lager, ingen ny regel. I briefen gemmes kun stien: storyserie[i].v = {sti, navn, type, bytes}. »Fjern« løsner kun videoen fra elementet; filen i lageret slettes aldrig. */
@@ -78353,7 +78387,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "3960";
+const APP_VERSION = "3961";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -94863,6 +94897,8 @@ function husKvit(tekst, fortryd) {
   /* EN HANDLING I KVITTERINGEN (Hans-testen 8/10: »Gemt under Uden plads — hvor er det?«): window.__KVIT_HANDLING = {tekst, klik} giver kvitteringen ét rødt ord, der fører hen, hvor tingen ligger. Bruges een gang. */
   const handling = window.__KVIT_HANDLING; window.__KVIT_HANDLING = null;
   if (handling && !fortryd) { fortryd = handling.klik; var handlingTekst = handling.tekst; }
+  /* EN KNAP, DER SKAL NÅS (DOWNLOAD 23/12: »Gem billedet« på iPhone): handling.varig holder kvitteringen åben; en kvittering uden knap overskriver den ikke imens */
+  try { const k0 = document.getElementById("husKvit"); if (!fortryd && k0 && k0.__varigTil && Date.now() < k0.__varigTil && k0.classList.contains("on")) return; } catch (e) {}
   /* INGEN »GEMT«-PILLE PÅ BRIEFOVERSIGTEN (Ida 7/11: »forvirrende«): statusfeltet skifter selv til det nye og er kvitteringen; en kvittering med fortryd eller en handling vises stadig */
   try { if (!fortryd && !handling && /^Gemt\s*$/i.test(String(tekst || "").trim()) && document.body.hasAttribute("data-bforside")) return; } catch (e) {}
   let k = document.getElementById("husKvit");
@@ -94870,8 +94906,9 @@ function husKvit(tekst, fortryd) {
   k.innerHTML = energidaFlueben(14) + '<span>' + esc(tekst) + '</span>';
   /* FORTRYD I KVITTERINGEN (Ida/natten 7/10, revision fund 13: »Jeg satte flueben, og så var den væk. Gik det?«): samme pille, ét ord mere i roedt, staar 4 sek. */
   k.classList.toggle("med-fortryd", !!fortryd);
-  if (fortryd) { const b = document.createElement("button"); b.type = "button"; b.className = "hus-kvit-fortryd"; b.textContent = (typeof handlingTekst === "string" && handlingTekst) ? handlingTekst : "Fortryd"; b.onclick = function () { k.classList.remove("on", "med-fortryd"); try { fortryd(); } catch (e) {} }; k.appendChild(b); const ekstra = handling && handling.ekstra; if (ekstra && ekstra.klik) { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "hus-kvit-fortryd"; b2.textContent = ekstra.tekst || "Flyt"; b2.onclick = function () { k.classList.remove("on", "med-fortryd"); try { ekstra.klik(); } catch (e) {} }; k.appendChild(b2); } }   /* en anden knap i kvitteringen: Flyt (Ida 25/10) */
-  k.classList.add("on"); clearTimeout(k.__t); k.__t = setTimeout(function () { k.classList.remove("on", "med-fortryd"); }, fortryd ? 5000 : 2200);
+  if (fortryd) { const b = document.createElement("button"); b.type = "button"; b.className = "hus-kvit-fortryd"; b.textContent = (typeof handlingTekst === "string" && handlingTekst) ? handlingTekst : "Fortryd"; b.onclick = function () { k.__varigTil = 0; k.classList.remove("on", "med-fortryd"); try { fortryd(); } catch (e) {} }; k.appendChild(b); const ekstra = handling && handling.ekstra; if (ekstra && ekstra.klik) { const b2 = document.createElement("button"); b2.type = "button"; b2.className = "hus-kvit-fortryd"; b2.textContent = ekstra.tekst || "Flyt"; b2.onclick = function () { k.classList.remove("on", "med-fortryd"); try { ekstra.klik(); } catch (e) {} }; k.appendChild(b2); } }   /* en anden knap i kvitteringen: Flyt (Ida 25/10) */
+  const varig = (handling && handling.varig) || 0; k.__varigTil = varig ? Date.now() + varig : 0;
+  k.classList.add("on"); clearTimeout(k.__t); k.__t = setTimeout(function () { k.__varigTil = 0; k.classList.remove("on", "med-fortryd"); }, varig || (fortryd ? 5000 : 2200));
 }
 /* IDAS EGNE CITATER (citatbanken 31/8, »Kernen · 17 sætninger« — ordret). SOME_QUOTES er andres ord og staar ALDRIG under hilsenen. */
 const IDA_CITATER = ["Strategier skaber ikke resultater. Mennesker gør.","Du kan ikke følge strategien, hvis du ikke har energien.","Det handler ikke om, at du skal gøre mere. Det handler om, at du skal gøre det rigtige.","Sociale medier er ikke målet. Det er redskabet.","Du kan hvad du vil. Hvis du har energien til det.","Mennesket er motoren. Strategien er retningen. Systemet holder kursen.","En strategi virker kun, hvis den passer til det menneske, der skal følge den.","En strategi, der aldrig virker, er en strategi, der ikke er din egen.","Jeg hjælper dig ikke bare med at lave en strategi. Jeg hjælper dig med at have energien til at følge den.","Du udfylder ikke et kursus. Du bygger din forretning.","Forretningen er hovedpersonen. Sociale medier er håndtaget.","Det er ikke et social media-kursus. Det er et system til bedre drift.","Den bedste strategi er den, du faktisk får eksekveret.","Barrieren er ikke viden. Det er eksekvering.","Bevidsthed kommer før forandring.","Din strategi er bygget ind. Ikke bare skrevet ned."];
@@ -120244,7 +120281,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3960</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 3961</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
