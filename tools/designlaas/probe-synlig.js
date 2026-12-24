@@ -3,12 +3,17 @@
    koer.sh sætter SYNLIG_FLADE = "kunde" eller "dash" foran koden. Første runde er RAPPORT: hver linje hedder »SELE SYNLIG RAPPORT …«
    og stopper ikke porten. Når bruddene er rettet, bliver de regler, der holder, til en bremse (»SELE SYNLIG FEJL«).
    Reglerne og deres sted i DESIGNLÅS.md står ved hver måling. */
+/* SYNLIGLAAST (Le Chef 24/12, SYNLIG-23-12): rettede steder, »[flade, side, regel (begyndelse), eksempel (regex, valgfri)]« — her må intet fund stå. koer.sh kører med SYNLIG_PORT = 1, så fejes kun siderne på listen, og »SELE SYNLIG LAAST OK/FEJL« STOPPER porten. Andre fund er stadig rapport. */
+var SYNLIG_LAAST = [
+  ["dash", "indbakke", "ORD: »skriv« i pladsholder"]
+];
 setTimeout(async function () {
   var vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var FLADE = (typeof SYNLIG_FLADE === "string") ? SYNLIG_FLADE : "kunde";
   var tlf = innerWidth < 900;
   var FUND = {}, N = 0;
-  var fund = function (regel, side, eks) { N++; var k = regel; FUND[k] = FUND[k] || { n: 0, sider: {}, eks: [] }; FUND[k].n++; FUND[k].sider[side] = 1; if (FUND[k].eks.length < 4 && FUND[k].eks.indexOf(eks) < 0) FUND[k].eks.push(eks); };
+  var LAASTFEJL = [];
+  var fund = function (regel, side, eks) { if (SYNLIG_LAAST.some(function (l) { return l[0] === FLADE && l[1] === side && regel.indexOf(l[2]) === 0 && (!l[3] || new RegExp(l[3]).test(eks || "")); })) LAASTFEJL.push(side + " · " + regel + " · " + String(eks || "").slice(0, 30)); N++; var k = regel; FUND[k] = FUND[k] || { n: 0, sider: {}, eks: [] }; FUND[k].n++; FUND[k].sider[side] = 1; if (FUND[k].eks.length < 4 && FUND[k].eks.indexOf(eks) < 0) FUND[k].eks.push(eks); };
   var synlig = function (e) { var q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return false; var c = getComputedStyle(e); if (c.display === "none" || c.visibility === "hidden" || parseFloat(c.opacity) === 0) return false; return !e.closest("[hidden]"); };
   var iSkaerm = function (e) { var q = e.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight * 3 && q.right > 0 && q.left < innerWidth; };
   var egen = function (e) { return [].filter.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }).map(function (n) { return n.textContent.trim(); }).join(" "); };
@@ -78,6 +83,7 @@ setTimeout(async function () {
       ["to-do", function () { haengSideAabn(); }], ["profil", function () { minProfilAaben(); }],
       ["moedesiden", function () { try { planRitLuk(); } catch (e) {} moedeSideAaben(); }], ["moedeforloebet", function () { planRitStart(); }]
     ] : ["overblik", "indbakke", "crm", "gsd", "energida", "klip", "opgbib", "vaner", "maskinrum"].map(function (s) { return [s, function () { try { planRitLuk(); } catch (e) {} visDashSide(s); }]; });
+    if (typeof SYNLIG_PORT !== "undefined") SIDER = SIDER.filter(function (x) { return SYNLIG_LAAST.some(function (l) { return l[0] === FLADE && l[1] === x[0]; }); });   /* porten fejer kun de låste sider */
     for (var i = 0; i < SIDER.length; i++) {
       var s = SIDER[i][0];
       try { SIDER[i][1](); } catch (e) { fund("SIDEN ÅBNEDE IKKE", s, (e && e.message || "").slice(0, 40)); continue; }
@@ -90,5 +96,6 @@ setTimeout(async function () {
     var regler = Object.keys(FUND).sort(function (a, b) { return FUND[b].n - FUND[a].n; });
     regler.forEach(function (k) { var f = FUND[k]; console.log("SELE SYNLIG RAPPORT " + k + " · " + f.n + " steder · sider: " + Object.keys(f.sider).join(", ") + " · fx " + f.eks.join(" | ")); });
     console.log("SELE SYNLIG SUM " + FLADE + " " + innerWidth + ": " + N + " fund i " + regler.length + " regler");
-  } catch (e) { console.log("SELE SYNLIG RAPPORT probe: " + (e && e.message)); }
+    console.log(LAASTFEJL.length ? "SELE SYNLIG LAAST FEJL " + FLADE + " " + innerWidth + ": " + LAASTFEJL.slice(0, 8).join(" ¦ ") : "SELE SYNLIG LAAST OK " + FLADE + " " + innerWidth + " (" + SYNLIG_LAAST.filter(function (l) { return l[0] === FLADE; }).length + " låste steder)");
+  } catch (e) { console.log("SELE SYNLIG RAPPORT probe: " + (e && e.message)); console.log("SELE SYNLIG LAAST FEJL " + FLADE + " " + innerWidth + ": proben fejlede"); }
 }, 600);

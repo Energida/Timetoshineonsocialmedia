@@ -91,7 +91,7 @@ setTimeout(async function () {
     var felt = document.getElementById("ib2Tekst"); n++;
     if (felt && (felt.getBoundingClientRect().height < 30 || !felt.getClientRects().length)) fejl.push("skrivefeltet i samtalen ses ikke (gemt bag plusset?)");
     [].forEach.call(r.querySelectorAll(".ib2-ovs"), function (h) { var a2 = h.querySelector(".ib2-antal"), t2 = h.firstElementChild; if (a2 && t2 && a2.getBoundingClientRect().top >= t2.getBoundingClientRect().bottom - 2) fejl.push("antallet ved »" + t2.textContent + "« står på sin egen linje"); });
-    if (!felt || !/Skriv til /.test(felt.getAttribute("placeholder") || "")) fejl.push("feltet til at skrive i samtalen mangler (" + (felt ? felt.getAttribute("placeholder") : "intet felt") + ")");
+    if (!felt || !/^Besked til .+ …$/.test(felt.getAttribute("placeholder") || "")) fejl.push("feltet til at skrive i samtalen mangler (" + (felt ? felt.getAttribute("placeholder") : "intet felt") + ")");
     if ((window.SpeechRecognition || window.webkitSpeechRecognition) && !(r.querySelector("#ib2Skriv .brief-mik"))) { n++; fejl.push("feltet har ikke den grå mikrofon"); }
     if (felt) { felt.value = "PRØVE svar fra Indbakken"; await ib2Send(); await V(700); r = ib(); }
     var l1 = liste("PRVKOB"); n++;

@@ -1731,6 +1731,15 @@ for TMKB in "390 844" "1440 940"; do
   echo "${UDTMK:-SELE TEMAMIK FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDTMK" | grep -q "SELE TEMAMIK OK $1" || HERO_OK=0
 done
+# SYNLIGLAAST (Le Chef 24/12, SYNLIG-23-12): de rettede steder fra SYNLIG-målingen (listen SYNLIG_LAAST i probe-synlig.js) må ikke få fundet igen — porten fejer kun de låste sider (SYNLIG_PORT = 1), 390 og 1440. STOPPER porten; resten af SYNLIG er stadig rapport.
+for SLB in "dash 390 844" "dash 1440 940"; do
+  set -- $SLB
+  KSLQ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('var SYNLIG_FLADE=\''+sys.argv[2]+'\';var SYNLIG_PORT=1;'+open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-synlig.js" "$1")
+  RAASL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($2+40)),$(($3+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$2&hoej=$3&kode=$KSLQ" 2>&1)
+  UDSL=$(echo "$RAASL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SYNLIG LAAST')
+  echo "${UDSL:-SELE SYNLIG LAAST FEJL $1 $2: ingen maaling}" | cut -c1-900
+  echo "$UDSL" | grep -q "SELE SYNLIG LAAST OK $1 $2" || HERO_OK=0
+done
 # INDBAKKEN I BACKSTAGE (Ida 8/12: »To Do skal kun være under get shit done og ikke i indbakken! … jeg skal kunne handle på alle ting … slette dem også og lave ALT den navigation«): fire rammer, ingen to-do, rullemenu med slet og vej videre på hver flise, beskedfeltet fremme. probe-indbakke2.js, 390 og 1440.
 KIB2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke2.js")
 for IB2B in "390 844" "1440 940"; do
