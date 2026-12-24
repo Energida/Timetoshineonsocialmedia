@@ -3550,6 +3550,16 @@ for BVUB in "390 844" "1440 940"; do
   echo "${UDBVU:-SELE BRIEFVAGTUD FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
   echo "$UDBVU" | grep -q "SELE BRIEFVAGTUD OK [0-9][0-9]* $1:" || { echo "SELE BRIEFVAGTUD FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
 done
+# SBCHENT (REN FEJL 23/12, fundet ved DOWNLOAD/MEDIEHENT): Spørgsmålsboblens »Hent video« og »Hent som PNG« aabnede Del-arket efter videoen var lavet — iPhone havde glemt trykket, og fejlen blev slugt (intet skete).
+# probe-sbchent.js paa 390 og 1440 som kunden: iPhone naar Del-arket (evt. via »Gem …«), Android og computeren henter via linket som foer. Faldt paa 3970, bestaar med rettelsen.
+KSBH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbchent.js")
+for SBHB in "390 844" "1440 940"; do
+  set -- $SBHB
+  RAASBH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSBH" 2>&1)
+  UDSBH=$(echo "$RAASBH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SBCHENT')
+  echo "${UDSBH:-SELE SBCHENT FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDSBH" | grep -q "SELE SBCHENT OK [0-9][0-9]* $1:" || { echo "SELE SBCHENT FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
