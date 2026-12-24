@@ -1,4 +1,5 @@
-/* HVIDRAMME (Idas ordre 17/12 via Le Chef, PRIORITET 1, ordret: »alle disse grå baggrundsrammer skal laves hvide og det er vigtigt det bliver justeret i designlåsen og at der kommer tydelige skygger«).
+/* GRÅLÅSEN 23/12 VENDER PRØVEN (låsen 23/12 kl. 13.10 »GRÅ RAMME OM FLISERNE IGEN: 1 PX #DEDEDE OG TYDELIG SKYGGE« vælter rammens farve i låsene 17/12): fliserne skal nu have 1 px #DEDEDE og tydelig skygge; grå flade #F8F8F8 er stadig forbudt. VEJ A 24/12: grå kant kræves kun inde i #screen12, #screen6 og #lekVis; resten af appen som 17/12, til Ida har klikket på vej B.
+   HVIDRAMME (Idas ordre 17/12 via Le Chef, PRIORITET 1, ordret: »alle disse grå baggrundsrammer skal laves hvide og det er vigtigt det bliver justeret i designlåsen og at der kommer tydelige skygger«).
    Som YOU GOT THIS-kunde gennemgås kundens sider på 390 og 1440: Forsiden, Forløbet (dele og moduler), en lektion, en opgave, Mine redskaber, Værktøjskassen, Profil og kontoudtoget (2.3 med aktivitetsfliserne).
    På hver side findes hver baggrundsramme — en synlig kasse på mindst 200 × 60 px med egen flade eller kant, der rummer andre kasser (fliser) — og der må ingen være med grå flade #F8F8F8
    eller grå kant #DEDEDE, og hver ramme har en skygge. Knapper, felter, menuen og lag (popups, rundvisning) tælles ikke. Intet gemmes. */
@@ -15,11 +16,12 @@ setTimeout(async function () {
       if (e.closest("#sideNav, #bottomNav, .bottom-nav, #burgerMenu, #turFlOverlay, #ftFlow, #dagensKort, .modal-back, button, label, textarea, input, select")) return;
       if (!synlig(e)) return; var r = e.getBoundingClientRect(); if (r.width < 200 || r.height < 60) return;
       var c = getComputedStyle(e), bg = rgb(c.backgroundColor), kant = parseFloat(c.borderTopWidth) > 0 ? rgb(c.borderTopColor) : "";
-      var graa = bg === GRAA || kant === KANT; if (!graa) return;
+      var graa = bg === GRAA || kant === KANT; if (!graa) return;   /* GRÅLÅSEN 23/12: grå kant er nu husets ramme — kun grå flade og en grå ramme uden skygge er fund */
       /* en ramme rummer andre kasser (fliser) — et enkelt felt eller en knap er ikke en ramme */
       var boern = [].filter.call(e.children, function (k) { if (!synlig(k)) return false; var q = getComputedStyle(k); var kr = k.getBoundingClientRect(); return kr.height >= 40 && (rgb(q.backgroundColor) !== "rgba(0,0,0,0)" || parseFloat(q.borderTopWidth) > 0 || q.boxShadow !== "none"); });
       if (!boern.length) return;
-      fund.push(navn(e) + " (" + (bg === GRAA ? "grå flade" : "") + (kant === KANT ? " grå kant" : "") + (c.boxShadow === "none" ? ", ingen skygge" : "") + ")");
+      if (e.closest("#screen12, #screen6, #lekVis") && bg !== GRAA && c.boxShadow !== "none" && parseFloat(c.borderTopWidth) === 1) return;   /* 1 px #DEDEDE med skygge = låsen 23/12, VEJ A 24/12: kun på Forløbet, Mine redskaber og opgavesiderne */
+      fund.push(navn(e) + " (" + (bg === GRAA ? "grå flade" : "") + (kant === KANT && parseFloat(c.borderTopWidth) !== 1 ? " grå kant på " + c.borderTopWidth : "") + (c.boxShadow === "none" ? ", ingen skygge" : "") + ")");
     });
     /* hver af husets rammer på siden har en skygge (Idas »tydelige skygger«) */
     [].forEach.call(document.querySelectorAll(".ftl2-delflise, #lekVis .lk-flise.lk-skema-intro, .kok-flise:not(.kok-flise-eks), .mred .vkd-flise.mred-rk, #aktPop .akt-pop"), function (e) { if (!synlig(e)) return; T(getComputedStyle(e).boxShadow !== "none", side + ": " + navn(e) + " har ingen skygge"); });
@@ -27,10 +29,10 @@ setTimeout(async function () {
     var lf = [].filter.call(document.querySelectorAll(".lks-fl.lks-top, .lks-fl.lks-modul, .lks-fl.lks-samlet, .lks-fl.lks-lek"), function (e) { return synlig(e) && (e.classList.contains("lks-samlet") || !e.closest(".lks-samlet")) && !e.closest("#forloebTidslinje .ftl2"); });   /* favoritfliserne i Forløbet følger modulfliserne (Ida 11/12, FAVFLISER) */
     /* TILLÆG 2: redskabernes fliser (Shinebarometeret, Energibanken, Kontoudtoget …) */
     [].filter.call(document.querySelectorAll(".sbm2-afsnit, .sbm2-bjaelke, .sbm2-t:not(.sbm2-laast), .rd-kort, .rd-bj, .mred .hf-blok.mred-ktfl"), synlig).forEach(function (e) { var c = getComputedStyle(e), sl = (c.boxShadow.match(/\d+px \d+px (\d+)px/g) || []).map(function (x) { return +x.split(" ")[2].replace("px", ""); }), maks = Math.max.apply(null, [0].concat(sl));
-      rdk++; T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); T(!(parseFloat(c.borderTopWidth) > 0 && /rgb\((222,222,222|226,226,226)\)/.test(rgb(c.borderTopColor))), side + ": " + navn(e) + " har grå kant (" + c.borderTopColor + ")"); T(maks >= 20, side + ": " + navn(e) + " har ingen tydelig skygge (" + c.boxShadow.slice(0, 60) + ")"); });
+      rdk++; T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); if (e.closest("#screen12, #screen6, #lekVis")) T(parseFloat(c.borderTopWidth) === 1 && rgb(c.borderTopColor) === KANT, side + ": " + navn(e) + " har ikke 1 px grå ramme #DEDEDE (" + c.borderTopWidth + " " + c.borderTopColor + ")"); else T(!(parseFloat(c.borderTopWidth) > 0 && /rgb\((222,222,222|226,226,226)\)/.test(rgb(c.borderTopColor))), side + ": " + navn(e) + " har grå kant (" + c.borderTopColor + ")"); T(maks >= 20, side + ": " + navn(e) + " har ingen tydelig skygge (" + c.boxShadow.slice(0, 60) + ")"); });
     lf.forEach(function (e) { var c = getComputedStyle(e), sl = (c.boxShadow.match(/\d+px \d+px (\d+)px/g) || []).map(function (x) { return +x.split(" ")[2].replace("px", ""); }), maks = Math.max.apply(null, [0].concat(sl));
       lks++; var her = e.classList.contains("lek-her") || e.classList.contains("opg-nu");
-      if (!her) { T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); T(!(parseFloat(c.borderTopWidth) > 0 && rgb(c.borderTopColor) === KANT), side + ": " + navn(e) + " har grå kant"); }
+      if (!her) { T(rgb(c.backgroundColor) === "rgb(255,255,255)", side + ": " + navn(e) + " er ikke hvid (" + c.backgroundColor + ")"); if (!e.closest("#screen12, #screen6, #lekVis")) T(!(parseFloat(c.borderTopWidth) > 0 && rgb(c.borderTopColor) === KANT), side + ": " + navn(e) + " har grå kant"); else T(parseFloat(c.borderTopWidth) === 1 && rgb(c.borderTopColor) === KANT, side + ": " + navn(e) + " har ikke 1 px grå ramme #DEDEDE (" + c.borderTopWidth + " " + c.borderTopColor + ")"); }
       if (!her) T(maks >= 20, side + ": " + navn(e) + " har ingen tydelig skygge (" + c.boxShadow.slice(0, 60) + ")"); });   /* den aktive flise med rød ramme har ingen skygge (Ida 9/12, LEKRAMME) */
     antal++; sider.push(side + ":" + fund.length);
     T(!fund.length, side + ": " + fund.length + " grå baggrundsrammer — " + fund.slice(0, 4).join(" · "));
@@ -81,7 +83,7 @@ setTimeout(async function () {
       b2.id = "aktPop"; b2.innerHTML = '<div class="akt-pop" style="width:300px"><button type="button" class="akt-fl">Morgenmad</button><button type="button" class="akd-fl">Arbejde</button></div>';
       hv.appendChild(b1); document.body.appendChild(b2); await V(100);
       [[b1.querySelector(".kok-flise"), "kontoudtogets flise"], [b1.querySelector(".kok-fl"), "aktivitetsflisen i kalenderen"], [b2.querySelector(".akt-pop"), "aktivitetsvalget"], [b2.querySelector(".akt-fl"), "aktivitetsflisen i aktivitetsvalget"], [b2.querySelector(".akd-fl"), "aktivitetsflisen i listen (forslag C)"]].forEach(function (x) {
-        var c = getComputedStyle(x[0]); T(!(parseFloat(c.borderTopWidth) > 0 && rgb(c.borderTopColor) === KANT) && rgb(c.backgroundColor) !== GRAA, x[1] + ": grå ramme (" + c.borderTopColor + " / " + c.backgroundColor + ")"); T(c.boxShadow !== "none", x[1] + ": ingen skygge"); });
+        var c = getComputedStyle(x[0]); if (x[0].closest("#screen12, #screen6, #lekVis")) T(parseFloat(c.borderTopWidth) === 1 && rgb(c.borderTopColor) === KANT && rgb(c.backgroundColor) !== GRAA, x[1] + ": ikke 1 px grå ramme #DEDEDE på hvid (" + c.borderTopWidth + " " + c.borderTopColor + " / " + c.backgroundColor + ")"); else T(!(parseFloat(c.borderTopWidth) > 0 && rgb(c.borderTopColor) === KANT) && rgb(c.backgroundColor) !== GRAA, x[1] + ": grå ramme (" + c.borderTopColor + " / " + c.backgroundColor + ")"); T(c.boxShadow !== "none", x[1] + ": ingen skygge"); });
       b1.remove(); b2.remove(); antal += 2;
     }
     try { if (typeof mredAabn === "function") { mredAabn(); await V(1200); maal("Mine redskaber"); } } catch (e) {}

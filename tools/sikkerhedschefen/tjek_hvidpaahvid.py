@@ -18,7 +18,7 @@ def koer(repo=REPO):
         srv = subprocess.Popen(["python3", "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=sele, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1.2)
         kode = urllib.parse.quote(open(os.path.join(repo, "tools/designlaas/probe-hvidpaahvid.js"), encoding="utf-8").read())
-        fil = urllib.parse.quote("index-sele.html?selekode=HINGES2026", safe="")
+        fil = urllib.parse.quote("index-sele.html?selekode=HINGES2026", safe="")   # GRÅLÅSEN 23/12 (tændt 24/12): prøven er vendt og kræver 1 px #DEDEDE + skygge
         for b, h in ((390, 844), (1440, 940)):
             url = f"http://127.0.0.1:{port}/sele.html?vis=kunde&fil={fil}&bred={b}&hoej={h}&kode={kode}"
             try:

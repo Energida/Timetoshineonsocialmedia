@@ -44,7 +44,8 @@ setTimeout(async function () {
     /* HVIDRAMME (Idas ordre 17/12: »alle disse grå baggrundsrammer skal laves hvide … og at der kommer tydelige skygger«) vælter #F8F8F8/#DEDEDE: baggrundsflisen er hvid, hvid kant, tydelig skygge */
     T(q.backgroundColor === 'rgb(255, 255, 255)', hvor + ': baggrundsflisen er ' + q.backgroundColor + ', skal være hvid (HVIDRAMME 17/12)');
     T(q.boxShadow !== 'none', hvor + ': baggrundsflisen har ingen skygge (HVIDRAMME 17/12: tydelige skygger)');
-    T(px(q.borderTopWidth) === 0 || q.borderTopColor === 'rgb(255, 255, 255)', hvor + ': baggrundsflisens kant er ' + q.borderTopWidth + ' ' + q.borderTopColor + ', skal være hvid eller ingen (HVIDRAMME 17/12)');
+    /* GRÅLÅSEN 23/12 kl. 13.10 (»GRÅ RAMME OM FLISERNE IGEN: 1 PX #DEDEDE OG TYDELIG SKYGGE«) vælter kanten i HVIDRAMME 17/12; Forløbet er med i vej A (Idas klik 24/12): baggrundsflisen har 1 px #DEDEDE */
+    T(px(q.borderTopWidth) === 1 && q.borderTopColor === 'rgb(222, 222, 222)', hvor + ': baggrundsflisens kant er ' + q.borderTopWidth + ' ' + q.borderTopColor + ', skal være 1 px grå #DEDEDE (GRÅLÅSEN 23/12)');
     T(Math.abs(px(q.borderTopLeftRadius) - 20) <= 0.5, hvor + ': baggrundsflisens hjørne er ' + q.borderTopLeftRadius + ', skal være 20 px');
     var kort = [].filter.call(fl.children, synlig);
     T(kort.length === mods.length, hvor + ': baggrundsflisen har ' + kort.length + ' fliser, skal have ' + mods.length + ' (' + mods.join(' | ') + ')');

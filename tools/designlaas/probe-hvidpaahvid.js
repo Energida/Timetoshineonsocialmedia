@@ -1,4 +1,5 @@
-/* HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«; låsene 11/12 og 17/12: hvid på hvid = tydelig skygge, aldrig grå ramme).
+/* GRÅLÅSEN 23/12 VENDER PRØVEN (VEJ A 24/12: kun inde i #screen12, #screen6 og #lekVis; resten af appen som før) (låsen 23/12 kl. 13.10 vælter »aldrig grå ramme« fra 11/12 og 17/12): hvert hvidt element på hvid har nu tydelig skygge OG 1 px grå ramme #DEDEDE. Køres med ?graaramme=1, til kontakten er tændt.
+   HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«; låsene 11/12 og 17/12: hvid på hvid = tydelig skygge, aldrig grå ramme).
    App-dækkende: YOU GOT THIS-kunde med alt åbent. Prøven går kundens sider igennem (Forsiden, Forløbet, Mine redskaber, Mit Shinebarometer, kontoudtoget i opgaven med gemte aktiviteter og i Mine redskaber, opgavesiderne i Modul 2)
    og finder hvert hvidt element (flise, kort, blok, rund knap) oven på en hvid baggrund. Hvert skal have en tydelig skygge og ingen grå ramme. Undtaget (DESIGNLÅS 17/12): husets feltboks (input, textarea, select, .akt-dd, .akd-felt)
    og knapper med tekst (.lk-pil, .btn-main, .burger-item, .sn-item, menuens punkter), samt elementer, der fylder hele deres hvide forælder (indre lag). 390 og 1440. Intet gemmes. Fund udskrives som side · element · hvad. */
@@ -26,7 +27,8 @@ setTimeout(async function () {
       if (getComputedStyle(b.el).position === 'fixed' && b.el.getBoundingClientRect().height >= innerHeight - 2 && b.el === document.body) return;
       var fund = [];
       if (!tydelig(c.boxShadow)) fund.push('ingen tydelig skygge');
-      if (bw >= 0.5 && GRAA.test(c.borderTopColor)) fund.push('grå ramme ' + c.borderTopColor);
+      if (e.closest('#screen12, #screen6, #lekVis') && !e.closest('.lk-afrund, .kok-dx, .lfil')) {   /* afrundingen, kontoudtogets × og filflisen hører til vej B */ if (!e.matches('.burger-menu') && !(Math.abs(bw - 1) < 0.01 && /rgb\(222, 222, 222\)/.test(c.borderTopColor))) fund.push('ikke 1 px grå ramme #DEDEDE (' + c.borderTopWidth + ' ' + c.borderTopColor + ')'); }   /* GRÅLÅSEN VEJ A 24/12: på Forløbet, Mine redskaber og opgavesiderne kræves 1 px #DEDEDE (Idas klik) */
+      else if (bw >= 0.5 && GRAA.test(c.borderTopColor)) fund.push('grå ramme ' + c.borderTopColor);   /* resten af appen: hvid kant som før, til Ida har klikket på vej B */
       if (!fund.length) return; var k = side + '|' + navn(e) + '|' + fund.join(); if (set[k]) return; set[k] = 1; n++;
       fejl.push(side + ' · ' + navn(e) + ' · ' + fund.join(' og '));
     });

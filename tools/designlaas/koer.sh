@@ -1175,7 +1175,7 @@ for MTNB in "390 844" "1440 940"; do
   echo "${UDMTN:-SELE MATERIALERNED FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDMTN" | grep -q "SELE MATERIALERNED OK $1" || HERO_OK=0
 done
-# HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«) — APP-DAEKKENDE: probe-hvidpaahvid.js gaar kundens sider igennem paa 390 og 1440
+# HVIDPAAHVID (Ida 17/12, tredje gang: »og havde vi ikke aftalt at alle hvide felter oven på hvide baggrunde skulle have tydelige skygger?«) — APP-DAEKKENDE: probe-hvidpaahvid.js gaar kundens sider igennem paa 390 og 1440 GRÅLÅSEN 23/12: vendt til at kraeve 1 px #DEDEDE + tydelig skygge (laasen 23/12 kl. 13.10 vaelter »aldrig graa ramme«), kontakten GRAARAMME_TIL er taendt 24/12 efter Idas klik.
 # (Forsiden, Forløbet, Mine redskaber, Shinebarometret, kontoudtogets fire sider med gemte aktiviteter, opgaverne i Modul 2) og finder hvert hvidt element paa hvid baggrund uden tydelig skygge eller med graa ramme. Feltboks og knapper er undtaget (DESIGNLÅS 17/12).
 # Samme proeve kører natligt i Sikkerhedstjekket (loefte 59). Faldt paa 9e46c438 (3811: 47 og 37 fund), bestaar med POPSLOER.
 KHPH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hvidpaahvid.js")
@@ -1555,7 +1555,7 @@ for MTF in "390 844" "1440 940"; do
   echo "${UDTF:-SELE TILFORLOEBET FEJL $1: ingen maaling}"
   echo "$UDTF" | grep -q "SELE TILFORLOEBET OK $1" || HERO_OK=0
 done
-# HVIDRAMME (Idas ordre 17/12 (via Le Chef): alle graa baggrundsrammer paa kundens sider i YOU GOT THIS er hvide med tydelig skygge (tokens --hvidramme-*). Ingen ramme med #F8F8F8-flade eller #DEDEDE-kant, hver ramme har skygge. Faldt paa 3804 (16 af 36), bestaar med rettelsen): probe-hvidramme.js paa 390 og 1440.
+# HVIDRAMME (Idas ordre 17/12 (via Le Chef): alle graa baggrundsrammer paa kundens sider i YOU GOT THIS er hvide med tydelig skygge (tokens --hvidramme-*). Ingen ramme med #F8F8F8-flade eller #DEDEDE-kant, hver ramme har skygge. Faldt paa 3804 (16 af 36), bestaar med rettelsen): probe-hvidramme.js paa 390 og 1440. GRÅLÅSEN 23/12: vendt til at kraeve 1 px #DEDEDE + tydelig skygge paa fliserne (graa flade stadig forbudt), kontakten GRAARAMME_TIL er taendt 24/12 efter Idas klik.
 KHVIDRA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hvidramme.js")
 for MHVIDRA in "390 844" "1440 940"; do
   set -- $MHVIDRA
