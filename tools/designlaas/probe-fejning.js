@@ -8,7 +8,7 @@
      f  mere end 12 px mellem fliser i samme liste
    Skriver »SELE FEJNING FUND <flade> <bredde> · <side> · <regel> · <antal> · eks …« pr. side og regel, og til sidst »SELE FEJNING OK/FEJL …«.
    BLOKERENDE pr. side: en side i FEJNING_LAAST må ingen fund have (siden rettes, så skrives den på listen). Andre sider advarer kun. */
-var FEJNING_LAAST = ["Indbakken"];   /* rettede sider: her må intet fund stå (Indbakken 23/12) */
+var FEJNING_LAAST = ["backstage:Indbakken", "kunde:Profil"];   /* rettede sider, »flade:side«: her må intet fund stå (Backstages Indbakken og kundens Profil 23/12) */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }; var W = innerWidth;
   var DASH = /vis=dash/.test(String(top.location.search || location.search)) || document.body.classList.contains("dash-mode");
@@ -134,7 +134,7 @@ var FEJNING_LAAST = ["Indbakken"];   /* rettede sider: her må intet fund stå (
         ["Værktøjskassen", function () { var l = typeof vkLaast === "function" ? vkLaast : null; if (l) vkLaast = function () { return false; }; try { vaerktoejAaben(); } finally { if (l) vkLaast = l; } }],
         ["Drejebogen", function () { drejebogAaben(); }], ["Tema", function () { temaAaben(); }], ["Målsætninger", function () { tilpasAaben("maal"); }], ["Forløbet", function () { openForloeb(); }], ["Profil", function () { minProfilAaben(); }]];
     }
-    if (typeof FEJNING_PORT !== "undefined") SIDER = SIDER.filter(function (x) { return FEJNING_LAAST.indexOf(x[0]) > -1; });   /* porten fejer kun de låste sider (hurtigt); hele fejningen køres for sig */
+    if (typeof FEJNING_PORT !== "undefined") SIDER = SIDER.filter(function (x) { return FEJNING_LAAST.indexOf(FL + ":" + x[0]) > -1; });   /* porten fejer kun de låste sider (hurtigt); hele fejningen køres for sig */
     if (typeof FEJNING_KUN === "string") SIDER = SIDER.filter(function (x) { return x[0] === FEJNING_KUN; });   /* én side ad gangen: sæt var FEJNING_KUN = "<side>" foran koden */
     for (var q = 0; q < SIDER.length; q++) {
       try { SIDER[q][1](); } catch (e) { F(SIDER[q][0], "kunne ikke åbnes", e.message.slice(0, 40)); continue; }
@@ -142,7 +142,7 @@ var FEJNING_LAAST = ["Indbakken"];   /* rettede sider: her må intet fund stå (
     }
   } catch (e) { F("prøven", "fejlede", e.message); }
   var L = Object.keys(fund).map(function (k) { return fund[k]; }).sort(function (a, b) { return a.side < b.side ? -1 : a.side > b.side ? 1 : (a.regel < b.regel ? -1 : 1); });
-  L.forEach(function (f) { console.log("SELE FEJNING FUND " + FL + " " + W + " · " + f.side + " · " + f.regel + " · " + f.n + " · eks: " + f.eks.join(" / ")); if (FEJNING_LAAST.indexOf(f.side.split(" › ")[0]) > -1) laastFejl.push(f.side + " (" + f.regel.split(" ·")[0] + ")"); });
+  L.forEach(function (f) { console.log("SELE FEJNING FUND " + FL + " " + W + " · " + f.side + " · " + f.regel + " · " + f.n + " · eks: " + f.eks.join(" / ")); if (FEJNING_LAAST.indexOf(FL + ":" + f.side.split(" › ")[0]) > -1) laastFejl.push(f.side + " (" + f.regel.split(" ·")[0] + ")"); });
   var tot = L.reduce(function (s, f) { return s + f.n; }, 0);
   console.log(laastFejl.length ? "SELE FEJNING FEJL " + FL + " " + W + ": låste sider med fund: " + laastFejl.slice(0, 8).join(", ") : "SELE FEJNING OK " + FL + " " + W + ": " + sider + " sider/faner fejet, " + tot + " fund på ikke-låste sider (advarsel)");
 })();

@@ -8,6 +8,8 @@ setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth, tlf = W < 900;
   var T = function (ok, d) { n++; if (!ok) fejl.push(d); };
   var rr = function (e) { if (!e) return null; var b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width, h: b.height, b: b.bottom, r: b.right }; };
+  /* 23/12 (FEJNING · PROFIL 2): har rækken sin egen hvide flade (Mere som rækkefliser), skærer rundvisningen den ud af laget i stedet for at lægge en kopi (turFlFremhaev, Ida 15/12) — det, der lyser op, er da hullet; samme ±1 px-krav */
+  var lysEl = function () { var k = document.querySelector("#turFlOverlay .tur-lys"); if (k) return k; var h = document.querySelector('#turFlOverlay mask rect[fill="#000"]'); if (!h) return null; var ov = document.getElementById("turFlOverlay").getBoundingClientRect(), x = +h.getAttribute("x") + ov.left, y = +h.getAttribute("y") + ov.top, w = +h.getAttribute("width"), hh = +h.getAttribute("height"); return { getBoundingClientRect: function () { return { left: x, top: y, width: w, height: hh, bottom: y + hh, right: x + w }; } }; };
   var aktiv = function () { return (document.querySelector(".screen.active") || {}).id || ""; };
   try {
     for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
@@ -27,8 +29,8 @@ setTimeout(async function () {
       if (pi > 0) {
         TUR_FL_FORCE = true; turFl(1); await V(800);
         turFl(pi);
-        var rk = null, ly = null; for (var w = 0; w < 50; w++) { await V(100); rk = document.getElementById("profRkNotesbog"); ly = document.querySelector("#turFlOverlay .tur-lys"); if (aktiv() === "screen24" && rk && ly && rr(rk).h > 0) break; }
-        await V(500); rk = document.getElementById("profRkNotesbog"); ly = document.querySelector("#turFlOverlay .tur-lys");
+        var rk = null, ly = null; for (var w = 0; w < 50; w++) { await V(100); rk = document.getElementById("profRkNotesbog"); ly = lysEl(); if (aktiv() === "screen24" && rk && ly && rr(rk).h > 0) break; }
+        await V(500); rk = document.getElementById("profRkNotesbog"); ly = lysEl();
         T(aktiv() === "screen24", "trinnet Profil åbner ikke Profil (skærmen er " + aktiv() + ")");
         T(!!rk && rr(rk).h > 0, "rækken »Min notesbog« findes ikke på Profil");
         if (rk) { var a = rr(rk), bn = [].find.call(document.querySelectorAll("#bottomNav, .bottom-nav"), function (e) { return e.getBoundingClientRect().height > 0; }), bt = bn ? bn.getBoundingClientRect().top : innerHeight;
@@ -54,9 +56,9 @@ setTimeout(async function () {
            Holdet slipper af sig selv 700 ms senere end ellers (som på en langsom telefon) — rækken skal stadig stå på skærmen og være det, der lyser op, også 2,5 sek. efter */
         var hs0 = window.skHoldSlip, holdt = 0; window.skHoldSlip = function (tv) { var a = arguments; holdt++; if (tv === true) return hs0.apply(null, a); setTimeout(function () { hs0.apply(null, a); }, 700); };   /* et tvunget slip (appens loft, eller trinnet selv) sker straks */
         try { showTab(3); await V(900); turFl(1); await V(900); turFl(pi);
-          for (var w4 = 0; w4 < 60; w4++) { await V(100); if (aktiv() === "screen24" && document.querySelector("#turFlOverlay .tur-lys")) break; } await V(2500);
+          for (var w4 = 0; w4 < 60; w4++) { await V(100); if (aktiv() === "screen24" && lysEl()) break; } await V(2500);
         } finally { window.skHoldSlip = hs0; }
-        var rk4 = rr(document.getElementById("profRkNotesbog")), ly4 = rr(document.querySelector("#turFlOverlay .tur-lys")), bn4 = [].find.call(document.querySelectorAll("#bottomNav, .bottom-nav"), function (e) { return e.getBoundingClientRect().height > 0; }), bt4 = bn4 ? bn4.getBoundingClientRect().top : innerHeight;
+        var rk4 = rr(document.getElementById("profRkNotesbog")), ly4 = rr(lysEl()), bn4 = [].find.call(document.querySelectorAll("#bottomNav, .bottom-nav"), function (e) { return e.getBoundingClientRect().height > 0; }), bt4 = bn4 ? bn4.getBoundingClientRect().top : innerHeight;
         T(holdt > 0, "Profil blev vist uden hold (proben kan ikke måle et sent hold)");
         T(!!rk4 && rk4.t >= 0 && rk4.b <= bt4, "Profil kom sent frem: »Min notesbog« står ikke på skærmen over bundmenuen (top " + (rk4 ? Math.round(rk4.t) : "-") + ")");
         T(!!rk4 && !!ly4 && Math.abs(ly4.t - rk4.t) <= 1 && Math.abs(ly4.l - rk4.l) <= 1, "Profil kom sent frem: det, der lyser op, står ikke på »Min notesbog« (" + (ly4 ? Math.round(ly4.t) : "intet") + " · rækken " + (rk4 ? Math.round(rk4.t) : "-") + ")");

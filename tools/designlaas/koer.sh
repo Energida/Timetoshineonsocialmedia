@@ -1740,6 +1740,23 @@ for SLB in "dash 390 844" "dash 1440 940"; do
   echo "${UDSL:-SELE SYNLIG LAAST FEJL $1 $2: ingen maaling}" | cut -c1-900
   echo "$UDSL" | grep -q "SELE SYNLIG LAAST OK $1 $2" || HERO_OK=0
 done
+# FEJNING i kundeappen (Profil låst 23/12): samme fejeprøve på kundefladen; porten fejer kun de låste kundesider
+for FEJK in "390 844" "1440 940"; do
+  set -- $FEJK
+  RAAFEK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFEJ" 2>&1)
+  UDFEK=$(echo "$RAAFEK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FEJNING')
+  echo "${UDFEK:-SELE FEJNING FEJL kunde $1: ingen maaling}" | cut -c1-900
+  echo "$UDFEK" | grep -q "SELE FEJNING OK kunde $1" || HERO_OK=0
+done
+# PROFILFL (Le Chef 23/12 efter billedet af Profil): ingen grå »Lander i …«-linjer, Mere og et tomt Brandkit som rækkefliser med grå ramme, skygge og pil 8–12 px imellem (lås 13/12), grå ramme om hver flise (lås 23/12), og på computeren ingen huller mellem afsnittene. probe-profilfl.js, 390 og 1440. Faldt på kæde v2, består med FEJNING · PROFIL 2.
+KPFL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-profilfl.js")
+for PFLB in "390 844" "1440 940"; do
+  set -- $PFLB
+  RAAPFL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KPFL" 2>&1)
+  UDPFL=$(echo "$RAAPFL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PROFILFL')
+  echo "${UDPFL:-SELE PROFILFL FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDPFL" | grep -q "SELE PROFILFL OK $1" || HERO_OK=0
+done
 # INDBAKKEN I BACKSTAGE (Ida 8/12: »To Do skal kun være under get shit done og ikke i indbakken! … jeg skal kunne handle på alle ting … slette dem også og lave ALT den navigation«): fire rammer, ingen to-do, rullemenu med slet og vej videre på hver flise, beskedfeltet fremme. probe-indbakke2.js, 390 og 1440.
 KIB2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke2.js")
 for IB2B in "390 844" "1440 940"; do
