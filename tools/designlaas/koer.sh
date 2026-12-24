@@ -2881,6 +2881,15 @@ for M2XRB in "390 844" "1440 940"; do
   echo "${UDKBK:-SELE KBUKNAP FEJL $1: ingen maaling}"
   echo "$UDKBK" | grep -q "SELE KBUKNAP OK $1" || HERO_OK=0
 done
+# STUDIOPH (Le Chef 24/12, REN FEJL — HÅRD: aldrig »skriv« i en pladsholder): Studios »gennemført«-side i hver opgave må ikke have »skriv« i en pladsholder (»Skriv en besked til kunden …« i 9 opgaver). Faldt på 6a73e62d, består efter. STUDIOPH2 (Le Chef 24/12): blokerende på alle Studios opgavesider; »Skriv dit svar her …« står som VENTER til SBMPH
+KSPH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-studioph.js")
+for M2XRB in "390 844" "1440 940"; do
+  set -- $M2XRB
+  RAASPH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=180000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSPH" 2>&1)
+  UDSPH=$(echo "$RAASPH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE STUDIOPH' | grep -av 'VENTER')
+  echo "${UDSPH:-SELE STUDIOPH FEJL $1: ingen maaling}"
+  echo "$UDSPH" | grep -q "SELE STUDIOPH OK $1" || HERO_OK=0
+done
 # OPGTITEL (Ida 15/12 via Le Chef: »det må simpelthen ikke være muligt at en opgavetitel ikke er sync i både menu og på selve opgaven« · »sørg for at jeg i energida studio kun kan rette det et sted så det aldrig kan gå galt OG sørg for det altid synkroniserer!!«): hver opgave i alle moduler — menuens titel = opgavens forside, ét felt i Studio, Udgiv står med det samme begge steder
 KOTI=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgtitel.js")
 for M2XRB in "390 844" "1440 940"; do
