@@ -5,7 +5,8 @@
    Reglerne og deres sted i DESIGNLÅS.md står ved hver måling. */
 /* SYNLIGLAAST (Le Chef 24/12, SYNLIG-23-12): rettede steder, »[flade, side, regel (begyndelse), eksempel (regex, valgfri)]« — her må intet fund stå. koer.sh kører med SYNLIG_PORT = 1, så fejes kun siderne på listen, og »SELE SYNLIG LAAST OK/FEJL« STOPPER porten. Andre fund er stadig rapport. */
 var SYNLIG_LAAST = [
-  ["dash", "indbakke", "ORD: »skriv« i pladsholder"]
+  ["dash", "indbakke", "ORD: »skriv« i pladsholder"],
+  ["dash", "vaner", "VERSALER INDE I EN FLISE"]
 ];
 setTimeout(async function () {
   var vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
