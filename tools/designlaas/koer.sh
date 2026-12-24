@@ -1722,6 +1722,15 @@ for FEJB in "390 844" "1440 940"; do
   echo "${UDFEJ:-SELE FEJNING FEJL $1: ingen maaling}"
   echo "$UDFEJ" | grep -q "SELE FEJNING OK backstage $1" || HERO_OK=0
 done
+# TEMAMIK (REN FEJL efter låsen 20/11, Le Chef 24/12): »Tilføj idé til tema …« på Tema-fanen har husets mikrofon — synlig i feltet, taleToggle til feltet, rører hverken send-knappen eller teksten, trykfelt 44 × 44, et tryk starter talen (stubbet). probe-temamik.js, 390 og 1440. Faldt på 3981.
+KTMK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-temamik.js")
+for TMKB in "390 844" "1440 940"; do
+  set -- $TMKB
+  RAATMK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KTMK" 2>&1)
+  UDTMK=$(echo "$RAATMK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TEMAMIK')
+  echo "${UDTMK:-SELE TEMAMIK FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDTMK" | grep -q "SELE TEMAMIK OK $1" || HERO_OK=0
+done
 # INDBAKKEN I BACKSTAGE (Ida 8/12: »To Do skal kun være under get shit done og ikke i indbakken! … jeg skal kunne handle på alle ting … slette dem også og lave ALT den navigation«): fire rammer, ingen to-do, rullemenu med slet og vej videre på hver flise, beskedfeltet fremme. probe-indbakke2.js, 390 og 1440.
 KIB2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke2.js")
 for IB2B in "390 844" "1440 940"; do
