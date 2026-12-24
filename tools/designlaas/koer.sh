@@ -3167,6 +3167,17 @@ for MPSB in "390 844" "1440 940"; do
   echo "${UDMPS:-SELE MAILSPLUSSIDE FEJL $1: ingen maaling}"
   echo "$UDMPS" | grep -q "SELE MAILSPLUSSIDE OK $1" || HERO_OK=0
 done
+# MAILSSLET (SLUKKET bag MAILSSLET_TIL, Le Chef 23/12 på Idas »hvorfor kan jeg ikke slette og arbejde ordentlig i mails?«): en automatisk mail kan slettes (skjult + slukket i mail_tekster),
+# gendannes under Mere › Slettede, swipe på telefonen og grå Slet på computeren; statusord Kører · Slukket · Ikke bygget endnu; ingen grå hjælpelinjer; etiketterne uden versaler.
+# Modproevet: faldt paa traeet uden MAILSSLET (1 fund pr. bredde), bestaar med (35/36 tjek, ogsaa med GitHubs bredere skrift). Rolletest ROLLETEST-MAILSSLET-2312 groen. probe-mailsslet.js paa 390 og 1440.
+KMSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsslet.js")
+for MSLB in "390 844" "1440 940"; do
+  set -- $MSLB
+  RAAMSL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMSL" 2>&1)
+  UDMSL=$(echo "$RAAMSL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSSLET')
+  echo "${UDMSL:-SELE MAILSSLET FEJL $1: ingen maaling}"
+  echo "$UDMSL" | grep -q "SELE MAILSSLET OK $1" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).

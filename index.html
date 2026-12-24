@@ -78686,7 +78686,7 @@ function statusPrikHtml(st, ekstra) {
    Der hentes med HEAD, saa der aldrig traekkes en hel fil ned for at se et fingeraftryk. */
 /* ÉN kilde til appens versionsnummer. Footeren og vagten laeser den SAMME variabel,
    saa de to aldrig kan sige hver sit. Bumpes sammen med version.txt. */
-const APP_VERSION = "4000";
+const APP_VERSION = "4001";
 const APP_BYGGET = "3. november";   /* versionslinjen nederst viser altid den rigtige version (Ida 9/10: den stod fast paa »8. oktober · 2600«) */
 document.addEventListener("DOMContentLoaded", function () { try { var vf = document.getElementById("versionsFod"); if (vf) vf.textContent = "Version " + APP_VERSION;   /* ingen dato (Ida 7/11: »hvorfor står der version 3. november?«) — datoen blev ikke rettet med, nummeret er sandheden */ } catch (e) {} });
 let NY_VERSION_KLAR = false;
@@ -113638,6 +113638,35 @@ function mailsVisEfter(id) { if (document.querySelector(".mails-side")) mailsAab
    login (stripe-koeb) og velkomst (mail-send) kører; »Ugens modul er åbent« har modul-mail + uret og kører, når den er tændt; resten har ingen afsender og kan ikke tændes, før den er lagt op.
    FEJLEN, DET RETTER: i dag sagde appen »Der sendes ikke noget til kunder nu«, når modulmailen blev tændt — men modul-mail sender fra næste hele time. */
 let MAILS_NY_TIL = true;   /* TÆNDT: Idas »Ja, læg det ud« 21/12 via Le Chef (billedside 1797849632-8732). Spærre: MAILSTAEND */
+/* MAILSSLET (Le Chef 23/12 på Idas »hvorfor kan jeg ikke slette og arbejde ordentlig i mails?«): SLUKKET til Idas klik på det byggede (billeder 390 og 1440). Spærre: MAILSSLET.
+   Tændt: en automatisk mail kan slettes — den gemmes som skjult OG slukket i mail_tekster (samme række, ingen ny tabel), forsvinder fra Automatiske mails, sendes aldrig
+   og kan gendannes under Mere › Slettede (gendannet = stadig slukket). Login-mailen kan ikke slettes (den styres af login-systemet). Telefonen: swipe mod venstre på listen
+   (låsen 13/12, ingen skraldespand); computeren: den grå Slet nederst på mailens side. Statusordet: Kører · Slukket · Ikke bygget endnu, uden grå hjælpelinjer (låsen 20/11),
+   og etiketterne uden versaler og spatiering (låsen 11/12). */
+let MAILSSLET_TIL = false;
+function mailsSkjult(m) { return !!(MAILSSLET_TIL && m && ((MAILS_GEMT || {})[m.id] || {}).skjult); }
+function mailsKanSlettes(m) { return !!(MAILSSLET_TIL && m && !m.egen && m.kilde !== "supabase"); }
+function mailsSletKl() { return MAILSSLET_TIL ? " mailsslet" : ""; }
+async function mailsAutoSkjul(id, skjul) {
+  await mailsHent();
+  const ny = Object.assign({}, MAILS_GEMT || {}); ny[id] = Object.assign({}, ny[id] || {}, { skjult: !!skjul }, skjul ? { aktiv: false } : {});
+  const ok = await vaneGemRow("mail_tekster", ny); if (ok) MAILS_GEMT = ny; return ok;
+}
+function mailsAutoSlet(id, direkte) {
+  const m = mailsFind(id); if (!mailsKanSlettes(m)) return;
+  const gor = async function () {
+    if (!(await mailsAutoSkjul(id, true))) { husBesked("Mailen kunne ikke slettes. Prøv igen."); mailsTegn(); return; }
+    MAILS_SIDE = ""; await mailsTegn();
+    try { husKvit("Slettet.", function () { mailsAutoSkjul(id, false).then(function () { mailsTegn(); }); }); } catch (e) {}
+  };
+  if (direkte) { gor(); return; }
+  arkSpoerg({ titel: "Slet mailen?", tekst: "»" + esc(m.navn) + "« slukkes og flyttes til Slettede.", jaTekst: "Slet", nejTekst: "Annuller", ja: gor });
+}
+async function mailsGendan(id) {
+  if (!(await mailsAutoSkjul(id, false))) { husBesked("Mailen kunne ikke gendannes. Prøv igen."); return; }
+  const rest = mailsListe().filter(mailsSkjult).length; MAILS_SIDE = rest ? "slettede" : ""; await mailsTegn();
+  try { husKvit("Gendannet. Mailen er slukket."); } catch (e) {}
+}
 const MAILS_AFSENDER = { login: { naar: "", laast: true }, velkomst: { naar: "Den sendes, når en kunde opretter sin profil." }, modul: { naar: "Den sendes fra næste hele time, når et nyt modul åbner." } };
 /* AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret (15 over hver hele time) er lagt op SLUKKET. Hver af flowets mails
    sender først, når Ida tænder netop den, og kun for kunder, der når det skridt EFTER tændingen (mail_tekster.<id>.taendt). Spærre: AUTOMAIL1.
@@ -113646,7 +113675,7 @@ const MAILS_AFSENDER = { login: { naar: "", laast: true }, velkomst: { naar: "De
 function mailsSenderNu(m) { const a = m && MAILS_AFSENDER[m.id]; return !!(m && (m.kilde === "supabase" || (a && !a.laast && mailsErTaendt(m)))); }
 function mailsNyStatus(m) {
   const a = MAILS_AFSENDER[m.id];
-  if (!a) return { s: "Kan ikke sende endnu", til: false, laast: true };
+  if (!a) return { s: MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu", til: false, laast: true };
   if (a.laast) return { s: "Kører", til: true, laast: true };
   return mailsErTaendt(m) ? { s: "Kører", til: true } : { s: "Slukket", til: false };
 }
@@ -113656,11 +113685,12 @@ function mailsNyKontakt(m, st) {
 function mailsNyHtml() {
   setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailsNySendt"); if (h && !MAILS_SIDE) h.outerHTML = mailsNySendtHtml(); }); }, 0);
   const afd = function (o, ind, kl, id) { return '<section class="mailout-afd ' + kl + '"' + (id ? ' id="' + id + '"' : '') + '><h3 class="mailout-afd-o">' + esc(o) + '</h3>' + ind + '</section>'; };
-  const auto = mailsListe().map(function (m) { const st = mailsNyStatus(m);
-    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsAabn(\'' + m.id + '\')" onkeydown="if(event.key===\'Enter\')mailsAabn(\'' + m.id + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || m.udl || "") + '</div></div>'
+  const auto = mailsListe().filter(function (m) { return !mailsSkjult(m); }).map(function (m) { const st = mailsNyStatus(m);
+    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + (mailsKanSlettes(m) && bf3Tlf() ? ' data-slet="mailsAutoSlet(\'' + m.id + '\',true)"' : '') + ' onclick="mailsAabn(\'' + m.id + '\')" onkeydown="if(event.key===\'Enter\')mailsAabn(\'' + m.id + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || m.udl || "") + '</div></div>'
       + '<div class="mailsny-st' + (st.s === "Kører" ? ' paa' : '') + '">' + esc(st.s) + '</div>' + mailsNyKontakt(m, st) + MAILS_VINK + '</div>'; }).join("");
   const mere = [["Nyhedsbrev", "Hvad skal jeg poste? · tilmeldte", "mailsSide('nyhed')"], ["Rapporter", "De mails, du selv får", "mailsSide('rapporter')"], ["Signatur", "Billederne i din Outlook-signatur", "mailsSide('outlook')"]]
     .concat(mailsEgne().length ? [["Kladder", mailsEgne().length + (mailsEgne().length === 1 ? " kladde" : " kladder"), "mailsSide('egne')"]] : [])
+    .concat((function () { const n = mailsListe().filter(mailsSkjult).length; return n ? [["Slettede", n + (n === 1 ? " mail" : " mails"), "mailsSide('slettede')"]] : []; })())
     .map(function (x) { return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="' + x[2] + '"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(x[0]) + '</div><div class="mailout-r-s">' + esc(x[1]) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
   return '<div class="mailout mailsny">' + mailsNySendtHtml() + afd("Automatiske mails", auto, "mailsny-auto") + afd("Mere", mere, "mailsny-mere") + '</div>';
 }
@@ -113787,7 +113817,8 @@ function nyhHtml() {
     + '</div></div></div>';   /* ÉT PLUS (målt 4/12): »Ny udgave« gjorde det samme som plusset »Ny mail« (mailsNyArk) og lå under det på 1440 — knappen og dens overskrift er væk */
 }
 function mailsSideHtml(k) {
-  if (k === "outlook" && (MAILS_OUTLOOK_TIL || MAILS_NY_TIL)) return mailOutSideHtml();   /* MAILOUTLOOK (og MAILSNY) */
+  if (k === "outlook" && (MAILS_OUTLOOK_TIL || MAILS_NY_TIL)) return mailOutSideHtml();
+  if (k === "slettede" && MAILSSLET_TIL) { const sl = mailsListe().filter(mailsSkjult); return '<div class="mailout mailsny"><section class="mailout-afd mailsny-slettede"><h3 class="mailout-afd-o">Slettede</h3>' + (sl.length ? sl.map(function (m) { return '<div class="mailout-r mails-fl"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || "") + '</div></div><button type="button" class="dbtn mq-tap mails-gendan" onclick="mailsGendan(\'' + m.id + '\')">Gendan</button></div>'; }).join("") : bf3Tom("Ingen slettede mails.")) + '</section></div>'; }   /* MAILOUTLOOK (og MAILSNY) */
   if (k === "auto") { mailsLogHent(); return '<div id="mailsDash" class="md">' + mailsDashInd() + '</div>'; }
   if (k === "egne") { const egne = mailsEgne(); return '<div class="mails-liste">' + (egne.length ? egne.map(mailsFliseHtml).join("") : bf3Tom("Ingen mails endnu.")) + '</div>'; }
   if (k === "nyhed") { nyhHent(); return '<div id="nyhHost">' + nyhHtml() + '</div>'; }
@@ -113861,7 +113892,8 @@ async function rapSe(id) {
   if (har) { try { m.querySelector(".rap-ramme").srcdoc = String(sv.html); } catch (e) {} }   /* sandbox="" : ingen scripts, ingen formularer, ingen adgang til appen */
 }
 async function mailsTegn() {
-  try { if (MAILS_OUTLOOK_TIL || MAILS_NY_TIL) MAILS_SIDER.outlook = "Mails via Outlook"; else delete MAILS_SIDER.outlook; } catch (e) {}   /* MAILOUTLOOK: siden findes kun med kontakten tændt */
+  try { if (MAILS_OUTLOOK_TIL || MAILS_NY_TIL) MAILS_SIDER.outlook = "Mails via Outlook"; else delete MAILS_SIDER.outlook; } catch (e) {}
+  try { if (MAILSSLET_TIL) MAILS_SIDER.slettede = "Slettede"; else delete MAILS_SIDER.slettede; } catch (e) {}   /* MAILSSLET */   /* MAILOUTLOOK: siden findes kun med kontakten tændt */
   try { if (!window.__KODE_KONTAKT_SET) { window.__KODE_KONTAKT_SET = true; kodeKontakterSikr().then(function (n) { if (n && document.querySelector(".mails-side")) mailsTegn(); }).catch(function () {}); } } catch (e) {}   /* alle kunder med kode på »Alle kunder« (Ida 10/12) */
   MAILS_AABEN = ""; MAILS_RET = null;
   const el = mailsHost(); if (!el) return;
@@ -113881,7 +113913,8 @@ async function mailsTegn() {
     krop = mailsSideHtml(MAILS_SIDE);
     led = [{ navn: "Hjem", klik: "visDashSide('overblik')" }, { navn: "Mails", klik: "mailsForside()" }, { navn: MAILS_SIDER[MAILS_SIDE] }]; tilbage = function () { mailsForside(); };
   }
-  el.innerHTML = '<div class="bs3 mails">' + krop + '</div>';
+  el.innerHTML = '<div class="bs3 mails' + mailsSletKl() + '">' + krop + '</div>';
+  if (MAILSSLET_TIL) { try { bf3Swipe(el); } catch (e) {} }   /* MAILSSLET: swipe mod venstre på telefonen */
   mailsSti(led, tilbage);
   mailsPlus(true);
   try { sideKlarNaar("mailsHost"); } catch (e) {}
@@ -113917,6 +113950,7 @@ function mailsRammePas(f) {
    (fx »Klar til post«) kan aldrig tændes, og en tændt mail med afsender sagde »Der sendes ikke noget til kunder endnu«, selv om den sender. Spærre: MAILSIDESTATUS. */
 function mailsSideStatus(m) {
   const a = MAILS_NY_TIL ? MAILS_AFSENDER[m.id] : null;
+  if (MAILSSLET_TIL && MAILS_NY_TIL) { const st = mailsNyStatus(m); return '<div class="mails-kontaktrk"><div class="bs3-n">' + esc(st.s) + '</div>' + (a ? mailsKontaktHtml(m) : mailsNyKontakt(m, st)) + '</div>'; }   /* MAILSSLET: samme ord som listen, ingen grå hjælpelinje */
   if (MAILS_NY_TIL && !a) { const st = mailsNyStatus(m); return '<div class="mails-kontaktrk"><div class="bs3-n">' + esc(st.s) + '</div>' + mailsNyKontakt(m, st) + '</div><div class="bs3-s">Afsendelsen er ikke lagt op.</div>'; }
   const til = mailsErTaendt(m);
   /* MAILSORD (REN FEJL 23/12): samme statusord som listen — Kører · Slukket (MAILSNY 21/12), aldrig »Tændt/Slået fra« på mailens side */
@@ -113928,8 +113962,10 @@ function mailsTidHtml(m) {
   let dage = ""; for (let d = 0; d <= 30; d++) dage += '<option value="' + d + '"' + (+m.tid.dage === d ? " selected" : "") + '>' + (d === 0 ? "Samme dag" : d === 1 ? "1 dag efter" : d + " dage efter") + '</option>';
   /* VELKOMSTMAILEN HAR INTET KLOKKESLÆT (Ida 14/11: »lade være med at sætte klokkeslet på denne men sætte den til at sende så snart kunden har lavet profilen«): mail-send {art:"velkomst"} sendes allerede i det øjeblik, profilen er oprettet (pfSlut), og læser aldrig dag eller klokkeslæt */
   if (m.id === "velkomst") return '<div class="mails-blok"><div class="mails-e">Sendes</div><div class="bs3-fl mails-tid">'
-    + '<div class="mails-kontaktrk"><div class="bs3-n">' + (mailsErTaendt(m) ? "Kører" : "Slukket") + '</div>' + mailsKontaktHtml(m) + '</div>'
-    + '<div class="bs3-s">' + esc(mailsErTaendt(m) ? "Sendes med det samme, når kunden har oprettet sin profil. Hver kunde får den én gang." : (mailsHarTekst(m) && String(m.emne || "").trim() ? "Mailen er slukket. Når den kører, sendes den med det samme, når kunden har oprettet sin profil." : "Mailen kan ikke tændes, før den har et emne og en tekst.")) + '</div></div></div>';
+    + (MAILSSLET_TIL && MAILS_NY_TIL ? mailsSideStatus(m) : ''
+      + '<div class="mails-kontaktrk"><div class="bs3-n">' + (mailsErTaendt(m) ? "Kører" : "Slukket") + '</div>' + mailsKontaktHtml(m) + '</div>'
+  + '<div class="bs3-s">' + esc(mailsErTaendt(m) ? "Sendes med det samme, når kunden har oprettet sin profil. Hver kunde får den én gang." : (mailsHarTekst(m) && String(m.emne || "").trim() ? "Mailen er slukket. Når den kører, sendes den med det samme, når kunden har oprettet sin profil." : "Mailen kan ikke tændes, før den har et emne og en tekst.")) + '</div>')
+    + '</div></div>';
   return '<div class="mails-blok"><div class="mails-e">Sendes</div><div class="bs3-fl mails-tid">'
     + mailsSideStatus(m)
     + '<div class="mails-tidrk"><div><label class="mails-lbl" for="mailsDage">Dag</label><select class="bs3-felt mails-input" id="mailsDage" onchange="mailsTidGem(\'' + m.id + '\',{dage:+this.value})" aria-label="Antal dage efter udløseren">' + dage + '</select></div>'
@@ -113941,14 +113977,14 @@ async function mailsAabn(id) {
   MAILS_AABEN = id; MAILS_RET = null; mailsPlus(false);
   const kanProeve = m.kilde === "supabase" || (mailsHarTekst(m) && String(m.emne || "").trim());
   const fakta = function (et, n, roed) { return mailsBlok(et, '<div class="bs3-n' + (roed ? ' mails-r' : '') + '">' + esc(n) + '</div>'); };
-  el.innerHTML = '<div class="bs3 mails mails-side">'
+  el.innerHTML = '<div class="bs3 mails mails-side' + mailsSletKl() + '">'
     + '<div class="mails-forh"><iframe class="mails-ramme" id="mailsRamme" title="Mailen" scrolling="no"></iframe></div>'
     + '<div class="mails-fakta">'
     + (m.egen ? fakta("Til", m.til === "udvalgte" ? ((m.udv || []).length ? (m.udv.length === 1 ? "1 udvalgt kunde" : m.udv.length + " udvalgte kunder") : "Ingen valgt endnu") : (mailsTilNavn(m.til) || "Modtagere mangler"), !m.til || (m.til === "udvalgte" && !(m.udv || []).length)) + '<div id="mailsSendtFakta"></div><div id="mailsPlanFakta"></div>' : fakta("Hvornår", m.hvornaar) + mailsTidHtml(m)) + fakta("Emne", String(m.emne || "").trim() || "Dine ord mangler", !String(m.emne || "").trim()) + (String(m.forhaandstekst || "").trim() ? fakta("Forhåndstekst", String(m.forhaandstekst).trim()) : "") + fakta("Fra", "Kontakt@energida.dk")
     + (mailsKanSende(m) ? '<button type="button" class="dbtn primary mq-tap bs3-lang" id="mailsSendKnap" onclick="mailsSendSpoerg(\'' + m.id + '\')">Send mailen nu</button><button type="button" class="dbtn mq-tap bs3-lang" id="mailsPlanKnap" onclick="mailsPlanArk(\'' + m.id + '\')">Vælg tidspunkt</button>' : '')
     + (kanProeve ? '<button type="button" class="dbtn' + (mailsKanSende(m) ? '' : ' primary') + ' mq-tap bs3-lang" id="mailsProeveKnap" onclick="mailsProeve(\'' + m.id + '\')">Send en prøve til mig</button>' : '')
     + '<button type="button" class="dbtn mq-tap bs3-lang" onclick="mailsRetVis(\'' + m.id + '\')">Ret mailen</button>'
-    + (m.egen ? '<button type="button" class="dbtn mq-tap bs3-lang mails-slet-knap" onclick="mailsSlet(\'' + m.id + '\')">' + ((typeof BS_SKRALD_SVG !== "undefined") ? BS_SKRALD_SVG : "") + 'Slet</button>' : '')
+    + (m.egen || (mailsKanSlettes(m) && !bf3Tlf()) ? '<button type="button" class="dbtn mq-tap bs3-lang mails-slet-knap" onclick="' + (m.egen ? 'mailsSlet' : 'mailsAutoSlet') + '(\'' + m.id + '\')">' + ((typeof BS_SKRALD_SVG !== "undefined") ? BS_SKRALD_SVG : "") + 'Slet</button>' : '')
     + '<div class="mails-kvit" id="mailsKvit" aria-live="polite"></div>'
     + '</div></div>';
   const f = document.getElementById("mailsRamme");
@@ -114604,11 +114640,11 @@ function mailsRetVis(id) {
     + '<div class="mails-blok"><div class="mails-e">Teksten nederst i mailen</div><div class="bs3-fl"><input type="text" class="bs3-felt mails-input" id="mailsFodFelt" value="' + esc(R.fod == null ? MAILS_FOD_STD : R.fod) + '" placeholder="Ingen tekst nederst" oninput="MAILS_RET.fod=this.value;var f=document.getElementById(\'mrdFod\');if(f){f.textContent=this.value;}" aria-label="Teksten nederst i mailen"></div></div>'
     + (R.kilde === "supabase" ? '<div class="mails-kvit">Login-mailen sendes efter hvert køb med præcis denne tekst. Knappen er kundens eget link til at vælge adgangskode.</div>' : '')
     + '<div class="mails-bund"><button type="button" class="dbtn primary mq-tap bs3-lang" onclick="mailsRetGem()">Gem</button><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailsAabn(\'' + id + '\')">Annuller</button></div>'
-    + '<div class="mrd-hj">Klik på et afsnit for at rette i det. Træk i håndtaget for at flytte det, eller brug pilene. »+« sætter noget nyt ind lige dér.</div>'
+    + (MAILSSLET_TIL ? '' : '<div class="mrd-hj">Klik på et afsnit for at rette i det. Træk i håndtaget for at flytte det, eller brug pilene. »+« sætter noget nyt ind lige dér.</div>')
     + '</div>';
   const mail = '<div class="mrd-mail"><div class="mrd-ml" id="mailsAfsnit">' + mailsPlusRk(0) + R.fliser.map(function (f, i) { return mailsAfsnitHtml(f, i, n, skrald) + mailsPlusRk(i + 1); }).join("") + '</div>'
     + '<div class="mrd-fod" id="mrdFod">' + esc(R.fod == null ? MAILS_FOD_STD : R.fod) + '</div></div>';
-  el.innerHTML = '<div class="bs3 mails mails-ret mrd"><div class="mrd-to">' + mail + side + '</div></div>';
+  el.innerHTML = '<div class="bs3 mails mails-ret mrd' + mailsSletKl() + '"><div class="mrd-to">' + mail + side + '</div></div>';
   const m2 = mailsFind(id);
   mailsSti([{ navn: "Hjem", klik: "visDashSide('overblik')" }, { navn: "Mails", klik: "mailsTegn()" }, { navn: (m2 && m2.navn) || "Mailen", klik: "mailsAabn('" + id + "')" }, { navn: "Ret mailen" }], function () { mailsAabn(id); });
   try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) {}
@@ -115428,6 +115464,18 @@ html body .ks2-mini { height:32px; padding:0 12px; border-radius:16px; border:1p
 .mails-blok { display:flex; flex-direction:column; gap:8px; min-width:0; }
 .mails-e { display:flex; justify-content:space-between; align-items:center; gap:12px; font-family:Poppins,sans-serif; font-size:13px; font-weight:400; line-height:18px; letter-spacing:0; text-transform:none; color:#686868; min-height:18px; }   /* MAILSORD (REN FEJL 23/12, Hurtigsporets 1:1): ingen versaler med spatiering (låsen 11/12) */
 .mails-e.mails-greb .mails-slet { margin:-9px 0; }
+/* MAILSSLET (slukket, Le Chef 23/12): etiketterne uden versaler og spatiering (låsen 11/12) · forhåndsvisningen på hvid flade med husets skygge (HVIDRAMME 17/12) · Gendan i rækken */
+.mails.mailsslet .mails-e { font-size:13px; letter-spacing:0; text-transform:none; }
+.mails-side.mailsslet .mails-forh { background:#FFFFFF; border:1px solid #DEDEDE; box-shadow:var(--mb-skygge); }
+/* GRÅ RAMME (Idas ord 23/12 via Le Chef: »NEJ der SKAL være grå rammer om fliserne!!« — vælter HVIDRAMME 17/12): hver flise på Mails har 1 px #DEDEDE + den tydelige skygge */
+html body .mails.mailsslet .bs3-fl { border:1px solid #DEDEDE; }   /* afsnittene på listen er ingen flise (MAILSLISTE); hver række har selv rammen */
+.mailsny-slettede .mailout-r { display:flex; align-items:center; gap:12px; }
+.mailsny-slettede .mails-gendan { flex:none; }
+html body .mailout.mailsny .mailsny-slettede .mails-gendan.dbtn { width:auto !important; min-width:0; padding:0 20px; }   /* telefonen: Gendan i flisens højre side — husets knapper er ellers fuld bredde på 390 og klemte navnet til 0 px */
+/* MAILSSLET på den nye liste (MAILSLISTE 23/12): telefonens swipe lægger flisen i .bs3-swipe — afstanden (8 px, 0 efter overskriften) følger med indpakningen, og Gendan står i flisens højre side, ikke på egen linje (LÅST 13/12: mindre spildplads) */
+html body .mailout.mailsny .bs3-swipe { margin:8px 0 0; border-radius:20px; }
+html body .mailout.mailsny .mailout-afd-o + .bs3-swipe { margin-top:0; }
+html body .mailout.mailsny .bs3-swipe > .mailout-r { margin:0; position:relative; z-index:1; }
 .mails-fl { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; align-items:center; }   /* etikettens streg gaar i fuld bredde under vinklen (nat 2/11) */
 .mails-fl-ind { display:contents; }
 .mails-fl .bs3-et { grid-column:1 / -1; }   /* (ingen etiket inde i flisen længere, 15/11) */
@@ -120690,7 +120738,7 @@ html body:not(#ib1):not(#ib2):not(#ib3):not(#ib4):not(#ib5):not(#ib6):not(#ib7):
 }
 </style>
 <div id="energidaLoader" aria-live="polite"><img src="logo-hjerte-hvid.png" alt=""><span>Henter…</span></div>
-<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 4000</div>
+<div id="versionsFod" style="position:fixed;right:8px;bottom:6px;z-index:800;font-family:Poppins,sans-serif;font-size:8.5px;letter-spacing:0.5px;color:var(--gray3);opacity:.65;pointer-events:none;">Version 22. november · 4001</div>
 <script>
 /* DROPDOWNEN RULLER SELV (Ida 4/10) — maal den aabne liste og klip den ved skaermens bund */
 (function () {
