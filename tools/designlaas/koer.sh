@@ -3572,6 +3572,15 @@ for SBHB in "390 844" "1440 940"; do
   echo "${UDSBH:-SELE SBCHENT FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
   echo "$UDSBH" | grep -q "SELE SBCHENT OK [0-9][0-9]* $1:" || { echo "SELE SBCHENT FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
 done
+# HENTGEMT (REN FEJL 23/12, 1:1 af MEDIEHENT: »hentFiler på en iPhone uden canShare(filer) (ældre iOS) … siger »… er gemt««): probe-hentgemt.js paa 390 (ældre iPhone, ny iPhone, Android) og 1440 (computeren). Faldt paa 3994, bestaar med rettelsen.
+KHGM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hentgemt.js")
+for HGMB in "390 844" "1440 940"; do
+  set -- $HGMB
+  RAAHGM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHGM" 2>&1)
+  UDHGM=$(echo "$RAAHGM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HENTGEMT')
+  echo "${UDHGM:-SELE HENTGEMT FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDHGM" | grep -q "SELE HENTGEMT OK [0-9][0-9]* $1:" || { echo "SELE HENTGEMT FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # KURSUSVALG (Ida 17/12 fra Backstage: »Vælg et onlinekursus.« uden noget at vælge i — Indbakkens »Flyt« › Idé til manus): probe-kursusvalg.js paa 390 og 1440 — Flyt har kursus- og kunderækken som Tøm hovedet, idéen gemmes paa kurset uden roed linje, og kursuslisten tegnes igen, naar kurserne hentes efter arket er aabnet. Modproevet: faldt paa live 3816 (7 fund), bestaar.
 KKUV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kursusvalg.js")
 for KUVB in "390 844" "1440 940"; do
