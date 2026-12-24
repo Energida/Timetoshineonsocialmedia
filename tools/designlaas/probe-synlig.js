@@ -30,11 +30,17 @@ setTimeout(async function () {
   };
   var maal = function (side, rod) {
     var alle = rod.querySelectorAll("*");
+    /* SYNLIGCOVER (24/12): »i coveret« måles på skærmen, ikke i DOM'en. Klips ⋯ ligger i coverets DOM, men står 16 px under buen
+       (låsen 12/12 »ÉT PLUS PR. SIDE I ENERGIDA STUDIO« giver Studio sin egen række under coveret) og var et falsk fund.
+       En knap tæller kun, når den både ligger i coverets DOM OG står inden for coveret på skærmen (kun på skærmen gav falske
+       fund i Idébanken, hvor .mb-baand er en hvid 66 px-linje uden foto, og værktøjslinjen står ud for sidenavnet). */
+    var coverQ = [].filter.call(document.querySelectorAll(COVER), function (x) { return synlig(x); }).map(function (x) { return x.getBoundingClientRect(); });
+    var iCoverSkaerm = function (q) { var cx = q.left + q.width / 2, cy = q.top + q.height / 2; return coverQ.some(function (r) { return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; }); };
     for (var i = 0; i < alle.length; i++) {
       var e = alle[i]; if (!synlig(e) || !iSkaerm(e) || e.closest(MENU)) continue;
       var c = getComputedStyle(e), q = e.getBoundingClientRect(), t = egen(e), iCover = !!e.closest(COVER);
       /* 1 · COVERET: ingen knapper ud over Tilbage (HÅRD 16/11 »ingen knapper udover tilbage må være i coveret«, DESIGNLÅS »INDHOLDET STARTER 32 PX UNDER COVERET«) */
-      if (iCover && e.matches("button, a[href], [role=button]")) { var tx = (e.innerText || e.getAttribute("aria-label") || "").trim(); if (!/^(Tilbage|‹?\s*Tilbage)$/i.test(tx)) fund("KNAP I COVERET (kun Tilbage må stå der)", side, (tx || navn(e)).slice(0, 30)); }
+      if (iCover && e.matches("button, a[href], [role=button]") && iCoverSkaerm(q)) { var tx = (e.innerText || e.getAttribute("aria-label") || "").trim(); if (!/^(Tilbage|‹?\s*Tilbage)$/i.test(tx)) fund("KNAP I COVERET (kun Tilbage må stå der)", side, (tx || navn(e)).slice(0, 30)); }
       /* 2 · VERSALER ALDRIG INDE I EN FLISE (HÅRD 15/11) */
       if (t && t.length > 2 && !iCover && (c.textTransform === "uppercase" || (t === t.toUpperCase() && /[A-ZÆØÅ]{3}/.test(t) && parseFloat(c.letterSpacing) >= 0.8)) && parseFloat(c.fontSize) <= 13) {
         var p = e.parentElement, fl = null; while (p && p !== rod.parentElement) { if (erFlise(p)) { fl = p; break; } p = p.parentElement; }
