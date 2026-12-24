@@ -3592,6 +3592,15 @@ for BVUB in "390 844" "1440 940"; do
   echo "${UDBVU:-SELE BRIEFVAGTUD FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
   echo "$UDBVU" | grep -q "SELE BRIEFVAGTUD OK [0-9][0-9]* $1:" || { echo "SELE BRIEFVAGTUD FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
 done
+# HENTERFLUEBEN (Le Chef 24/12: »kvitteringer, der ender på »…«, uden flueben; fluebenet først ved »gemt«/»hentet«/»er klar««): probe-henterflueben.js paa 390 og 1440 uden ?henterflueben=1: kontakten HENTERFLUEBEN_TIL er taendt 24/12 efter Idas klik.
+KHFB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-henterflueben.js")
+for HFBB in "390 844" "1440 940"; do
+  set -- $HFBB
+  RAAHFB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHFB" 2>&1)
+  UDHFB=$(echo "$RAAHFB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HENTERFLUEBEN')
+  echo "${UDHFB:-SELE HENTERFLUEBEN FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDHFB" | grep -q "SELE HENTERFLUEBEN OK [0-9][0-9]* $1:" || { echo "SELE HENTERFLUEBEN FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # SBCHENT (REN FEJL 23/12, fundet ved DOWNLOAD/MEDIEHENT): Spørgsmålsboblens »Hent video« og »Hent som PNG« aabnede Del-arket efter videoen var lavet — iPhone havde glemt trykket, og fejlen blev slugt (intet skete).
 # probe-sbchent.js paa 390 og 1440 som kunden: iPhone naar Del-arket (evt. via »Gem …«), Android og computeren henter via linket som foer. Faldt paa 3970, bestaar med rettelsen.
 KSBH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbchent.js")
