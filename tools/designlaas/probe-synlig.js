@@ -57,7 +57,9 @@ setTimeout(async function () {
       }
       /* 6 · KNAP MED TEKST: 56 høj på telefonen, 44 på computeren (HÅRD 14/11 + 15/11) — en bred knap (mindst 140 px) med tekst */
       if (e.matches("button, a[role=button], label[role=button]") && !erChip && (e.innerText || "").trim().length >= 2 && q.width >= 140 && q.height <= 70 && q.width > q.height * 2.5 && !iCover) {   /* store dør-fliser (fx Backstages »Idéer«, 96 høje) er ikke knapper */
-        var mk = tlf ? 56 : 44; if (Math.abs(Math.round(q.height) - mk) > 1) fund("KNAP MED TEKST: højde " + mk, side, (e.innerText || "").trim().slice(0, 22) + " h" + Math.round(q.height));
+        /* SYNLIGDROP (Le Chef 24/12, SYNLIG-23-12): en dropdown er ikke en knap med tekst — den har sin egen lås: 44 høj på begge bredder (REGEL-PORTEN del 2, »alle dropdowns har kalenderens form«). Før blev »I dag« (Hjem, GSD) og »Vælg kunde« (Indbakken) målt mod 56 */
+        var drop = e.matches(".bs3-drop, .bdrop-knap, .hf-dd, .fv-knap, [aria-haspopup=listbox], [aria-haspopup=true]");
+        var mk = drop ? 44 : (tlf ? 56 : 44); if (Math.abs(Math.round(q.height) - mk) > 1) fund((drop ? "DROPDOWN: højde " : "KNAP MED TEKST: højde ") + mk, side, (e.innerText || "").trim().slice(0, 22) + " h" + Math.round(q.height));
       }
       /* 7 · ORD: altid »Indholdssøjle(r)« (HÅRD 2/11) · aldrig »skriv« i en pladsholder (HÅRD) · stort begyndelsesbogstav på knapper og overskrifter (HÅRD 6/10) */
       if (t && /(^|[^a-zæøå])søjle/i.test(t) && !/indholdssøjle/i.test(t)) fund("ORD: »søjle« uden »Indholds«", side, t.slice(0, 40));
