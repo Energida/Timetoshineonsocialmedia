@@ -45,7 +45,26 @@
         if (opsKnap) opsKnap.click(); await V(2500);
         var ftfAaben = !!document.querySelector("#bsFlytMenu .ftf-ark") && (document.getElementById("bsFlytMenu") || {}).style.display !== "none";
         /* 23/11 (Ida: dagens plus starter i »Vælg format«): arket med Opslag-knappen springes over på en konkret dag — knappen kræves ikke længere, kun at First thing first står åbent på ét nyt opslag med dagens dato */
-        tjek(8, "Kalenderens plus på en dag åbner First thing first på et nyt opslag med dagens dato", ftfAaben && String((window.__SOEJLE_ARK_IT || {}).dato || "") === d(iMorgen) && (IDEER || []).length === foerN + 1, (opsKnap ? "" : "ingen Opslag-knap · ") + "ark " + ftfAaben + " · opslag " + foerN + "→" + (IDEER || []).length);
+        /* KALPLUS8 (morgenrapporten 24/12, løfte 8 »ark true · opslag 16→16«): siden NYTOPSLAG (3955, Le Chefs afgørelse »Opret først ved Opret«) står guiden på en kladde, og opslaget skrives først ved »Opret«.
+           Tjekket målte det gamle (et opslag i listen, så snart arket åbnede). Nu følger det kundens vej hele vejen og er strengere: ingen række før »Opret«, og ved »Opret« præcis én, med navnet og dagen. */
+        var it8 = window.__SOEJLE_ARK_IT || {}, kladde8 = /^kl\d/.test(String(it8.id || ""));
+        tjek(8, "Kalenderens plus på en dag åbner First thing first på et nyt opslag med dagens dato", ftfAaben && kladde8 && String(it8.dato || "") === d(iMorgen) && (IDEER || []).length === foerN, (opsKnap ? "" : "ingen Opslag-knap · ") + "ark " + ftfAaben + " · kladde " + kladde8 + " · dato " + (it8.dato || "ingen") + " · opslag før »Opret« " + foerN + "→" + (IDEER || []).length);
+        var ark8 = function () { var m = document.getElementById("bsFlytMenu"); return m && getComputedStyle(m).display !== "none" && m.querySelector(".ftf-ark") ? m : null; };
+        var trin8 = function () { var F = window.__FTF; return F ? F.trin[F.i] : ""; };
+        for (var s8 = 0; s8 < 8 && ark8() && trin8() !== "titel"; s8++) {
+          var t8 = trin8(), m8 = ark8();
+          if (t8 === "format") { var r8 = [].find.call(m8.querySelectorAll("button, .ark-chip"), function (x) { return /^(Reel|Karrusel|Opslag)$/.test((x.textContent || "").trim()) && x.getClientRects().length; }); if (r8) r8.click(); else if (!FTF_FORMAT) FTF_FORMAT = "Reel"; }
+          else if (t8 === "soejle") { var sj8 = m8.querySelector(".sa-chips .ark-chip"); if (sj8) sj8.click(); if (!SOEJLE_ARK_VALG) SOEJLE_ARK_VALG = "__ingen"; }
+          else if (t8 === "hvad") { FTF_HVAD = "opslag"; }
+          else if (t8 === "opstory") { FTF_OPSTORY = "opslag"; }
+          await V(350); if (trin8() === t8 && ark8()) { briefFtfNaeste(); await V(900); }
+        }
+        var f8 = ark8() && ark8().querySelector("#ftfTitel"), navn8 = "Plus på dagen " + innerWidth, foerOpret8 = (IDEER || []).length; var ids8 = (IDEER || []).map(function (y) { return String(y && y.id); });
+        if (f8) { f8.value = navn8; f8.dispatchEvent(new Event("input", { bubbles: true })); FTF_TITEL = navn8; await V(200); briefFtfNaeste(); await V(3000); }
+        var ny8 = (IDEER || []).filter(function (y) { return y && y.titel === navn8 && !/^story$/i.test(String(y.type || "")); });
+        /* 1:1 24/12: præcis én ny række i alt ud over opslagets egen delingsstory (DELINGALLE: samme navn, typen Story) */
+        var nye8 = (IDEER || []).filter(function (y) { return y && ids8.indexOf(String(y.id)) < 0 && !/^story$/i.test(String(y.type || "")); }), andre8 = (IDEER || []).filter(function (y) { return y && ids8.indexOf(String(y.id)) < 0 && /^story$/i.test(String(y.type || "")) && y.titel !== navn8; });
+        tjek(8, "Kalenderens plus på en dag → »Opret« giver præcis ét opslag med navnet på dagen", !!f8 && foerOpret8 === foerN && nye8.length === 1 && andre8.length === 0 && ny8.length === 1 && !/^kl\d/.test(String(ny8[0].id)) && String(ny8[0].dato || "") === d(iMorgen), (f8 ? "" : "nåede ikke navnet (står på »" + trin8() + "«) · ") + "opslag " + foerN + "→" + foerOpret8 + "→" + (IDEER || []).length + " · nye opslag " + nye8.length + " · fremmede stories " + andre8.length + " · med navnet " + ny8.length + (ny8[0] ? " · id " + ny8[0].id + " · dato " + (ny8[0].dato || "ingen") : ""));
         try { bsFlytLuk(); } catch (e) {} await V(1500);
       } catch (e) { tjek(8, "Kalenderens plus kunne testes", false, e.message); }
       /* L49 mødesiden viser ny dag (19/10) */
