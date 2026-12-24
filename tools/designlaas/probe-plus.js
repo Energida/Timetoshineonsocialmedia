@@ -7,7 +7,7 @@ setTimeout(async function () {
   var vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
   var FLADE = (typeof PLUS_FLADE === "string") ? PLUS_FLADE : "kunde";
   var MENU = "#sideNav, #burgerMenu, .bottom-nav, #versionsFod, .dash-sidebar, #dashSidebar, #virkMenu, #dashMenu, #bundNav, .bund-nav";
-  var FORM = {}, FEJL = 0, ALLE = 0;
+  var FORM = {}, FEJL = 0, ALLE = 0, PR_SIDE = {};
   var rgb = function (s) { var m = String(s).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null; };
   var hex = function (s) { var c = rgb(s); if (!c) return s; if (c[3] < 0.05) return "ingen"; return "#" + c.slice(0, 3).map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join("").toUpperCase(); };
   var synlig = function (e) { var q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2) return false; var c = getComputedStyle(e); if (c.display === "none" || c.visibility === "hidden" || parseFloat(c.opacity) < 0.05) return false; return q.bottom > 0 && q.top < innerHeight * 3 && q.right > 0 && q.left < innerWidth; };
@@ -25,7 +25,9 @@ setTimeout(async function () {
       if (!synlig(e) || e.closest(MENU) || !erPlus(e)) return;
       if (/^(flere|færre)$/i.test(e.getAttribute("aria-label") || "")) return;
       var q = e.getBoundingClientRect(), c = getComputedStyle(e);
-      if (Math.abs(q.width - q.height) > 3 || parseFloat(c.borderTopLeftRadius) < q.height / 2 - 1) return;   /* kun de runde */
+      var roed = hex(c.backgroundColor) === "#FC2404";
+      if (roed) { PR_SIDE[side] = (PR_SIDE[side] || []).concat([(e.getAttribute("aria-label") || e.innerText || "").trim().slice(0, 16) + " " + Math.round(q.width) + "×" + Math.round(q.height)]); }   /* PLUSTO (24/12, Vaner): et rødt plus tæller, uanset form — også et ovalt */
+      if (!roed && (Math.abs(q.width - q.height) > 3 || parseFloat(c.borderTopLeftRadius) < q.height / 2 - 1)) return;   /* kun de runde — et rødt plus måles altid (Vaners »Ny vane« var 34 × 44 og slap igennem) */
       var fc = getComputedStyle(e, "::before").content.replace(/"/g, "") === "+" ? getComputedStyle(e, "::before").color : c.color;
       var sig = "flade " + hex(c.backgroundColor) + " · kant " + parseFloat(c.borderTopWidth) + " " + hex(c.borderTopColor) + " · plus " + (/svg/.test(c.backgroundImage) ? "tegnet" : "skrifttegn " + hex(fc)) + " · " + Math.round(q.width) + " px";
       var tegnet = /svg/.test(c.backgroundImage);
@@ -51,6 +53,8 @@ setTimeout(async function () {
       await vent(1000); try { window.scrollTo(0, 0); var ct = document.querySelector(".content"); if (ct) ct.scrollTop = 0; } catch (e) {}
       try { maal(SIDER[i][0]); } catch (e) { console.log("SELE PLUS FEJL maalingen: " + (e && e.message)); FEJL++; }
     }
+    /* ÉT PLUS PR. SIDE (HÅRD 12/12, Idas klik »Ja, læg det ud«; Le Chef 24/12: Vaner havde »Ny vane« og husets »Tilføj« side om side) */
+    Object.keys(PR_SIDE).forEach(function (s) { if (PR_SIDE[s].length > 1) { FEJL++; console.log("SELE PLUS FEJL TO PLUSSER paa " + s + " (" + FLADE + " " + innerWidth + "): " + PR_SIDE[s].join(" · ")); } });
     Object.keys(FORM).sort().forEach(function (k) { console.log("SELE PLUS " + k + " · " + Object.keys(FORM[k]).join(", ")); });
     console.log(FEJL ? "SELE PLUS FEJL: " + FEJL + " af " + ALLE + " plusser har en anden form end ÉT PLUS (" + FLADE + " " + innerWidth + ")" : "SELE PLUS OK: " + ALLE + " plusser har samme form (" + FLADE + " " + innerWidth + ")");
   } catch (e) { console.log("SELE PLUS FEJL probe: " + (e && e.message)); }
