@@ -40,7 +40,7 @@
     var rd = rkP("Opfølgning i dag") || [].filter.call(document.querySelectorAll("#bsForside .bs3-roed"), function (e) { return /Opfølgning i dag/.test(e.innerText || ""); })[0];
     if (rd) { rd.click(); await V(1500); T(!!document.getElementById("ar_note") && !kundeSide(), "en aftale i »I dag« åbner ikke aftalen"); await luk(); T(paaHjem(), "Luk fører ikke tilbage til Hjem efter »I dag«"); }
     /* 3 · et contentmøde: kundens side med markøren i »Noter til næste møde« (mødets noter) — ikke tid-arket */
-    var rm = rkP("Ugentlig contentplanlægning");
+    var rm = rkP("Ugens contentmøde");   /* UGENSCM2 24/12: mødet vises som »Ugens contentmøde« (gemt titel uændret) */
     T(!!rm, "contentmødet står ikke i Kommende aftaler");
     if (rm) { rm.click(); await V(3500); var nf = document.getElementById("ksNoter"); T(!!nf && document.activeElement === nf, "et klik på contentmødet stiller ikke markøren i »Noter til næste møde« (felt: " + (!!nf) + ", markør: " + (nf && document.activeElement === nf) + ")"); T(!document.getElementById("ar_note"), "contentmødet åbnede aftalearket i stedet for noterne"); }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }

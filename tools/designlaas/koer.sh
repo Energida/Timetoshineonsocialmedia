@@ -2078,6 +2078,18 @@ for UCMB in "390 844" "1440 940"; do
   echo "${UDUCM:-SELE UGENSCM FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDUCM" | grep -q "SELE UGENSCM OK $1" || HERO_OK=0
 done
+# UGENSCM2 (Idas egen rettelse 23/12, UGENSCM; Le Chef 24/12: »Ugens contentmøde« i HELE appen): probe-ugenscm2.js gennemgår appens tekster (kun den gemte titel i kunde_aftaler må sige »Ugentlig contentplanlægning«)
+# og det viste med et møde i kalenderen — kundens forside, Kalenderen, mødesiden, Planlægning, Tøm hovedet, plusset og møde-arket; Backstage Hjem, aftalerne, kundesiden og Tøm hovedet. Faldt på 3987, består med rettelsen.
+KUC2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ugenscm2.js")
+KUC2D=$(printf 'var UCM2_DASH = true;\n' | cat - "$ROD/tools/designlaas/probe-ugenscm2.js" | python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.stdin.read()))")
+for UC2B in "390 844 kunde" "1440 940 kunde" "390 844 dash" "1440 940 dash"; do
+  set -- $UC2B
+  if [ "$3" = "dash" ]; then UC2U="vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUC2D"; else UC2U="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KUC2"; fi
+  RAAUC2=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$UC2U" 2>&1)
+  UDUC2=$(echo "$RAAUC2" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UGENSCM2' | grep -av 'SELE UGENSCM2 INFO')
+  echo "${UDUC2:-SELE UGENSCM2 FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDUC2" | grep -q "SELE UGENSCM2 OK $1" || HERO_OK=0
+done
 # VERSALUGE (ren fejl 22/12, regel 6; byggetraadens designkontrol paa live 3925): »UGE 52« stod i versaler med spatiering over datostriben paa kundens forside — laasen 11/12 INGEN VERSALER.
 # VERSALHJEM maalte kun Backstages Hjem. probe-versaluge.js maaler forsiden (denne og naeste uge) og Opgave 1's roede forside (titlen i Didot uden versaler; kun »Opgave N« maa). Faldt paa 3925, bestaar efter.
 KVSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-versaluge.js")
