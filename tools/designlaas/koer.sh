@@ -2090,6 +2090,18 @@ for UC2B in "390 844 kunde" "1440 940 kunde" "390 844 dash" "1440 940 dash"; do
   echo "${UDUC2:-SELE UGENSCM2 FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDUC2" | grep -q "SELE UGENSCM2 OK $1" || HERO_OK=0
 done
+# AFTVIS (ren fejl 24/12, Le Chef: »En aftale, kunden selv har navngivet, må aldrig få et andet navn i visningen (kundens ord er kundens).«): aftVisTitel omdøbte enhver titel, der INDEHOLDT »contentplanl« eller »planlægningsdag«.
+# probe-aftvis.js: hjælperen + to kundeaftaler (»Planlægningsdag med Mette«, »Contentplanlægning Q1«) står ordret på forsiden, i Kalenderen, i Backstage Hjem og kundekortets aftaleliste; den gemte »Ugentlig contentplanlægning« vises som »Ugens contentmøde«. Faldt på 3995, består med rettelsen.
+KAFV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aftvis.js")
+KAFVD=$(printf 'var AFTVIS_DASH = true;\n' | cat - "$ROD/tools/designlaas/probe-aftvis.js" | python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.stdin.read()))")
+for AFVB in "390 844 kunde" "1440 940 kunde" "390 844 dash" "1440 940 dash"; do
+  set -- $AFVB
+  if [ "$3" = "dash" ]; then AFVU="vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KAFVD"; else AFVU="vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KAFV"; fi
+  RAAAFV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?$AFVU" 2>&1)
+  UDAFV=$(echo "$RAAAFV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AFTVIS' | grep -av 'SELE AFTVIS INFO')
+  echo "${UDAFV:-SELE AFTVIS FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDAFV" | grep -q "SELE AFTVIS OK $1" || HERO_OK=0
+done
 # VERSALUGE (ren fejl 22/12, regel 6; byggetraadens designkontrol paa live 3925): »UGE 52« stod i versaler med spatiering over datostriben paa kundens forside — laasen 11/12 INGEN VERSALER.
 # VERSALHJEM maalte kun Backstages Hjem. probe-versaluge.js maaler forsiden (denne og naeste uge) og Opgave 1's roede forside (titlen i Didot uden versaler; kun »Opgave N« maa). Faldt paa 3925, bestaar efter.
 KVSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-versaluge.js")
