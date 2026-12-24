@@ -46,7 +46,7 @@ setTimeout(async function () {
         if (!rod2 && cbg && cbg.a > 0.1) {
           var kant = rgb(c.borderTopColor);
           if (lys(cbg) < 0.97) fund("CHIP IKKE VALGT: flade ikke hvid", side, t.slice(0, 20) + " " + c.backgroundColor);
-          else if (!(parseFloat(c.borderTopWidth) >= 1 && kant && Math.abs(kant.r - 222) < 8 && Math.abs(kant.g - 218) < 8 && Math.abs(kant.b - 212) < 8)) fund("CHIP IKKE VALGT: kant ikke grå #DEDEDE", side, t.slice(0, 20) + " " + c.borderTopWidth + " " + c.borderTopColor);
+          else if (!(parseFloat(c.borderTopWidth) >= 1 && kant && Math.abs(kant.r - 222) <= 2 && Math.abs(kant.g - 222) <= 2 && Math.abs(kant.b - 222) <= 2)) /* SYNLIGCHIP (Le Chef 24/12): kanten måles mod låsens #DEDEDE (222,222,222) ± 2 — før mod den gamle varme grå (222,218,212) ± 8, så en kant i præcis #DEDEDE faldt på den blå kanal */ fund("CHIP IKKE VALGT: kant ikke grå #DEDEDE", side, t.slice(0, 20) + " " + c.borderTopWidth + " " + c.borderTopColor);
           if (Math.round(q.height) !== 32) fund("CHIP: højde ikke 32", side, t.slice(0, 20) + " h" + Math.round(q.height));
         }
       }
