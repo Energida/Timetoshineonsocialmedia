@@ -1223,6 +1223,15 @@ for AKSB in "390 844" "1440 940"; do
   echo "${UDAKS:-SELE AKTKATSKIFT FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDAKS" | grep -q "SELE AKTKATSKIFT OK $1" || HERO_OK=0
 done
+# OPGCLIPS (Ida via Le Chef 17/12; Le Chefs ja til clipsen: streg 1.6, #686868, menuikonernes stoerrelse): opgaver med materialer har en clips i lektionsmenuens flise; opgaver uden har ingen; slukket = ingen clips. probe-opgclips.js
+KOCL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgclips.js")
+for OCLB in "390 844" "1440 940"; do
+  set -- $OCLB
+  RAAOCL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOCL" 2>&1)
+  UDOCL=$(echo "$RAAOCL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a -E 'SELE OPGCLIPS (OK|FEJL)')
+  echo "${UDOCL:-SELE OPGCLIPS FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDOCL" | grep -q "SELE OPGCLIPS OK [0-9][0-9]* $1:" || { echo "SELE OPGCLIPS FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # SBMET (Idas klik 17/12 »Ja, ét svar alle steder«, via Le Chef; bygget slukket bag SBMET): Rykker 1, Rykker 2 og Inkasso er det samme svar i opgaven til 3.2, opgaven til 3.3 og Mit Shinebarometer —
 # retter kunden ét sted, viser de to andre steder rettelsen; det nyeste gælder, et urørt felt skrives aldrig i sin egen lektion (et gammelt svar i 3.3 slettes aldrig); en usendt rettelse vinder. probe-sbmet.js paa 390 og 1440.
 KSBE=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sbmet.js")
