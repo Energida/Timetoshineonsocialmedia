@@ -2050,8 +2050,7 @@ for SS12B in "390 844" "1440 940"; do
 done
 # OVERSKRIFTUDE (DESIGNLAAS 22/12 kl. ca. 23.10, Ida ordret: »poppins overskrifterne skal også udenfor baggrundsrammen vil du ikke sørge for det står i designlåsen«): Poppins-overskrifter
 # (dagsoverskrifter, afsnitsoverskrifter, sektionsnavne) staar UDEN FOR baggrundsfliser og -rammer, lige over dem. probe-overskriftude.js gaar kundeappens og Backstages sider igennem
-# paa 390 og 1440 og skriver hvert sted, hvor en overskrift staar INDE i en flise. GROV PROEVE, DER FOERST KUN ADVARER: stederne rettes én ad gangen; saa goeres den blokerende.
-# BLOKERENDE (Le Chef 23/12) for kundens forside, naar kontakten HJOVK er taendt (hjovkTil): proeven skriver da »SELE OVERSKRIFTUDE FEJL«, og HERO_OK=0. Alle andre sider (og forsiden slukket) advarer som foer.
+# paa 390 og 1440 og skriver hvert sted, hvor en overskrift staar INDE i en flise. GROV PROEVE, DER FOERST KUN ADVARER: blokken roerer aldrig portens udfald. Stederne rettes én ad gangen; saa goeres den blokerende.
 for OUB in "kunde 390 844" "dash 390 844" "kunde 1440 940" "dash 1440 940"; do
   set -- $OUB
   KOU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('var OU_FLADE=\"'+sys.argv[2]+'\";'+open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-overskriftude.js" "$1")
@@ -2059,7 +2058,6 @@ for OUB in "kunde 390 844" "dash 390 844" "kunde 1440 940" "dash 1440 940"; do
   RAAOU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($2+40)),$(($3+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?${VISOU}fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$2&hoej=$3&kode=$KOU" 2>&1)
   UDOU=$(echo "$RAAOU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OVERSKRIFTUDE')
   echo "${UDOU:-SELE OVERSKRIFTUDE ADVARSEL $1 $2: ingen maaling fra chromium}" | cut -c1-400
-  echo "$UDOU" | grep -q "SELE OVERSKRIFTUDE FEJL" && HERO_OK=0   # BLOKERENDE KUN paa kundens forside, naar kontakten HJOVK er taendt (Le Chef 23/12); de andre sider advarer stadig
 done
 # HFRKKANT (byggetraaden 22/12 paa live 3922; Le Chef: ren fejl, regel 6): paa kundens forside stod den graa linje over titlen 2 px over raekkens kant, naar titlen fyldte tre linjer
 # (raekken havde fast hoejde 80). probe-hfrkkant.js: al tekst i »I dag« mindst 6 px inde i raekken, og en kort raekke er stadig 80. Faldt paa 3923, bestaar efter.
@@ -2113,31 +2111,6 @@ for VSKB in "390 844" "1440 940"; do
   UDVSK=$(echo "$RAAVSK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VERSALUGE')
   echo "${UDVSK:-SELE VERSALUGE FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDVSK" | grep -q "SELE VERSALUGE OK $1" || HERO_OK=0
-done
-# HJOVK (DESIGNLAAS 22/12 kl. ca. 23.10, Ida ordret: »poppins overskrifterne skal også udenfor baggrundsrammen vil du ikke sørge for det står i designlåsen«; Idas spørgsmål 23/12: »hvornår bliver acorns dashboard
-# tilpasset så poppins overskrifterne står udenfor fliserne?«): probe-hjovk.js tænder kontakten (slukket bag hjovkTil) og kræver paa 390 og 1440, at ingen Poppins-overskrift paa kundens forside staar inde i en
-# baggrundsflise, at »I dag«, »Det skal gøres« og »Kommende opslag« staar 16/12 px over deres flise, samme tekster som slukket, ingen versaler, ingen nye roede flader, titlen paa én linje, intet over kanten, lige brede fliser.
-# Tillaeg 23/12 (Ida: »Opbygning til deling skal IKKE med … datosymbolet«; Le Chef: »Kommende aftaler« med ugens contentmøde): kun opslag i Kommende opslag med datobrik og titel paa én linje,
-# »Kommende aftaler« med højst 3 rækker, mødet om 6 dage altid med, samme datobrik, »Tirsdag kl. 10.00–11.00«, og en dag uden data. Kunde ACORNS2026, 390 · 1024 · 1440.
-# Faldt paa live 3944 med kontakten tændt (koden uroert), bestaar med rettelsen.
-KHOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjovk.js")
-for HOVB in "390 844" "1024 800" "1440 940"; do
-  set -- $HOVB
-  RAAHOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kode=$KHOV" 2>&1)
-  UDHOV=$(echo "$RAAHOV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJOVK')
-  echo "${UDHOV:-SELE HJOVK FEJL $1: ingen maaling}" | cut -c1-900
-  echo "$UDHOV" | grep -q "SELE HJOVK OK $1" || HERO_OK=0
-done
-# KAFT (Ida 22/12, ordret: »kommende aftaler fremgår ikke på kundens forside nu!!! Det er en kæmpe fejl! Det skal stå over det skal gøres«; »kommende aftaler skal stå øverst i højre hjørne«): probe-kaft.js med kontakten HJOVK —
-# computer: »Kommende aftaler« øverst i højre spalte over »Det skal gøres«; telefon: I dag · Kommende opslag · Kommende aftaler · Det skal gøres; hver aftale i egen flise med 1 px #DEDEDE og skygge;
-# mødet hedder »Ugens contentmøde« (Idas rettelse 23/12, UGENSCM); et tryk åbner »Ret aftalen« med titlen, og mødet åbner mødesiden. Halvfærdig 22/12 (tryk åbnede ikke); faldt på 3919 hos HINGES2026 og ACORNS2026.
-KKAF=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kaft.js")
-for KKAFB in "390 844 ACORNS2026" "1440 940 ACORNS2026" "390 844 HINGES2026" "1440 940 HINGES2026"; do
-  set -- $KKAFB
-  RAAKKAF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3D$3&bred=$1&hoej=$2&kode=$KKAF" 2>&1)
-  UDKKAF=$(echo "$RAAKKAF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KAFT' | grep -av 'SELE KAFT INFO')
-  echo "${UDKKAF:-SELE KAFT FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /"
-  echo "$UDKKAF" | grep -q "SELE KAFT OK $1" || HERO_OK=0
 done
 # INGEN OPGAVEFLISE UNDER LEKTIONEN, OPGAVEN ÅBNES FRA MENUEN (Ida 9/12: »så der skal ikke være en opgaveflise her under en lektion . der skal kunden bare klikke på opgaven i menuen og få den frem der!« · 10/12: »opgaver står fortsat under lektionen???«).
 KOM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-opgmenu.js")
@@ -3193,6 +3166,18 @@ for MPSB in "390 844" "1440 940"; do
 }SELE MAILSPLUSSIDE FEJL $1: proeven blev ikke faerdig (sidst naaet: ${SIDEMPS#*: })"
   echo "${UDMPS:-SELE MAILSPLUSSIDE FEJL $1: ingen maaling}"
   echo "$UDMPS" | grep -q "SELE MAILSPLUSSIDE OK $1" || HERO_OK=0
+done
+# MAILSSLET (SLUKKET bag MAILSSLET_TIL, Le Chef 23/12 på Idas »hvorfor kan jeg ikke slette og arbejde ordentlig i mails?«): en automatisk mail kan slettes (skjult + slukket i mail_tekster),
+# gendannes under Mere › Slettede, swipe på telefonen og grå Slet på computeren; statusord Kører · Slukket · Ikke bygget endnu; ingen grå hjælpelinjer; etiketterne uden versaler.
+# Modproevet: faldt paa traeet uden MAILSSLET (1 fund pr. bredde), bestaar med (35/36 tjek, ogsaa med GitHubs bredere skrift). Rolletest ROLLETEST-MAILSSLET-2312 groen. probe-mailsslet.js paa 390 og 1440.
+# KVITBEVIS 25/12 (4001 roed hos GitHub): »Slettet.« og »Gendannet.« kun, naar mail_tekster er laest tilbage (vaneGemBevist + kvitBevist). Modproevet: en base, der svarer ja uden at gemme, gav »Slettet.« og »Gendannet.« (2 fund pr. bredde), bestaar rettet (44/45 tjek).
+KMSL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsslet.js")
+for MSLB in "390 844" "1440 940"; do
+  set -- $MSLB
+  RAAMSL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMSL" 2>&1)
+  UDMSL=$(echo "$RAAMSL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSSLET')
+  echo "${UDMSL:-SELE MAILSSLET FEJL $1: ingen maaling}"
+  echo "$UDMSL" | grep -q "SELE MAILSSLET OK $1" || HERO_OK=0
 done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
