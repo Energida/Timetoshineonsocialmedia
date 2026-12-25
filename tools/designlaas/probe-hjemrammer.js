@@ -1,3 +1,5 @@
+/* SLUKKER SELV (24/12, som KALDAGTOP-rettelsen): prøven måler Hjem, som det var før HJOVS; HJOVS står tændt i koden efter Idas ja til v13, så kontakten slukkes her først. HJOVS-prøven (probe-hjovs.js) måler den tændte side. */
+try { if (typeof HJOVS_TAENDT !== "undefined" && HJOVS_TAENDT) { HJOVS_TAENDT = false; document.documentElement.classList.remove("hjovs"); try { if (typeof dashForsideTegn === "function") dashForsideTegn(); } catch (e) {} } } catch (e) {}
 /* 13/12 · FØLGER KONTAKTEN HJ_NY_TIL (byggetrådens spærre: alle overblik-prøver grønne slukket OG tændt): slukket måles Hjem som 3654 (første gren, uændret),
    tændt måles Hjem 2 efter DEN STØRSTE REGEL (anden gren). */
 if (!(typeof hjNyTil === "function" && hjNyTil())) {

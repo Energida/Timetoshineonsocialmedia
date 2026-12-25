@@ -1,3 +1,5 @@
+/* SLUKKER SELV (25/12, som KALDAGTOP-rettelsen): prøven måler det røde »I dag«-kort fra før HJOVS; HJOVS står tændt i koden efter Idas ja til v13 (I dag er en hvid flise), så kontakten slukkes her først, og Hjem tegnes forfra med Køb i dag bygget uden HJOVS. HJOVS-prøven (probe-hjovs.js) måler den tændte side. */
+try { if (typeof HJOVS_TAENDT !== "undefined" && HJOVS_TAENDT) { HJOVS_TAENDT = false; document.documentElement.classList.remove("hjovs"); try { if (typeof LIVE_DATA !== "undefined" && LIVE_DATA && typeof liveOverblikHtml === "function") window.__LIVE_HTML = liveOverblikHtml(LIVE_DATA); } catch (e) {} try { if (typeof dashForsideTegn === "function") dashForsideTegn(); } catch (e) {} } } catch (e) {}
 /* 12/12 · DEN RØDE FLISES ETIKET STÅR INDE I DET RØDE (sikkerhedsrapporten 12/12 kl. 10.04, løfte 36: »bs_overblik: I dag (1.00:1) · bs_gsd: I dag (1.00:1)«).
    Fejlen: siden v3606 (den grå afsnitsramme væk, Idas klik 11/12) stod den røde »I dag«-flises etiket over flisen (husets etiketregel, position:absolute)
    på den hvide side — men hvid (#FFFFFF, låsen 9/12 »kun hvid tekst på rød«). Hvid på hvid: usynlig.

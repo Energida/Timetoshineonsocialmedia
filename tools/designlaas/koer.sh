@@ -2194,6 +2194,25 @@ for HF in "390 844" "1440 940"; do
   echo "${UDHF:-SELE HJEMFORMAAL FEJL $1: ingen maaling}"
   echo "$UDHF" | grep -q "SELE HJEMFORMAAL OK $1" || HERO_OK=0
 done
+# HJEM MED OVERSKRIFTERNE OVER FLISERNE (Ida 23/12 via Le Chef, dashboard-ordre 2-4; TAENDT i koden 24/12 efter Idas ja til v13): slukket (proeverne slukker selv) er Hjem uroert; taendt staar hver afdelings overskrift over sin flise,
+# »Aktive kunder lige nu« og »Dagens aktivitet« er to fliser, hver raekke en linje uden symboler (ordre 5), rullemenuen paa To-dos linje, gennemgangen 1-11 (23/12), og teksten staar mindst 12 px fra flisens kant. probe-hjovs.js paa 390, 1024, 1440 og 1920 (gennemgangen 23/12).
+cp "$ROD/tools/designlaas/probe-hjovs.js" "$MAAL/probe-hjovs.js"   # som fil (kodefil), ikke i adressen: over ca. 64 KB i adressen lukkede Chrome uden et ord (23/12)
+for HO in "390 844" "1024 900" "1440 940" "1920 1000"; do
+  set -- $HO
+  RAAHO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-hjovs.js" 2>&1)
+  UDHO=$(echo "$RAAHO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJOVS')
+  echo "${UDHO:-SELE HJOVS FEJL $1: ingen maaling}"
+  echo "$UDHO" | grep -q "SELE HJOVS OK $1" || HERO_OK=0
+done
+# HJOVSKUNDE (Le Chef 25/12: »HJOVS må IKKE ændre noget på kundens sider«): som kunde er forsiden, Kommende opslag, Kalenderen og Planlægning ens med HJOVS slukket og tændt (datobrikkernes HTML, tekst og mål), og ingen .dato-flise. Faldt på træet, hvor datoFliseTil() fulgte HJOVS i hele appen.
+cp "$ROD/tools/designlaas/probe-hjovskunde.js" "$MAAL/probe-hjovskunde.js"
+for HK in "390 844" "1440 940"; do
+  set -- $HK
+  RAAHK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kodefil=probe-hjovskunde.js" 2>&1)
+  UDHK=$(echo "$RAAHK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJOVSKUNDE')
+  echo "${UDHK:-SELE HJOVSKUNDE FEJL $1: ingen maaling}"
+  echo "$UDHK" | grep -q "SELE HJOVSKUNDE OK $1" || HERO_OK=0
+done
 # PLUSSET PÅ BACKSTAGES HJEM (Ida 17/12 via Le Chef: »jeg mangler bare det der plus på forsiden, så jeg kan oprette aftaler … skrive ting ind … og idéer til manus«): kontakten HJEM_PLUS_TIL.
 # Slukket: Hjem som før. Tændt: ét plus, »Tilføj« med Aftale · Jeg skal bare have skrevet det ned · Idé til manus, hvert ark med mikrofon og gemt det rigtige sted (gemmevejene stubbet). Faldt på 3797.
 KHP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemplus.js")

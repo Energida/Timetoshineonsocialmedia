@@ -22,10 +22,11 @@ setTimeout(async function () {
     var _dft = window.dashForsideTegn, _dtt = window.dagensTjekTegn; window.dashForsideTegn = function () {}; window.dagensTjekTegn = function () {};
     await ib; for (var x = 0; x < 100 && DT.henter; x++) await V(200); await V(1500);
     var t = (document.getElementById('bsKap').textContent || '').trim();
+    var forvK = (typeof hjOvsTil === 'function' && hjOvsTil()) ? KK.length : Math.min(KK.length, 5);   /* HJOVS v9 (Ida 24/12: »se alle behøves jeg ikke«): under HJOVS viser Kapløbet alle kunder uden »Se alle« — lige så strengt: præcis så mange baner som kunder */
     if (!hentesNu) fejl.push('prøven ramte ikke kapløbet: hentningen var færdig, før Hjem blev tegnet');
     if (!DT.kunder) fejl.push('kundelisten blev ikke hentet'); 
     else if (DT.kunder.length !== KK.length) fejl.push('kundelisten har ' + DT.kunder.length + ' kunder (skal være ' + KK.length + ')');
-    else if (document.querySelectorAll('#bsKap .kap-bane').length !== Math.min(KK.length, 5)) fejl.push('Kapløbet viser ' + document.querySelectorAll('#bsKap .kap-bane').length + ' kunder (skal være ' + Math.min(KK.length, 5) + ')' + (/Henter dine kunder/.test(t) ? ' og står på »Henter dine kunder …«' : ''));
+    else if (document.querySelectorAll('#bsKap .kap-bane').length !== forvK) fejl.push('Kapløbet viser ' + document.querySelectorAll('#bsKap .kap-bane').length + ' kunder (skal være ' + forvK + ')' + (/Henter dine kunder/.test(t) ? ' og står på »Henter dine kunder …«' : ''));
     else if (/Henter dine kunder/.test(t)) fejl.push('Kapløbet står stadig på »Henter dine kunder …«, selv om ' + DT.kunder.length + ' kunder er hentet');
     window.ksYgtHent = aegte; window.dtYgtKoder = _koder; window.dashForsideTegn = _dft; window.dagensTjekTegn = _dtt; window.hentDynKoder = _hdk;
   } catch (e) { fejl.push('prøven fejlede: ' + e.message); }

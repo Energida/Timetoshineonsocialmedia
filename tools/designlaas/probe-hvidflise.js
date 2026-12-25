@@ -32,6 +32,10 @@
       if (rr.height < 56 && parseFloat(cs.borderTopLeftRadius) >= rr.height / 2 - 1) continue;   /* piller */
       if (/felt\b|felt-|-felt|bdrop-knap|dropdown|ark-chip|chip\b/.test(String(el.className))) continue;   /* felter og chips */
       if (el.closest("#bsFlytMenu, .ark-slor, .modal-back, #dagensKort, #turOverlay, nav, #sideNav, #bottomNav, .bdrop-kort, footer, #dashFooter")) continue;   /* ark, menuer og sidefoden er ikke fliser */   /* ark og menuer måles for sig */
+      if (el.classList.contains("dato-flise")) {   /* DATOFLISEN har sin egen låste form (Ida 24/12, DESIGNLÅS: 56 × 56 · kant 1 px #DEDEDE · hjørne 14 · hvid, ingen skygge) — den nyere lås vinder over »dyb skygge«; formen måles i stedet, lige så strengt */
+        var dfOk = Math.abs(rr.width - 56) <= 0.5 && Math.abs(rr.height - 56) <= 0.5 && Math.abs(parseFloat(cs.borderTopWidth) - 1) <= 0.1 && cs.borderTopStyle === "solid" && cs.borderTopColor === "rgb(222, 222, 222)" && Math.abs(parseFloat(cs.borderTopLeftRadius) - 14) <= 0.5;
+        if (!dfOk) F(navn + ": datoflisen har ikke låsens form 56 × 56 · kant 1 px #DEDEDE · hjørne 14 (" + Math.round(rr.width) + "×" + Math.round(rr.height) + " " + cs.borderTopWidth + " " + cs.borderTopColor + " " + cs.borderTopLeftRadius + ")");
+        n++; fliser++; continue; }
       if (bg(el.parentElement) !== "rgb(255, 255, 255)") continue;
       n++; fliser++;
       var nv = (el.id ? "#" + el.id : "." + String(el.className).trim().split(/\s+/).slice(0, 2).join("."));

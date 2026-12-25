@@ -1,3 +1,5 @@
+/* SLUKKER SELV (24/12, som KALDAGTOP-rettelsen): prøven måler Hjem, som det var før HJOVS; HJOVS står tændt i koden efter Idas ja til v13, så kontakten slukkes her først. HJOVS-prøven (probe-hjovs.js) måler den tændte side. */
+try { if (typeof HJOVS_TAENDT !== "undefined" && HJOVS_TAENDT) { HJOVS_TAENDT = false; document.documentElement.classList.remove("hjovs"); try { if (typeof dashForsideTegn === "function") dashForsideTegn(); } catch (e) {} } } catch (e) {}
 /* HJFANER (Ida 15/12 kl. 14.0x via Le Chef, ordret: »jeg har tidligere bedt om at få flyttet to do over i højre side under aktivitetsflisen. og faner i den ene to do boks så jeg har det samlet... så overblikket over køb idag mm og kapløbet bliver rykket op under Idag og det fylder samme bredde som to-do gør idag«).
    Fejlen: v3514 (Ida 3/12) satte to-do i højre spalte, men Hjem 2 (12/12) flyttede den ind som nr. 2 i to CSS-kolonner, der fylder venstre først — to-do stod under I dag til venstre, og Køb i dag lå under begge spalter.
    Prøven, Backstages Hjem paa 390 og 1440, med prøvedata (to-dos + en fastgjort liste »Udvikling« fra Get shit done):

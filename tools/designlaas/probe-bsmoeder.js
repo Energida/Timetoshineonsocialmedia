@@ -34,13 +34,15 @@
     tjek(t.indexOf("Vækstmøde") > -1, "Vækstmødet står ikke under »Kommende aftaler«");
     var ver = [].filter.call(document.querySelectorAll(".bs3-ver"), function (e) { return syn(e) && e.textContent.trim() === "Kommende aftaler"; })[0];
     var rk = [].filter.call(document.querySelectorAll(".bs3-fl"), function (e) { return syn(e) && /UX-møde/.test(e.textContent); })[0];
-    tjek(!!ver && !!rk && ver.parentElement === rk.parentElement, "UX-mødet står ikke i afdelingen »Kommende aftaler«");
+    var hjo = document.documentElement.classList.contains("hjovs");   /* HJOVS tændt i koden 24/12: rækkerne står hver i sin flise i .hj-ovs-bg under overskriften, i samme afdeling */
+    tjek(!!ver && !!rk && (hjo ? ver.parentElement.contains(rk) && rk.parentElement.parentElement === ver.parentElement : ver.parentElement === rk.parentElement), "UX-mødet står ikke i afdelingen »Kommende aftaler«");
     tjek(t.indexOf("Contentmøde") > -1, "Contentmødet står ikke under »Kommende aftaler«");
     /* STREG i flisen (Le Chef 22/12 efter Idas regel 21/11): ingen streg over den første række; mellem rækkerne står stregen, som på det godkendte billede */
-    if (ver) { var rr = [].filter.call(ver.parentElement.children, function (e) { return e.matches(".bs3-fl") && syn(e); }), bw = function (e) { var c = getComputedStyle(e); return (parseFloat(c.borderTopWidth) || 0) >= 0.5 && c.borderTopStyle !== "none" && !/rgba\(\d+, \d+, \d+, 0\)/.test(c.borderTopColor); };
+    if (ver) { var rr = [].filter.call(hjo ? ver.parentElement.querySelectorAll(":scope > .hj-ovs-bg > .bs3-fl") : ver.parentElement.children, function (e) { return e.matches(".bs3-fl") && syn(e); }), bw = function (e) { var c = getComputedStyle(e); return (parseFloat(c.borderTopWidth) || 0) >= 0.5 && c.borderTopStyle !== "none" && !/rgba\(\d+, \d+, \d+, 0\)/.test(c.borderTopColor); };
       tjek(rr.length >= 3, "der står færre end tre rækker under »Kommende aftaler« (" + rr.length + ")");
-      if (rr[0]) tjek(!bw(rr[0]), "der står en streg over den første række »" + rr[0].textContent.trim().slice(0, 30) + "«");
-      rr.slice(1).forEach(function (r) { tjek(bw(r), "stregen mellem rækkerne mangler over »" + r.textContent.trim().slice(0, 30) + "«"); }); }
+      /* stregen (22/12) er VÆLTET af »hvert punkt i sin egen flise« (23/12) og gælder kun den slukkede side; med HJOVS måler probe-hjovs.js rækkefliserne */
+      if (!hjo) { if (rr[0]) tjek(!bw(rr[0]), "der står en streg over den første række »" + rr[0].textContent.trim().slice(0, 30) + "«");
+      rr.slice(1).forEach(function (r) { tjek(bw(r), "stregen mellem rækkerne mangler over »" + r.textContent.trim().slice(0, 30) + "«"); }); } }
     /* datoerne (låst af Ida 22/12): første møde søndag 27/12 2026, derefter hver fredag fra 8/1 2027 — fredag 1/1 springes over */
     var u = BS_MOEDER[0], v = BS_MOEDER[1], c = BS_MOEDER[2], D = function (y, mo, da, h, mi) { return new Date(y, mo, da, h, mi || 0); };
     tjek(bsMoedeNaeste(u, D(2026, 11, 22, 12)) === "2026-12-27" && bsMoedeNaeste(v, D(2026, 11, 22, 12)) === "2026-12-27" && bsMoedeNaeste(c, D(2026, 11, 22, 12)) === "2026-12-27", "det første møde er ikke søndag 27/12 for alle tre");
