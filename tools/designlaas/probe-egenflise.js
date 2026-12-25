@@ -118,6 +118,16 @@ setTimeout(async function () {
     var GR = { "to-do": "#bsTodoHjem .hjt-liste .hjt-rk", "Udvikling": ".hj-gsd .hjt-liste .hjt-rk", "Kapløbet": "#bsKap .kap-bane" };
     if (!hj()) fejl.push("Hjem blev ikke tegnet");
     Object.keys(GR).forEach(function (gn) { var L = hjPkt(GR[gn]); n++; if (L.length < 2) { fejl.push("Hjem: kun " + L.length + " punkter i " + gn + " at måle"); return; }
+      /* HJOVS (Le Chef 24/12, DESIGNLÅS »Kun Køb i dag og Kapløbet er én samlet flise (hjørne 20); rækkerne inde i dem er linjer med hårstreg imellem — ingen flise i en flise«): vælter 13/12 for Kapløbet. Lige så strengt: den samlede flise er hvid med 1 px #DEDEDE, hjørne 20 og dyb skygge; hver række efter den første har en hårstreg over sig; ingen række har egen skygge. */
+      if (gn === "Kapløbet" && document.documentElement.classList.contains("hjovs")) {
+        var fl = L[0].parentElement; while (fl && fl !== document.body) { var fc = getComputedStyle(fl); if (fc.borderTopWidth === "1px" && fc.borderTopColor === "rgb(222, 222, 222)") break; fl = fl.parentElement; }
+        n++; var fc2 = fl && fl !== document.body ? getComputedStyle(fl) : null;
+        if (!fc2 || fc2.backgroundColor !== "rgb(255, 255, 255)" || ["Top", "Right", "Bottom", "Left"].some(function (s) { return fc2["border" + s + "Width"] !== "1px" || fc2["border" + s + "Color"] !== "rgb(222, 222, 222)"; }) || Math.abs(parseFloat(fc2.borderTopLeftRadius) - 20) > 0.5 || !DYB.test(fc2.boxShadow)) fejl.push("Hjem · Kapløbet: rækkerne står ikke i én samlet hvid flise med 1 px #DEDEDE, hjørne 20 og dyb skygge");
+        L.forEach(function (p, i) { var c = getComputedStyle(p); n++; if (c.boxShadow !== "none") fejl.push("Hjem · Kapløbet: rækken »" + p.textContent.trim().slice(0, 20) + "« har egen skygge — ingen flise i en flise");
+          var streg = [p, p.previousElementSibling].some(function (e, k) { if (!e) return false; var q = getComputedStyle(e), side = k ? "Bottom" : "Top"; return parseFloat(q["border" + side + "Width"]) >= 0.5 && q["border" + side + "Style"] !== "none" && !/rgba\(\d+, \d+, \d+, 0\)/.test(q["border" + side + "Color"]); });
+          var bg = getComputedStyle(p, "::before"), bgS = bg.content && bg.content !== "none" && parseFloat(bg.height) <= 1.5 && parseFloat(bg.height) > 0;
+          if (i > 0 && !streg && !bgS) fejl.push("Hjem · Kapløbet: ingen hårstreg over »" + p.textContent.trim().slice(0, 20) + "«"); });
+        return; }
       L.forEach(function (p) { var c = getComputedStyle(p), tx = p.textContent.trim().slice(0, 24); n++;
         if (c.backgroundColor !== "rgb(255, 255, 255)" || ["Top", "Right", "Bottom", "Left"].some(function (s) { return c["border" + s + "Width"] !== "1px" || c["border" + s + "Color"] !== "rgb(222, 222, 222)"; }) || !DYB.test(c.boxShadow))
           fejl.push("Hjem · " + gn + ": »" + tx + "« er ikke sin egen hvide flise med 1 px #DEDEDE og dyb skygge (" + c.backgroundColor + " · " + c.borderTopWidth + " " + c.borderTopColor + " / " + c.borderBottomWidth + " · " + (DYB.test(c.boxShadow) ? "skygge" : "ingen dyb skygge") + ")"); });

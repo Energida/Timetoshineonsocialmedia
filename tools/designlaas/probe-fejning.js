@@ -8,7 +8,7 @@
      f  mere end 12 px mellem fliser i samme liste
    Skriver »SELE FEJNING FUND <flade> <bredde> · <side> · <regel> · <antal> · eks …« pr. side og regel, og til sidst »SELE FEJNING OK/FEJL …«.
    BLOKERENDE pr. side: en side i FEJNING_LAAST må ingen fund have (siden rettes, så skrives den på listen). Andre sider advarer kun. */
-var FEJNING_LAAST = ["backstage:Indbakken", "kunde:Profil"];   /* rettede sider, »flade:side«: her må intet fund stå (Backstages Indbakken og kundens Profil 23/12) */
+var FEJNING_LAAST = ["backstage:Indbakken", "kunde:Profil", "backstage:Hjem"];   /* rettede sider, »flade:side«: her må intet fund stå (Backstages Indbakken og kundens Profil 23/12 · Backstages Hjem 23/12, Le Chef) */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }; var W = innerWidth;
   var DASH = /vis=dash/.test(String(top.location.search || location.search)) || document.body.classList.contains("dash-mode");
