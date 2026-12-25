@@ -33,11 +33,34 @@ setTimeout(async function () {
       tjek(!!op && op.dato === maal, "opslaget fra »+ Ny« fik ikke den valgte dag (" + (op ? op.dato : "intet opslag") + ", ikke " + maal + ")");
       showTab(8); await V(1500);
       tjek([].some.call(document.querySelectorAll("#screen8 .uge-dag"), function (d) { return /KALDAGTOP-måling/.test(d.innerText || "") && (d.getAttribute("ondrop") || "").indexOf(maal) > -1; }), "opslaget står ikke på " + maal + " i computerens kalender");
+      /* HJOVK PÅ COMPUTEREN (Le Chef 24/12): ugens hoved skriver måneden på dansk (»dec.«, Idas datoflise-regel 24/12); storyens flise har ingen chip med storyens titel
+         (Ida 22/12: »chippen her opbygning til deling skal fjernes når det skal være titlen«), etiketten er »STORY · navn« (typen i versaler, navnet almindeligt) og status står under titlen */
+      var sid = "kdt-story-" + Date.now(), iso0 = huIso(new Date());
+      try { IDEER.push({ id: sid, type: "Story", titel: "Opbygning til deling", dato: iso0, status: "Ikke startet", brief: { hvemPerson: "Ida", storytype: "opbygning", storyserie: [{ t: "a" }, { t: "b" }, { t: "c" }] } }); } catch (e) {}
+      try { HJOVK_TAENDT = true; } catch (e) {} try { localStorage.setItem("hjovk", "1"); } catch (e) {}
+      showTab(8); await V(1500);
+      var um = [].filter.call(document.querySelectorAll("#screen8 .uge-dag .uge-mdr"), function (x) { return x.getBoundingClientRect().width > 0; }).map(function (x) { return (x.textContent || "").trim(); });
+      tjek(um.length >= 7 && um.every(function (t) { return /^(jan\.|feb\.|mar\.|apr\.|maj|jun\.|jul\.|aug\.|sep\.|okt\.|nov\.|dec\.)$/.test(t); }), "HJOVK 1440: ugens hoved skriver ikke måneden på dansk (" + um.slice(0, 7).join(" ") + ")");
+      var sk = [].find.call(document.querySelectorAll("#screen8 .uge-op"), function (k) { return /openBriefSide\('kdt-story-/.test(k.getAttribute("onclick") || ""); });
+      tjek(!!sk, "HJOVK 1440: storyen står ikke i computerens uge");
+      if (sk) {
+        var tt = ((sk.querySelector(".t") || {}).textContent || "").trim();
+        var dob = [].filter.call(sk.querySelectorAll(".uge-chip, .hf-ch"), function (c) { return (c.textContent || "").trim() === tt; });
+        tjek(dob.length === 0, "HJOVK 1440: storyens flise har chippen »" + tt + "« under titlen »" + tt + "« (dobbelt indhold)");
+        var et = sk.querySelector(".uge-et"), ei = et ? (et.innerText || "").replace(/\s+/g, " ").trim() : "";
+        tjek(/^STORY · [A-ZÆØÅ][a-zæøå]/.test(ei), "HJOVK 1440: etiketten er ikke »STORY · navn« (" + ei + ")");
+        tjek(/Ikke startet · 3 stories/.test(sk.innerText || ""), "HJOVK 1440: status »Ikke startet · 3 stories« står ikke på storyens flise (" + (sk.innerText || "").replace(/\s+/g, " ").trim() + ")");
+      }
+      try { IDEER = IDEER.filter(function (x) { return x.id !== sid; }); } catch (e) {}
+      try { HJOVK_TAENDT = false; } catch (e) {} try { localStorage.removeItem("hjovk"); } catch (e) {}
+      showTab(8); await V(800);
       throw { slut: 1 };
     }
     var kal = document.getElementById("kalUgeTlf");
     tjek(!!kal, "telefonens kalender (#kalUgeTlf) findes ikke");
     tjek(typeof KAL_DAGTOP_UD_TAENDT !== "undefined", "kontakten KAL_DAGTOP_UD_TAENDT findes ikke");
+    /* HJOVK slukkes her, så det gamle (KAL_DAGTOP_UD uden HJOVK) måles, også når kontakten står tændt i koden (Hurtigsporet 24/12, 4003); HJOVK tændt måles længere nede */
+    try { HJOVK_TAENDT = false; } catch (e) {} try { localStorage.removeItem("hjovk"); } catch (e) {}
     /* slukket: det gamle er urørt */
     try { kalNyDag(huIso(hfMandag())); } catch (e) {} await V(700);
     var gl = kal ? kal.querySelectorAll(".kn-dag .hf-top .hf-dh").length : 0;
@@ -66,6 +89,35 @@ setTimeout(async function () {
     });
     var tomme = [].filter.call(kal ? kal.querySelectorAll(".kn-dagliste .hf-dh") : [], function (h) { var v = h.closest(".kn-dagvaert"); return !v || !v.querySelector(".hf-rk"); });
     tjek(tomme.length === 0, tomme.length + " overskrifter uden opslag");
+    /* HJOVK (Le Chef 24/12: »Den seneste lås vinder« — OVERSKRIFTUDE 22/12–23/12 vælter KALDAGTOP's »én ramme om hele området«): med kontakten tændt står hver dags Poppins-overskrift OVER rækkerne,
+       rækkefliserne lige under (12 px), ingen samlet ramme og ingen ramme pr. dag, 28 px mellem dagene, 20 px fra datostriben; datostriben skriver måneden på dansk (»dec.«, aldrig »Dec«; Idas datoflise-regel 24/12) */
+    try { HJOVK_TAENDT = true; } catch (e) {} try { localStorage.setItem("hjovk", "1"); } catch (e) {}
+    tjek(typeof hjovkTil === "function" && hjovkTil(), "HJOVK: kontakten findes ikke");
+    try { kalNyOmtegn(); } catch (e) {} try { kalNyDag(huIso(hfMandag())); } catch (e) {} await V(900); kal = document.getElementById("kalUgeTlf");
+    var hd = kal ? [].slice.call(kal.querySelectorAll("[id^='kd-']")) : [], hv = function (e) { var c = getComputedStyle(e); return c.backgroundColor !== "rgba(0, 0, 0, 0)" && c.backgroundColor !== "transparent" || c.borderTopWidth !== "0px" || c.boxShadow !== "none"; };
+    tjek(kal && kal.querySelectorAll(".kn-dagliste, .kn-dag").length === 0, "HJOVK: dagene står stadig i en samlet ramme eller en ramme pr. dag");
+    tjek(hd.length >= 1, "HJOVK: ingen dage med opslag");
+    hd.forEach(function (d, i) {
+      var h = d.querySelector(".hf-dh"), r = d.querySelector(".hf-liste > .hf-rk"), hvor = "HJOVK " + d.id;
+      tjek(!!h && !!r, hvor + ": overskrift eller række mangler");
+      if (!h || !r) return;
+      for (var e = h.parentElement; e && e !== kal; e = e.parentElement) if (hv(e)) { tjek(false, hvor + ": overskriften står inde i en flise (" + e.className + ")"); break; }
+      var g = Math.round(r.getBoundingClientRect().top - h.getBoundingClientRect().bottom); tjek(Math.abs(g - 12) <= 1, hvor + ": " + g + " px fra overskriften til rækken (skal 12)");
+      var cr = getComputedStyle(r); tjek(cr.borderTopWidth === "1px" && cr.borderTopColor.replace(/\s/g, "") === "rgb(222,222,222)" && cr.boxShadow !== "none", hvor + ": rækken har ikke 1 px #DEDEDE og skygge");
+      if (i > 0) { var fr = [].slice.call(hd[i - 1].querySelectorAll(".hf-liste > .hf-rk")).pop(), g2 = Math.round(h.getBoundingClientRect().top - fr.getBoundingClientRect().bottom); tjek(Math.abs(g2 - 28) <= 1, hvor + ": " + g2 + " px fra dagen før (skal 28)"); }
+    });
+    var ug = kal && kal.querySelector(".kn-uge"); if (ug && hd[0]) { var g3 = Math.round(hd[0].querySelector(".hf-dh").getBoundingClientRect().top - ug.getBoundingClientRect().bottom); tjek(Math.abs(g3 - 20) <= 1, "HJOVK: " + g3 + " px fra datostriben til første dag (skal 20)"); }
+    var stor = kal ? [].filter.call(kal.querySelectorAll(".hf-sttl"), function (x) { return /^Kl\./.test((x.textContent || "").trim()); }) : []; tjek(stor.length === 0, "HJOVK: »Kl.« med stort k i Kalenderen (forsiden skriver »kl.«)");
+    /* »DET SKAL GØRES« ER ÉT ELEMENT (Le Chef 24/12): chips og rullemenu på samme linje i Kalenderen, samme højde som forsidens */
+    var dsgM = function (rod) { var l = rod && rod.querySelector(".hf-dsg .hf-dsg-lin"), d = l && l.querySelector(".hf-dd"), c = l && l.querySelector(".hf-pchip"); if (!l || !d) return null; var rl = l.getBoundingClientRect(), rd = d.getBoundingClientRect(), rc = c ? c.getBoundingClientRect() : rd; return { h: Math.round(rl.height), dh: Math.round(rd.height), ch: Math.round(rc.height), lin: Math.abs((rd.top + rd.bottom) / 2 - (rc.top + rc.bottom) / 2) <= 1 }; };
+    var mk = dsgM(kal); tjek(!!mk, "HJOVK: »Det skal gøres« i Kalenderen har ikke chips og rullemenu på én linje (.hf-dsg-lin mangler)");
+    var fsH = document.createElement("div"); fsH.style.cssText = "position:absolute;left:0;top:0;width:" + innerWidth + "px;visibility:hidden;"; try { fsH.innerHTML = hfHtml(true); } catch (e) {} document.body.appendChild(fsH); await V(300);
+    var mf = dsgM(fsH); fsH.remove();
+    if (mk) { tjek(mk.lin, "HJOVK: chips og rullemenu står ikke på samme linje i Kalenderen"); tjek(!!mf && mf.h === mk.h && mf.dh === mk.dh && mf.ch === mk.ch, "HJOVK: »Det skal gøres« er ikke ens på forsiden og i Kalenderen (forsiden " + JSON.stringify(mf) + ", Kalenderen " + JSON.stringify(mk) + ")"); }
+    var mdr = kal ? [].map.call(kal.querySelectorAll(".kn-strib .kn-sd > span:last-of-type"), function (x) { return (x.textContent || "").trim(); }) : [];
+    tjek(mdr.length === 7 && mdr.every(function (t) { return /^(jan\.|feb\.|mar\.|apr\.|maj|jun\.|jul\.|aug\.|sep\.|okt\.|nov\.|dec\.)$/.test(t); }), "HJOVK: datostriben skriver ikke måneden på dansk (" + mdr.join(" ") + ")");
+    [].forEach.call(kal ? kal.querySelectorAll(".hf-blok.hf-ovk > .hf-dh, .hf-blok.hf-ovk > .hf-dh-ud") : [], function (h) { var f = h.parentElement.querySelector(".hf-ovk-fl"); if (f && f.getBoundingClientRect().height) tjek(h.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 0.5, "HJOVK: »" + h.textContent.trim() + "« står ikke over sin flise"); });
+    try { HJOVK_TAENDT = false; } catch (e) {} try { localStorage.removeItem("hjovk"); } catch (e) {} try { kalNyOmtegn(); } catch (e) {} await V(500); kal = document.getElementById("kalUgeTlf");
     /* i dag rød øverst, ingen »I dag«-chip — heller ikke i en anden uge */
     try { HU_OFF = 0; KN_VALGT = null; kalNyOmtegn(); } catch (e) {} await V(700); kal = document.getElementById("kalUgeTlf");
     var idag = kal && kal.querySelector(".kn-strib .kn-sd.idag"), cs = idag && getComputedStyle(idag), rod = function (c) { return /rgb\(252, 36, 4\)/.test(c || ""); };
