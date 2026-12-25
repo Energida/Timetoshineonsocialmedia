@@ -33,7 +33,16 @@ setTimeout(async function () {
       Object.keys(bl).forEach(function (k) { if (!synlig(bl[k])) F(tilstand + ": flisen " + k + " mangler"); });
       if (synlig(bl.dsg)) { var th = bl.dsg.querySelector(".hf-dh"); if (!th || th.textContent.trim() !== "Det skal gøres") F(tilstand + ": »Det skal gøres« mangler sin overskrift"); if (!synlig(bl.dsg.querySelector(".hf-dd"))) F(tilstand + ": rullemenuen i »Det skal gøres« mangler"); }
       if (synlig(bl.kop)) { var kh = bl.kop.querySelector(".hf-dh"); if (!kh || kh.textContent.trim() !== "Kommende opslag") F(tilstand + ": »Kommende opslag« mangler sin overskrift"); }
-      if (tlf && synlig(bl.idag) && synlig(bl.dsg) && synlig(bl.kop)) {
+      /* HJOVK (Ida 25/12 via Le Chef: »Ja, følg billedet« — det godkendte billede hjovk-forside-3996): på telefonen står de fem i præcis denne orden: strib · I dag · Kommende opslag · Kommende aftaler · Det skal gøres. Alle fem skal stå der. */
+      var hjo = typeof hjovkTil === "function" && hjovkTil();
+      if (tlf && hjo) {
+        var kafB = r.querySelector(".hf-blok.hf-kaf"), st = r.querySelector(".hf-strib");
+        if (!synlig(kafB)) F(tilstand + ": flisen »Kommende aftaler« mangler");
+        var rk5 = [st, bl.idag, bl.kop, kafB, bl.dsg];
+        if (rk5.some(function (e) { return !synlig(e); })) F(tilstand + ": telefonen viser ikke alle fem: strib · I dag · Kommende opslag · Kommende aftaler · Det skal gøres");
+        else { var tp = rk5.map(function (e) { return e.getBoundingClientRect().top; }); if (!(tp[0] < tp[1] && tp[1] < tp[2] && tp[2] < tp[3] && tp[3] < tp[4])) F(tilstand + ": telefonens rækkefølge er ikke strib · I dag · Kommende opslag · Kommende aftaler · Det skal gøres"); }
+      }
+      if (tlf && !hjo && synlig(bl.idag) && synlig(bl.dsg) && synlig(bl.kop)) {
         var s = r.querySelector(".hf-strib").getBoundingClientRect().top, a = bl.idag.getBoundingClientRect().top, b = bl.dsg.getBoundingClientRect().top, c = bl.kop.getBoundingClientRect().top;
         if (!(s < a && a < b && b < c)) F(tilstand + ": telefonens rækkefølge er ikke strib · I dag · Det skal gøres · Kommende opslag");
       }

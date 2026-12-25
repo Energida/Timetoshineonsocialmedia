@@ -189,7 +189,9 @@ setTimeout(async function () {
         + ",.ibk-faner"
         + ",.kn-sd,.kn-ford .hf-pchip"
         /* FORSIDEN OG CONTENT MED KUNDEDATA (16/12, KRÆVER IDAS KLIK — se FEJL OG SPÆRRER.md): dagfliserne i Forsidens ugestrimmel (.hf-dag) er fliser som .hu-dag/.kn-sd, og personchipsene (Test · Ida · Begge, .hf-pchips > .hf-pchip) er chips som .kn-ford .hf-pchip. KUN disse to; trykfladen på 44 px gælder stadig (chipsene har den via ::after). */
-        + ",.hf-dag,.hf-pchips > .hf-pchip";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
+        + ",.hf-dag,.hf-pchips > .hf-pchip"
+        /* HJOVK · »DET SKAL GØRES« (Ida 25/12 via Le Chef: »Ja, følg billedet«; Ida 23/12: rullemenuen smal ved siden af Test · Ida · Begge): KUN rullemenuen på chipsenes linje (.hf-dsg-lin .hf-dd) er en navngiven undtagelse fra de lange knapper; trykfladen på 44 px måles stadig ovenfor */
+        + ",.hf-dsg-lin .hf-dd";   /* 15/9: tilfoej-knappen er 44 px i egen bredde paa telefonen (Idas klik). Lektionssiden (Idas klik 19.45, mockup v3): note-folden og »Alle noter« er tekstknapper i flisens hoved (44 px hoeje), vaerktoejslinjen er 44 px-cirkler. */
       var lange = [].filter.call(r.querySelectorAll("button, label.ark-knap, label.dbtn, a.dbtn"), function (b) {
         var q = b.getBoundingClientRect(); if (!(q.height > 0 && q.width > 0)) return false;
         if (b.closest(UNDT)) return false;

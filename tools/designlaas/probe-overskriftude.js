@@ -7,6 +7,11 @@
      og som er tydeligt større end overskriften. Popups, ark, modaler og covere (baggrundsbillede) tæller ikke — der står overskriften i arkets egen top.
    Skriver én linje pr. fund og til sidst »SELE OVERSKRIFTUDE ADVARSEL <n> fund« eller »SELE OVERSKRIFTUDE OK«. */
 var OU_F = (typeof OU_FLADE === "string") ? OU_FLADE : "kunde";
+/* BLOKERENDE PÅ KUNDENS FORSIDE (Le Chef 23/12, HJOVK): når kontakten hjovkTil er tændt (eller OU_HJOVK = true foran koden, som tænder den), er et fund på siden »hjem« en FEJL,
+   som porten falder på (»SELE OVERSKRIFTUDE FEJL …«). Alle andre sider — og forsiden med kontakten slukket — advarer som før. */
+var OU_HJ = (typeof OU_HJOVK !== "undefined" && !!OU_HJOVK);
+function ouHjBlok() { try { return OU_F === "kunde" && (OU_HJ || (typeof hjovkTil === "function" && hjovkTil())); } catch (e) { return false; } }
+var OU_HJFEJL = [];
 var OU_KUNDE = [
   ["hjem", function () { showTab(3); }],
   ["idebanken", function () { showTab(2); ibnFaneVis("min"); }],
@@ -77,6 +82,7 @@ function ouMaal(rod) {
     var t = (e.innerText || "").replace(/\s+/g, " ").trim().slice(0, 40);
     var noegle = OU_SIDE + "|" + ouKl(e) + "|" + ouKl(f) + "|" + t; if (OU_SET[noegle]) return; OU_SET[noegle] = 1;
     OU_FUND.push("side=" + OU_SIDE + " »" + t + "« [" + ouKl(e) + "] i flisen [" + ouKl(f) + "]");
+    if (OU_SIDE === "hjem" && ouHjBlok()) OU_HJFEJL.push("»" + t + "« [" + ouKl(e) + "] i flisen [" + ouKl(f) + "]");
   });
 }
 function ouLukAlt() { try { arkLuk(true); } catch (e) {} try { closeModal(); } catch (e) {} try { bsFlytLuk(); } catch (e) {} [].forEach.call(document.querySelectorAll(".modal-back.open,.modal-back.show,.modal-back.vis"), function (e) { e.classList.remove("open", "show", "vis"); }); [].forEach.call(document.querySelectorAll(".ark-slor, #arkSlor"), function (e) { e.remove(); }); }
@@ -89,7 +95,8 @@ setTimeout(async function () {
     var LISTE = OU_F === "dash" ? OU_DASH : OU_KUNDE, aabnet = 0, lukket = [];
     for (var i = 0; i < LISTE.length; i++) {
       OU_SIDE = LISTE[i][0];
-      try { LISTE[i][1](); } catch (e) { lukket.push(OU_SIDE); continue; }
+      if (OU_HJ && OU_F === "kunde" && OU_SIDE === "hjem") { try { HJOVK_TAENDT = true; } catch (e) { window.HJOVK_TAENDT = true; } try { localStorage.setItem("hjovk", "1"); } catch (e) {} }
+      try { LISTE[i][1](); if (OU_HJ && OU_F === "kunde" && OU_SIDE === "hjem") { try { hjemUgeTegn(); } catch (e) {} } } catch (e) { lukket.push(OU_SIDE); continue; }
       await ouVent(1100); ouLukAlt(); await ouVent(200);
       try { var ct = document.querySelector(".content"); if (ct) ct.scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
       var rod;
@@ -100,6 +107,8 @@ setTimeout(async function () {
     clearTimeout(OU_VAGT);
     OU_FUND.forEach(function (f) { console.log("SELE OVERSKRIFTUDE FUND " + OU_F + " " + innerWidth + " " + f); });
     var hvad = OU_F + " " + innerWidth + ": " + OU_N + " overskrifter paa " + aabnet + " sider" + (lukket.length ? " (aabnede ikke: " + lukket.join(", ") + ")" : "");
+    if (ouHjBlok()) console.log(OU_HJFEJL.length ? "SELE OVERSKRIFTUDE FEJL " + OU_F + " " + innerWidth + " forsiden: " + OU_HJFEJL.length + " overskrifter inde i en flise | " + OU_HJFEJL.join(" | ") : "SELE OVERSKRIFTUDE FORSIDE OK " + OU_F + " " + innerWidth + " (kontakten HJOVK tændt: ingen overskrift inde i en flise)");
+    try { if (OU_HJ) localStorage.removeItem("hjovk"); } catch (e) {}
     if (OU_FUND.length) console.log("SELE OVERSKRIFTUDE ADVARSEL " + OU_FUND.length + " fund (" + hvad + ")");
     else console.log("SELE OVERSKRIFTUDE OK (" + hvad + ")");
   } catch (e) { console.log("SELE OVERSKRIFTUDE ADVARSEL probe: " + (e && e.message) + " — " + OU_SIDE); }
