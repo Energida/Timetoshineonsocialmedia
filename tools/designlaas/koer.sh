@@ -2546,7 +2546,7 @@ for OGPB in "390 844" "1440 940"; do
   RAAOGP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOGP" 2>&1)
   UDOGP=$(echo "$RAAOGP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGPERSON')
   echo "${UDOGP:-SELE OPGPERSON FEJL $1: ingen maaling}" | cut -c1-600
-  echo "$UDOGP" | grep -q "SELE OPGPERSON OK [0-9]* $1" || HERO_OK=0
+  echo "$UDOGP" | grep -q "SELE OPGPERSON OK [0-9][0-9]* $1:" || { echo "SELE OPGPERSON FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
 done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
