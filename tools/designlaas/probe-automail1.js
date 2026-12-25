@@ -23,7 +23,7 @@ setTimeout(async function () {
     try { mrGaaTil("mails"); } catch (e) {} await V(900); MAILS_SIDE = ""; await mailsTegn(); await V(700);
     var r7 = raekke(n7), r48 = raekke(n48);
     ok(r7 && r7.s === "Slukket" && r7.k && !r7.k.disabled, "1 · »" + n7 + "« står ikke som Slukket med en kontakt, der kan bruges (" + (r7 ? r7.s : "ingen række") + ")");
-    ok(r48 && r48.s === "Kan ikke sende endnu" && r48.k && r48.k.disabled, "2 · »" + n48 + "« kan tændes, selv om profil-mail kræver den nye login-indgang (" + (r48 ? r48.s : "ingen række") + ")");
+    ok(r48 && r48.s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && r48.k && r48.k.disabled, "2 · »" + n48 + "« kan tændes, selv om profil-mail kræver den nye login-indgang (" + (r48 ? r48.s : "ingen række") + ")");
     MAILS_GEMT["7d"] = { aktiv: true, taendt: "2026-12-21T20:00:00Z", emne: "Her starter du", fliser: [{ et: "", tekst: "Hej {navn}" }] };
     await mailsTegn(); await V(600); r7 = raekke(n7);
     ok(r7 && r7.s === "Kører" && r7.k.getAttribute("aria-checked") === "true", "1 · en tændt »" + n7 + "« står ikke som Kører (" + (r7 ? r7.s : "") + ")");

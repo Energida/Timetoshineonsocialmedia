@@ -24,7 +24,8 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {}
     if (typeof MAILSSLET_TIL === "undefined") throw new Error("MAILSSLET er ikke bygget");
-    ok(MAILSSLET_TIL === false, "MAILSSLET er ikke slukket i koden");
+    ok(MAILSSLET_TIL === true, "MAILSSLET er ikke tændt i koden (Idas »Ja, læg det ud« 24/12)");
+    MAILSSLET_TIL = false;   /* slukket-tilstanden måles stadig, så kontakten kan slukkes igen uden spor */
     try { mrGaaTil("mails"); } catch (e) {} await V(900);
     /* SLUKKET: som før */
     nul(); MAILS_SIDE = ""; await mailsTegn(); await V(500);
@@ -106,5 +107,5 @@ setTimeout(async function () {
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   finally { if (glT !== undefined) MAILSSLET_TIL = glT; vaneGemRow = glG; vaneRow = glR; laesTilbageEns = glL; window.husKvit = glHK; window.husBesked = glHB; MAILS_GEMT = null; MAILS_HENTET = false; try { bsFlytLuk(); } catch (e) {} removeEventListener("error", fang); removeEventListener("unhandledrejection", fang); }
   fejl.forEach(function (f) { console.log("SELE MAILSSLET FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE MAILSSLET FEJLET " + fejl.length + " " + W : "SELE MAILSSLET OK " + W + ": " + tjek + " tjek — automatiske mails kan slettes og gendannes (slukket bag MAILSSLET_TIL)");
+  console.log(fejl.length ? "SELE MAILSSLET FEJLET " + fejl.length + " " + W : "SELE MAILSSLET OK " + W + ": " + tjek + " tjek — automatiske mails kan slettes og gendannes (tændt 24/12; slukket måles også)");
 }, 4000);

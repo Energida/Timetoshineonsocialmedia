@@ -10,6 +10,14 @@
 > ═══════════════════════════════════════════════════════════════
 
 
+## LÅST · 24. december · MAILS I BACKSTAGE: SLET OG GENDAN AUTOMATISKE MAILS · STATUSORDET »IKKE BYGGET ENDNU« (Idas »Ja, læg det ud« 24/12 via Le Chef, billederne mailsslet-liste og mailsslet-slettede på 390)
+Kortets spørgsmål ordret: »Du spurgte, hvorfor du ikke kan slette i Mails. Nu er det bygget: på telefonen swiper du en automatisk mail til siden og trykker på den røde knap, på computeren står »Slet« nederst på mailens side, og slettede mails ligger under »Slettede« med »Gendan«. Det er de to billeder, jeg lige har sendt her i tråden. Kun du ser Mails. Skal det lægges ud?«
+
+- **Slet:** på telefonen swipes en automatisk mail mod venstre, og husets røde runde knap med skraldespanden sletter den. På computeren står den grå »Slet« nederst på mailens side og spørger »Slet mailen?«. En slettet mail skjules og slukkes, så den aldrig sendes. Login-mailen og egne udsendte mails kan ikke slettes.
+- **Slettede:** sidste punkt under **Mere** hedder »Slettede« med antallet (»2 mails«). Siden viser de slettede mails hver i sin flise med »Gendan«, og en gendannet mail kommer tilbage på listen og er stadig slukket.
+- **Statusordene** på Automatiske mails er **Kører · Slukket · Ikke bygget endnu**. VÆLTER »Kan ikke sende endnu« fra låsen 21/12, for det var det, Ida så på billedet.
+- **Spærre:** MAILSSLET (probe-mailsslet.js, 390 og 1440); MAILSNY, MAILSIDESTATUS, AUTOMAIL1 og AUTOMAIL2 kender statusordet.
+
 ## LÅST · 23. december kl. 13.10 · GRÅ RAMME OM FLISERNE IGEN: 1 PX #DEDEDE OG TYDELIG SKYGGE (HÅRD, Ida 23/12 i byggetråden, ordret: »NEJ der SKAL være grå rammer om fliserne!! … HVORFOR HELVEDE ER DER INGEN GRÅ RAMMER om fliserne«)
 - **Hver flise har en 1 px grå ramme #DEDEDE og husets tydelige skygge** (`--hvidramme-skygge`). Fladen er hvid. Uden grå ramme kan fliserne ikke ses.
 - **VÆLTER rammens farve** i låsen 17/12 »INGEN GRÅ RAMME · HVID RAMME OM ALT MED TYDELIGE SKYGGER« og den hvide kant (`--hvidramme-kant` #FFFFFF) for fliser i låsen 17/12 »HUSETS BAGGRUNDSRAMME ER HVID«. Den hvide flade og den tydelige skygge fra de låse gælder fortsat. Reglen har skiftet tre gange (grå 14/12 → hvid 17/12 → grå 23/12); denne er den nyeste.
@@ -81,6 +89,7 @@ Baggrund (Ida 21/12): »Vi skal simpelthen have 100% styr på mails … intet st
 - **Overblikket på Backstage › Mails** har tre afsnit: **Sendte mails · Automatiske mails · Mere** (Nyhedsbrev, Rapporter, Signatur). Der er ét plus, »Ny mail«: husets røde runde plus øverst til højre på computeren og bundmenuens plus på telefonen.
   - **VÆLTET 22/12 kl. 23.10 + 13/12 (MAILSLISTE, skubbet som 3970):** »tre hvide fliser med overskriften inde i flisen« gælder ikke længere. Overskriften står uden for, lige over fliserne, og hver mail og hvert punkt er sin egen hvide flise med 1 px #DEDEDE og dyb skygge, 8 px imellem. Den grå pille »+ Ny mail« er væk. Spærre: MAILSLISTE.
 - **Hver automatisk mail har samme form:** navn, hvornår, ét statusord fra serveren (**Kører · Slukket · Kan ikke sende endnu**) og husets kontakt.
+  - **VÆLTET 24/12 (MAILSSLET):** det tredje statusord er nu »Ikke bygget endnu«.
   - Kontakten er **rød, når den er tændt**, aldrig grøn i Mails (farvemanualen).
   - En mail uden afsender på serveren kan ikke tændes.
   - »Dit login« er låst tændt, men står som de andre og aldrig bleg.

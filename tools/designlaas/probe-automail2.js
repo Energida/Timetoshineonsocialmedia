@@ -20,7 +20,7 @@ setTimeout(async function () {
       ok(m && String(m.emne || "").trim() && mailsHarTekst(m), "1 · " + id + " har ikke Idas emne og tekst");
       var r = m && rk[m.navn]; ok(r && r.s === "Slukket" && r.k && !r.k.disabled, "1 · »" + (m ? m.navn : id) + "« står ikke som Slukket med en kontakt, der kan bruges (" + (r ? r.s : "ingen række") + ")"); });
     var m48 = mailsFind("48t"), r48 = m48 && rk[m48.navn];
-    ok(m48 && m48.navn === "48 timer uden adgangskode" && r48 && r48.s === "Kan ikke sende endnu" && r48.k.disabled, "2 · »48 timer uden adgangskode« er ændret eller kan tændes (" + (r48 ? r48.s : "") + ")");
+    ok(m48 && m48.navn === "48 timer uden adgangskode" && r48 && r48.s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && r48.k.disabled, "2 · »48 timer uden adgangskode« er ændret eller kan tændes (" + (r48 ? r48.s : "") + ")");
     ok(!mailsFind("velkomst_ny") && MAILS_STD.filter(function (m) { return /velkomst/i.test(m.id); }).length === 1, "2 · der er kommet en ny velkomst — kunden ville få to");
     /* 3 · forhåndsvisningen */
     var h = mailsHtml(mailsFind("fortsaet"), { marker: false, navn: "Mette", kollegakode: "YGT-EKSEMPEL", lektion: "Hvem er du?" });

@@ -56,12 +56,12 @@ setTimeout(async function () {
     ok(rk.length === MAILS_STD.length, "ikke én række pr. automatisk mail (" + rk.length + " mod " + MAILS_STD.length + ")");
     var st = {}; rk.forEach(function (r) { var n = ren(r.querySelector(".mailout-r-n").textContent); st[n] = { s: ren((r.querySelector(".mailsny-st") || {}).textContent), k: r.querySelector(".mails-kontakt"), u: r.querySelector(".mailout-r-s") }; });
     ok(rk.every(function (r) { return r.querySelector(".mailout-r-n") && r.querySelector(".mailout-r-s") && r.querySelector(".mailsny-st") && r.querySelector(".mails-kontakt"); }), "rækkerne har ikke samme form (navn · hvornår · status · kontakt)");
-    ok(rk.every(function (r) { return /^(Kører|Slukket|Kan ikke sende endnu)$/.test(ren(r.querySelector(".mailsny-st").textContent)); }), "statusordet er ikke ét af Kører · Slukket · Kan ikke sende endnu");
+    ok(rk.every(function (r) { return /^(Kører|Slukket|Kan ikke sende endnu|Ikke bygget endnu)$/.test(ren(r.querySelector(".mailsny-st").textContent)); }), "statusordet er ikke ét af Kører · Slukket · Kan ikke sende endnu");
     ok(st["Dit login"] && st["Dit login"].s === "Kører" && st["Dit login"].k.getAttribute("aria-checked") === "true" && st["Dit login"].k.disabled, "»Dit login« står ikke som Kører med en låst, tændt kontakt");
     ok(st["Velkomst efter profil"] && st["Velkomst efter profil"].s === "Kører" && !st["Velkomst efter profil"].k.disabled, "velkomsten står ikke som Kører");
     ok(st["Ugens modul er åbent"] && st["Ugens modul er åbent"].s === "Kører" && st["Ugens modul er åbent"].k.getAttribute("aria-checked") === "true", "modulmailen står ikke som Kører, når den er tændt (modul-mail findes på serveren)");
-    ok(st["48 timer uden adgangskode"] && st["48 timer uden adgangskode"].s === "Kan ikke sende endnu" && st["48 timer uden adgangskode"].k.disabled, "48 timer kan tændes, selv om afsenderen mangler");
-    ok(st["Klar til post"] && st["Klar til post"].s === "Kan ikke sende endnu" && st["Klar til post"].k.disabled, "Klar til post kan tændes, selv om afsenderen mangler");
+    ok(st["48 timer uden adgangskode"] && st["48 timer uden adgangskode"].s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && st["48 timer uden adgangskode"].k.disabled, "48 timer kan tændes, selv om afsenderen mangler");
+    ok(st["Klar til post"] && st["Klar til post"].s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && st["Klar til post"].k.disabled, "Klar til post kan tændes, selv om afsenderen mangler");
     var sw = [].map.call(document.querySelectorAll("#mailsHost .mailsny-auto .mails-kontakt"), function (k) { var b = k.getBoundingClientRect(); return Math.round(b.width) + "x" + Math.round(b.height); });
     ok(sw.every(function (x) { return x === sw[0]; }), "kontakterne er ikke ens (" + sw.join(",") + ")");
     /* Le Chef 21/12: grøn er ikke i farvemanualen — husets kontakt (rød, når den er tændt), og »Dit login« står ikke bleg */
