@@ -1,3 +1,5 @@
+/* SLUKKER SELV (24/12, som KALDAGTOP-rettelsen): prøven måler Hjem, som det var før HJOVS; HJOVS står tændt i koden efter Idas ja til v13, så kontakten slukkes her først. HJOVS-prøven (probe-hjovs.js) måler den tændte side. */
+try { if (typeof HJOVS_TAENDT !== "undefined" && HJOVS_TAENDT) { HJOVS_TAENDT = false; document.documentElement.classList.remove("hjovs"); try { if (typeof dashForsideTegn === "function") dashForsideTegn(); } catch (e) {} } } catch (e) {}
 /* v____ · BACKSTAGE › HJEM: HVEM DER VAR INDE, OG HVAD DE LAVEDE (Ida 8/12, billede af flisen »Ingen aktive kunder lige nu. Sidst: Lone Keilberg, Keilberg Smykker, kl. 15.03.«:
    »det her skal forbedres - jeg vil have en flise med hvad kunden lavede derinde. altså hvem der var inde og hvad kunden lavede og vigtigst vil jeg kunne klikke på kunden og komme ind på deres profil«).
    Prøven sår tre kunder i den huskende base: én er inde nu og blev lige færdig med en lektion, én var inde for 40 minutter siden og startede på en lektion, og én var inde for tre timer siden uden mere.

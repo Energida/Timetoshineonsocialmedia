@@ -148,6 +148,7 @@ setTimeout(async function () {
         var lange = [].filter.call(r.querySelectorAll("button, label.dbtn, a.dbtn"), function (b) {
           var q = b.getBoundingClientRect(); if (!(q.height > 0 && q.width > 0)) return false;
           if (b.closest(UNDT)) return false;
+          if (document.documentElement.classList.contains("hjovs") && b.matches("#bsTodoHjem .hjt-ver .hf-dd")) return false;   /* HJOVS (Ida 23/12 ordre 5, ja 24/12): To-dos rullemenu står lille på overskriftens linje som »4 kunder« — kun den ene; trykfeltet ovenfor måler den stadig til 44 */
           var t = (b.textContent || "").replace(/\s+/g, " ").trim(); if (t.length < 3) return false;
           return q.width < innerWidth * 0.6;
         }).map(function (b) { var q = b.getBoundingClientRect(); return (b.textContent || "").replace(/\s+/g, " ").trim().slice(0, 22) + "(" + Math.round(q.width) + "x" + Math.round(q.height) + " " + (b.className.toString().split(" ")[0] || b.tagName) + ")"; });
