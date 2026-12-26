@@ -42,6 +42,14 @@ Idas ord: »Aktive kunder lige nu behøves ikke at have en baggrundsflise omkrin
 
 
 
+## LÅST · 26. december · GRÅLÅSEN VEJ B TÆNDT: 1 PX #DEDEDE OM FLISERNE I RESTEN AF APPEN (Idas kundeport-klik 26/12 via Le Chef, ordret: »Ja, læg det ud«)
+Spørgsmålet, ordret: »De syv billeder, jeg lige har sendt, viser den grå ramme (1 px) om hver flise i resten af appen: forsiden, Kalenderen, redskabssiden, Profil, afrundingen, popup og notefeltet. Det er din lås fra 23. december. Den er bygget slukket, og kun rammen er ny. Er du sikker på, at kunden skal se det nu?«
+
+- **Låsen 23/12 »GRÅ RAMME OM FLISERNE IGEN« gælder nu også uden for Forløbet, Mine redskaber og opgavesiderne (vej A, 3994):** Forsidens fliser (modulfliserne `.yf-fl`, `.yf-spil`, `.hfs`, ringene `.hu-ring.mb-flise`), Contentkalenderen, Shinebarometerets afsnit, bjælker og »retter«-fliser, aktivitetsvalget (popuppen) med dets fliser, afrundingen (`.lk-afrund`), kontoudtogets × (`.kok-dx`), filflisen (`.lfil`), Profil og opgavesidens `.lk-flise` har 1 px #DEDEDE, hvid flade og husets skygge. Kontakten: `GRAARAMME_B_TIL`.
+- **VÆLTER låsen 17/12 »INGEN GRÅ RAMME · HVID RAMME OM ALT« og HVIDRAMME 17/12 for netop disse flader.** Prøverne AFRUND, KTFLISE, HVIDPAAHVID og HVIDRAMME kræver nu 1 px #DEDEDE dér (vendt 26/12, Le Chefs afgørelse), med samme antal tjek.
+- **Opgavens RØDE forside har stadig ingen kant** (LÅS D 14/12). Kun den hvide afrunding får rammen. Spærre: OPGFORSIDE (uændret).
+- **Farvekortene i 2.3 og 2.6 (`.k24-pop` / `.m26-pop` `.akt-fl.k24-v`) bliver hvide.** De var ikke på de syv billeder. De er deres eget klik og deres egen udgave (billedet graab-farvekort). K24HAK uændret.
+
 ## LÅST · 25. december · FORSIDEN OG KALENDEREN SOM BILLEDET (HJOVK) — Ida 25/12 via Le Chef, ordret: »Ja, følg billedet« (det godkendte billede hjovk-forside-3996)
 Klikket dækker præcis tre ting og intet andet:
 - **Rækkefølgen på telefonen (390), når HJOVK er tændt:** strib · I dag · Kommende opslag · Kommende aftaler · Det skal gøres. Alle fem står i præcis den orden. Prøve: `probe-bud.js` (BUD).
