@@ -538,6 +538,17 @@ RAAKF=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,1000 --virtua
 UDKF=$(echo "$RAAKF" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KFSRINGE' | tail -1)
 echo "${UDKF:-SELE KFSRINGE FEJL: ingen maaling fra chromium}"
 echo "$UDKF" | grep -q "SELE KFSRINGE OK" || HERO_OK=0
+# FORSIDENS RINGFLISE RØRES IKKE AF ENSRETTEREN (Fejltråden 26/12 — GitHubs rigtig-tid-1 på graab-hs2: SELE MELLEMTILSTANDE 1440 »Rundvisningen: forsiden med velkomsten«
+# div.hu-ring.mb-flise »kommer først til efter første billede«, 239–251 ms): GRÅLÅSEN VEJ B gav ringen 1 px #DEDEDE, så husets ensretter satte .mb-flise på bagefter. probe-huringflise.js
+# tegner forsiden som YOU GOT THIS-kunde og ser efter 2 sek., at ingen .hu-ring har fået .mb-flise, og at klassen intet ville ændre på ringen. Modprøvet: faldt på B uden rettelsen (1440), består med den.
+KHU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-huringflise.js")
+for HUB in "1440 940" "390 844"; do
+  set -- $HUB
+  RAAHU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHU" 2>&1)
+  UDHU=$(echo "$RAAHU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a "SELE HURINGFLISE" | tail -1)
+  echo "${UDHU:-SELE HURINGFLISE FEJL $1: ingen maaling fra chromium}"
+  echo "$UDHU" | grep -q "SELE HURINGFLISE OK $1" || HERO_OK=0
+done
 # STARTKORTET STAAR — VAGTEN HENTER IKKE FORFRA (Hurtigsporet 16/12 for Le Chef, Idas Chrome på 3752: »Appen kunne ikke starte« tre gange i træk logget ind): appens ærlige kort »Kunne ikke åbne« (somKundeFejl —
 # login uden læsbar kundeopsætning, fx admin med kode eller en ny CRM-kunde) blev ikke kendt af startvagten; efter 9 sek. hentede den siden forfra (?frisk=), og næste start fik
 # fejlfladen oven på kortet. Selen logger ind med en kode uden opsætning (tom base), og forældresiden følger appen i 30 sek. virtuel tid, også hen over en genindlæsning:
