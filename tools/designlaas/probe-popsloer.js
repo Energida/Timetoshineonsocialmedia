@@ -29,7 +29,7 @@
       sloer(pop, '»Hvad lavede du her?«');
       var kc = getComputedStyle(kort);
       tjek(/56px/.test(kc.boxShadow) && /24px/.test(kc.boxShadow), '»Hvad lavede du her?«: kortet har ikke husets tydelige skygge (' + kc.boxShadow + ')');
-      tjek(kc.borderTopColor === 'rgb(255, 255, 255)' || parseFloat(kc.borderTopWidth) === 0, '»Hvad lavede du her?«: kortet har grå ramme (' + kc.borderTopColor + ')');
+      tjek(kc.borderTopColor === 'rgb(222, 222, 222)' && parseFloat(kc.borderTopWidth) === 1 && kc.backgroundColor === 'rgb(255, 255, 255)', '»Hvad lavede du her?«: kortet har ikke 1 px grå ramme #DEDEDE på hvid (' + kc.borderTopWidth + ' ' + kc.borderTopColor + ' / ' + kc.backgroundColor + ') — GRÅLÅSEN VEJ B, Idas klik 26/12 »Ja, læg det ud«; vælter »aldrig grå ramme« 17/12 for aktivitetsvalget');
       /* kategoriens rulleliste (computeren: husets #eVaelgPop) som målestok */
       var sel = pop.querySelector('select'), ref = null;
       if (sel && typeof eVaelgVis === 'function') { eVaelgVis(sel); await V(200); var ep = document.getElementById('eVaelgPop'); var r0 = ep && ep.querySelector('button'); if (r0) { var rc = getComputedStyle(r0); ref = { fs: rc.fontSize, pt: rc.paddingTop, pl: rc.paddingLeft, mh: r0.getBoundingClientRect().height, bb: rc.borderBottomColor, bbw: rc.borderBottomWidth, pr: getComputedStyle(ep).borderTopLeftRadius }; } try { eVaelgLuk(); } catch (e) {} }
