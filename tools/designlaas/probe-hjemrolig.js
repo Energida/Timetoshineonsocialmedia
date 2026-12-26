@@ -141,10 +141,15 @@ setTimeout(async function () {
     /* 16) mellemrummet mellem fliserne er ren baggrund: skyggen fylder højst halvdelen af afstanden */
     var skyg = function (e) { var m = 0; String(getComputedStyle(e).boxShadow).split(/,(?![^(]*\))/).forEach(function (l) { var t = l.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map(parseFloat); if (t.length >= 3) m = Math.max(m, (t[1] || 0) + (t[2] || 0) + (t[3] || 0)); }); return m; };
     for (var a1 = 0; a1 < YT.length; a1++) for (var b1 = 0; b1 < YT.length; b1++) { var A1 = Rr(YT[a1]), B1 = Rr(YT[b1]), gp = B1.top - A1.bottom; if (a1 === b1 || gp <= 0 || gp > 40 || A1.right < B1.left || B1.right < A1.left) continue; tjek(skyg(YT[a1]) <= gp / 2 + 0.5, '16) skyggen under »' + YT[a1].textContent.trim().slice(0, 16) + '« fylder ' + skyg(YT[a1]) + ' af ' + Math.round(gp) + ' px mellemrum'); }
-    /* 17) én fliseform: alle fliser og »Tilføj to-do …« har hjørne 14 */
-    var rad = {}; YT.concat([].filter.call(C.querySelectorAll('.hjt-felt'), syn)).forEach(function (f) { rad[getComputedStyle(f).borderTopLeftRadius] = (rad[getComputedStyle(f).borderTopLeftRadius] || 0) + 1; });
-    tjek(Object.keys(rad).length === 1 && rad['14px'], '17) fliserne har flere former: ' + Object.keys(rad).map(function (k) { return k + ' ×' + rad[k]; }).join(' · '));
-    var tf2 = C.querySelector('.hjt-felt'); if (tf2) tjek(hvidFl(tf2), '17) »Tilføj to-do …« er ikke en flise som de andre (ingen skygge)');
+    /* 17) uden HJEMROLIG_ENFORM står v11 B (To-do som pille 22); med ENFORM har alle fliser og »Tilføj to-do …« hjørne 14 og samme skygge */
+    var tdP = [].filter.call(C.querySelectorAll('#hjtListe .hjt-rk'), syn); if (typeof HJEMROLIG_ENFORM !== 'boolean') tjek(false, '17) underkontakten HJEMROLIG_ENFORM findes ikke');
+    else { var EF0 = HJEMROLIG_ENFORM; HJEMROLIG_ENFORM = false; try { hjovsCssSync(); } catch (e) {} await V(200);
+      tjek(tdP.length && tdP.every(function (t) { return getComputedStyle(t).borderTopLeftRadius === '22px'; }), '17) uden ENFORM er To-do ikke husets pille (hjørne 22)');
+      HJEMROLIG_ENFORM = true; try { hjovsCssSync(); } catch (e) {} await V(300);
+      var rad = {}; ydre().concat([].filter.call(C.querySelectorAll('.hjt-felt'), syn)).forEach(function (f) { var rv = getComputedStyle(f).borderTopLeftRadius; rad[rv] = (rad[rv] || 0) + 1; });
+      tjek(Object.keys(rad).length === 1 && rad['14px'], '17) med ENFORM har fliserne flere former: ' + Object.keys(rad).map(function (k) { return k + ' ×' + rad[k]; }).join(' · '));
+      var tf2 = C.querySelector('.hjt-felt'); if (tf2) tjek(hvidFl(tf2) && getComputedStyle(tf2).borderTopColor === 'rgb(222, 222, 222)', '17) med ENFORM er »Tilføj to-do …« ikke en flise som de andre');
+      HJEMROLIG_ENFORM = EF0; try { hjovsCssSync(); } catch (e) {} await V(200); }
     /* 18) datoflisen har de låste mål, og teksten rører ikke rammen */
     [].filter.call(C.querySelectorAll('[data-doer="hjafd-aftaler"] .dato-flise'), syn).forEach(function (d, di) { if (di > 2) return; var q = getComputedStyle(d), r = Rr(d);
       tjek(Math.round(r.width) === 56 && Math.round(r.height) === 56 && q.borderTopLeftRadius === '14px' && q.borderTopWidth === '1px' && q.borderTopColor === 'rgb(222, 222, 222)', '18) datoflisen er ikke 56 × 56 med hjørne 14 og 1 px #DEDEDE (' + Math.round(r.width) + '×' + Math.round(r.height) + ')');
@@ -162,9 +167,9 @@ setTimeout(async function () {
       var hn = n2.dataset.hel || n2.textContent; tjek(n2.textContent.replace('…', '').split(' ')[0] === hn.split(' ')[0] && n2.clientWidth >= 30, '20) navnet kan ikke læses i »' + nv2 + '« (' + n2.textContent + ')');
       if (v2) { var hv2 = v2.dataset.hel || v2.textContent; tjek(v2.scrollWidth <= v2.clientWidth + 1 && v2.clientWidth >= 30 && v2.textContent.replace(/^\u00a0· /, '').replace('…', '').split(' ')[0] === hv2.split(' ')[0], '20) virksomheden kan ikke læses i »' + nv2 + '« (' + v2.textContent + ')'); }
       else { var vh0 = (r.getAttribute('title') || (r.querySelector('.hjr-t') || r).getAttribute('title') || ''); tjek(!/ · .+ · /.test(vh0) || /Mia Kirk/.test(vh0), '20) virksomheden mangler i »' + nv2 + '«'); } });
-    /* 21) Alle kunder: alle rækker lige høje, hver celle på én linje */
+    /* 21) Alle kunder: alle rækker lige høje, højst to linjer i en celle, og intet klippes med »…« (v13 24/12) */
     if (pc) { var trR = [].filter.call(C.querySelectorAll('.dt-tabel tbody tr'), syn); if (trR.length) { var hs = trR.map(function (t) { return Math.round(Rr(t).height); }); tjek(Math.max.apply(null, hs) - Math.min.apply(null, hs) <= 1, '21) kunderækkerne har ulige højde (' + hs.join(',') + ')');
-      trR.forEach(function (t) { [].forEach.call(t.children, function (td) { var rg = document.createRange(); rg.selectNodeContents(td); var tp = [].filter.call(rg.getClientRects(), function (q3) { return q3.width > 1; }).map(function (q3) { return (q3.top + q3.bottom) / 2; }); tjek(!tp.length || Math.max.apply(null, tp) - Math.min.apply(null, tp) < 10, '21) »' + td.textContent.trim().slice(0, 18) + '« knækker i to linjer'); }); }); } else tjek(false, '21) Alle kunder har ingen rækker'); }
+      trR.forEach(function (t) { [].forEach.call(t.children, function (td) { var rg = document.createRange(); rg.selectNodeContents(td); var tp = [].filter.call(rg.getClientRects(), function (q3) { return q3.width > 1; }).map(function (q3) { return (q3.top + q3.bottom) / 2; }); tjek(!tp.length || Math.max.apply(null, tp) - Math.min.apply(null, tp) < 30, '21) »' + td.textContent.trim().slice(0, 18) + '« står på mere end to linjer'); [td].concat([].slice.call(td.querySelectorAll('*'))).forEach(function (x) { if (syn(x) && getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1) tjek(false, '21) »' + x.textContent.trim().slice(0, 18) + '« klippes med »…«'); }); }); }); } else tjek(false, '21) Alle kunder har ingen rækker'); }
     /* 23) »Alle kunder i You got this«: forløbsnavnet samlet på én linje i overskriftens farve og snit (Le Chef 26/12) */
     if (pc) { var yg = [].filter.call(C.querySelectorAll('.bs3-ver, .dt-ver, h2, h3'), function (e) { return syn(e) && /You got this/.test(e.textContent); })[0];
       tjek(!!yg, '23) overskriften »Alle kunder i You got this« mangler');
@@ -172,6 +177,9 @@ setTimeout(async function () {
         tjek(Rr(yt).height <= ylh + 2, '23) overskriften går på flere linjer (' + Math.round(Rr(yt).height) + ' px)');
         var yd = [].filter.call(yt.querySelectorAll('*'), function (e) { var q = getComputedStyle(e); return q.color !== yq.color || q.fontFamily !== yq.fontFamily || q.fontWeight !== yq.fontWeight || q.fontSize !== yq.fontSize || q.fontStyle !== yq.fontStyle; });
         tjek(!yd.length && /Alle kunder i You got this/.test(yt.textContent) && yq.textTransform === 'none', '23) »You got this« står ikke i overskriftens farve og snit (' + yt.textContent.trim() + ')'); } }
+    /* 24) tomme tilstande er husets tomme flise (hvid, 1 px #DEDEDE, skygge, 66 høj) — også »Ingen aftaler i dag.« */
+    var tomF = function () { return [].filter.call(C.querySelectorAll('.bs3-tom, .bs3-fl'), function (e) { return syn(e) && /^Ingen /.test(e.textContent.trim()) && !e.querySelector('.bs3-fl'); }); };
+    tomF().forEach(function (e) { var q = getComputedStyle(e); for (var an = e.parentElement; an && an !== C; an = an.parentElement) { var ab = getComputedStyle(an).backgroundColor; tjek(ab === 'rgba(0, 0, 0, 0)' || ab === 'transparent' || ab === 'rgb(244, 247, 250)', '24) »' + e.textContent.trim() + '« står i en flise (' + ab + ')'); } tjek(hvidFl(e) && q.borderTopWidth === '1px' && q.borderTopColor === 'rgb(222, 222, 222)' && Math.abs(Rr(e).height - 66) <= 1, '24) »' + e.textContent.trim() + '« er ikke husets tomme flise (' + Math.round(Rr(e).height) + ' px, ' + q.borderTopWidth + ' ' + q.boxShadow.slice(0, 20) + ')'); });
     /* 4) intet indhold er væk */
     var afdT = afd(); MAAL.push('afsnit ' + afdT.length);
     var forvent = afdS.filter(function (x) { return x !== 'Aktive kunder lige nu' && x !== 'Tidligere aktivitet'; }).concat(['Aktivitet']);
@@ -208,6 +216,11 @@ setTimeout(async function () {
     tjek(!over.length, '8) ' + over.length + ' elementer går over skærmkanten (' + over.slice(0, 3).map(function (e) { return (e.id || e.className || e.tagName) + ''; }).join(' · ') + ')');
     if (A) { var ud = [].filter.call(A.querySelectorAll('*'), function (e) { return syn(e) && !(e.parentElement && e.parentElement.closest('.hjr-t')) && Rr(e).right > Rr(A).right + 1; }); tjek(!ud.length, '8) tekst går ud over Aktivitet-flisen (' + ud.length + ')'); }
     tjek(document.documentElement.scrollWidth <= W, '8) vandret rul: ' + document.documentElement.scrollWidth + '/' + W);
+    try { var dI = datoDK(new Date()); CRM_AFTALER = (CRM_AFTALER || []).filter(function (x) { return x.dato !== dI; }); HAENG = (HAENG || []).filter(function (x) { return x.dato !== dI; }); var dataGem = data; data = function () { dataGem(); CRM_AFTALER = CRM_AFTALER.filter(function (x) { return x.dato !== dI; }); HAENG = HAENG.filter(function (x) { return x.dato !== dI; }); };
+      await tegn(true); var idT = [].filter.call(c().querySelectorAll('[data-doer="hjafd-idag"] .bs3-fl'), syn)[0];
+      tjek(!!idT && /Ingen aftaler i dag/.test(idT.textContent), '24) »Ingen aftaler i dag.« vises ikke, når dagen er tom (' + (idT ? idT.textContent.trim().slice(0, 30) : 'ingen flise') + ')');
+      if (idT) { for (var an2 = idT.parentElement; an2 && an2 !== c(); an2 = an2.parentElement) { var ab2 = getComputedStyle(an2).backgroundColor; tjek(ab2 === 'rgba(0, 0, 0, 0)' || ab2 === 'rgb(244, 247, 250)', '24) »Ingen aftaler i dag.« står i en flise (' + ab2 + ')'); } var qi = getComputedStyle(idT); tjek(hvidFl(idT) && qi.borderTopWidth === '1px' && qi.borderTopColor === 'rgb(222, 222, 222)' && Math.abs(Rr(idT).height - 66) <= 1, '24) »Ingen aftaler i dag.« er en flad flise uden form (' + Math.round(Rr(idT).height) + ' px · ' + qi.borderTopWidth + ' · ' + qi.boxShadow.slice(0, 24) + ')'); }
+      data = dataGem; } catch (e) { tjek(false, '24) tom dag kunne ikke måles: ' + e.message); }
     HJEMROLIG_TAENDT = KOD; try { hjovsCssSync(); } catch (e) {}   /* kontakten tilbage, som den står i koden */
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   console.log('SELE HJEMROLIG MAAL ' + W + ': ' + MAAL.join(' · ')); fejl.forEach(function (f) { console.log('SELE HJEMROLIG FEJL ' + W + ': ' + f); });
