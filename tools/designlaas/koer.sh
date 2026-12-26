@@ -3293,6 +3293,16 @@ for AM2B in "390 844" "1440 940"; do
   echo "${UDAM2:-SELE AUTOMAIL2 FEJL $1: ingen maaling}"
   echo "$UDAM2" | grep -q "SELE AUTOMAIL2 OK $1" || HERO_OK=0
 done
+# VELKOMSTKODE (Idas klik 26/12 »Ja, fjern det« om »vi skal have fjernet dette med kollegakoden også»): velkomstmailens standard = Idas live tekst uden kollegakoden.
+# Modproevet: faldt paa 4011 (4 fund pr. bredde), bestaar med rettelsen (4 tjek). probe-velkomstkode.js paa 390 og 1440.
+KVKK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-velkomstkode.js")
+for VKKB in "390 844" "1440 940"; do
+  set -- $VKKB
+  RAAVKK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KVKK" 2>&1)
+  UDVKK=$(echo "$RAAVKK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VELKOMSTKODE')
+  echo "${UDVKK:-SELE VELKOMSTKODE FEJL $1: ingen maaling}"
+  echo "$UDVKK" | grep -q "SELE VELKOMSTKODE OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")
