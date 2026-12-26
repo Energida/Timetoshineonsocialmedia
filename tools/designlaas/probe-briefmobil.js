@@ -4,7 +4,8 @@
    390 · på første skærm, UDEN at rulle og over bundmenuen: (a) mindst tre trin, hver en flise med synlig kant, mindst 44 høj, og et tryk i midten rammer den · (b) trinene med indhold (Fakta, Idéen) har fast kant,
    de tomme (Fang dem, Fasthold, Handle) stiplet · (c) præcis én vej videre (.bm-videre), mindst 44 høj, med næste trins navn, og et tryk går til næste trin — også med en titel på seks linjer · ingen »Idéen«-overskrift
    over Fakta · at åbne briefen skriver intet · uden underkontakten åbner briefen på Fakta (låsen 22/11); med BRIEFMOBIL_IDEEN_FOERST åbner en brief med udfyldt Idéen på Idéen, og en uden på Fakta.
-   Le Chefs seks punkter (26/12), på 390 og 360: ingen rød ramme (valgt = grå ramme, rød streg, #1A1A1A) · mindst 8 px mellem tekst og ramme · navnene alle på én linje eller samme højde med navnet midt i · kun #DEDEDE/#686868, én form, højst to flisetyper · vejen videre #1A1A1A og 44 · trinene inde i topkortet, sidens baggrund #FFFFFF.
+   Runde 3 (Le Chef 26/12): stregerne (Ida 18/11, 25/10) i stedet for fliserne: fem lige brede, navnet under på én linje (også 360), ingen ramme, rød = her, #686868 = indhold, #DEDEDE = tomt, hele feltet 44 · ingen versaletiket over første flise på de fem trin · de andre etiketter med almindelige bogstaver og 8 px luft.
+   (Før runde 3) Le Chefs seks punkter (26/12), på 390 og 360: ingen rød ramme (valgt = grå ramme, rød streg, #1A1A1A) · mindst 8 px mellem tekst og ramme · navnene alle på én linje eller samme højde med navnet midt i · kun #DEDEDE/#686868, én form, højst to flisetyper · vejen videre #1A1A1A og 44 · trinene inde i topkortet, sidens baggrund #FFFFFF.
    1440 · med kontakten tændt: ingen bm-klasser, de fire trin-fliser som før (computeren må ikke ændres). Faldt på live (4012), består med bygningen. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth;
@@ -26,42 +27,53 @@
       var bund = innerHeight; [].forEach.call(document.querySelectorAll("body *"), function (e) { var c = getComputedStyle(e); if (c.position !== "fixed" || !vis(e)) return; var q = e.getBoundingClientRect(); if (q.top > innerHeight / 2 && q.width > W * 0.8 && q.top < bund) bund = q.top; });
       var T = trin(); tjek(T.length >= 3, "kun " + T.length + " trin på telefonen (skal mindst 3)");
       tjek(nuNavn() === "Fakta", "uden underkontakten skal briefen åbne på Fakta (låsen 22/11), står på »" + nuNavn() + "«");
-      T.forEach(function (b) { var q = b.getBoundingClientRect(), c = getComputedStyle(b), nv = String(b.getAttribute("aria-label") || "").split(",")[0];
+      T.forEach(function (b) { var q = b.getBoundingClientRect(), nv = String(b.getAttribute("aria-label") || "").split(",")[0];
         tjek(q.top >= 0 && q.bottom <= bund, "trinnet »" + nv + "« står ikke på første skærm over bundmenuen (" + Math.round(q.top) + "–" + Math.round(q.bottom) + ", bundmenu " + Math.round(bund) + ")");
-        tjek(q.height >= 44 && q.width >= 44, "trinnet »" + nv + "« er " + Math.round(q.width) + "×" + Math.round(q.height) + " (skal mindst 44×44)");
-        tjek(parseFloat(c.borderTopWidth) >= 1 && c.borderTopStyle !== "none", "trinnet »" + nv + "« har ingen synlig kant, ligner ikke noget, man kan trykke på");
-        var p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); tjek(!!p && (p === b || b.contains(p)), "et tryk midt på »" + nv + "« rammer ikke trinnet");
-        var sp = b.querySelector("span"); tjek(!!sp && sp.scrollWidth <= b.clientWidth + 1, "navnet »" + nv + "« går ud over trinnets kant");
-        var nb = b.nextElementSibling; if (nb && vis(nb)) { var gq = nb.getBoundingClientRect().left - q.right; tjek(Math.abs(gq - 12) <= 0.6, "luften mellem »" + nv + "« og næste trin er " + Math.round(gq * 10) / 10 + " (skal 12)"); }
-        var forv = (nv === "Fakta" || nv === "Idéen") ? "har" : "tom", er = c.borderTopStyle === "dashed" ? "tom" : "har";
-        tjek(forv === er, "»" + nv + "« viser " + (er === "har" ? "indhold (fast kant)" : "tomt (stiplet)") + ", men trinnet er " + (forv === "har" ? "udfyldt" : "tomt"));
-        tjek(c.borderTopColor === "rgb(222, 222, 222)" || c.borderTopColor === "rgb(104, 104, 104)", "»" + nv + "« har kantfarven " + c.borderTopColor + " (kun #DEDEDE eller #686868)"); });
-      /* Le Chefs seks punkter (26/12), målt på 390 og 360 */
-      var seks = function (tag) { var T2 = trin(); if (!T2.length) { fejl.push(tag + ": ingen trin"); return; }
-        var rad = {}, sk = {}, hz = {}, typer = {}, fs = {}, midt = [], linjer = [];
-        T2.forEach(function (b) { var c = getComputedStyle(b), q = b.getBoundingClientRect(), nv = String(b.getAttribute("aria-label") || "").split(",")[0], sp = b.querySelector("span"), st = b.querySelector("b");
-          tjek(c.borderTopColor !== "rgb(252, 36, 4)" && c.borderLeftColor !== "rgb(252, 36, 4)", tag + ": »" + nv + "« har rød ramme (Ida 22/12: aldrig den røde chips på den måde)");
-          if (b.classList.contains("nu")) { tjek(c.borderTopColor === "rgb(222, 222, 222)", tag + ": det valgte trin har ramme " + c.borderTopColor + " (skal grå #DEDEDE som de andre)"); tjek(!!st && getComputedStyle(st).backgroundColor === "rgb(252, 36, 4)", tag + ": det valgte trin har ikke den røde streg"); tjek(!!sp && getComputedStyle(sp).color === "rgb(26, 26, 26)", tag + ": det valgte trins navn er ikke #1A1A1A"); }
-          if (sp) { var rg = document.createRange(); rg.selectNodeContents(sp); var tq = rg.getBoundingClientRect(), bl = parseFloat(c.borderLeftWidth) || 0, br = parseFloat(c.borderRightWidth) || 0, bt = parseFloat(c.borderTopWidth) || 0, bb = parseFloat(c.borderBottomWidth) || 0;
-            var l = tq.left - (q.left + bl), r = (q.right - br) - tq.right, u = (q.bottom - bb) - tq.bottom, o = st ? tq.top - st.getBoundingClientRect().bottom : tq.top - (q.top + bt);
-            tjek(Math.min(l, r, u, o) >= 7.95, tag + ": »" + nv + "« har " + Math.round(Math.min(l, r, u, o) * 10) / 10 + " px mellem tekst og ramme (venstre " + Math.round(l) + ", højre " + Math.round(r) + ", over " + Math.round(o) + ", under " + Math.round(u) + "; skal mindst 8)");
-            midt.push(Math.round((tq.top + tq.bottom) / 2 - q.top)); linjer.push(Math.round(tq.height / (parseFloat(getComputedStyle(sp).lineHeight) || 14))); fs[getComputedStyle(sp).fontSize] = 1; }
-          rad[c.borderTopLeftRadius] = 1; sk[c.boxShadow] = 1; hz[Math.round(q.height)] = 1; typer[c.borderTopStyle + " " + c.borderTopColor] = 1;
-          tjek(c.borderTopColor === "rgb(222, 222, 222)" || c.borderTopColor === "rgb(104, 104, 104)", tag + ": »" + nv + "« har kantfarven " + c.borderTopColor + " (kun #DEDEDE eller #686868)"); });
-        tjek(Object.keys(fs).length === 1, tag + ": navnene står i flere størrelser (" + Object.keys(fs).join(", ") + ")");
-        var enLinje = linjer.every(function (x) { return x === 1; }), ensMidt = Object.keys(hz).length === 1 && Math.max.apply(null, midt) - Math.min.apply(null, midt) <= 1;
-        tjek(enLinje || ensMidt, tag + ": navnene står blandet (linjer " + linjer.join("/") + ", højder " + Object.keys(hz).join("/") + ", midte " + midt.join("/") + ") — alle på én linje, eller samme højde med navnet midt i");
-        tjek(Object.keys(rad).length === 1 && Object.keys(sk).length === 1, tag + ": fliserne har forskellig form (radius " + Object.keys(rad).join(" | ") + "; skygge " + Object.keys(sk).length + " slags)");
-        tjek(Object.keys(typer).length <= 2, tag + ": " + Object.keys(typer).length + " slags fliser i rækken (" + Object.keys(typer).join(" | ") + "; højst ét udtryk for indhold og ét for tomt)");
+        var p = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); tjek(!!p && (p === b || b.contains(p)), "et tryk midt på »" + nv + "« rammer ikke trinnet"); });
+      /* runde 3 (Le Chef 26/12): Idas streger (18/11, 25/10) — målt på 390 og 360 */
+      var seks = function (tag) { var T2 = trin(); if (T2.length < 3) { fejl.push(tag + ": kun " + T2.length + " trin"); return; }
+        var bredder = {};
+        T2.forEach(function (b, i) { var c = getComputedStyle(b), q = b.getBoundingClientRect(), nv = String(b.getAttribute("aria-label") || "").split(",")[0], sp = b.querySelector("span"), st = b.querySelector("b");
+          var forv = (nv === "Fakta" || nv === "Idéen") ? "har" : "tom";
+          tjek(q.height >= 44 && q.width >= 44, tag + ": trykfeltet for »" + nv + "« er " + Math.round(q.width) + "×" + Math.round(q.height) + " (streg + navn skal mindst 44)");
+          tjek(parseFloat(c.borderTopWidth) === 0 && parseFloat(c.borderLeftWidth) === 0 && c.boxShadow === "none" && (c.backgroundColor === "rgba(0, 0, 0, 0)" || c.backgroundColor === "transparent"), tag + ": »" + nv + "« har ramme, skygge eller flade (stregerne står uden ramme om navnet)");
+          bredder[Math.round(q.width)] = 1;
+          if (st) { var sb = getComputedStyle(st).backgroundColor, sq = st.getBoundingClientRect(); var sc = getComputedStyle(st).borderTopColor; var ok = b.classList.contains("nu") ? "rgb(252, 36, 4)" : forv === "har" ? "rgb(104, 104, 104)" : "rgb(255, 255, 255)"; if (!b.classList.contains("nu") && forv !== "har") tjek(sc === "rgb(222, 222, 222)" && parseFloat(getComputedStyle(st).borderTopWidth) >= 1, tag + ": den tomme streg for »" + nv + "« har ikke grå ramme #DEDEDE (tom = hul streg)");
+            tjek(sb === ok, tag + ": stregen for »" + nv + "« er " + sb + " (skal " + ok + ": rød = her, fyldt #686868 = har indhold, hul med #DEDEDE-ramme = tomt)"); tjek(sq.width >= q.width - 1 && sq.height >= 4, tag + ": stregen for »" + nv + "« fylder ikke trinnets bredde"); } else fejl.push(tag + ": »" + nv + "« har ingen streg");
+          if (sp) { var rg = document.createRange(); rg.selectNodeContents(sp); var tq = rg.getBoundingClientRect(), lh = parseFloat(getComputedStyle(sp).lineHeight) || 14, okf = forv === "har" ? "rgb(26, 26, 26)" : "rgb(104, 104, 104)";
+            var tops = []; [].forEach.call(rg.getClientRects(), function (x) { if (x.width > 0.5 && !tops.some(function (y) { return Math.abs(y - x.top) < 4; })) tops.push(x.top); }); tjek(tops.length === 1, tag + ": navnet »" + nv + "« står på " + tops.length + " linjer (skal én)");
+            tjek(tq.left >= q.left - 0.5 && tq.right <= q.right + 0.5, tag + ": navnet »" + nv + "« går ud over sit trykfelt (" + Math.round(tq.width) + " i " + Math.round(q.width) + ")");
+            tjek(st && tq.top >= st.getBoundingClientRect().bottom, tag + ": navnet »" + nv + "« står ikke under stregen");
+            tjek(getComputedStyle(sp).color === okf, tag + ": navnet »" + nv + "« er " + getComputedStyle(sp).color + " (skal " + okf + ")"); }
+          var nb = T2[i + 1]; if (nb) { var gq = nb.getBoundingClientRect().left - q.right; tjek(gq >= -0.5 && gq <= 8.5, tag + ": mellemrummet efter »" + nv + "« er " + Math.round(gq) + " px"); } });
+        tjek(Object.keys(bredder).length === 1, tag + ": stregerne er ikke lige brede (" + Object.keys(bredder).join("/") + ")");
+        tjek(T2.filter(function (b) { return b.classList.contains("nu"); }).length === 1, tag + ": ikke præcis ét trin er »her«");
         var vi = [].filter.call(document.querySelectorAll("#screen7 .bm-videre"), vis)[0];
         if (vi) { var vc = getComputedStyle(vi), vs = vi.querySelector("svg"), vsp = vi.querySelector("span"), vq2 = vi.getBoundingClientRect();
           tjek(vc.color === "rgb(26, 26, 26)" && (!vsp || getComputedStyle(vsp).color === "rgb(26, 26, 26)") && (!vs || getComputedStyle(vs).color === "rgb(26, 26, 26)"), tag + ": vejen videre står i " + (vsp ? getComputedStyle(vsp).color : vc.color) + " (skal #1A1A1A, tekst og pil)");
-          tjek(vq2.height >= 44 && vq2.width >= 44, tag + ": vejen videres trykfelt er " + Math.round(vq2.width) + "×" + Math.round(vq2.height) + " (skal mindst 44)"); } else fejl.push(tag + ": ingen vej videre");
+          tjek(vq2.height >= 44 && vq2.width >= 44, tag + ": vejen videres trykfelt er " + Math.round(vq2.width) + "×" + Math.round(vq2.height) + " (skal mindst 44)");
+          var tr0 = T2[0].getBoundingClientRect(); tjek(vq2.bottom <= tr0.top, tag + ": pillen står ikke over stregerne"); } else fejl.push(tag + ": ingen vej videre");
         var kt = document.getElementById("b3Kort"), tr = document.getElementById("b3Trin");
-        tjek(!!kt && !!tr && kt.contains(tr) && getComputedStyle(tr).boxShadow === "none", tag + ": trinene står i deres egen flise under topkortet (to flisers skygger mødes i mellemrummet)");
+        tjek(!!kt && !!tr && kt.contains(tr) && getComputedStyle(tr).boxShadow === "none", tag + ": stregerne står ikke inde i topkortet");
         tjek(getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)", tag + ": sidens baggrund er " + getComputedStyle(document.body).backgroundColor + " (Contentkalenderens #FFFFFF)"); };
-      seks("390");
-      if (window.frameElement) { var fr = window.frameElement, gl = fr.style.width; fr.style.width = "360px"; await V(1500); seks("360"); fr.style.width = gl; await V(1200); }
+      /* B og C på alle fem trin (kun telefonen, kun med kontakten): ingen versaletiket over første flise; de andre etiketter med almindelige bogstaver og 8 px luft til feltet */
+      var versaler = async function (tag) { var sider = [["Fakta", "briefProcesTrin(0)"], ["Idéen", "briefProcesTrin(1)"], ["Fang dem", "briefProcesGaa(1)"], ["Fasthold dem", "briefProcesGaa(2)"], ["Få dem til at handle", "briefProcesGaa(3)"]];
+        for (var i = 0; i < sider.length; i++) { try { (new Function(sider[i][1]))(); } catch (e) {} await V(1400); var nv = sider[i][0];
+          var wrap = document.getElementById("briefWrap"); if (!wrap) continue;
+          [].forEach.call(wrap.querySelectorAll("*"), function (e) { if (!vis(e)) return; var c = getComputedStyle(e), t = ""; e.childNodes.forEach(function (x) { if (x.nodeType === 3) t += x.textContent; }); t = t.trim();
+            if (t && c.textTransform === "uppercase") fejl.push(tag + " " + nv + ": »" + t.slice(0, 30) + "« står med versaler");
+            var bf = getComputedStyle(e, "::before"); if (bf.content && bf.content !== "none" && bf.content !== "normal" && bf.content.length > 4 && bf.textTransform === "uppercase") fejl.push(tag + " " + nv + ": versaletiket " + bf.content + " over en flise");
+            if (t && (e.classList.contains("mb-versal") || e.classList.contains("mb-tekstknap"))) { var q = e.getBoundingClientRect(), naer = null;
+              [].forEach.call(wrap.querySelectorAll("input, textarea, select, button, [class*='kort'], [class*='flise']"), function (f) { if (f === e || f.contains(e) || e.contains(f) || !vis(f)) return; var fq = f.getBoundingClientRect(); if (fq.right <= q.left || fq.left >= q.right) return;
+                var cf = getComputedStyle(f); if (!(parseFloat(cf.borderTopWidth) >= 1 || cf.boxShadow !== "none" || /INPUT|TEXTAREA|SELECT/.test(f.tagName))) return;
+                var d = fq.top >= q.bottom - 0.5 ? fq.top - q.bottom : q.top >= fq.bottom - 0.5 ? q.top - fq.bottom : -1; if (d >= -0.5 && d < 40 && (naer === null || d < naer)) naer = d; });
+              tjek(naer === null || naer >= 7.5, tag + " " + nv + ": etiketten »" + t.slice(0, 30) + "« har " + (naer === null ? "-" : Math.round(naer)) + " px luft til feltet (skal mindst 8)"); } });
+          [].filter.call(wrap.querySelectorAll(".mb-versal, .mb-tekstknap"), vis).forEach(function (e) { var nb = e.nextElementSibling; if (!nb || !vis(nb)) return; var q = e.getBoundingClientRect(), nq = nb.getBoundingClientRect(); if (Math.abs(q.top - nq.top) > 4) return; tjek(nq.left - q.right >= 8, tag + " " + nv + ": »" + (e.innerText || "").trim().slice(0, 20) + "« og »" + (nb.innerText || "").trim().slice(0, 20) + "« står klistret sammen (" + Math.round(nq.left - q.right) + " px)"); });
+          var hv = [].filter.call(wrap.querySelectorAll(".b3h-o"), vis); tjek(hv.length === 0, tag + " " + nv + ": overskriften »" + (hv[0] ? hv[0].innerText.trim() : "") + "« står over første flise (én overskrift pr. side)");
+          var ik = [].filter.call(wrap.querySelectorAll(".basis-kort.b3-ide"), vis).filter(function (e) { var cc = getComputedStyle(e, "::before").content; return cc && cc !== "none" && cc !== "normal"; }); tjek(ik.length === 0, tag + " " + nv + ": »Idéen« står over første flise"); }
+        try { briefProcesTrin(0); } catch (e) {} await V(1400); };
+      seks("390"); await versaler("390");
+      if (window.frameElement) { var fr = window.frameElement, gl = fr.style.width; fr.style.width = "360px"; await V(1500); seks("360"); await versaler("360"); fr.style.width = gl; await V(1200); }
       var VI = [].filter.call(document.querySelectorAll("#screen7 .bm-videre"), vis);
       tjek(VI.length === 1, VI.length + " veje videre på første skærm (skal præcis 1)");
       if (VI.length === 1) { var vq = VI[0].getBoundingClientRect(); tjek(vq.top >= 0 && vq.bottom <= bund, "vejen videre står ikke på første skærm over bundmenuen"); tjek(vq.height >= 44, "vejen videre er " + Math.round(vq.height) + " høj (skal 44)");
@@ -89,5 +101,5 @@
     window.ideUpdate = glUpd;
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE BRIEFMOBIL FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE BRIEFMOBIL FEJL " + W + ": " + fejl.length + " fund" : "SELE BRIEFMOBIL OK " + n + " " + W + ": " + (W < 900 ? "trinene er fliser på første skærm (fast kant = indhold, stiplet = tomt), én vej videre, titlen hel (TITELRET), ingen »Idéen« over Fakta, åbner på Fakta (Idéen med underkontakten), skriver intet" : "computeren er uændret med kontakten tændt"));
+  console.log(fejl.length ? "SELE BRIEFMOBIL FEJL " + W + ": " + fejl.length + " fund" : "SELE BRIEFMOBIL OK " + n + " " + W + ": " + (W < 900 ? "Idas streger i topkortet på 390 og 360 (rød = her, #686868 = indhold, #DEDEDE = tomt, navnet på én linje, trykfelt 44), én vej videre, ingen versaletiket over første flise, etiketterne med almindelige bogstaver og 8 px luft på alle fem trin, titlen hel (TITELRET), åbner på Fakta (Idéen med underkontakten), skriver intet" : "computeren er uændret med kontakten tændt"));
 })();
