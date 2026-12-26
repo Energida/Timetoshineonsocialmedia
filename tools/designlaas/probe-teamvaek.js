@@ -47,7 +47,7 @@
       var syn = function (e) { return e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden"; };
       var eget = function (ord) { return [].filter.call(rod.querySelectorAll("*"), function (e) { var t = [].map.call(e.childNodes, function (c) { return c.nodeType === 3 ? c.nodeValue : ""; }).join("").trim(); return t === ord && syn(e); }).length; };
       var txt = (rod.textContent || "").replace(/\s+/g, " ");
-      return { team: !!rod.querySelector(".prof-k-team"), ygt: !!document.getElementById("profilTeamYgt"), overskrift: eget("Team"), kode: /Teamkode/.test(txt), inv: /Inviter en kollega/.test(txt), jegKode: /“Jeg har en kode”/.test(txt) };
+      var tb = rod.querySelector(".prof-k-team .prof-e"); return { teamEt: tb ? (tb.textContent || "").replace(/\s+/g, " ").trim() : "", team: !!rod.querySelector(".prof-k-team"), ygt: !!document.getElementById("profilTeamYgt"), overskrift: [].filter.call(rod.querySelectorAll("*"), function (e) { return (e.textContent || "").replace(/\s+/g, " ").trim() === "Team" && syn(e); }).length, kode: /Teamkode/.test(txt), inv: /Inviter en kollega/.test(txt), jegKode: /“Jeg har en kode”/.test(txt) };
     };
     var kodeVej = async function () {
       var sp = { team: 0, show: [], err: [] }; ["teamProfilStart", "authShow", "authErr", "verifyCode"].forEach(function (k) { gem[k] = window[k]; });
@@ -102,7 +102,7 @@
     window.__TEAMVAEK = false; kald = 0;
     var bT = await lagB();
     var pT = await profil();
-    T(pT.team && pT.ygt && pT.overskrift >= 1, W + ": tændt mangler Profils Team-afsnit hos YOU GOT THIS (team " + pT.team + ", #profilTeamYgt " + pT.ygt + ", overskrift " + pT.overskrift + ")");
+    T(pT.team && pT.ygt && pT.kode, W + ": tændt mangler Profils Team-afsnit hos YOU GOT THIS (team " + pT.team + ", #profilTeamYgt " + pT.ygt + ", teamkode " + pT.kode + ")");
     T(kald >= 1, W + ": tændt hentede Profil ikke teamet (inviter-kollega kaldt " + kald + " gange)");
     var kT = await kodeVej();
     var kxT = klarTekst(); T(kxT === KLAR_GL, W + ": tændt står der i »Så er du klar« »" + kxT + "« — skal være præcis »" + KLAR_GL + "«");
