@@ -26,11 +26,16 @@ setTimeout(async function () {
       });
       return [top, bund];
     };
-    var sk = trin(/^Skriv$/); if (sk) { sk.click(); await V(1200); }   /* briefen kan åbne på Post-fanen */
+    /* SLIDEMOBILUSTABIL (Fejltråden 26/12, faldt hos GitHub på 3983 og OPGPERSON-målegrenen: »1440: Fang dem: værktøjet står ikke fremme«): briefens klikvagt (briefKlikVagtStart,
+       Ida 30/10) sluger ALLE tryk, til briefen har stået fremme i 450 ms — højst ca. 4,5 sek. efter åbningen. Vagten måler med requestAnimationFrame, og på en langsom maskine kom
+       billederne så sent, at prøvens tryk efter faste 3,4 sek. blev slugt. Prøven venter nu på, at vagten er sluppet (tilstanden), før den trykker — som en kunde, der trykker igen.
+       Selve kravet er uændret: står værktøjet ikke fremme efter trykket, falder prøven. */
+    var vagtFri = async function () { for (var g = 0; g < 100; g++) { var r = Date.now() < BRIEF_KLIKVAGT ? BRIEF_KLIKVAGT - Date.now() : 0; if (r <= 0) return; await V(Math.min(200, r + 20)); } t(false, "briefens klikvagt slap aldrig (" + (BRIEF_KLIKVAGT - Date.now()) + " ms tilbage)"); };
+    var sk = trin(/^Skriv$/); if (sk) { await vagtFri(); sk.click(); await V(1200); }   /* briefen kan åbne på Post-fanen */
     var STEDER = [["Fang dem", /^Fang dem$/, "kvHook"], ["Fasthold dem", /^Fasthold( dem)?$/, "kvRod"]];
     for (var s = 0; s < STEDER.length; s++) {
       var navn = STEDER[s][0], b = trin(STEDER[s][1]); if (!b) { t(false, navn + ": trinnet findes ikke"); continue; }
-      b.click(); await V(1500);
+      await vagtFri(); b.click(); await V(1500);
       var rod = document.getElementById(STEDER[s][2]); if (!synlig(rod)) { t(false, navn + ": værktøjet står ikke fremme"); continue; }
       var aktiv = function () { var c = rod.querySelector("canvas#cvC"); return c ? (c.closest(".kv-kort") || c.closest(".kv-flise") || rod) : rod; };
       var ta = rod.querySelectorAll("textarea:not([hidden])");
