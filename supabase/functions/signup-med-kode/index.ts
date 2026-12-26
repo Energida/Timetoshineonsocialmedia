@@ -1,5 +1,24 @@
 // ============================================================================
 // OPRET LOGIN MED KODE · Edge Function "signup-med-kode"
+// UDGAVE 26. december 2026: + LUKKET SELVOPRETTELSE HOLDES PAA SERVEREN.
+// Fundet af Fejltraaden 26/12: funktionen tjekkede kun "aktiv", ikke
+// "login_klar". Lukket selvoprettelse blev kun holdt i appen (custCheckCode),
+// saa et direkte kald med en aktiv kode kunne stadig oprette et login.
+// Nu afvises kaldet med 403 efter samme regel som appen: login_klar = true og
+// forloebet er ikke YOU GOT THIS (dér opretter kollegerne sig med koebekoden,
+// og loftet paa 3 holdes i 2b). En administrator (Ida fra admin) maa fortsat.
+//
+// DE SEKS LINJER (kontraktens regel 3):
+// 1 · Verify JWT: FRA. Undtagelse: kunden opretter sig uden at vaere logget ind.
+// 2 · Hvem maa kalde: alle med en aktiv kode, hvis selvoprettelse er aaben
+//     (eller koden er en YOU GOT THIS-kode); en administrator altid.
+// 3 · Egen authorization: koden (aktiv + login_klar), loftet paa 3 for YOU GOT
+//     THIS, og admin-flaget slaaet op paa kalderens eget token (getUser).
+// 4 · Service-role: ja, kun paa serveren.
+// 5 · Tabeller og data: virksomhedskoder (laeser kode, virksomhed, forloeb,
+//     aktiv, virksomhed_id, login_klar), auth.users (opret; liste for loft og
+//     for en e-mail, der findes; slet kun et efterladt forsoeg, kun som admin).
+// 6 · Direkte omkostning: nej.
 // UDGAVE 28. september 2026: + LOFT PAA 3 ADGANGE for YOU GOT THIS-koder og
 // + virksomhed_id i app_metadata (§2). Resten er uaendret fra 24. august.
 //
@@ -87,11 +106,19 @@ Deno.serve(async (req) => {
   // ---------- 2) Koden skal findes og vaere aktiv ----------
   const { data: kodeRow, error: kodeFejl } = await admin
     .from("virksomhedskoder")
-    .select("kode, virksomhed, forloeb, aktiv, virksomhed_id")
+    .select("kode, virksomhed, forloeb, aktiv, virksomhed_id, login_klar")
     .eq("kode", kode)
     .maybeSingle();
   if (kodeFejl) return svar({ fejl: "Kunne ikke tjekke koden — proev igen." }, 500);
   if (!kodeRow || !kodeRow.aktiv) return svar({ fejl: "Koden er ikke gyldig." }, 400);
+
+  // ---------- 2a) LUKKET SELVOPRETTELSE (26/12) ----------
+  // Samme regel som appens custCheckCode: Ida har allerede oprettet loginet, og
+  // kunden skal logge ind, ikke oprette sig. YOU GOT THIS er undtaget: koeberens
+  // kode er login_klar, og kollegerne opretter sig med den (loftet i 2b).
+  if (kodeRow.login_klar === true && String(kodeRow.forloeb ?? "") !== "YOU GOT THIS" && !erAdmin) {
+    return svar({ fejl: "Loginet er allerede oprettet. Log ind med det brugernavn og den adgangskode, du har faaet af Ida.", lukket: true }, 403);
+  }
 
   const nyBruger = {
     email,
