@@ -2256,6 +2256,17 @@ for HK in "390 844" "1440 940"; do
   echo "${UDHK:-SELE HJOVSKUNDE FEJL $1: ingen maaling}"
   echo "$UDHK" | grep -q "SELE HJOVSKUNDE OK $1" || HERO_OK=0
 done
+# HJEM ROLIG (Ida 26/12: »mit dashboard er en tavle med en million forskellige fliser uden struktur der bare er smidt ind« + skitsen hjem-forslag: »hvem personen var, hvad det var for en virksomhed, og hvad de lavede … klokkeslæt … kun i én linje«; kontakten HJEMROLIG_TAENDT):
+# probe-hjemrolig.js paa 390 og 1440 i Backstage. Slukket er Hjem uroert; taendt er Aktivitet EN flise med 1 px #DEDEDE-streger, hoejst 5 raekker paa en linje (navn · virksomhed · hvad · kl.) + »Vis alle N«, oeverst i hoejre spalte paa 1440 med Kommende aftaler og To-do under,
+# intet afsnit er vaek, to-do og aftaler staar hver i egen flise med 12 px, faerre fliser, baggrund #F4F7FA, intet over kanten. Faldt paa live (4010, ingen kontakt), bestaar med rettelsen (kontakten slukket og taendt i koden).
+cp "$ROD/tools/designlaas/probe-hjemrolig.js" "$MAAL/probe-hjemrolig.js"
+for HJRB in "390 844" "1440 940"; do
+  set -- $HJRB
+  RAAHJR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-hjemrolig.js" 2>&1)
+  UDHJR=$(echo "$RAAHJR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMROLIG')
+  echo "${UDHJR:-SELE HJEMROLIG FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDHJR" | grep -q "SELE HJEMROLIG OK [0-9][0-9]* $1:" || { echo "SELE HJEMROLIG FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # PLUSSET PÅ BACKSTAGES HJEM (Ida 17/12 via Le Chef: »jeg mangler bare det der plus på forsiden, så jeg kan oprette aftaler … skrive ting ind … og idéer til manus«): kontakten HJEM_PLUS_TIL.
 # Slukket: Hjem som før. Tændt: ét plus, »Tilføj« med Aftale · Jeg skal bare have skrevet det ned · Idé til manus, hvert ark med mikrofon og gemt det rigtige sted (gemmevejene stubbet). Faldt på 3797.
 KHP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemplus.js")
