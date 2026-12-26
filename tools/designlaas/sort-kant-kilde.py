@@ -11,7 +11,7 @@ her = os.path.dirname(os.path.abspath(__file__))
 arg = [a for a in sys.argv[1:] if not a.startswith("--")]
 fil = arg[0] if arg else os.path.join(her, "..", "..", "index.html")
 s = open(fil, encoding="utf-8").read()
-css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", s, re.S))
+css = "\n".join(["".join(_g) for _g in re.findall(r"<style[^>]*>(.*?)</style>|<script type=\"text/x-css\"[^>]*>(.*?)</script>", s, re.S)])
 css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
 SORT = r"(#1a1a1a\b|#000000\b|#000\b|#111111\b|#111\b|\bblack\b|var\(--black\)|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*\)|rgba?\(\s*26\s*,\s*26\s*,\s*26\s*\))"
 EGENSKAB = r"(border|outline)(-(top|right|bottom|left))?(-color)?$|background(-color)?$|box-shadow$"

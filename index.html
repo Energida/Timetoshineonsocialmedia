@@ -76182,6 +76182,7 @@ async function venterNej(i) {
   }
 }
 async function dashForsideTegn() {
+  try { if (typeof hjovsCssSync === "function") hjovsCssSync(); } catch (e) {}   /* HJOVS-CSS før Hjem tegnes (intet blink uden stil) */
   const el = document.getElementById("bsForside"); if (!el) return;
   let venter = []; try { venter = await venterHent(); } catch (e) { venter = []; }
   const nu = new Date(), t = nu.getHours();
@@ -83817,7 +83818,7 @@ function somKundeFejl(kode) {
   try { appKlar(); } catch(e) {}   /* en fejlbesked skal SES — taeppet maa aldrig staa over den */
   /* Kundens opsætning kunne ikke hentes — typisk fordi adminbrugeren ikke har
      læseadgang til kundens egen række. Vis det tydeligt frem for at gætte. */
-  document.body.classList.remove("dash-mode");
+  document.body.classList.remove("dash-mode"); try { hjovsCssSync(); } catch (e) {}
   /* Ida 30/7: admin-brugeren på b2b skal ALDRIG møde en blindgyde — send hende direkte
      til Energida Studio i stedet for at vise "kunne ikke hentes"-kortet. Kortet består
      kun for det RIGTIGE fejltilfælde (se-som-kunde uden læseadgang). */
@@ -83931,7 +83932,7 @@ function route() {
   if (somKNu && decodeURIComponent(somKNu).toUpperCase() !== SOM_KUNDE) { location.reload(); return; }
   if (SOM_KUNDE) {
     /* dash-nav blev haengende fra Backstage (MAALT paa Idas iPhone 19/9 kl. 09.23: siden var greige, ikke hvid — den hvide b2b-regel udelukker .dash-nav). Som kunde ser Ida praecis det, kunden ser. */
-    document.body.classList.remove("dash-mode"); document.body.classList.remove("dash-nav"); somKundeBanner();
+    document.body.classList.remove("dash-mode"); document.body.classList.remove("dash-nav"); try { hjovsCssSync(); } catch (e) {} somKundeBanner();
     const note = document.querySelector(".api-note"); if (note) note.style.display = "none";   // testfeltet hoerer ikke hjemme hos kunden
     const ag = document.getElementById("authGate"); if (ag) ag.style.display = "none";         // aldrig login-blink i som kunde-visningen
     try { appKlar(); } catch(e) {}
@@ -83948,10 +83949,10 @@ function route() {
     }
     return;
   }
-  if (DEPLOY === "app") { document.body.classList.remove("dash-mode"); return; }   // altid kunde-app
-  if (DEPLOY === "crm") { document.body.classList.add("dash-mode"); renderDash(); return; }  // altid dashboard
-  if (location.hash === "#admin" || /^#admin&/.test(location.hash)) { document.body.classList.add("dash-mode"); renderDash(); }   /* #admin&… er en dyb adresse fra »Åbn i ny fane« (13/12) */
-  else { document.body.classList.remove("dash-mode"); }
+  if (DEPLOY === "app") { document.body.classList.remove("dash-mode"); try { hjovsCssSync(); } catch (e) {} return; }   // altid kunde-app
+  if (DEPLOY === "crm") { document.body.classList.add("dash-mode"); try { hjovsCssSync(); } catch (e) {} renderDash(); return; }  // altid dashboard
+  if (location.hash === "#admin" || /^#admin&/.test(location.hash)) { document.body.classList.add("dash-mode"); try { hjovsCssSync(); } catch (e) {} renderDash(); }   /* #admin&… er en dyb adresse fra »Åbn i ny fane« (13/12) */
+  else { document.body.classList.remove("dash-mode"); try { hjovsCssSync(); } catch (e) {} }
 }
 window.addEventListener("hashchange", route);
 
@@ -86728,6 +86729,7 @@ function dashLogudGrundVis() {
   try { const g = localStorage.getItem("energida_logud_grund") || ""; let el = document.getElementById("loginGrund"); if (!el) { const h = document.querySelector("#dashLogin h2"); if (!h) return; el = document.createElement("div"); el.id = "loginGrund"; el.style.cssText = "font-size:11.5px;color:var(--gray3);margin:-10px 0 14px;line-height:1.5;"; h.insertAdjacentElement("afterend", el); } el.textContent = g ? "Logget ud: " + g + " · v" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "?") : ""; } catch (e) {}
 }
 async function renderDash() {
+  try { hjovsCssSync(); } catch (e) {}   /* HJOVS-CSS før Backstage tegnes */
   try { document.title = "Energida Studio"; } catch(e) {}   // paraplyen (Ida 21/7)
   const logo = document.getElementById("dashLogo");
   if (logo && !logo.getAttribute("src")) logo.src = document.querySelector(".logo-img").src;
@@ -88354,7 +88356,7 @@ async function woGlemtKode(btn) {
   woGateFejl("Findes der en konto på den e-mail, er der nu sendt et link til den.");
 }
 async function woStudioVis() {
-  document.body.classList.add("workout-doer", "has-nav", "dash-mode", "dash-nav");
+  document.body.classList.add("workout-doer", "has-nav", "dash-mode", "dash-nav"); try { hjovsCssSync(); } catch (e) {}
   document.body.classList.remove("paa-login");
   const lg = document.getElementById("dashLogin"); if (lg) lg.style.display = "none";
   const dm = document.getElementById("dashMain"); if (dm) dm.style.display = "block";
@@ -104396,7 +104398,19 @@ async function indeHvadHent(rk) {
    TÆNDT i koden 24/12 efter Idas ja til v13 (»Ja, læg det ud«, set på 390 og 1440); ?hjovs=1 virker stadig. Spærre: HJOVS (probe-hjovs.js). */
 let HJOVS_TAENDT = true;   /* TÆNDT 24/12: Idas ja til v13 (»Ja, læg det ud«, via Le Chef), set på 390 og 1440 */
 function hjOvsTil() { try { return HJOVS_TAENDT || /[?&]hjovs=1/.test(location.search); } catch (e) { return HJOVS_TAENDT; } }
-try { if (hjOvsTil()) document.documentElement.classList.add("hjovs"); } catch (e) {}
+/* HJOVS-CSS KUN I BACKSTAGE (Le Chef 26/12, nedbrud: kundens Kalender-rute blokerede +18 % hos GitHub i hjovs-3): de 406 KB HJOVS-regler (script#hjovsCss, type text/x-css)
+   bliver først til style#hjemOverskrifterOver — på sin gamle plads lige før style#adminlinks — når Backstage er åben med HJOVS tændt, og klassen hjovs står kun på <html> dér.
+   Kaldes, før Hjem tegnes (dashForsideTegn, renderDash), og hver gang dash-mode skifter (route, som kunde, Studio). På kundens sider er reglerne aldrig aktive. Spærre: HJOVSCSS i probe-hjovskunde.js og probe-hjovs.js. */
+function hjovsCssSync() {
+  try {
+    const paa = hjOvsTil() && !!document.body && document.body.classList.contains("dash-mode");
+    let st = document.getElementById("hjemOverskrifterOver");
+    if (paa && !st) { const kilde = document.getElementById("hjovsCss"); if (kilde) { st = document.createElement("style"); st.id = "hjemOverskrifterOver"; st.textContent = kilde.textContent; const al = document.getElementById("adminlinks"); if (al && al.parentNode) al.parentNode.insertBefore(st, al); else document.head.appendChild(st); } }
+    if (st) st.disabled = !paa;
+    document.documentElement.classList.toggle("hjovs", paa);
+  } catch (e) {}
+}
+hjovsCssSync();
 
 /* HJOVS · gennemgangen 23/12 (Le Chef, punkt 2 og 9): på computeren ender de to spalter i samme højde — den nederste flise i den korteste spalte bliver lige så meget højere (data-hjovs-flugt);
    og plusset står på »Aktive kunder lige nu«-linjen på alle computerbredder. Måles igen, hver gang Hjem skifter højde. Kun med HJOVS tændt. */
@@ -104547,6 +104561,7 @@ function hjAftaleKlik(id) {
 }
 /* ---------- HJEM = DAGEN ---------- */
 async function dashForsideTegn() {
+  try { if (typeof hjovsCssSync === "function") hjovsCssSync(); } catch (e) {}   /* HJOVS-CSS før Hjem tegnes (intet blink uden stil) */
   hjNyCss();   /* Hjem 2-stilen følger kontakten (13/12) */
   try { manusKurserHent(); leadProdukterHent(); } catch (e) {}   /* onlinekurserne og produkterne hentes, naar Backstage aabner, saa Tøm hovedet har dem (26/9) */
   const el = document.getElementById("bsForside"); if (!el) return;
@@ -121129,7 +121144,7 @@ html body:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7
    Afsnittenes navne (.ks2-rn, .ks2-e) og talfliserne (.ks2-te) står i Poppins med almindelige bogstaver og uden spatiering — samme størrelse og grå som før. Navnet står over flisen (låst 22/12). REN FEJL. Spærre: VERSALKS. */
 html body:not(#vk1):not(#vk2):not(#vk3):not(#vk4):not(#vk5):not(#vk6):not(#vk7):not(#vk8):not(#vk9):not(#vk10) .ks2 .ks2-rn, html body:not(#vk1):not(#vk2):not(#vk3):not(#vk4):not(#vk5):not(#vk6):not(#vk7):not(#vk8):not(#vk9):not(#vk10) .ks2 .ks2-e, html body:not(#vk1):not(#vk2):not(#vk3):not(#vk4):not(#vk5):not(#vk6):not(#vk7):not(#vk8):not(#vk9):not(#vk10) .ks2 .ks2-te { text-transform:none !important; letter-spacing:0 !important; }
 </style>
-<style id="hjemOverskrifterOver">
+<script type="text/x-css" id="hjovsCss">
 /* HJOVS (Ida 23/12 via Le Chef, dashboard-ordre 2 og 3; SLUKKET bag HJOVS_TAENDT / ?hjovs=1): på Backstages Hjem står hver afdelings Poppins-overskrift frit OVER sin hvide flise (låst 22/12), aldrig inde i den.
    1) afdelinger, der kun er en ramme om andre ting, bliver gennemsigtige; 2) flisen er den samme hvide flise med den dybe skygge (DEN STØRSTE REGEL) og hvid ramme, og dens overskrift løftes op over den;
    3) talfliser og kapløbets fliser står hver i sin egen flise under overskriften — ingen flise i en flise; 4) »Aktive kunder lige nu« og »Dagens aktivitet« er to fliser, hver række én linje. */
@@ -121718,7 +121733,7 @@ html.hjovs body:not(#ho0):not(#ho1):not(#ho2):not(#ho3):not(#ho4):not(#ho5):not(
 html.hjovs body:not(#ho0):not(#ho1):not(#ho2):not(#ho3):not(#ho4):not(#ho5):not(#ho6):not(#ho7):not(#ho8):not(#ho9):not(#ho10):not(#ho11):not(#ho12):not(#ho13):not(#ho14):not(#ho15):not(#ho16):not(#ho17):not(#ho18):not(#ho19):not(#ho20):not(#ho21):not(#ho22):not(#ho23):not(#ho24):not(#ho25):not(#ho26):not(#ho27):not(#ho28):not(#ho29):not(#ho30):not(#ho31):not(#ho32):not(#ho33):not(#ho34):not(#ho35):not(#ho36):not(#ho37):not(#ho38):not(#ho39):not(#hjovsQ):not(#hjovsR):not(#hjovsS):not(#hjovsT):not(#hjovsX):not(#hjovsY):not(#hjovsZ):not(#hv9a):not(#hv9b):not(#hv10a):not(#hv11a):not(#hv11b):not(#hv12a):not(#hv13a) .bs-hjem-c #bsInde .ind-h { white-space:normal !important; overflow:visible !important; text-overflow:clip !important; }
 html.hjovs body:not(#ho0):not(#ho1):not(#ho2):not(#ho3):not(#ho4):not(#ho5):not(#ho6):not(#ho7):not(#ho8):not(#ho9):not(#ho10):not(#ho11):not(#ho12):not(#ho13):not(#ho14):not(#ho15):not(#ho16):not(#ho17):not(#ho18):not(#ho19):not(#ho20):not(#ho21):not(#ho22):not(#ho23):not(#ho24):not(#ho25):not(#ho26):not(#ho27):not(#ho28):not(#ho29):not(#ho30):not(#ho31):not(#ho32):not(#ho33):not(#ho34):not(#ho35):not(#ho36):not(#ho37):not(#ho38):not(#ho39):not(#hjovsQ):not(#hjovsR):not(#hjovsS):not(#hjovsT):not(#hjovsX):not(#hjovsY):not(#hjovsZ):not(#hv9a):not(#hv9b):not(#hv10a):not(#hv11a):not(#hv11b):not(#hv12a):not(#hv13a) .bs-hjem-c #dtTabelSek .dt-pil { width:auto !important; min-width:112px !important; max-width:none !important; overflow:visible !important; text-overflow:clip !important; white-space:nowrap !important; }
 html.hjovs body:not(#ho0):not(#ho1):not(#ho2):not(#ho3):not(#ho4):not(#ho5):not(#ho6):not(#ho7):not(#ho8):not(#ho9):not(#ho10):not(#ho11):not(#ho12):not(#ho13):not(#ho14):not(#ho15):not(#ho16):not(#ho17):not(#ho18):not(#ho19):not(#ho20):not(#ho21):not(#ho22):not(#ho23):not(#ho24):not(#ho25):not(#ho26):not(#ho27):not(#ho28):not(#ho29):not(#ho30):not(#ho31):not(#ho32):not(#ho33):not(#ho34):not(#ho35):not(#ho36):not(#ho37):not(#ho38):not(#ho39):not(#hjovsQ):not(#hjovsR):not(#hjovsS):not(#hjovsT):not(#hjovsX):not(#hjovsY):not(#hjovsZ):not(#hv9a):not(#hv9b):not(#hv10a):not(#hv11a):not(#hv11b):not(#hv12a):not(#hv13a) .bs-hjem-c #dtTabelSek .dt-tabel { justify-content:space-between !important; }
-</style>
+</script>
 <style id="adminlinks">
 /* HØJREKLIK › »ÅBN I NY FANE« (Ida 13/12): chips, menupunkter og kundenavne er nu <a>. De skal se ud præcis som før: ingen understregning, ingen linkfarve, husets egen skrift. */
 html body.dash-mode a.dsb-doer, html body.dash-mode a.dsb-under, html body.dash-mode a.hj-gv-chip { text-decoration:none; -webkit-tap-highlight-color:transparent; }

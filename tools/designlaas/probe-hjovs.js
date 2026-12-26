@@ -15,6 +15,11 @@ setTimeout(async function () {
     [['ZZMIA', 'Mia Kirk Nørgaard'], ['ZZHIN', 'Hinges Hus'], ['ZZACO', 'ACORNS.dk'], ['ZZLIN', 'Lines Blomster']].forEach(function (x) { VIRKSOMHEDSKODER[x[0]] = { virksomhed: x[1], type: 'kursus', forloeb: 'YOU GOT THIS', aktiv: true }; });
     try { await dtHentKoer(); dtTegn(); } catch (e) {}
     tjek(typeof HJOVS_TAENDT !== 'undefined' && HJOVS_TAENDT === true, 'kontakten HJOVS_TAENDT findes ikke eller står slukket i koden (tændt 24/12 efter Idas ja til v13)');
+    /* HJOVSCSS (Le Chef 26/12): i Backstage står HJOVS-reglerne som aktiv <style id="hjemOverskrifterOver"> på den gamle plads lige før <style id="adminlinks">, og <html> har klassen hjovs (kundens side måles i probe-hjovskunde.js) */
+    (function () { var st = document.getElementById('hjemOverskrifterOver'), al = document.getElementById('adminlinks');
+      tjek(!!st && st.tagName === 'STYLE' && !!st.sheet && !st.sheet.disabled && st.sheet.cssRules.length > 400, 'HJOVSCSS: HJOVS-reglerne er ikke aktive i Backstage (' + (st ? st.tagName + ' · ' + (st.sheet ? st.sheet.cssRules.length + ' regler' + (st.sheet.disabled ? ', slået fra' : '') : 'intet ark') : 'ingen <style id="hjemOverskrifterOver">') + ')');
+      tjek(!!st && !!al && st.nextElementSibling === al, 'HJOVSCSS: HJOVS-reglerne står ikke lige før <style id="adminlinks"> (rækkefølgen afgør, hvilke regler der vinder)');
+      tjek(document.documentElement.classList.contains('hjovs'), 'HJOVSCSS: <html> mangler klassen hjovs i Backstage'); })();
     /* slukket-tjekket slukker selv kontakten først (som KALDAGTOP-rettelsen 24/12) — så måler det den slukkede side, også når kontakten står tændt i koden */
     HJOVS_TAENDT = false; document.documentElement.classList.remove('hjovs'); visDashSide('overblik'); await V(2500); try { await liveOverblikTegn(true); } catch (e) {} try { hjTodoTegn(false); } catch (e) {} data(); await V(800);
     tjek(!document.documentElement.classList.contains('hjovs'), 'slukket: html har klassen hjovs');

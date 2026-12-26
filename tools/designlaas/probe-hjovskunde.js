@@ -24,6 +24,11 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {}
     if (document.body.classList.contains("dash-mode")) fejl.push("prøven står i Backstage, ikke som kunde");
+    /* HJOVSCSS (Le Chef 26/12, nedbrud hjovs-3: kundens Kalender blokerede +18 %): på kundens sider er HJOVS-reglerne aldrig aktive — ingen aktiv <style id="hjemOverskrifterOver"> og ingen html.hjovs, selv om kontakten står tændt i koden */
+    var hcAktiv = [].some.call(document.styleSheets, function (ss) { try { return ss.ownerNode && ss.ownerNode.id === "hjemOverskrifterOver" && !ss.disabled; } catch (e) { return false; } });
+    if (hcAktiv) fejl.push("HJOVSCSS: HJOVS-reglerne (<style id=\"hjemOverskrifterOver\">) er aktive på kundens side — de skal kun indlæses i Backstage");
+    if (document.documentElement.classList.contains("hjovs")) fejl.push("HJOVSCSS: <html> har klassen hjovs på kundens side — den skal kun stå i Backstage");
+    maal.push("HJOVS-CSS på kundens side " + (hcAktiv ? "aktiv" : "inaktiv"));
     var dg = function (k) { var d = new Date(); d.setDate(d.getDate() + k); return d.toLocaleDateString("sv-SE"); };
     try { (window.IDEER || IDEER).push({ id: "hk1", titel: "Gaven til ham der har alt", soejle: "Produkt", type: "Reel", status: "Planlagt", dato: dg(1) }, { id: "hk2", titel: "Bag om butikken", soejle: "Bag om", type: "Opslag", status: "Planlagt", dato: dg(2) }, { id: "hk3", titel: "Kunden fortæller", soejle: "Kunder", type: "Reel", status: "Brief i gang", dato: dg(3) }); } catch (e) {}
     var fra = await tegn(false), til = await tegn(true);
