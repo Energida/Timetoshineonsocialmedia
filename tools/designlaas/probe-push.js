@@ -8,6 +8,10 @@
    Basen og Notification er stubbet; intet sendes og intet gemmes. */
 (async function () { var fejl = [], n = 0, tjek = function (ok, t) { n++; if (!ok) fejl.push(t); };
   var vent = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  /* PUSH-VIPPER (Fejltråden 26/12; faldt på 1440 under TEAMVAEK-målingen på 4007 med »Indbakken viser ikke ›Få besked på telefonen‹ for testkunde A«, og Indbakkens tekst var TOM): indbakkenAaben()
+     skifter til skærmen med showTab(23), og appens hold (data-bs-hold, visibility:hidden) skjuler den nye skærm, til den er bygget — holdet slippes med requestAnimationFrame. Kom billederne sent,
+     stod Indbakken stadig skjult efter prøvens faste 300 ms, og innerText var tom. Prøven venter nu på, at holdet er sluppet (tilstanden), før den læser. Kravene er uændrede. */
+  var holdFri = async function () { for (var g = 0; g < 80; g++) { var s = document.getElementById('screen23'); if (!s || !s.hasAttribute('data-bs-hold')) return; await vent(100); } tjek(false, 'Indbakkens hold slap aldrig (skærmen stod skjult i 8 sek.)'); };
   var glKode = currentKode, glNoti = window.Notification, glHar = PUSH_HAR;
   try {
     /* 1 · nøglen */
@@ -22,13 +26,13 @@
     PUSH_HAR = false;
     var harPM = ('serviceWorker' in navigator) && ('PushManager' in window);
     currentKode = 'HINGES2026'; tjek(pushKanVises() === false, 'en rigtig kunde (HINGES2026) får tilbudt push');
-    indbakkenAaben(); await vent(300);
+    indbakkenAaben(); await vent(300); await holdFri();
     var w = document.getElementById('indbakkenWrap');
     tjek(w && !/Få besked på telefonen/.test(w.innerText), 'Indbakken viser »Få besked på telefonen« for en rigtig kunde');
     currentKode = 'TESTKUNDEA2026';
     if (harPM) {
       tjek(pushKanVises() === true, 'testkunde A får ikke tilbudt push');
-      indbakkenAaben(); await vent(300);
+      indbakkenAaben(); await vent(300); await holdFri();
       tjek(w && /Få besked på telefonen/.test(w.innerText), 'Indbakken viser ikke »Få besked på telefonen« for testkunde A');
     }
     /* 4 · »push-aabn« åbner Indbakken */
