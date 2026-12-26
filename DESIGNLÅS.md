@@ -48,7 +48,7 @@ Spørgsmålet, ordret: »De syv billeder, jeg lige har sendt, viser den grå ram
 - **Låsen 23/12 »GRÅ RAMME OM FLISERNE IGEN« gælder nu også uden for Forløbet, Mine redskaber og opgavesiderne (vej A, 3994):** Forsidens fliser (modulfliserne `.yf-fl`, `.yf-spil`, `.hfs`, ringene `.hu-ring.mb-flise`), Contentkalenderen, Shinebarometerets afsnit, bjælker og »retter«-fliser, aktivitetsvalget (popuppen) med dets fliser, afrundingen (`.lk-afrund`), kontoudtogets × (`.kok-dx`), filflisen (`.lfil`), Profil og opgavesidens `.lk-flise` har 1 px #DEDEDE, hvid flade og husets skygge. Kontakten: `GRAARAMME_B_TIL`.
 - **VÆLTER låsen 17/12 »INGEN GRÅ RAMME · HVID RAMME OM ALT« og HVIDRAMME 17/12 for netop disse flader.** Prøverne AFRUND, KTFLISE, HVIDPAAHVID og HVIDRAMME kræver nu 1 px #DEDEDE dér (vendt 26/12, Le Chefs afgørelse), med samme antal tjek.
 - **Opgavens RØDE forside har stadig ingen kant** (LÅS D 14/12). Kun den hvide afrunding får rammen. Spærre: OPGFORSIDE (uændret).
-- **Farvekortene i 2.3 og 2.6 (`.k24-pop` / `.m26-pop` `.akt-fl.k24-v`) bliver hvide.** De var ikke på de syv billeder. De er deres eget klik og deres egen udgave (billedet graab-farvekort). K24HAK uændret.
+- **Farvekortene i 2.3 og 2.6 (`.k24-pop` / `.m26-pop` `.akt-fl.k24-v`) og Modul 2’s valgfliser (`.m2x-v`) bliver hvide.** De var ikke på de syv billeder. De er deres eget klik og deres egen udgave (billedet graab-farvekort). K24HAK uændret.
 
 ## LÅST · 25. december · FORSIDEN OG KALENDEREN SOM BILLEDET (HJOVK) — Ida 25/12 via Le Chef, ordret: »Ja, følg billedet« (det godkendte billede hjovk-forside-3996)
 Klikket dækker præcis tre ting og intet andet:
