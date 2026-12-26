@@ -33,7 +33,7 @@ var DB = {"2-3": {"titel": "Shinebarometeret", "popup": {"fb": {"ph": "Del meget
         var cs = getComputedStyle(d), nv = navne[k];
         T(cs.backgroundColor === 'rgb(255, 255, 255)', navn + ': ' + nv + ' står ikke på hvid flise');
         T(cs.boxShadow && cs.boxShadow !== 'none', navn + ': ' + nv + ' har ingen skygge');
-        T(parseFloat(cs.borderTopWidth) === 0 || cs.borderTopColor === 'rgb(255, 255, 255)', navn + ': ' + nv + ' har grå ramme');
+        T(parseFloat(cs.borderTopWidth) === 1 && cs.borderTopColor === 'rgb(222, 222, 222)', navn + ': ' + nv + ' har ikke 1 px grå ramme #DEDEDE (' + cs.borderTopWidth + ' ' + cs.borderTopColor + ') — GRÅLÅSEN VEJ B, Idas klik 26/12 »Ja, læg det ud«; vælter »uden grå ramme« 17/12 for Shinebarometerets dele');
         var sym = d.querySelector('.sbm2-bjaelke .sbm2-sym');
         T(!!sym && getComputedStyle(sym).color === 'rgb(252, 36, 4)' || forv[k] === 'laast', navn + ': ' + nv + ' har ikke det røde symbol i bjælken');
         var r = d.getBoundingClientRect(); T(r.right <= innerWidth + 0.5 && r.left >= -0.5, navn + ': ' + nv + ' går over skærmkanten');
