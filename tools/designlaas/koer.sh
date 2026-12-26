@@ -3199,6 +3199,17 @@ for MTDB in "390 844" "1440 940"; do
   echo "${UDMTD:-SELE MAILSTAEND FEJL $1: ingen maaling}"
   echo "$UDMTD" | grep -q "SELE MAILSTAEND OK $1" || HERO_OK=0
 done
+# MAILSRAMME (REN FEJL fra Ida 26/12 ca. 15.10: »og jeg mangler igen igen igen grå rammer om det hele??« — Backstage › Mails › Ny mail; låsen 23/12: 1 px #DEDEDE + skygge om HVER flise):
+# fliserne havde hvid kant, chipsene, emne- og tekstfeltet og prøveknappen en gennemsigtig. probe-mailsramme.js åbner det nye og det gamle Ny mail-ark, vælger »Kun mig« og tjekker rammen
+# i det første billede, fliserne står i, og ramme + skygge 1,5 sek. senere. Modprøvet: faldt på live 4010 (10 fund på 1440), består med rettelsen (15 tjek, 390 og 1440, 3 af 3).
+KMRA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-mailsramme.js")
+for MRAB in "390 844" "1440 940"; do
+  set -- $MRAB
+  RAAMRA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMRA" 2>&1)
+  UDMRA=$(echo "$RAAMRA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSRAMME')
+  echo "${UDMRA:-SELE MAILSRAMME FEJL $1: ingen maaling}"
+  echo "$UDMRA" | grep -q "SELE MAILSRAMME OK $1" || HERO_OK=0
+done
 # MAILSIDESTATUS (REN FEJL 23/12, Idas »hvorfor kan jeg ikke … arbejde ordentlig i mails?« via Le Chef): mailens egen side siger det samme som listen under Automatiske mails.
 # »Klar til post« og de andre uden afsender: »Kan ikke sende endnu« med låst kontakt, også med emne og tekst; en tændt mail med afsender siger, hvornår den sendes.
 # Modproevet: faldt paa live 3949 (6 fund pr. bredde), bestaar med rettelsen (12 tjek, ogsaa med GitHubs bredere skrift). probe-mailsidestatus.js paa 390 og 1440.
