@@ -3,8 +3,8 @@
    Kunden er en YOU GOT THIS-prøvekunde (CURRENT_DEF sættes i prøven, prøvedata, intet gemmes, intet når serveren: fetch stubbes og tælles).
    SLUKKET: 1) Profil har intet Team-afsnit (.prof-k-team), ingen #profilTeamYgt, ingen »Teamkode« og ingen »Inviter en kollega«;
             2) kollegaKald svarer »ikke-klar« og kalder aldrig inviter-kollega; 3) »Jeg har en kode« med en YOU GOT THIS-kode (login_klar) går IKKE til teamProfilStart, men får »Log ind«-beskeden;
-            4) velkomsten har intet kollega-trin (pfSkaerme for køberen, trin 0..pfAntal()).
-   TÆNDT:   Team-afsnittet og #profilTeamYgt står, og »Jeg har en kode« går til teamProfilStart som i dag.
+            4) velkomsten har intet kollega-trin (pfSkaerme for køberen, trin 0..pfAntal()); 5) »Så er du klar« siger præcis »Jeg har sendt dig en mail med din adgang. Læs den, og gem den.« (Le Chef 26/12).
+   TÆNDT:   Team-afsnittet og #profilTeamYgt står, »Jeg har en kode« går til teamProfilStart, og »Så er du klar« har Idas sætning med »og din kollegakode« som i dag.
    LAG B ER UÆNDRET: briefPersonerListe(), hfPersoner(), chipsene i »Det skal gøres« (hfDsgHtml), »Hvem laver indholdet?« (briefPersonerFyld) og tildelingen (husHvemHtml) er tegn for tegn ens slukket og tændt.
    Faldt på 4006 (58c3b6d0) med kontakten sat til slukket før rettelsen; består med rettelsen. */
 (async function () {
@@ -59,6 +59,16 @@
       ["teamProfilStart", "authShow", "authErr", "verifyCode"].forEach(function (k) { window[k] = gem[k]; });
       return sp;
     };
+    var klarTekst = function () {
+      var PFgl = (typeof PF !== "undefined") ? PF : null, ud = "", gl = { k: window.pfKonfetti, g: window.pfKladdeGem }; window.pfKonfetti = function () {}; window.pfKladdeGem = function () {};
+      try {
+        PF = { trin: 3, sp: 0, pw: false, pwVis: false, ygt: true, kollega: false, mailSendt: true, navnKendt: true, butikKendt: true, mail: "sele@test.dk", f: { navn: "Test", efternavn: "Prøvesen", privat: false, kolleger: [{ navn: "", mail: "" }, { navn: "", mail: "" }] } };
+        PF.trin = pfAntal(); pfTegn(); var p = document.querySelector("#pfFlow .pf-klar-p"); ud = p ? p.textContent.replace(/\s+/g, " ").trim() : "(ingen sætning)";
+      } catch (e) { ud = "fejl " + e.message; }
+      try { var el = document.getElementById("pfFlow"); if (el) el.remove(); document.body.classList.remove("pf-aaben"); } catch (e) {}
+      window.pfKonfetti = gl.k; window.pfKladdeGem = gl.g; PF = PFgl; return ud;
+    };
+    var KLAR_NY = "Jeg har sendt dig en mail med din adgang. Læs den, og gem den.", KLAR_GL = "Jeg har sendt dig en mail med din adgang og din kollegakode. Læs den, og gem den.";
     var velkomst = function () {
       var PFgl = (typeof PF !== "undefined") ? PF : null, skaerme = [];
       try {
@@ -86,6 +96,7 @@
     T(kS.show.indexOf("login") > -1 && kS.err.some(function (x) { return /Log ind/.test(x); }), W + ": slukket får YOU GOT THIS-koden ikke »Log ind«-beskeden (" + kS.show.join(",") + " · " + kS.err.join(" ¦ ").slice(0, 160) + ")");
     var vS = velkomst();
     T(vS.indexOf("kolleger") === -1, W + ": slukket har velkomsten et kollega-trin (" + vS.join(",") + ")");
+    var kxS = klarTekst(); T(kxS === KLAR_NY, W + ": slukket står der i »Så er du klar« »" + kxS + "« — skal være præcis »" + KLAR_NY + "«");
 
     /* ── TÆNDT ── */
     window.__TEAMVAEK = false; kald = 0;
@@ -94,6 +105,7 @@
     T(pT.team && pT.ygt && pT.overskrift >= 1, W + ": tændt mangler Profils Team-afsnit hos YOU GOT THIS (team " + pT.team + ", #profilTeamYgt " + pT.ygt + ", overskrift " + pT.overskrift + ")");
     T(kald >= 1, W + ": tændt hentede Profil ikke teamet (inviter-kollega kaldt " + kald + " gange)");
     var kT = await kodeVej();
+    var kxT = klarTekst(); T(kxT === KLAR_GL, W + ": tændt står der i »Så er du klar« »" + kxT + "« — skal være præcis »" + KLAR_GL + "«");
     T(kT.team === 1, W + ": tændt går »Jeg har en kode« med en YOU GOT THIS-kode ikke til teamProfilStart som i dag (" + kT.team + ")");
 
     /* ── LAG B ens ── */
