@@ -2124,6 +2124,17 @@ for AFVB in "390 844 kunde" "1440 940 kunde" "390 844 dash" "1440 940 dash"; do
   echo "${UDAFV:-SELE AFTVIS FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDAFV" | grep -q "SELE AFTVIS OK $1" || HERO_OK=0
 done
+# TEAMVAEK (Ida 26/12: »jeg tror faktisk jeg har besluttet at slette og droppe den der kollegakode - teamadgang - der er ingen der bruger det!«; Le Chefs afgørelse 26/12): kun lag A bag kontakten TEAM_TIL (tændt = som i dag).
+# probe-teamvaek.js som YOU GOT THIS-prøvekunde paa 390 og 1440: slukket intet Team-afsnit i Profil, intet kald til inviter-kollega, »Jeg har en kode« med YGT-koden gaar ikke til teamProfilStart, intet kollega-trin i velkomsten;
+# taendt som i dag; personlisten, chips i »Det skal gøres«, »Hvem laver indholdet?« og tildelingen er ens slukket og taendt. Faldt paa 4006 med kontakten slukket foer rettelsen, bestaar med rettelsen.
+KTVK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-teamvaek.js")
+for TVKB in "390 844" "1440 940"; do
+  set -- $TVKB
+  RAATVK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KTVK" 2>&1)
+  UDTVK=$(echo "$RAATVK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TEAMVAEK' | grep -av 'SELE TEAMVAEK INFO')
+  echo "${UDTVK:-SELE TEAMVAEK FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDTVK" | grep -q "SELE TEAMVAEK OK $1: [0-9][0-9]* tjek" || { echo "SELE TEAMVAEK FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # VERSALUGE (ren fejl 22/12, regel 6; byggetraadens designkontrol paa live 3925): »UGE 52« stod i versaler med spatiering over datostriben paa kundens forside — laasen 11/12 INGEN VERSALER.
 # VERSALHJEM maalte kun Backstages Hjem. probe-versaluge.js maaler forsiden (denne og naeste uge) og Opgave 1's roede forside (titlen i Didot uden versaler; kun »Opgave N« maa). Faldt paa 3925, bestaar efter.
 KVSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-versaluge.js")
