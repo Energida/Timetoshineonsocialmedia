@@ -4,6 +4,7 @@
    390 · på første skærm, UDEN at rulle og over bundmenuen: (a) mindst tre trin, hver en flise med synlig kant, mindst 44 høj, og et tryk i midten rammer den · (b) trinene med indhold (Fakta, Idéen) har fast kant,
    de tomme (Fang dem, Fasthold, Handle) stiplet · (c) præcis én vej videre (.bm-videre), mindst 44 høj, med næste trins navn, og et tryk går til næste trin — også med en titel på seks linjer · ingen »Idéen«-overskrift
    over Fakta · at åbne briefen skriver intet · uden underkontakten åbner briefen på Fakta (låsen 22/11); med BRIEFMOBIL_IDEEN_FOERST åbner en brief med udfyldt Idéen på Idéen, og en uden på Fakta.
+   Le Chefs seks punkter (26/12), på 390 og 360: ingen rød ramme (valgt = grå ramme, rød streg, #1A1A1A) · mindst 8 px mellem tekst og ramme · navnene alle på én linje eller samme højde med navnet midt i · kun #DEDEDE/#686868, én form, højst to flisetyper · vejen videre #1A1A1A og 44 · trinene inde i topkortet, sidens baggrund #FFFFFF.
    1440 · med kontakten tændt: ingen bm-klasser, de fire trin-fliser som før (computeren må ikke ændres). Faldt på live (4012), består med bygningen. */
 (async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth;
@@ -34,7 +35,33 @@
         var nb = b.nextElementSibling; if (nb && vis(nb)) { var gq = nb.getBoundingClientRect().left - q.right; tjek(Math.abs(gq - 12) <= 0.6, "luften mellem »" + nv + "« og næste trin er " + Math.round(gq * 10) / 10 + " (skal 12)"); }
         var forv = (nv === "Fakta" || nv === "Idéen") ? "har" : "tom", er = c.borderTopStyle === "dashed" ? "tom" : "har";
         tjek(forv === er, "»" + nv + "« viser " + (er === "har" ? "indhold (fast kant)" : "tomt (stiplet)") + ", men trinnet er " + (forv === "har" ? "udfyldt" : "tomt"));
-        tjek(forv !== "har" || c.borderTopColor !== "rgb(154, 149, 144)", "»" + nv + "« med indhold har stadig den stiplede farve"); });
+        tjek(c.borderTopColor === "rgb(222, 222, 222)" || c.borderTopColor === "rgb(104, 104, 104)", "»" + nv + "« har kantfarven " + c.borderTopColor + " (kun #DEDEDE eller #686868)"); });
+      /* Le Chefs seks punkter (26/12), målt på 390 og 360 */
+      var seks = function (tag) { var T2 = trin(); if (!T2.length) { fejl.push(tag + ": ingen trin"); return; }
+        var rad = {}, sk = {}, hz = {}, typer = {}, fs = {}, midt = [], linjer = [];
+        T2.forEach(function (b) { var c = getComputedStyle(b), q = b.getBoundingClientRect(), nv = String(b.getAttribute("aria-label") || "").split(",")[0], sp = b.querySelector("span"), st = b.querySelector("b");
+          tjek(c.borderTopColor !== "rgb(252, 36, 4)" && c.borderLeftColor !== "rgb(252, 36, 4)", tag + ": »" + nv + "« har rød ramme (Ida 22/12: aldrig den røde chips på den måde)");
+          if (b.classList.contains("nu")) { tjek(c.borderTopColor === "rgb(222, 222, 222)", tag + ": det valgte trin har ramme " + c.borderTopColor + " (skal grå #DEDEDE som de andre)"); tjek(!!st && getComputedStyle(st).backgroundColor === "rgb(252, 36, 4)", tag + ": det valgte trin har ikke den røde streg"); tjek(!!sp && getComputedStyle(sp).color === "rgb(26, 26, 26)", tag + ": det valgte trins navn er ikke #1A1A1A"); }
+          if (sp) { var rg = document.createRange(); rg.selectNodeContents(sp); var tq = rg.getBoundingClientRect(), bl = parseFloat(c.borderLeftWidth) || 0, br = parseFloat(c.borderRightWidth) || 0, bt = parseFloat(c.borderTopWidth) || 0, bb = parseFloat(c.borderBottomWidth) || 0;
+            var l = tq.left - (q.left + bl), r = (q.right - br) - tq.right, u = (q.bottom - bb) - tq.bottom, o = st ? tq.top - st.getBoundingClientRect().bottom : tq.top - (q.top + bt);
+            tjek(Math.min(l, r, u, o) >= 7.95, tag + ": »" + nv + "« har " + Math.round(Math.min(l, r, u, o) * 10) / 10 + " px mellem tekst og ramme (venstre " + Math.round(l) + ", højre " + Math.round(r) + ", over " + Math.round(o) + ", under " + Math.round(u) + "; skal mindst 8)");
+            midt.push(Math.round((tq.top + tq.bottom) / 2 - q.top)); linjer.push(Math.round(tq.height / (parseFloat(getComputedStyle(sp).lineHeight) || 14))); fs[getComputedStyle(sp).fontSize] = 1; }
+          rad[c.borderTopLeftRadius] = 1; sk[c.boxShadow] = 1; hz[Math.round(q.height)] = 1; typer[c.borderTopStyle + " " + c.borderTopColor] = 1;
+          tjek(c.borderTopColor === "rgb(222, 222, 222)" || c.borderTopColor === "rgb(104, 104, 104)", tag + ": »" + nv + "« har kantfarven " + c.borderTopColor + " (kun #DEDEDE eller #686868)"); });
+        tjek(Object.keys(fs).length === 1, tag + ": navnene står i flere størrelser (" + Object.keys(fs).join(", ") + ")");
+        var enLinje = linjer.every(function (x) { return x === 1; }), ensMidt = Object.keys(hz).length === 1 && Math.max.apply(null, midt) - Math.min.apply(null, midt) <= 1;
+        tjek(enLinje || ensMidt, tag + ": navnene står blandet (linjer " + linjer.join("/") + ", højder " + Object.keys(hz).join("/") + ", midte " + midt.join("/") + ") — alle på én linje, eller samme højde med navnet midt i");
+        tjek(Object.keys(rad).length === 1 && Object.keys(sk).length === 1, tag + ": fliserne har forskellig form (radius " + Object.keys(rad).join(" | ") + "; skygge " + Object.keys(sk).length + " slags)");
+        tjek(Object.keys(typer).length <= 2, tag + ": " + Object.keys(typer).length + " slags fliser i rækken (" + Object.keys(typer).join(" | ") + "; højst ét udtryk for indhold og ét for tomt)");
+        var vi = [].filter.call(document.querySelectorAll("#screen7 .bm-videre"), vis)[0];
+        if (vi) { var vc = getComputedStyle(vi), vs = vi.querySelector("svg"), vsp = vi.querySelector("span"), vq2 = vi.getBoundingClientRect();
+          tjek(vc.color === "rgb(26, 26, 26)" && (!vsp || getComputedStyle(vsp).color === "rgb(26, 26, 26)") && (!vs || getComputedStyle(vs).color === "rgb(26, 26, 26)"), tag + ": vejen videre står i " + (vsp ? getComputedStyle(vsp).color : vc.color) + " (skal #1A1A1A, tekst og pil)");
+          tjek(vq2.height >= 44 && vq2.width >= 44, tag + ": vejen videres trykfelt er " + Math.round(vq2.width) + "×" + Math.round(vq2.height) + " (skal mindst 44)"); } else fejl.push(tag + ": ingen vej videre");
+        var kt = document.getElementById("b3Kort"), tr = document.getElementById("b3Trin");
+        tjek(!!kt && !!tr && kt.contains(tr) && getComputedStyle(tr).boxShadow === "none", tag + ": trinene står i deres egen flise under topkortet (to flisers skygger mødes i mellemrummet)");
+        tjek(getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)", tag + ": sidens baggrund er " + getComputedStyle(document.body).backgroundColor + " (Contentkalenderens #FFFFFF)"); };
+      seks("390");
+      if (window.frameElement) { var fr = window.frameElement, gl = fr.style.width; fr.style.width = "360px"; await V(1500); seks("360"); fr.style.width = gl; await V(1200); }
       var VI = [].filter.call(document.querySelectorAll("#screen7 .bm-videre"), vis);
       tjek(VI.length === 1, VI.length + " veje videre på første skærm (skal præcis 1)");
       if (VI.length === 1) { var vq = VI[0].getBoundingClientRect(); tjek(vq.top >= 0 && vq.bottom <= bund, "vejen videre står ikke på første skærm over bundmenuen"); tjek(vq.height >= 44, "vejen videre er " + Math.round(vq.height) + " høj (skal 44)");
