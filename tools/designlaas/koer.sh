@@ -760,6 +760,17 @@ for BTB in "390 844" "1440 940"; do
   echo "${UDBT:-SELE BRIEFTOP FEJL $1: ingen maaling}"
   echo "$UDBT" | grep -q "SELE BRIEFTOP OK $1" || HERO_OK=0
 done
+# BRIEFMOBIL (Ida 26/12 kl. ca. 19.25: »det er fordi mobildesignet for briefen er så elendigt at hun ikke anede der stod noget under ideen eller hvordan hun kom derhen - det er også TOTALT udueligt på telefonen!!«): kunden landede paa Fakta
+# og saa ikke, at indholdet stod under Idéen. probe-briefmobil.js taender kontakten BRIEFMOBIL_TAENDT i siden og maaler paa 390, at foerste skaerm uden at rulle viser trinene som fliser med kant (44+, et tryk rammer),
+# fast kant = indhold / stiplet = tomt, praecis én vej videre (.bm-videre) til naeste trin, ingen »Idéen« over Fakta, aabner paa Fakta (Idéen kun med BRIEFMOBIL_IDEEN_FOERST) og skriver intet; 1440 uaendret. Faldt paa 4012, bestaar med bygningen.
+KBMB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefmobil.js")
+for BMBB in "390 844" "1440 940"; do
+  set -- $BMBB
+  RAABMB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBMB" 2>&1)
+  UDBMB=$(echo "$RAABMB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFMOBIL')
+  echo "${UDBMB:-SELE BRIEFMOBIL FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDBMB" | grep -q "SELE BRIEFMOBIL OK [0-9][0-9]* $1:" || { echo "SELE BRIEFMOBIL FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # HVERT AFSNIT PAA BACKSTAGES HJEM STAAR I EN RAMME (spaerre for fejlen 8/12; Ida 7/12: »lav tydelige baggrundsfliser paa mit admin dashboard«; laas 8/12): probe-hjemrammer.js, 390 og 1440. »Tilfoej to-do« har ingen mikrofon.
 KHR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemrammer.js")
 for HRB in "390 844" "1440 940"; do

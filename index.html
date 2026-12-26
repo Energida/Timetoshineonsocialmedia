@@ -29066,10 +29066,36 @@ function b3TrinTegn(s7, baand) {
     [["Fang dem", 1, "Fang dem"], ["Fasthold dem", 2, "Fasthold"], ["Få dem til at handle", 3, "Handle"]].forEach(function (x) { if (UF && x[1] === 2) return; if (b3Sprunget(x[1])) return; TR.push({ n: x[0], k: x[2], s: x[1], kl: "briefProcesGaa(" + x[1] + ")" }); });
     let NI = A === 0 ? (FT ? Math.min(T, 1) : 0) : A + (FT ? 1 : 0);
     if (A > 0) { const fx = TR.findIndex(function (t0) { return t0.s === A; }); if (fx > -1) NI = fx; }
+    if (bmPaa()) {
+      /* BRIEFMOBIL (bag BRIEFMOBIL_TAENDT): hvert trin er en flise, man kan trykke på (fast grå kant = trinnet har indhold, stiplet = tomt, rød = her), og til højre for trinnets navn står ét tryk videre til næste trin */
+      TR.forEach(function (t) { t.har = bmTrinHar(t.s === undefined ? (t.n === "Fakta" ? "fakta" : 0) : t.s); });
+      const nx = TR[NI + 1];
+      h = '<div class="bm-hoved"><div class="b3-ts-navn">' + TR[NI].n + '</div>' + (nx ? '<button type="button" class="bm-videre" onclick="' + nx.kl + '" aria-label="Videre til ' + nx.n + '"><span>' + nx.k + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' : '') + '</div><div class="b3-ts-rk">' + TR.map(function (t, i) { const nu = i === NI; return '<button type="button" class="b3-ts bm-ts' + (nu ? ' nu' : '') + (t.har ? ' bm-har' : '') + '" onclick="' + t.kl + '"' + (nu ? ' aria-current="step"' : '') + ' aria-label="' + t.n + (t.har ? '' : ', tomt') + '"><b></b><span>' + t.k + '</span></button>'; }).join("") + '</div>';
+      b3TrinKlasse(el, "b3-trin-tlf bm-trin");
+    } else {
     h = '<div class="b3-ts-navn">' + TR[NI].n + '</div><div class="b3-ts-rk">' + TR.map(function (t, i) { const nu = i === NI, g = i < NI; return '<button type="button" class="b3-ts' + (nu ? ' nu' : '') + (g ? ' gaa' : '') + '" onclick="' + t.kl + '"' + (nu ? ' aria-current="step"' : '') + ' aria-label="' + t.n + '"><b></b><span>' + t.k + '</span></button>'; }).join("") + '</div>';
     b3TrinKlasse(el, "b3-trin-tlf");
+    }
   }
   if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
+}
+/* ==== BRIEFMOBIL · BRIEFEN PÅ TELEFONEN (Ida 26/12 kl. ca. 19.25 med skærmbillede: »det er fordi mobildesignet for briefen er så elendigt at hun ikke anede der stod noget under ideen eller hvordan hun kom derhen - det er også TOTALT udueligt på telefonen!!«) ====
+   Bud bag kontakten. Kun telefonen (under 900 px); computeren er uændret. Første skærm viser uden at rulle: at trinene er fliser, man kan trykke på · hvilke trin der har indhold (fast kant) · ét tryk videre (næste trins navn til højre for overskriften).
+   Titlen står hel som i dag (spærren TITELRET, 22/12). På Fakta står overskriften »Idéen« ikke længere over faktarækkerne.
+   Underkontakten BRIEFMOBIL_IDEEN_FOERST: en kunde, der åbner et opslag, hvor Idéen er udfyldt, lander på Idéen i stedet for Fakta (vælter 22/11 »åbner på Fakta, både en brief med svar og en uden« — kun med Idas klik).
+   Intet gemmes, og ingen datanøgler røres. Spærre: BRIEFMOBIL (probe-briefmobil.js, 390 og 1440). */
+let BRIEFMOBIL_TAENDT = false;
+let BRIEFMOBIL_IDEEN_FOERST = false;
+function bmPaa() { try { return !!BRIEFMOBIL_TAENDT && !b3Pc(); } catch (e) { return false; } }
+function bmTom(v) { if (v === null || v === undefined) return true; if (Array.isArray(v)) return !v.some(function (x) { return !bmTom(x && typeof x === "object" ? [x.ser, x.tekst, x.siger, x.t].filter(Boolean).join("") : x); }); if (typeof v === "object") return !Object.keys(v).length; return !String(v).trim(); }
+function bmTrinHar(k, B0) {
+  try { const B = B0 || BRIEF_STATE || {}, it = b3Idé() || {}; const f = function (a) { return a.some(function (n) { return !bmTom(B[n]); }); };
+    if (k === "fakta") return !!(it.soejle || B.soejle) && !!(B.format || it.type);
+    if (k === 0) return f(["beskrivelse", "maal", "handling", "udbytte"]);
+    if (k === 1) return f(["hookTekst", "thumb", "hookTekstListe"]) || !bmTom((B.slides || []).slice(0, 1)) || !bmTom((B.klip || []).slice(0, 1));
+    if (k === 2) return !bmTom((B.slides || []).slice(1)) || !bmTom((B.klip || []).slice(1));
+    if (k === 3) return f(["caption", "captionFoerste", "captionRelevant", "captionHistorie", "ctaCaption", "ctaVideo", "hashtags"]);
+  } catch (e) {} return false;
 }
 function b3Tegn() {
   const s7 = document.getElementById("screen7"); if (!s7) return;
@@ -29077,6 +29103,8 @@ function b3Tegn() {
   if (!paa) { if (v) v.remove(); try { const k0 = document.getElementById("b3Kort"), bd0 = s7.querySelector(".mb-baand"); if (k0) { const m0 = k0.querySelector(".mb-navn"); if (m0 && bd0 && !bd0.querySelector(":scope > .mb-navn")) bd0.appendChild(m0); k0.remove(); } const t0 = document.getElementById("b3Trin"); if (t0) t0.remove(); } catch (e) {} document.body.classList.remove("b3-optag", "b3-post", "b3-paa"); return; }
   let b3Foerste = false;
   if (String(B3_BRIEF) !== String(BRIEF_ID)) { B3_BRIEF = BRIEF_ID; B3_VIS = b3FraStatus(); b3Foerste = true; }
+  /* BRIEFMOBIL_IDEEN_FOERST (bud bag underkontakten): når et opslag åbnes på Skriv på telefonen, og Idéen har indhold i opslagets gemte svar, står kunden på Idéen i stedet for Fakta; et tryk på »Fakta« går stadig til Fakta. Intet gemmes. */
+  if (b3Foerste && BRIEFMOBIL_IDEEN_FOERST && B3_VIS === "skriv" && bmPaa()) { const idF = BRIEF_ID; setTimeout(function () { try { if (String(BRIEF_ID) === String(idF) && B3_VIS === "skriv" && BRIEF_MB_VIS === "skriv" && BRIEF_SIDE_AKTIV === 0 && BRIEF_TRIN_AKTIV === 0 && briefHarFaktaTrin() && bmTrinHar(0, (b3Idé() || {}).brief || {})) { BRIEF_TRIN_AKTIV = 1; briefMbVis("skriv", undefined, true); } } catch (e) {} }, 60); }
   /* BRIEFEN ÅBNER EFTER STATUS: under Skriv lander man på Overblikket (Idéens spørgsmål), ikke på den gamle oversigt.
      v3419 (gennemgangen 21/11, MÅLT: samme brief åbnet to gange, »Gem ændringer« og »Briefoversigten« viste den gamle oversigt under den røde »Skriv«): Skriv + gammel oversigt findes ikke — HVER gang, ikke kun første. */
   if (B3_VIS === "skriv" && BRIEF_MB_VIS === "forside") { const id0 = BRIEF_ID, f0 = b3Foerste; setTimeout(function () { try { if (String(BRIEF_ID) === String(id0) && B3_VIS === "skriv" && BRIEF_MB_VIS === "forside" && document.body.classList.contains("brief-aaben")) { if (f0) briefMbVis("skriv", 0); else briefMbVis("skriv"); } } catch (e) {} }, 0); }
@@ -29099,7 +29127,7 @@ function b3Tegn() {
      det vækkede b3's egen vagt (MutationObserver), som tegnede igen — i ring. Nu skrives den kun, når den faktisk er ændret (samme greb som trin-rækken og Optag). */
   const vh = [["skriv", "Skriv"], ["optag", "Optag"], ["post", "Post"]].filter(function (x) { return !(x[0] === "optag" && b3HarOptaget()); }).map(function (x) { const on = B3_VIS === x[0]; return '<button type="button" role="tab" aria-selected="' + on + '" class="b3-fane' + (on ? ' on' : '') + '" onclick="b3Vaelg(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("");
   if (v.__h !== vh || !v.firstElementChild) { v.innerHTML = vh; v.__h = vh; }
-  const b = document.body; b.classList.add("b3-paa"); b.classList.toggle("b3-optag", B3_VIS === "optag"); b.classList.toggle("b3-post", B3_VIS === "post");
+  const b = document.body; b.classList.add("b3-paa"); b.classList.toggle("bm-paa", bmPaa()); b.classList.toggle("b3-optag", B3_VIS === "optag"); b.classList.toggle("b3-post", B3_VIS === "post");
   try { b.classList.toggle("b3-bil", String((BRIEF_STATE || {}).format || "") === "Billede"); } catch (e) {}
   try { const tn = String(BRIEF_ID) + ":" + B3_VIS + ":" + BRIEF_SIDE_AKTIV + ":" + BRIEF_TRIN_AKTIV; if (window.__B3_HJ_TRIN !== tn) { window.__B3_HJ_TRIN = tn; if (B3_HJ_AABEN) { B3_HJ_AABEN = ""; try { const m0 = document.getElementById("bsFlytMenu"); if (m0 && m0.querySelector(".b3h-ark")) bsFlytLuk(); } catch (e2) {} } if (String(window.__B3_HJ_BRIEF) !== String(BRIEF_ID)) { window.__B3_HJ_BRIEF = BRIEF_ID; window.__B3_HJ_LUK0 = false; } }
     const overbl = B3_VIS === "skriv" && BRIEF_MB_VIS === "skriv" && BRIEF_SIDE_AKTIV === 0 && (!briefHarFaktaTrin() || BRIEF_TRIN_AKTIV >= 1);
@@ -122345,6 +122373,23 @@ html body #moedeSideRum .mo-noter-ramme { position:relative; }
 html body #moedeSideRum .mo-noter-ramme > .mo-noter { padding-right:44px !important; box-sizing:border-box; }
 html body #moedeSideRum .mo-noter-ramme > .brief-mik { position:absolute; right:8px; bottom:8px; width:30px; height:30px; }
 .lks-clips { margin-left:auto; flex:none; display:grid; place-items:center; width:24px; height:24px; padding-right:8px; }   /* OPGCLIPS: til højre i opgavens flise */
+/* BRIEFMOBIL (bud bag BRIEFMOBIL_TAENDT; body.bm-paa sættes kun på telefonen, under 900 px): trinene som fliser man kan trykke på, ét tryk videre, ingen »Idéen« over Fakta (titlen står hel som i dag — spærren TITELRET) */
+@media (max-width:899px) {
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .bm-hoved { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; min-height:44px; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .bm-hoved .b3-ts-navn { margin:0 !important; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .bm-videre { flex:0 0 auto; height:44px !important; min-height:44px !important; max-height:none !important; margin:0 !important; padding:0 12px 0 18px !important; border-radius:22px; background:#FFFFFF; border:1px solid #DEDEDE; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 4px 12px rgba(26,26,26,.07); font:400 15px/20px Poppins,sans-serif; color:#1A1A1A; display:inline-flex; align-items:center; gap:4px; cursor:pointer; box-sizing:border-box; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .bm-videre svg { width:18px; height:18px; display:block; flex:none; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts-rk { gap:12px !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts { min-height:56px !important; padding:8px 0 !important; border:1px dashed #9A9590 !important; border-radius:12px !important; background:#FFFFFF !important; gap:8px !important; justify-content:flex-start !important; box-sizing:border-box !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.bm-har { border:1px solid #DEDEDE !important; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 4px 12px rgba(26,26,26,.07) !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.nu { border:1px solid #FC2404 !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts b { height:6px !important; margin:0 4px !important; background:#FFFFFF !important; border:1px solid #DEDEDE !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.bm-har b { background:#DEDEDE !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.nu b { background:#FC2404 !important; border-color:#FC2404 !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts span { font:400 11px/14px Poppins,sans-serif !important; color:#686868 !important; white-space:normal !important; overflow:visible !important; }
+html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.bm-har span, html body.b3-paa.bm-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #b3Trin .b3-ts.bm-ts.nu span { color:#1A1A1A !important; }
+html body.b3-paa.bm-paa[data-bfakta="ja"]:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2):not(#r3):not(#r4) #screen7 #briefWrap .basis-kort.b3-ide::before { content:none !important; display:none !important; }
+}
 </style>
 </body>
 </html>
