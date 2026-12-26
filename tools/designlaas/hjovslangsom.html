@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><title>hjovslangsom</title><body style="margin:0">
+<script>
+/* SPÆRRE HJOVSLANGSOM (Fejltråden 26/12, Idas »OMG HVAD HELVEDE ER DER SKET« på 4011): Backstage åbnes direkte (#admin) fra langsom-server.py, der holder resten af filen
+   tilbage efter appens script — som over Idas net. Selens sele.html bruges IKKE, for den tegner Hjem forfra, når filen er hentet, og skjuler fejlen.
+   Når filen er hentet: står HJOVS tændt i Backstage, skal Hjems regler være aktive (style#hjemOverskrifterOver med reglerne, ikke slået fra), og datoflisen skal være en flise. */
+const P = k => new URLSearchParams(location.search).get(k), bred = parseInt(P('bred') || '1440', 10);
+const f = document.createElement('iframe'); f.style.cssText = 'border:0;width:' + bred + 'px;height:1000px;display:block'; f.src = 'index-sele.html#admin'; document.body.appendChild(f);
+const h = document.createElement('iframe'); h.style.cssText = 'border:0;width:' + bred + 'px;height:1000px;display:block'; h.src = 'index-sele.html?hurtig=1#admin'; document.body.appendChild(h);   /* samme side hentet hurtigt: Hjem skal stå 1:1 som den */
+let n = 0;
+function tick() {
+  n++; let w = null, ok = false; try { w = f.contentWindow; ok = w.document.readyState === 'complete' && typeof w.hjOvsTil === 'function' && h.contentWindow.document.readyState === 'complete'; } catch (e) {}
+  if (!ok) { if (n < 500) return setTimeout(tick, 100); console.log('@@SELE HJOVSLANGSOM FEJL ' + bred + ': siden blev aldrig hentet færdig'); return; }
+  setTimeout(() => {
+    const fejl = []; let t = 0; const tjek = (b, s) => { t++; if (!b) fejl.push(s); };
+    try {
+      const d = w.document;
+      tjek(d.body.classList.contains('dash-mode'), 'Backstage blev ikke åbnet (ingen dash-mode)');
+      tjek(w.hjOvsTil(), 'HJOVS er ikke tændt');
+      const st = d.getElementById('hjemOverskrifterOver'); let r = 0; try { r = st.sheet.cssRules.length; } catch (e) {}
+      tjek(!!st, 'Hjems regler (style#hjemOverskrifterOver) blev aldrig til — skabelonen kom først efter, at Hjem var tegnet');
+      tjek(!!st && !st.disabled && r > 100, 'Hjems regler er ikke aktive (' + (st ? (st.disabled ? 'slået fra' : r + ' regler') : 'mangler') + ')');
+      tjek(d.documentElement.classList.contains('hjovs'), '<html> mangler klassen hjovs');
+      const df = [].filter.call(d.querySelectorAll('.dato-flise'), e => e.getClientRects().length);
+      tjek(df.length > 0, 'ingen datoflise på Hjem (Kommende aftaler blev ikke tegnet)');
+      const hw = h.contentWindow, hd = hw.document, aftryk = (dd, ww) => ['I dag', 'To-do', 'Kommende aftaler', 'Aktive kunder lige nu', 'Forretningen', 'Køb i dag'].map(t => { const e = [].filter.call(dd.querySelectorAll('body *'), x => x.children.length === 0 && x.textContent.trim() === t && x.getClientRects().length)[0];
+        if (!e) return t + ': ingen'; const q = e.getBoundingClientRect(), c = ww.getComputedStyle(e); return t + ': ' + Math.round(q.left) + ',' + Math.round(q.top) + ' ' + c.fontSize + ' ' + c.color; });
+      const al = aftryk(d, w), ah = aftryk(hd, hw); al.forEach((x, i) => tjek(x === ah[i], 'Hjem står ikke som ved hurtig hentning: »' + x + '« mod »' + ah[i] + '«'));
+      df.slice(0, 3).forEach(e => { const c = w.getComputedStyle(e); tjek(c.display === 'flex' && parseFloat(c.borderTopWidth) > 0, 'datoflisen »' + e.textContent.trim() + '« er ikke en flise (display ' + c.display + ', kant ' + c.borderTopWidth + ')'); });
+    } catch (e) { fejl.push('prøven fejlede: ' + e.message); }
+    console.log('@@' + (fejl.length ? 'SELE HJOVSLANGSOM FEJL ' + bred + ': ' + fejl.join(' | ') : 'SELE HJOVSLANGSOM OK ' + bred + ': Hjems regler er aktive, Hjem står 1:1 som ved hurtig hentning, og datoflisen er en flise, også når resten af filen kommer sent (' + t + ' tjek)'));
+  }, 2500);
+}
+tick();
+</script>

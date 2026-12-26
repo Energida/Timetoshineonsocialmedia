@@ -2227,6 +2227,19 @@ for HO in "390 844" "1024 900" "1440 940" "1920 1000"; do
   echo "${UDHO:-SELE HJOVS FEJL $1: ingen maaling}"
   echo "$UDHO" | grep -q "SELE HJOVS OK $1" || HERO_OK=0
 done
+# HJOVSLANGSOM (Fejltråden 26/12, REN FEJL: Idas Backstage › Hjem på 4011 stod uden sine regler — »Køb i dag« som lille grå tekst, datoflisen »Søn27dec.« uden flise): Hjems regler ligger i skabelonen #hjovsCss sidst i filen,
+# og over Idas net blev Backstage tegnet, før skabelonen var hentet. langsom-server.py holder resten af filen tilbage i 5 sek. efter appens script, og hjovslangsom.html åbner Backstage direkte (#admin, uden selens forfra-tegning)
+# i RIGTIG tid (realtid.mjs): Hjems regler skal være aktive, Hjem 1:1 som samme side hentet hurtigt (overskrifternes plads, størrelse og farve) og datoflisen en flise på 390, 900, 974, 1024, 1099 og 1440. Modprøvet: faldt på 4011 (20030037) med 5 sek. pause, består med 0 sek. og med rettelsen.
+if ! node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then echo "SELE HJOVSLANGSOM IKKE MAALT: Node $(node -v 2>/dev/null) har ingen WebSocket"; else
+cp "$ROD/tools/designlaas/hjovslangsom.html" "$MAAL/hjovslangsom.html"
+LSPORT=$(python3 -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print(s.getsockname()[1]);s.close()")
+python3 "$ROD/tools/designlaas/langsom-server.py" "$MAAL" "$LSPORT" 5 >/dev/null 2>&1 & LSPID=$!; sleep 1
+for HL5 in 390 900 974 1024 1099 1440; do
+  UDHL5=$(node "$ROD/tools/sikkerhedschefen/lag2/realtid.mjs" "$C" "http://127.0.0.1:$LSPORT/hjovslangsom.html?bred=$HL5" "$HL5" 1000 60 2>&1 | grep -a 'SELE HJOVSLANGSOM' | sed 's/@@//g' | tail -1)
+  echo "${UDHL5:-SELE HJOVSLANGSOM FEJL $HL5: ingen maaling}"
+  echo "$UDHL5" | grep -q "SELE HJOVSLANGSOM OK $HL5" || HERO_OK=0
+done
+kill $LSPID 2>/dev/null; fi
 # HJOVSKUNDE (Le Chef 25/12: »HJOVS må IKKE ændre noget på kundens sider«): som kunde er forsiden, Kommende opslag, Kalenderen og Planlægning ens med HJOVS slukket og tændt (datobrikkernes HTML, tekst og mål), og ingen .dato-flise. Faldt på træet, hvor datoFliseTil() fulgte HJOVS i hele appen.
 cp "$ROD/tools/designlaas/probe-hjovskunde.js" "$MAAL/probe-hjovskunde.js"
 for HK in "390 844" "1440 940"; do
