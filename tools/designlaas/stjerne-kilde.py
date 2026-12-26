@@ -7,7 +7,7 @@ import re,sys
 LOFT=43
 p=sys.argv[1] if len(sys.argv)>1 else "index.html"
 s=open(p,encoding="utf-8").read()
-css="\n".join(["".join(_g) for _g in re.findall(r"<style[^>]*>(.*?)</style>|<script type=\"text/x-css\"[^>]*>(.*?)</script>",s,flags=re.S)])
+css="\n".join(re.findall(r"<style[^>]*>(.*?)</style>",s,flags=re.S))
 css=re.sub(r"/\*.*?\*/","",css,flags=re.S)
 fund=[]
 for m in re.finditer(r"([^{}]+)\{[^{}]*\}",css):
