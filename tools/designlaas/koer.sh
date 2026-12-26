@@ -2124,7 +2124,7 @@ for AFVB in "390 844 kunde" "1440 940 kunde" "390 844 dash" "1440 940 dash"; do
   echo "${UDAFV:-SELE AFTVIS FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDAFV" | grep -q "SELE AFTVIS OK $1" || HERO_OK=0
 done
-# TEAMVAEK (Ida 26/12: »jeg tror faktisk jeg har besluttet at slette og droppe den der kollegakode - teamadgang - der er ingen der bruger det!«; Le Chefs afgørelse 26/12): kun lag A bag kontakten TEAM_TIL (tændt = som i dag).
+# TEAMVAEK (Ida 26/12: »jeg tror faktisk jeg har besluttet at slette og droppe den der kollegakode - teamadgang - der er ingen der bruger det!«; Le Chefs afgørelse 26/12): kun lag A bag kontakten TEAM_TIL — SLUKKET i koden efter Idas ja 26/12 via Le Chef (»vi skal have fjernet dette med kollegakoden også«, »Ja, fjern det«); prøven kræver slukket uden egen kontakt og tænder selv den gamle form.
 # probe-teamvaek.js som YOU GOT THIS-prøvekunde paa 390 og 1440: slukket intet Team-afsnit i Profil, intet kald til inviter-kollega, »Jeg har en kode« med YGT-koden gaar ikke til teamProfilStart, intet kollega-trin i velkomsten;
 # »Så er du klar« siger slukket præcis »Jeg har sendt dig en mail med din adgang. Læs den, og gem den.« (Le Chef 26/12), taendt Idas sætning med »og din kollegakode«;
 # taendt som i dag; personlisten, chips i »Det skal gøres«, »Hvem laver indholdet?« og tildelingen er ens slukket og taendt. Faldt paa 4006 med kontakten slukket foer rettelsen, bestaar med rettelsen.

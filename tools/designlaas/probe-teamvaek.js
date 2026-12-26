@@ -1,5 +1,6 @@
 /* TEAMVAEK (Ida 26/12 ordret: »jeg tror faktisk jeg har besluttet at slette og droppe den der kollegakode - teamadgang - der er ingen der bruger det!«; Le Chefs afgørelse 26/12).
-   Kun LAG A — adgangen — står bag kontakten TEAM_TIL (tændt = alt som i dag). Prøven slukker den med window.__TEAMVAEK = true og tænder den med false.
+   Kun LAG A — adgangen — står bag kontakten TEAM_TIL. Idas ja 26/12 via Le Chef (»vi skal have fjernet dette med kollegakoden også«, klikkortet »Ja, fjern det«): TEAM_TIL = false i koden.
+   0) UDEN prøvens kontakt er teamTil() falsk (kollegakoden er væk for kunderne). Prøven slukker derefter med window.__TEAMVAEK = true og tænder selv den gamle form med false.
    Kunden er en YOU GOT THIS-prøvekunde (CURRENT_DEF sættes i prøven, prøvedata, intet gemmes, intet når serveren: fetch stubbes og tælles).
    SLUKKET: 1) Profil har intet Team-afsnit (.prof-k-team), ingen #profilTeamYgt, ingen »Teamkode« og ingen »Inviter en kollega«;
             2) kollegaKald svarer »ikke-klar« og kalder aldrig inviter-kollega; 3) »Jeg har en kode« med en YOU GOT THIS-kode (login_klar) går IKKE til teamProfilStart, men får »Log ind«-beskeden;
@@ -80,6 +81,11 @@
       PF = PFgl; return skaerme;
     };
 
+    /* ── 0 · KODENS STAND: slukket for kunderne (Idas ja 26/12) ── */
+    try { delete window.__TEAMVAEK; } catch (e) { window.__TEAMVAEK = undefined; }
+    T(typeof teamTil === "function" && teamTil() === false, W + ": kollegakoden er ikke slukket i koden (teamTil() er " + (typeof teamTil === "function" ? teamTil() : "ikke defineret") + ") — Idas ja 26/12: TEAM_TIL = false");
+    var p0 = await profil(); T(!p0.team && !p0.ygt && !p0.kode, W + ": uden prøvens kontakt står Team-afsnittet med teamkoden stadig i Profil hos YOU GOT THIS");
+    var k0 = klarTekst(); T(k0 === KLAR_NY, W + ": uden prøvens kontakt står der i »Så er du klar« »" + k0 + "« — skal være præcis »" + KLAR_NY + "«");
     /* ── SLUKKET ── */
     window.__TEAMVAEK = true; kald = 0;
     var bS = await lagB();
