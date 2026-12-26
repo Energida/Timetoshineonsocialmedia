@@ -9,7 +9,7 @@ setTimeout(async function () {
   var ren = function (t) { return String(t || "").replace(/\s+/g, " ").trim(); };
   var synlig = function (e) { return e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; };
   var glGemt = MAILS_GEMT, glHentet = MAILS_HENTET, glNy = MAILS_NY_TIL, glO = MAILS_OUTLOOK_TIL;
-  var FL = ["7d", "modul0", "til11", "fortsaet", "fast", "faerdig"];
+  var FL = ["7d", "modul0", "til11", "fortsaet", "faerdig"];
   try {
     try { dagensKortLuk(); } catch (e) {}
     MAILS_OUTLOOK_TIL = false; MAILS_NY_TIL = true; window.__MAILOUT_TEST = { mails: [], spor: [] };
@@ -31,5 +31,5 @@ setTimeout(async function () {
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   finally { MAILS_GEMT = glGemt; MAILS_HENTET = glHentet; MAILS_NY_TIL = glNy; MAILS_OUTLOOK_TIL = glO; window.__MAILOUT_TEST = null; try { arkLuk(true); } catch (e) {} }
   fejl.forEach(function (f) { console.log("SELE AUTOMAIL2 FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE AUTOMAIL2 FEJLET " + fejl.length + " " + W : "SELE AUTOMAIL2 OK " + W + ": " + tjek + " tjek — flowets seks kladder slukket og klar, 48 timer låst, ingen dobbelt velkomst, {lektion} og tekst under knappen");
+  console.log(fejl.length ? "SELE AUTOMAIL2 FEJLET " + fejl.length + " " + W : "SELE AUTOMAIL2 OK " + W + ": " + tjek + " tjek — flowets fem kladder slukket og klar, 48 timer låst, ingen dobbelt velkomst, {lektion} og tekst under knappen");
 }, 4000);
