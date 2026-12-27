@@ -12,7 +12,15 @@ setTimeout(async function () {
   var W = innerWidth, pc = W >= 900, Rr = function (e) { return e.getBoundingClientRect(); };
   var syn = function (e) { var r = Rr(e); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
   var hvidFl = function (e) { var cs = getComputedStyle(e); return cs.boxShadow && cs.boxShadow !== 'none' && /rgb\(255, 255, 255\)/.test(cs.backgroundColor) && !e.matches('button, input, textarea, select, .dato-flise'); };
-  var c = function () { return document.getElementById('dside-overblik'); };
+  var c = function () { return document.getElementById('dside-overblik'); }; var LINJER = [];
+  var HJT = function (m) { var s0 = new Date(); s0.setHours(0, 0, 0, 0); return Math.max(s0.getTime() + 60e3 * (m / 30), Date.now() - m * 60e3); };   /* købene står altid »i dag«, også lige efter midnat (prøven faldt kl. 00.05 26/12) */
+  var to = innerWidth >= 1100;   /* to spalter på computeren */
+  /* 29) intet går ud over sit afsnits indre højre kant (Le Chef 27/12: Alle kunder gik 40 px ud over kanten på billedet, og prøven så det ikke) — målt med getBoundingClientRect på computeren */
+  var kantTjek = function (hvad) { if (innerWidth < 900) return; var C2 = c(), afs = [].filter.call(C2.querySelectorAll('[data-doer], #dtTabelSek, #bsInde, #bsBesoeg, #hjFaner'), syn).filter(function (a, i, L) { return !L.some(function (b) { return b !== a && b.contains(a); }); });
+    afs.forEach(function (a) { var q = getComputedStyle(a), ind = Rr(a).right - (parseFloat(q.paddingRight) || 0) - (parseFloat(q.borderRightWidth) || 0), navn = a.id ? '#' + a.id : a.getAttribute('data-doer'), ud = [], udN = [];
+      [].forEach.call(a.querySelectorAll('*'), function (e) { if (!syn(e) || e.closest('svg')) return; var r = Rr(e); if (r.right > ind + 1) { ud.push(Math.round(r.right - ind)); if (ud.length <= 3) udN.push((e.className && e.className.baseVal === undefined ? String(e.className).split(' ')[0] : e.tagName) + ' ' + Math.round(r.width) + '/' + Math.round(ind - Rr(a).left)); } });
+      tjek(!ud.length, '29) ' + ud.length + ' elementer går op til ' + (ud.length ? Math.max.apply(null, ud) : 0) + ' px ud over afsnittet ' + navn + ' (' + hvad + (udN.length ? ': ' + udN.join(', ') : '') + ')'); }); };
+
   var ydre = function () { var C = c(); return [].filter.call(C.querySelectorAll('*'), function (e) { if (!hvidFl(e) || !syn(e)) return false; var a = e.parentElement; while (a && a !== C) { if (hvidFl(a)) return false; a = a.parentElement; } return true; }); };
   var afd = function () { return [].filter.call(c().querySelectorAll('.bs3-ver, .lv-ver'), syn).map(function (e) { return (e.firstElementChild || e).textContent.trim(); }).filter(Boolean); };
   try {
@@ -30,7 +38,7 @@ setTimeout(async function () {
       INDE.seneste = INDE.aktive.concat(INDE.idag);
       var dk = function (k) { var d = new Date(); d.setDate(d.getDate() + k); return datoDK(d); };
       CRM_AFTALER = [{ id: 'hr1', dato: dk(2), tid: '09:30', titel: 'Opstartsmøde med Psykolog Camilla Holmgaard om forløbet', kode: 'ZZCAM' }, { id: 'hr2', dato: dk(3), tid: '14:00', titel: 'Opfølgning', kode: 'ZZLYK' }, { id: 'hr3', dato: dk(6), tid: '10:00', titel: 'Personale briefing', kode: 'ZZACO' }];
-      try { LIVE_DATA = Object.assign({ akt: {}, lek: {}, m0: [] }, (typeof LIVE_DATA !== 'undefined' && LIVE_DATA) || {}, { hentet: Date.now(), koeb: [{ id: 'hrk1', tid: Date.now() - 3600e3, kode: 'ZZLYK', butik: 'Lykkes aps', navn: 'Lykke Viborg Ustrup', rabat: 'RINGKOBING2026', kr: 4995 }, { id: 'hrk2', tid: Date.now() - 7200e3, kode: 'ZZFRE', butik: 'Frederikkestorm_', navn: 'Frederikke Storm', rabat: '', kr: 4995 }], ga: { ok: true, lige_nu: 3, periode: { maaned: { besoeg: 412, personer: 330, rigtige: 188 } }, kilder: [{ kilde: 'google', besoeg: 160, rigtige: 81 }, { kilde: 'instagram.com', besoeg: 120, rigtige: 54 }, { kilde: '(direct)', besoeg: 70, rigtige: 31 }, { kilde: 'facebook.com', besoeg: 40, rigtige: 15 }, { kilde: 'chatgpt.com', besoeg: 9, rigtige: 7 }], sider: [], mails: [] } }); window.__LIVE_HTML = liveOverblikHtml(LIVE_DATA); } catch (e) {}
+      try { LIVE_DATA = Object.assign({ akt: {}, lek: {}, m0: [] }, (typeof LIVE_DATA !== 'undefined' && LIVE_DATA) || {}, { hentet: Date.now(), koeb: [{ id: 'hrk1', tid: HJT(60), kode: 'ZZLYK', butik: 'Lykkes aps', navn: 'Lykke Viborg Ustrup', rabat: 'RINGKOBING2026', kr: 4995 }, { id: 'hrk2', tid: HJT(120), kode: 'ZZFRE', butik: 'Frederikkestorm_', navn: 'Frederikke Storm', rabat: '', kr: 4995 }, { id: 'hrk0', tid: HJT(90), kode: 'ZZCAM', butik: 'Psykolog Camilla Holmgaard · Parterapi og samtaler i Midtjylland', navn: 'Camilla Holmgaard', rabat: 'GAVEKORT-JUL-2026', kr: 0 }], ga: { ok: true, lige_nu: 3, periode: { maaned: { besoeg: 412, personer: 330, rigtige: 188 } }, kilder: [{ kilde: 'google', besoeg: 160, rigtige: 81 }, { kilde: 'instagram.com', besoeg: 120, rigtige: 54 }, { kilde: '(direct)', besoeg: 70, rigtige: 31 }, { kilde: 'facebook.com', besoeg: 40, rigtige: 15 }, { kilde: 'chatgpt.com', besoeg: 9, rigtige: 7 }], sider: [], mails: [] } }); window.__LIVE_HTML = liveOverblikHtml(LIVE_DATA); } catch (e) {}
       HAENG = [{ id: 'hrt1', t: 'Ring til Hinges Hus om rabatkoden', dato: dk(0) }, { id: 'hrt2', t: 'Send faktura til ACORNS.dk', dato: dk(0) }, { id: 'hrt3', t: 'Skriv til Lykke Viborg Ustrup om, hvordan hun kommer videre med lektion 0.3 efter jul', dato: dk(0) }];
     };
     var tegn = async function (til) {
@@ -67,24 +75,27 @@ setTimeout(async function () {
         var l1 = r.querySelector('.hjr-l1'), l2 = r.querySelector('.hjr-l2');
         if (pc) {
           var lh = parseFloat(getComputedStyle(tt).lineHeight) || 20;
-          tjek(Rr(tt).height <= lh + 2 && Math.abs(Rr(tid).top - Rr(tt).top) <= 4, '2) rækken »' + nv + '« står ikke på én linje (' + Math.round(Rr(tt).height) + ' px)');
+          /* Le Chef 26/12 (regel A trukket tilbage): ÉN linje, når teksten kan være der — ellers videre på næste linje, aldrig klippet */
+          var kl = tt.cloneNode(true); kl.style.cssText = 'position:absolute!important;visibility:hidden!important;white-space:nowrap!important;display:inline!important;width:auto!important;max-width:none!important'; [].forEach.call(kl.querySelectorAll('*'), function (x) { x.style.setProperty('white-space', 'nowrap', 'important'); x.style.setProperty('display', 'inline', 'important'); }); r.appendChild(kl); var helB = kl.getBoundingClientRect().width; r.removeChild(kl);
+          var plads = Rr(tid).left - Rr(tt).left - 8, lin = Math.round(Rr(tt).height / lh);
+          if (helB <= plads) tjek(lin === 1, '2) rækken »' + nv + '« kan stå på én linje (' + Math.round(helB) + '/' + Math.round(plads) + ' px), men står på ' + lin);
+          else tjek(lin <= Math.ceil(helB / plads) + 1, '2) rækken »' + nv + '« står på ' + lin + ' linjer');
+          LINJER.push(nv.slice(0, 14) + ':' + lin);
           tjek(Rr(tid).right <= Rr(A).right - 15 && Rr(tt).left >= Rr(A).left + 15, '2) rækken »' + nv + '« står under 16 px fra flisens kant');
         } else {   /* 10) telefonen (Le Chef 26/12): linje 1 navn · virksomhed, linje 2 hvad de lavede med klokkeslættet til højre */
           if (!l1 || !l2 || !syn(l1) || !syn(l2)) { tjek(false, '10) rækken »' + nv + '« står ikke på to linjer (navn · virksomhed / hvad)'); return; }
           var h1 = parseFloat(getComputedStyle(l1).lineHeight) || 20, h2 = parseFloat(getComputedStyle(l2).lineHeight) || 18;
-          tjek(Rr(l1).height <= h1 + 2 && Rr(l2).height <= h2 + 2, '10) en linje i »' + nv + '« brydes (' + Math.round(Rr(l1).height) + '/' + Math.round(Rr(l2).height) + ' px)');
+          LINJER.push(nv.slice(0, 14) + ':' + Math.round(Rr(l1).height / h1) + '+' + Math.round(Rr(l2).height / h2));
           tjek(Rr(l2).top >= Rr(l1).bottom - 1, '10) »hvad« står ikke på linje 2 i »' + nv + '«');
-          tjek(Math.abs((Rr(tid).top + Rr(tid).bottom) / 2 - (Rr(l2).top + Rr(l2).bottom) / 2) <= 3 && Rr(tid).left >= Rr(l2).right - 1, '10) klokkeslættet står ikke til højre på linje 2 i »' + nv + '«');
+          tjek(Rr(tid).top >= Rr(l2).top - 3 && Rr(tid).bottom <= Rr(l2).bottom + 3 && Rr(tid).left >= Rr(l2).right - 1, '10) klokkeslættet står ikke til højre på linje 2 i »' + nv + '«');
           tjek(!/lektion|Var inde|Er inde/.test(l1.textContent) && l1.querySelector('.ind-n'), '10) linje 1 er ikke kun navn · virksomhed i »' + nv + '« (' + l1.textContent.trim() + ')');
           tjek(Rr(tid).right <= Rr(A).right - 15 && Rr(l1).left >= Rr(A).left + 15 && Rr(l1).right <= Rr(A).right - 15, '10) rækken »' + nv + '« står under 16 px fra flisens kant');
         }
-        /* 13) handlingen og klokkeslættet klippes aldrig; virksomheden og navnet forkortes med »…« (Le Chef 26/12) — begge bredder */
+        /* 13) handlingen og klokkeslættet klippes aldrig, og intet forkortes med »…« (Le Chef 26/12 sent: regel A trukket tilbage, v13) */
         if (!l2) tjek(false, '13) handlingen står ikke for sig i »' + nv + '« og kan klippes');
         else { var bx = pc ? Rr(tt) : Rr(A); tjek(l2.scrollWidth <= l2.clientWidth + 1 && Rr(l2).right <= bx.right + 1 && Rr(l2).right <= Rr(tid).left + 1, '13) handlingen »' + l2.textContent.trim() + '« er klippet i »' + nv + '«'); }
         tjek(tid.scrollWidth <= tid.clientWidth + 1 && Rr(tid).right <= Rr(A).right - 15, '13) klokkeslættet er klippet i »' + nv + '«');
-        [r.querySelector('.hjr-l1 > .ind-n'), r.querySelector('.hjr-l1 > .hjr-v')].forEach(function (L, li) { if (!L && li) return; var q = L && getComputedStyle(L); tjek(!!q && q.textOverflow === 'ellipsis' && q.overflow === 'hidden' && q.whiteSpace === 'nowrap', '13) ' + (li ? 'virksomheden' : 'navnet') + ' forkortes ikke med »…« i »' + nv + '«'); });
-        var vk = r.querySelector('.hjr-l1 > .hjr-v'), nn = r.querySelector('.hjr-l1 > .ind-n');
-        if (vk && nn && nn.scrollWidth > nn.clientWidth + 1) tjek(Rr(vk).width < 2, '13) navnet er forkortet, før virksomheden er væk i »' + nv + '«');
+        tjek(!/…/.test(tt.textContent), '13) »…« i Aktivitet-rækken »' + nv + '« (regel A er trukket tilbage, v13)');
         tjek(/kl\. \d\d\.\d\d$/.test(tid.textContent.trim()), '2) rækken »' + nv + '« mangler klokkeslæt (' + tid.textContent.trim() + ')');
         if (k === 0) tjek(/Line Hinge/.test(tt.textContent) && /Hinges Hus/.test(tt.textContent) && /lektion 2\.3/.test(tt.textContent), '2) første række er ikke navn · virksomhed · hvad (' + tt.textContent.trim() + ')');
       });
@@ -105,21 +116,20 @@ setTimeout(async function () {
       tjek(miaR.length >= 1 && miaR.every(function (r) { return (r.querySelector('.hjr-t').textContent.match(/Mia Kirk Nørgaard/g) || []).length === 1; }), '2) »Mia Kirk Nørgaard« står to gange i samme række (' + (miaR[0] ? miaR[0].querySelector('.hjr-t').textContent.trim() : 'ingen række') + ')');
     }
     /* 9) Besøgende (Le Chef 26/12): »Lige nu« og de fem kilder i ÉN flise med 1 px #DEDEDE-streger; ingen »Sidste 30 dage«-etiket */
-    if (pc) { var bsE = document.getElementById('bsBesoeg'), bsF = bsE ? [].filter.call(bsE.querySelectorAll('*'), function (e) { return syn(e) && hvidFl(e); }) : [];
+    if (to) { var bsE = document.getElementById('bsBesoeg'), bsF = bsE ? [].filter.call(bsE.querySelectorAll('*'), function (e) { return syn(e) && hvidFl(e); }) : [];
       tjek(bsF.length === 1 && bsF[0].classList.contains('hjr-bs'), '9) Besøgende er ikke ÉN flise (' + bsF.length + ' fliser)');
       if (bsF[0]) { var bR = [].filter.call(bsF[0].querySelectorAll(':scope > .hjr-rk'), syn); tjek(bR.length === 6 && /Lige nu/.test(bR[0].textContent) && /Google/.test(bR[1].textContent) && /ChatGPT/.test(bR[5].textContent), '9) Besøgende viser ikke Lige nu + de fem kilder (' + bR.length + ')');
         for (var q = 1; q < bR.length; q++) { var bq = getComputedStyle(bR[q]); tjek(bq.borderTopWidth === '1px' && bq.borderTopColor === 'rgb(222, 222, 222)', '9) ingen 1 px #DEDEDE-streg over »' + bR[q].textContent.trim().slice(0, 14) + '«'); } }
       tjek(!bsE || !/Sidste 30 dage/.test(bsE.textContent), '9) »Sidste 30 dage« står stadig som grå etiket'); }
     if (A) {
     }
-    /* 11) Kommende aftaler (Le Chef 26/12): kundens navn kun én gang; på telefonen højst 2 linjer med »…« */
+    /* 11) Kommende aftaler (Le Chef 26/12): kundens navn kun én gang; aldrig klippet eller »…« (v13) */
     var opst = [].filter.call(C.querySelectorAll('[data-doer="hjafd-aftaler"] .bs3-n'), function (e) { return syn(e) && /Opstartsmøde/.test(e.textContent); })[0];
     tjek(!!opst, '11) aftalen »Opstartsmøde …« mangler under Kommende aftaler');
     if (opst) { tjek((opst.textContent.match(/Psykolog Camilla Holmgaard/g) || []).length === 1, '11) navnet står to gange i aftalen (' + opst.textContent.trim() + ')');
       tjek(/Parterapi/i.test(opst.textContent), '11) virksomheden er væk fra aftalen (' + opst.textContent.trim() + ')');
       if (!pc) { var olh = parseFloat(getComputedStyle(opst).lineHeight) || 20, oq = getComputedStyle(opst);
-        tjek(Rr(opst).height <= 2 * olh + 2, '11) aftalen fylder ' + Math.round(Rr(opst).height / olh) + ' linjer på telefonen (højst 2)');
-        tjek(opst.scrollHeight <= Rr(opst).height + 1 || (oq.overflow === 'hidden' && (oq.webkitLineClamp === '2' || oq.lineClamp === '2')), '11) den forkortede aftale slutter ikke med »…«'); } }
+        tjek(!/…/.test(opst.textContent) && opst.scrollHeight <= opst.clientHeight + 1 && !(oq.webkitLineClamp && oq.webkitLineClamp !== 'none'), '11) aftalen er klippet på telefonen'); MAAL.push('aftalen på telefonen ' + Math.round(Rr(opst).height / olh) + ' linjer'); } }
     /* 12) rækkefølgen på telefonen (Le Chef 26/12): I dag · Aktivitet · Kommende aftaler · To-do · Køb i dag · Kapløbet · Besøgende · Forretningen · Alle kunder — de afsnit, der kun er på computeren i dag, står heller ikke her */
     if (!pc) { var OR = ['I dag', 'Aktivitet', 'Kommende aftaler', 'To-do', 'Køb i dag', 'Kapløbet', 'Besøgende på hjemmesiden', 'Forretningen', 'Alle kunder i You got this'], aT = afd();
       var iO = aT.filter(function (x) { return OR.indexOf(x) > -1; }), skal = OR.filter(function (x) { return iO.indexOf(x) > -1; });
@@ -155,23 +165,24 @@ setTimeout(async function () {
       tjek(Math.round(r.width) === 56 && Math.round(r.height) === 56 && q.borderTopLeftRadius === '14px' && q.borderTopWidth === '1px' && q.borderTopColor === 'rgb(222, 222, 222)', '18) datoflisen er ikke 56 × 56 med hjørne 14 og 1 px #DEDEDE (' + Math.round(r.width) + '×' + Math.round(r.height) + ')');
       [].forEach.call(d.children, function (ch) { var cr = Rr(ch); tjek(cr.top - r.top >= 3.5 && r.bottom - cr.bottom >= 3.5, '18) »' + ch.textContent.trim() + '« rører datoflisens ramme (' + Math.round(cr.top - r.top) + '/' + Math.round(r.bottom - cr.bottom) + ' px)'); }); });
     /* 19) Køb i dag: hvert tal i egen flise, intet hul, ingen flise i en flise */
-    if (pc) { var kbA = C.querySelector('.lv-afd-koeb'); tjek(!!kbA, '19) Køb i dag mangler');
+    /* 19b) Køb i dag: købsrækkerne lige høje, højst to linjer i en celle, intet »…« (Le Chef 26/12, v13) */
+    if (to) { var kbR = [].filter.call(C.querySelectorAll('.lv-afd-koeb .lv-kb'), syn); if (kbR.length) { var kh = kbR.map(function (t) { return Math.round(Rr(t).height); }); tjek(Math.max.apply(null, kh) - Math.min.apply(null, kh) <= 1, '19) købsrækkerne har ulige højde (' + kh.join(',') + ')');
+      kbR.forEach(function (t) { [].forEach.call(t.children, function (sp) { if (!syn(sp)) return; var lh = parseFloat(getComputedStyle(sp).lineHeight) || 20, n = Math.round(Rr(sp).height / lh); tjek(n <= 2, '19) »' + sp.textContent.trim().slice(0, 24) + '« står på ' + n + ' linjer i Køb i dag'); tjek(!(getComputedStyle(sp).textOverflow === 'ellipsis' && sp.scrollWidth > sp.clientWidth + 1) && !/…$/.test(sp.textContent.trim()), '19) »' + sp.textContent.trim().slice(0, 24) + '« klippes med »…« i Køb i dag'); }); }); } }
+    if (to) { var kbA = C.querySelector('.lv-afd-koeb'); tjek(!!kbA, '19) Køb i dag mangler');
       if (kbA) { var tal = [].filter.call(kbA.querySelectorAll('.lv-tal'), syn); tjek(tal.length === 2 && tal.every(hvidFl) && !ov(Rr(tal[0]), Rr(tal[1]), -1), '19) »køb« og »kr.« står ikke i hver sin flise (' + tal.length + ')');
         var kf = [].filter.call(kbA.querySelectorAll('*'), function (e) { return syn(e) && hvidFl(e); }), ind2 = kf.filter(function (e) { var p2 = e.parentElement; while (p2 && p2 !== kbA) { if (hvidFl(p2)) return true; p2 = p2.parentElement; } return false; });
         tjek(!ind2.length, '19) flise i en flise i Køb i dag (' + ind2.length + ')');
         var kr2 = kf.map(Rr).sort(function (x, y) { return x.top - y.top; }); for (var q2 = 1; q2 < kr2.length; q2++) { var hul = kr2[q2].top - Math.max.apply(null, kr2.slice(0, q2).map(function (x) { return x.bottom; })); var hd = kbA.querySelector('.lv-kb-hoved'); if (hd && syn(hd) && Rr(hd).top >= kr2[q2].top - hul - 1 && Rr(hd).bottom <= kr2[q2].top + 1) hul -= Rr(hd).height; tjek(hul <= 24, '19) hul på ' + Math.round(hul) + ' px i Køb i dag'); }
         tjek(kf.length >= 4, '19) købene står ikke som rækkefliser (' + kf.length + ' fliser)'); } }
-    /* 20) Aktivitet: hvem, virksomhed, hvad og klokkeslæt kan alle læses — navn og virksomhed forkortes ord for ord, mindst det første ord */
-    [].filter.call(C.querySelectorAll('.hjr-akt > .hjr-rk'), syn).forEach(function (r) { var n2 = r.querySelector('.hjr-l1 > .ind-n'), v2 = r.querySelector('.hjr-l1 > .hjr-v'), nv2 = r.textContent.trim().slice(0, 24); if (!n2) return;
-      tjek(n2.scrollWidth <= n2.clientWidth + 1, '20) navnet er klippet midt i et ord i »' + nv2 + '«');
-      var hn = n2.dataset.hel || n2.textContent; tjek(n2.textContent.replace('…', '').split(' ')[0] === hn.split(' ')[0] && n2.clientWidth >= 30, '20) navnet kan ikke læses i »' + nv2 + '« (' + n2.textContent + ')');
-      if (v2) { var hv2 = v2.dataset.hel || v2.textContent; tjek(v2.scrollWidth <= v2.clientWidth + 1 && v2.clientWidth >= 30 && v2.textContent.replace(/^\u00a0· /, '').replace('…', '').split(' ')[0] === hv2.split(' ')[0], '20) virksomheden kan ikke læses i »' + nv2 + '« (' + v2.textContent + ')'); }
-      else { var vh0 = (r.getAttribute('title') || (r.querySelector('.hjr-t') || r).getAttribute('title') || ''); tjek(!/ · .+ · /.test(vh0) || /Mia Kirk/.test(vh0), '20) virksomheden mangler i »' + nv2 + '«'); } });
+    /* 20) Aktivitet: navn og virksomhed står helt — aldrig forkortet (v13; regel A trukket tilbage 26/12) */
+    [].filter.call(C.querySelectorAll('.hjr-akt > .hjr-rk'), syn).forEach(function (r) { var n2 = r.querySelector('.hjr-l1 > .ind-n'), v2 = r.querySelector('.hjr-l1 > .hjr-v'), nv2 = r.textContent.trim().slice(0, 24);
+      tjek(!!n2 && n2.textContent.trim().length > 1 && !/…/.test(n2.textContent) && n2.getClientRects().length > 0, '20) navnet står ikke helt i »' + nv2 + '«');
+      if (v2) tjek(!/…/.test(v2.textContent) && v2.getClientRects().length > 0, '20) virksomheden står ikke helt i »' + nv2 + '«'); });
     /* 21) Alle kunder: alle rækker lige høje, højst to linjer i en celle, og intet klippes med »…« (v13 24/12) */
-    if (pc) { var trR = [].filter.call(C.querySelectorAll('.dt-tabel tbody tr'), syn); if (trR.length) { var hs = trR.map(function (t) { return Math.round(Rr(t).height); }); tjek(Math.max.apply(null, hs) - Math.min.apply(null, hs) <= 1, '21) kunderækkerne har ulige højde (' + hs.join(',') + ')');
+    if (to) { var trR = [].filter.call(C.querySelectorAll('.dt-tabel tbody tr'), syn); if (trR.length) { var hs = trR.map(function (t) { return Math.round(Rr(t).height); }); tjek(Math.max.apply(null, hs) - Math.min.apply(null, hs) <= 1, '21) kunderækkerne har ulige højde (' + hs.join(',') + ')');
       trR.forEach(function (t) { [].forEach.call(t.children, function (td) { var rg = document.createRange(); rg.selectNodeContents(td); var tp = [].filter.call(rg.getClientRects(), function (q3) { return q3.width > 1; }).map(function (q3) { return (q3.top + q3.bottom) / 2; }); tjek(!tp.length || Math.max.apply(null, tp) - Math.min.apply(null, tp) < 30, '21) »' + td.textContent.trim().slice(0, 18) + '« står på mere end to linjer'); [td].concat([].slice.call(td.querySelectorAll('*'))).forEach(function (x) { if (syn(x) && getComputedStyle(x).textOverflow === 'ellipsis' && x.scrollWidth > x.clientWidth + 1) tjek(false, '21) »' + x.textContent.trim().slice(0, 18) + '« klippes med »…«'); }); }); }); } else tjek(false, '21) Alle kunder har ingen rækker'); }
     /* 23) »Alle kunder i You got this«: forløbsnavnet samlet på én linje i overskriftens farve og snit (Le Chef 26/12) */
-    if (pc) { var yg = [].filter.call(C.querySelectorAll('.bs3-ver, .dt-ver, h2, h3'), function (e) { return syn(e) && /You got this/.test(e.textContent); })[0];
+    if (to) { var yg = [].filter.call(C.querySelectorAll('.bs3-ver, .dt-ver, h2, h3'), function (e) { return syn(e) && /You got this/.test(e.textContent); })[0];
       tjek(!!yg, '23) overskriften »Alle kunder i You got this« mangler');
       if (yg) { var yt = yg.firstElementChild || yg, yq = getComputedStyle(yt), ylh = parseFloat(yq.lineHeight) || parseFloat(yq.fontSize) * 1.3;
         tjek(Rr(yt).height <= ylh + 2, '23) overskriften går på flere linjer (' + Math.round(Rr(yt).height) + ' px)');
@@ -180,6 +191,23 @@ setTimeout(async function () {
     /* 24) tomme tilstande er husets tomme flise (hvid, 1 px #DEDEDE, skygge, 66 høj) — også »Ingen aftaler i dag.« */
     var tomF = function () { return [].filter.call(C.querySelectorAll('.bs3-tom, .bs3-fl'), function (e) { return syn(e) && /^Ingen /.test(e.textContent.trim()) && !e.querySelector('.bs3-fl'); }); };
     tomF().forEach(function (e) { var q = getComputedStyle(e); for (var an = e.parentElement; an && an !== C; an = an.parentElement) { var ab = getComputedStyle(an).backgroundColor; tjek(ab === 'rgba(0, 0, 0, 0)' || ab === 'transparent' || ab === 'rgb(244, 247, 250)', '24) »' + e.textContent.trim() + '« står i en flise (' + ab + ')'); } tjek(hvidFl(e) && q.borderTopWidth === '1px' && q.borderTopColor === 'rgb(222, 222, 222)' && Math.abs(Rr(e).height - 66) <= 1, '24) »' + e.textContent.trim() + '« er ikke husets tomme flise (' + Math.round(Rr(e).height) + ' px, ' + q.borderTopWidth + ' ' + q.boxShadow.slice(0, 20) + ')'); });
+    MAAL.push('Aktivitets linjer ' + LINJER.join(' '));
+    /* 25) INGEN »…« nogen steder på Hjem (v13 24/12, Le Chef 26/12): hverken text-overflow:ellipsis, der klipper, tegnet …, eller tekst klippet af overflow */
+    (function () { var ell = [], tw = document.createTreeWalker(C, NodeFilter.SHOW_TEXT), tn; while ((tn = tw.nextNode())) { var pe = tn.parentElement; if (pe && syn(pe) && /…/.test(tn.nodeValue)) ell.push('tegnet … i »' + tn.nodeValue.trim().slice(0, 30) + '«'); }
+      [].forEach.call(C.querySelectorAll('*'), function (e) { if (!syn(e) || e.closest('svg, input, textarea, button.kv-menuknap') || e.clientWidth < 4) return; var q = getComputedStyle(e); var harTekst = [].some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.nodeValue.trim(); }); if (!harTekst) return;
+        if (e.scrollWidth > e.clientWidth + 1 && (q.textOverflow === 'ellipsis' || /hidden|clip/.test(q.overflowX))) ell.push((q.textOverflow === 'ellipsis' ? '»…« ' : 'klippet ') + '»' + e.textContent.trim().slice(0, 30) + '«');
+        if (q.webkitLineClamp && q.webkitLineClamp !== 'none' && e.scrollHeight > e.clientHeight + 1) ell.push('line-clamp »' + e.textContent.trim().slice(0, 30) + '«'); });
+      ell.forEach(function (x) { tjek(false, '25) ' + x); }); if (!ell.length) tjek(true, ''); })();
+    /* 26) To-do: ingen beholder skinner igennem mellem fliserne — alle forfædre til to-do-fliserne er gennemsigtige, uden kant og skygge (Le Chef 26/12) */
+    [].filter.call(C.querySelectorAll('#bsTodoHjem .hjt-rk, .hjt-felt'), syn).slice(0, 2).forEach(function (f) { for (var an = f.parentElement; an && an !== C; an = an.parentElement) { var qa = getComputedStyle(an), bw = ['Top', 'Right', 'Bottom', 'Left'].some(function (sd) { return parseFloat(qa['border' + sd + 'Width']) > 0 && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(qa['border' + sd + 'Color']); });
+      tjek((qa.backgroundColor === 'rgba(0, 0, 0, 0)' || qa.backgroundColor === 'rgb(244, 247, 250)') && qa.boxShadow === 'none' && !bw, '26) beholderen ' + (an.id ? '#' + an.id : '.' + String(an.className).split(' ')[0]) + ' om To-do skinner igennem (' + qa.backgroundColor + ' · ' + qa.boxShadow.slice(0, 30) + (bw ? ' · kant' : '') + ')'); } });
+    /* 27) To-do: mindst 12 px luft over og under teksten i hver række */
+    [].filter.call(C.querySelectorAll('#bsTodoHjem .hjt-liste .hjt-rk'), syn).forEach(function (rr) { var nn = rr.querySelector('.hjt-n'); if (!nn || !syn(nn)) return; var a = Rr(rr), b = Rr(nn); tjek(b.top - a.top - 1 >= 11.5 && a.bottom - 1 - b.bottom >= 11.5, '27) To-do »' + nn.textContent.trim().slice(0, 20) + '« har ' + Math.round(b.top - a.top - 1) + '/' + Math.round(a.bottom - 1 - b.bottom) + ' px luft (mindst 12)'); });
+    /* 28b) Alle kunder: ingen række går ud over afsnittets højre kant (Kolonner-knappens kant) — set 27/12, da Virksomhed og Kode fik deres egen bredde */
+    if (to) { var ds = C.querySelector('#dtTabelSek'), kk2 = C.querySelector('#dtKolKnap'); if (ds && kk2 && syn(kk2)) [].filter.call(ds.querySelectorAll('.dt-tabel tbody tr'), syn).forEach(function (tr) { tjek(Rr(tr).right <= Rr(kk2).right + 1, '28) rækken »' + tr.textContent.trim().slice(0, 20) + '« går ' + Math.round(Rr(tr).right - Rr(kk2).right) + ' px ud over Alle kunder'); }); }
+    /* 28) Alle kunder (computer): Virksomhed og Kode står på én linje (Le Chef 26/12: »Ja · efter 5 t.« og »Psykolog Camilla Holmgaard«) */
+    if (pc) { var thK = [].map.call(C.querySelectorAll('.dt-tabel thead th'), function (h) { return h.getAttribute('data-k'); });
+      ['firma', 'adgang'].forEach(function (kk) { var ix = thK.indexOf(kk); if (ix < 0) return; [].filter.call(C.querySelectorAll('.dt-tabel tbody tr'), syn).forEach(function (tr) { var td = tr.children[ix]; if (!td || !td.textContent.trim()) return; var rg = document.createRange(); rg.selectNodeContents(td); var mid = [].filter.call(rg.getClientRects(), function (q3) { return q3.width > 1; }).map(function (q3) { return Math.round((q3.top + q3.bottom) / 2); }); var kl2 = document.createElement('span'); kl2.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + getComputedStyle(td.firstElementChild || td).font; kl2.textContent = td.textContent.trim(); document.body.appendChild(kl2); var nb = kl2.getBoundingClientRect().width; kl2.remove(); if (nb <= (kk === 'firma' ? 250 : 140)) tjek(!mid.length || Math.max.apply(null, mid) - Math.min.apply(null, mid) < 6, '28) »' + td.textContent.trim().slice(0, 26) + '« står ikke på én linje i Alle kunder'); }); }); }
     /* 4) intet indhold er væk */
     var afdT = afd(); MAAL.push('afsnit ' + afdT.length);
     var forvent = afdS.filter(function (x) { return x !== 'Aktive kunder lige nu' && x !== 'Tidligere aktivitet'; }).concat(['Aktivitet']);
@@ -194,7 +222,7 @@ setTimeout(async function () {
       tjek(hb[2] && (hb[2].id === 'hjFaner' || hb[2].dataset.doer === 'hjafd-todo'), '3) To-do står ikke under Kommende aftaler (' + (hb[2] && (hb[2].id || hb[2].dataset.doer)) + ')');
       /* 5) ens bredder i hver spalte */
       [kV, kH].forEach(function (k, ki) { var bw = Rr(k).width; ydre().filter(function (f) { return k.contains(f) && !f.closest('#bsKap .kap-fl, #bsLive .lv-tre, .dt-tal3'); }).forEach(function (f) { var fw = Rr(f).width; if (fw < bw * 0.6) return; tjek(Math.abs(fw - bw) <= 1, '5) flisen »' + f.textContent.trim().slice(0, 24) + '« er ' + Math.round(fw) + ' px bred i en spalte på ' + Math.round(bw) + ' px'); }); });
-    } else if (pc) tjek(false, '3) Hjem står ikke i to spalter på computeren');
+    } else if (to) tjek(false, '3) Hjem står ikke i to spalter på computeren');
     /* 5) streger kun i Aktivitet: to-do og aftaler er hver sin flise, 12 px imellem */
     var tdR = [].filter.call(C.querySelectorAll('#bsTodoHjem [data-todo], #bsTodoHjem .hjt-rk, #bsTodoHjem .bs3-fl:not(.bs3-tom)'), function (e) { return syn(e) && hvidFl(e); });
     tjek(tdR.length >= 3, '5) to-do-punkterne står ikke hver i sin flise (' + tdR.length + ')');
@@ -221,6 +249,16 @@ setTimeout(async function () {
       tjek(!!idT && /Ingen aftaler i dag/.test(idT.textContent), '24) »Ingen aftaler i dag.« vises ikke, når dagen er tom (' + (idT ? idT.textContent.trim().slice(0, 30) : 'ingen flise') + ')');
       if (idT) { for (var an2 = idT.parentElement; an2 && an2 !== c(); an2 = an2.parentElement) { var ab2 = getComputedStyle(an2).backgroundColor; tjek(ab2 === 'rgba(0, 0, 0, 0)' || ab2 === 'rgb(244, 247, 250)', '24) »Ingen aftaler i dag.« står i en flise (' + ab2 + ')'); } var qi = getComputedStyle(idT); tjek(hvidFl(idT) && qi.borderTopWidth === '1px' && qi.borderTopColor === 'rgb(222, 222, 222)' && Math.abs(Rr(idT).height - 66) <= 1, '24) »Ingen aftaler i dag.« er en flad flise uden form (' + Math.round(Rr(idT).height) + ' px · ' + qi.borderTopWidth + ' · ' + qi.boxShadow.slice(0, 24) + ')'); }
       data = dataGem; } catch (e) { tjek(false, '24) tom dag kunne ikke måles: ' + e.message); }
+    /* 29) med de grimme data … */
+    try { await tegn(true); try { hjrDtBredde(); } catch (e) {} await V(400); kantTjek('grimme data'); } catch (e) { tjek(false, '29) kunne ikke måles: ' + e.message); }
+    /* … og med billedets data (navne i rigtige længder: længst »Psykolog Camilla Holmgaard« og »Frederikkestorm_«) */
+    try { var vkGem = VIRKSOMHEDSKODER.ZZCAM, dtGem = DT.kunder; VIRKSOMHEDSKODER.ZZCAM = 'Psykolog Camilla Holmgaard'; await tegn(true);
+      /* billedets kunder (samme som opskriften hjem-rolig.js): længst »Psykolog Camilla Holmgaard«, »Frederikkestorm_«, RINGKOBING2026, »For 12 dage siden«, øvelser, der venter */
+      var dg = function (n) { var d = new Date(); d.setDate(d.getDate() - n); return datoDK(d); }, ln = function (id) { var v = String(id).split('-'); return (parseInt(v[0], 10) - 1) * 1000 + (parseInt(v[1], 10) || 0); };
+      var KB = function (k, firma, navn, status, lek, P, uge7, sidstN, koebtN, set, aabne, rabat, venter) { return { k: k, firma: firma, navn: navn, tlf: '', mail: '', status: status, login: status === 'spor' || status === 'staa', set: set, aabne: aabne, setAabne: set, sidst: sidstN === null ? '' : dg(sidstN), sidstDage: sidstN, rabat: rabat, adgang: '', adgangTimer: status === 'spor' || status === 'staa' ? 5 : null, fbN: 0, fbSnit: 0, naaet: lek ? lekVisNr(lek) : '', venter: venter || 0, venterFra: venter ? '1.3' : '', skubbet: '', laengst: lek ? lekVisNr(lek) : '', laengstN: lek ? ln(lek) : 0, laengstP: P, uge7: uge7, koebt: dg(koebtN), koebtDage: koebtN, uge: Math.max(1, Math.floor(koebtN / 7) + 1) }; };
+      DT.kunder = [KB('ZZACO', 'ACORNS.dk', 'Anne Keilberg', 'spor', '4-2', 0.42, 3, 0, 23, 14, 16, '', 0), KB('ZZHIN', 'Hinges Hus', 'Line Hinge', 'spor', '3-3', 0.3, 2, 1, 18, 10, 12, 'RINGKOBING2026', 0), KB('ZZLIN', 'Lines Blomster', 'Line Holm', 'staa', '2-2', 0.17, 0, 6, 16, 6, 10, '', 2), KB('ZZMIA', 'Mia Kirk Nørgaard', 'Mia Kirk Nørgaard', 'staa', '1-3', 0.07, 0, 12, 14, 3, 8, '', 1), KB('ZZCAM', 'Psykolog Camilla Holmgaard', 'Camilla Holmgaard', 'ikke', '', 0, 0, null, 4, 0, 4, 'RINGKOBING2026', 0), KB('ZZFRE', 'Frederikkestorm_', 'Frederikke Storm', 'ny', '', 0, 0, null, 0, 0, 4, '', 0)];
+      try { dtTegn(); } catch (e) {} try { if (typeof dtTabelGenTegn === 'function') dtTabelGenTegn(); } catch (e) {} await V(600);
+      try { var tbD = c().querySelector('#dtTabelSek .dt-tabel'); if (tbD && syn(tbD)) { var gkD = tbD.style.getPropertyValue('--dt-gk'); tbD.style.setProperty('--dt-gk', gkD.split(/\s+(?![^(]*\))/).map(function () { return 'min-content'; }).join(' ')); var minD = getComputedStyle(tbD).gridTemplateColumns; tbD.style.setProperty('--dt-gk', gkD); MAAL.push('kolonnernes mindstebredde ' + [].map.call(tbD.querySelectorAll('thead th'), function (h, i) { return (h.getAttribute('data-k') || '?') + ':' + Math.round(parseFloat(minD.split(' ')[i])); }).join(',') + ' / ' + Math.round(Rr(tbD).width)); } } catch (e) {} try { hjrDtBredde(); } catch (e) {} await V(300); kantTjek('billedets data'); if (to) { var camR = [].filter.call(c().querySelectorAll('#dtTabelSek .dt-tabel tbody td'), function (td) { return syn(td) && td.textContent.trim() === 'Psykolog Camilla Holmgaard'; })[0], camE = camR && (camR.querySelector('.dt-navn, .dt-egen, a, span') || camR); if (camE) { var camL = Math.round(Rr(camE).height / (parseFloat(getComputedStyle(camE).lineHeight) || 20)); MAAL.push('Camilla ' + camL + ' linje(r)'); tjek(camL <= 1, '28c) »Psykolog Camilla Holmgaard« står på ' + camL + ' linjer i Alle kunder (billedets data, Le Chef: én linje ved 1440)'); } else tjek(false, '28c) Camilla-cellen blev ikke fundet'); } VIRKSOMHEDSKODER.ZZCAM = vkGem; DT.kunder = dtGem; } catch (e) { tjek(false, '29) kunne ikke måles med billedets data: ' + e.message); }
     HJEMROLIG_TAENDT = KOD; try { hjovsCssSync(); } catch (e) {}   /* kontakten tilbage, som den står i koden */
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   console.log('SELE HJEMROLIG MAAL ' + W + ': ' + MAAL.join(' · ')); fejl.forEach(function (f) { console.log('SELE HJEMROLIG FEJL ' + W + ': ' + f); });
