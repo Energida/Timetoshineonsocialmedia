@@ -26670,7 +26670,7 @@ window.addEventListener("popstate", e => {
   HIST_LAAS = true;
   /* v3419 · BROWSERENS TILBAGE FRA EN BRIEF (gennemgangen 21/11, MÅLT 390: brief-aaben blev siddende, plusset var væk, og »Tilføj indhold« virkede ikke): briefens klasser tages af som ved appens egen Tilbage */
   let udAfBrief = false; try { udAfBrief = st.t === "tab" && st.n !== 7 && document.body.classList.contains("brief-aaben") && !document.body.classList.contains("dash-mode"); } catch (e2) {}
-  if (udAfBrief) { try { if (BRIEF_ID && typeof saveBrief === "function") saveBrief(true); } catch (e2) {} window.__SK_EFTER_HOLD = function () { try { ["brief-igang", "brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "b3-optag", "b3-post", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e3) {} }; try { document.body.classList.add("brief-ud"); } catch (e3) {}   /* v3435: se briefTilbage */ }
+  if (udAfBrief) { try { if (BRIEF_ID && typeof saveBrief === "function") saveBrief(true); } catch (e2) {} window.__SK_EFTER_HOLD = function () { try { ["brief-igang", "brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "bmn-kort-side", "b3-optag", "b3-post", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e3) {} }; try { document.body.classList.add("brief-ud"); } catch (e3) {}   /* v3435: se briefTilbage */ }
   try {
     if (st.t === "tab") { showTab(st.n); if (udAfBrief && !SK_HOLD && window.__SK_EFTER_HOLD) { const f0 = window.__SK_EFTER_HOLD; window.__SK_EFTER_HOLD = null; f0(); } }
     else if (st.t === "side") visDashSide(st.side);
@@ -28852,8 +28852,25 @@ function bmnTom(k) {
   if (!tf.length) return false;
   return !tf.some(function (t) { return String(t.value || "").trim(); });
 }
+/* KORT ELLER LANG SIDE (Le Chef 27/12, Idas lås 22/11: »Gem ændringer« skal altid kunne nås ved »Næste«). Kan trinnets indhold + »Gem ændringer« + 16 px luft stå over bjælken, er siden kort:
+   den ruller ikke, og »Gem ændringer« står lige over bjælken (body.bmn-kort-side). Ellers er siden lang og mindst skærmen + 72 høj, så »Gem ændringer« aldrig står halvt under bjælken i toppen.
+   Målet bygger kun på indholdets egen bund (ikke på rummets højde), så klassen ikke kan vippe frem og tilbage; den skrives kun, når den ændres. */
+function bmnKortSide() {
+  const b = document.body; if (!bmnPaa()) { bmnKl(b, "bmn-kort-side", false); return; }
+  const w = document.getElementById("briefWrap"), c = document.querySelector(".content"), nav = document.getElementById("briefSideNav");
+  const g = nav && nav.querySelector(":scope > .bsd-gem"), nk = nav && nav.querySelector(":scope > .dbtn.primary");
+  if (!w || !c || !g || !nk || !g.offsetHeight || !nk.offsetHeight) { bmnKl(b, "bmn-kort-side", false); return; }
+  let bundY = -1e9; const ct = c.getBoundingClientRect().top - c.scrollTop;
+  Array.prototype.forEach.call(w.children, function (e) { if (e === nav || !e.getClientRects().length) return; const cs = getComputedStyle(e); if (cs.position === "absolute" || cs.position === "fixed") return; const q = e.getBoundingClientRect(); if (q.height <= 0) return; bundY = Math.max(bundY, q.bottom + (parseFloat(cs.marginBottom) || 0) - ct); });
+  if (bundY < -1e8) bundY = w.getBoundingClientRect().top - ct;
+  const behov = bundY + g.offsetHeight + 16 + nk.offsetHeight;
+  bmnKl(b, "bmn-kort-side", behov <= c.clientHeight + 0.5);
+}
+let BMN_RO = null;
+function bmnKortSideVagt() { if (BMN_RO || typeof ResizeObserver === "undefined") return; const w = document.getElementById("briefWrap"); if (!w) return; BMN_RO = new ResizeObserver(function () { try { bmnKortSide(); } catch (e) {} }); BMN_RO.observe(w); window.addEventListener("resize", function () { try { bmnKortSide(); } catch (e) {} }); }
 function bmnAnvend() {
   if (!bmnPaa()) return;
+  try { bmnKortSideVagt(); requestAnimationFrame(bmnKortSide); } catch (e) {}
   const b = document.body;
   if (String(BMN_BRIEF_ID) !== String(BRIEF_ID)) { BMN_BRIEF_ID = BRIEF_ID; BMN_AABEN = {}; bmnKl(b, "bmn-titel-ud", false); }
   const trin = String(BRIEF_ID) + ":" + B3_VIS + ":" + BRIEF_MB_VIS + ":" + BRIEF_SIDE_AKTIV + ":" + BRIEF_TRIN_AKTIV;
@@ -31409,7 +31426,7 @@ function showTab(n) {
      briefen gemmes, og klasserne tages af, når holdet slipper; starter der intet hold, tages de af med det samme. Spærre: HJEMDOED. */
   try { if (n !== 7 && document.body.classList.contains("brief-aaben") && !document.body.classList.contains("dash-mode") && !window.__SK_EFTER_HOLD) {
     try { if (BRIEF_ID && typeof saveBrief === "function") saveBrief(true); } catch (e2) {}
-    const brUd = function () { try { ["brief-igang", "brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "b3-optag", "b3-post", "b3-bil", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e3) {} };
+    const brUd = function () { try { ["brief-igang", "brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "bmn-kort-side", "b3-optag", "b3-post", "b3-bil", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e3) {} };
     window.__SK_EFTER_HOLD = brUd; try { document.body.classList.add("brief-ud"); } catch (e3) {}
     (function vent(i) { setTimeout(function () { if (window.__SK_EFTER_HOLD !== brUd) return; if (SK_HOLD && i < 40) return vent(i + 1); window.__SK_EFTER_HOLD = null; brUd(); }, i ? 120 : 0); })(0);
   } } catch (e) {}   /* v3419: næste gang en brief åbnes, følger visningen status igen (gennemgangen 21/11: Godkendt gav ikke Optag ved genåbning) */
@@ -36475,7 +36492,7 @@ async function briefTilbage() {
   /* v3417 · SPØGELSET VED »TILBAGE« OG VED STATUSSKIFT (Ida 21/11, filmet: »det er når jeg klikker på tilbage - så kommer dette skift« · »det samme der også sker når jeg skifter status«).
      MÅLT i selen 1440: briefens klasser (brief-aaben m.fl.) blev taget af HER, før saveBrief havde svaret — i hele ventetiden (målt 715 ms) stod briefens titel i hvidt på et gråt bånd.
      Nu bliver klasserne siddende, til siden faktisk skifter: i kundeappen i det øjeblik holdet slipper (skHoldSlip), i Backstage under tæppet. Går gemningen galt, er briefen urørt. */
-  const brUd = function () { try { ["brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "b3-optag", "b3-post", "b3-bil", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e) {} };   /* telefonens brief-klasser maa ikke haenge ved paa Hjem (5/9) */
+  const brUd = function () { try { ["brief-overblik", "brief-aaben", "brief-etspm", "brief-sektioner", "b3-paa", "bmn-paa", "bmn-kort-side", "b3-optag", "b3-post", "b3-bil", "brief-ud"].forEach(function (k) { document.body.classList.remove(k); }); } catch (e) {} };   /* telefonens brief-klasser maa ikke haenge ved paa Hjem (5/9) */
   /* KNAPPEN SKIFTER IKKE LAENGERE TIL "GEMT" (Ida 4/8). Den hedder det, den GOER, hele
      vejen — og kvitteringen for et gem bor nu paa Gem-knappen i Fakta-hovedet, hvor man
      selv har bedt om den. Der gemmes stadig, foer man forlader siden.
@@ -122595,6 +122612,10 @@ html body.bmn-paa.b3-paa.brief-aaben:not(#bmn1):not(#bmn2):not(#bmn3):not(#bmn4)
 html body.bmn-paa.b3-paa.brief-aaben:not(#bmn1):not(#bmn2):not(#bmn3):not(#bmn4):not(#bmn5):not(#bmn6):not(#bmn7):not(#bmn8):not(#bmn9):not(#bmn10):not(#bmn11):not(#bmn12):not(#bmn13):not(#bmn14):not(#bmn15):not(#bmn16):not(#bmn17):not(#bmn18):not(#bmn19):not(#bmn20):not(#bmn21):not(#bmn22):not(#bmn23):not(#bmn24):not(#bmn25):not(#bmn26):not(#bmn27):not(#bmn28):not(#bmn29):not(#bmn30):not(#bmn31):not(#bmn32):not(#bmn33):not(#bmn34):not(#bmn35):not(#bmn36):not(#bmn37):not(#bmn38):not(#bmn39):not(#bmn40) #screen7 #briefWrap .fb-pil.fb-pil-tilfoej { border:0 !important; box-shadow:0 0 0 1px #DEDEDE, 0 0 2px rgba(26,26,26,.05), 0 6px 30px rgba(26,26,26,.11) !important; }
 /* r · Post: de to upload-symboler flugter i toppen, også når »Upload coverbillede« går på to linjer */
 html body.bmn-paa.b3-paa.brief-aaben:not(#bmn1):not(#bmn2):not(#bmn3):not(#bmn4):not(#bmn5):not(#bmn6):not(#bmn7):not(#bmn8):not(#bmn9):not(#bmn10):not(#bmn11):not(#bmn12):not(#bmn13):not(#bmn14):not(#bmn15):not(#bmn16):not(#bmn17):not(#bmn18):not(#bmn19):not(#bmn20):not(#bmn21):not(#bmn22):not(#bmn23):not(#bmn24):not(#bmn25):not(#bmn26):not(#bmn27):not(#bmn28):not(#bmn29):not(#bmn30):not(#bmn31):not(#bmn32):not(#bmn33):not(#bmn34):not(#bmn35):not(#bmn36):not(#bmn37):not(#bmn38):not(#bmn39):not(#bmn40).b3-post #screen7 #briefForside :is(#opMedie_video, #opMedie_cover) .cv-upload { justify-content:flex-start !important; padding-top:40px !important; }
+}
+/* BRIEFMOBIL-NY · s (Le Chef 27/12): på en kort side ruller intet, og »Gem ændringer« står lige over bjælken med 16 px luft (body.bmn-kort-side sættes af bmnKortSide) */
+@media (max-width:899px) {
+html body.bmn-paa.b3-paa.brief-aaben:not(#bmn1):not(#bmn2):not(#bmn3):not(#bmn4):not(#bmn5):not(#bmn6):not(#bmn7):not(#bmn8):not(#bmn9):not(#bmn10):not(#bmn11):not(#bmn12):not(#bmn13):not(#bmn14):not(#bmn15):not(#bmn16):not(#bmn17):not(#bmn18):not(#bmn19):not(#bmn20):not(#bmn21):not(#bmn22):not(#bmn23):not(#bmn24):not(#bmn25):not(#bmn26):not(#bmn27):not(#bmn28):not(#bmn29):not(#bmn30):not(#bmn31):not(#bmn32):not(#bmn33):not(#bmn34):not(#bmn35):not(#bmn36):not(#bmn37):not(#bmn38):not(#bmn39):not(#bmn40).bmn-kort-side:not(.b3-optag):not(.b3-post):not(.skriver) #screen7.screen:has(#briefSideNav > .bsd-gem) { min-height:100vh !important; min-height:100dvh !important; }
 }
 </style>
 </body>
