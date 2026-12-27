@@ -3310,7 +3310,7 @@ for AM1B in "390 844" "1440 940"; do
   echo "${UDAM1:-SELE AUTOMAIL1 FEJL $1: ingen maaling}"
   echo "$UDAM1" | grep -q "SELE AUTOMAIL1 OK $1" || HERO_OK=0
 done
-# AUTOMAIL2 (Idas tekster godkendt 8/12 »Ja, godkendt«; forloeb-mail lagt op slukket 21/12): emailflowets seks kladder står i Automatiske mails, slukket og klar til at tænde.
+# AUTOMAIL2 (Idas tekster godkendt 8/12 »Ja, godkendt«; forloeb-mail lagt op slukket 21/12): emailflowets kladder (seks; fem efter FASTUD 26/12) står i Automatiske mails, slukket og klar til at tænde.
 # »48 timer uden adgangskode« er uændret og låst (profil-mail), og der er INGEN ny velkomst (den venter på mail-send; ellers to velkomster). {lektion} og »Tekst under knappen« i forhåndsvisningen.
 # Modproevet: faldt paa AUTOMAIL1-traeet (12 fund pr. bredde), bestaar med kladderne (16 tjek). probe-automail2.js paa 390 og 1440.
 KAM2=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-automail2.js")
@@ -3330,6 +3330,28 @@ for VKKB in "390 844" "1440 940"; do
   UDVKK=$(echo "$RAAVKK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE VELKOMSTKODE')
   echo "${UDVKK:-SELE VELKOMSTKODE FEJL $1: ingen maaling}"
   echo "$UDVKK" | grep -q "SELE VELKOMSTKODE OK $1" || HERO_OK=0
+done
+# FASTUD (Ida 26/12 om »Sidder du fast et sted?«, ordret: »denne mail hader jeg alt ved - fjern den«): mailen er fjernet helt — ingen række i Mails, ingen dage, ingen afsender,
+# og forloeb-mail kan aldrig vælge den. Målt før: aldrig tændt (ingen »fast«-nøgle i mail_tekster), 0 rækker i mail_log.
+# Modproevet: faldt paa 4010 (5 fund pr. bredde), bestaar med rettelsen (11 tjek, ogsaa med BREDSKRIFT; 27/12 oven paa 4019 med fire forloebsmails). probe-fastud.js paa 390 og 1440.
+KFUD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-fastud.js")
+for FUDB in "390 844" "1440 940"; do
+  set -- $FUDB
+  RAAFUD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFUD" 2>&1)
+  UDFUD=$(echo "$RAAFUD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FASTUD')
+  echo "${UDFUD:-SELE FASTUD FEJL $1: ingen maaling}"
+  echo "$UDFUD" | grep -q "SELE FASTUD OK $1" || HERO_OK=0
+done
+# FAERDIGUD (Ida 26/12 kl. 19.06, ordret: »slet mail 5 af 5«): »Hvad tager du med dig?« er fjernet helt — ingen række i Mails, ingen dage, ingen afsender,
+# og forloeb-mail kan aldrig vælge den; et gennemført forløb giver ingen mail. Målt før: aldrig tændt (ingen »faerdig«-nøgle i mail_tekster), 0 rækker i mail_log.
+# Modproevet: faldt paa FASTUD-traeet (5 fund pr. bredde), bestaar med rettelsen (11 tjek, ogsaa med BREDSKRIFT). probe-faerdigud.js paa 390 og 1440.
+KFDU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-faerdigud.js")
+for FDUB in "390 844" "1440 940"; do
+  set -- $FDUB
+  RAAFDU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KFDU" 2>&1)
+  UDFDU=$(echo "$RAAFDU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FAERDIGUD')
+  echo "${UDFDU:-SELE FAERDIGUD FEJL $1: ingen maaling}"
+  echo "$UDFDU" | grep -q "SELE FAERDIGUD OK $1" || HERO_OK=0
 done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
