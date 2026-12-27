@@ -22,6 +22,7 @@
     KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (l) { l.video = l.video || 'lektion.mp4'; }); });
     var alleLek = []; KURSUS_MODULER.forEach(function (m) { (m.lektioner || []).forEach(function (l) { alleLek.push(String(l.id)); }); });
     var lek9 = alleLek.filter(function (id) { return id.split('-')[0] === '9'; })[0] || '';
+    if (!lek9) { /* selens reserveliste har ingen lektion i basens modul 9: en prøvelektion lægges ind (kun i siden) */ KURSUS_MODULER.push({ titel: 'Modul 9 · Prøvemodul', lektioner: [{ id: '9-1', titel: 'Prøvelektion', video: 'lektion.mp4' }] }); try { KURSUS_LEKTIONER = KURSUS_MODULER.flatMap(function (m) { return m.lektioner || []; }); } catch (e) {} alleLek.push('9-1'); lek9 = '9-1'; }
     T('brief', typeof ygtModulHold === 'function' && ygtModulHold() && typeof mredTaendt === 'function' && mredTaendt(), 'prøvekunden er ikke en YOU GOT THIS-kunde med Mine redskaber — prøven måler ikke det, den skal');
     T('brief', !!lek9, 'forløbet har ingen lektion i kundens Modul 8 (basens 9) — »har set en lektion« kan ikke måles');
     var iso = function (d) { var x = new Date(datoDK() + 'T12:00:00'); x.setDate(x.getDate() + d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
@@ -99,7 +100,8 @@
     /* ---- VÆRKTØJSKASSEN (uændret) ---- */
     var vk = vagt('vk', async function (navn, aaben) {
       await ryd(); T('vk', vkLaast() === !aaben, navn + ': vkLaast() er ' + vkLaast() + ' (skal være ' + !aaben + ')');
-      var e = B < 900 ? document.getElementById('bn-d6') : document.querySelector('#sideNav [data-k="d6"]');
+      var e = document.querySelector('#sideNav [data-k="d6"]');
+      if (B < 900) { var bm = document.getElementById('burgerMenu'); if (!(bm && bm.classList.contains('open'))) { toggleBurger(); await V(600); } e = [].find.call(document.querySelectorAll('#burgerItems .burger-item'), function (x) { return syn(x) && x.textContent.replace(/\s+/g, ' ').trim() === 'Værktøjskassen'; }) || document.getElementById('bn-d6'); var e2 = e; await mereLuk(); e = e2; }
       T('vk', !!e && (!!e.querySelector('svg.ftl-laas')) === !aaben, navn + ': Værktøjskassens hængelås i menuen passer ikke (' + (e ? !!e.querySelector('svg.ftl-laas') : 'ingen') + ')');
     });
     /* ---- PLUSSET: nye opslag og dagens plus ---- */
@@ -130,6 +132,7 @@
     saet(6, { slukket: true }); await brief('Slukket, Modul 6', 'laast', o5); await plan('Slukket, Modul 6', false, '', { til: false, ord: 'Planlægningen åbner med modul 7 ' + o5 });
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
   try { window.ygtAltAabent = ORG_ALT; CSAABNER_TAENDT = false; } catch (e) {}
+  fejl.slice(0, 20).forEach(function (f) { console.log('SELE CSAABNER FUND ' + B + ': ' + f); });
   var d = Object.keys(DOER).map(function (k) { return k + ' ' + DOER[k][0] + '/' + DOER[k][1]; }).join(' · ');
   console.log(fejl.length ? 'SELE CSAABNER FEJL ' + B + ': ' + fejl.length + ' fund af ' + n + ' tjek; fald pr. dør ' + d + ' | ' + fejl.slice(0, 12).join(' | ') : 'SELE CSAABNER OK ' + n + ' ' + B + ': ' + d);
 })();
