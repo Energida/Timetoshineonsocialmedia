@@ -760,6 +760,18 @@ for BTB in "390 844" "1440 940"; do
   echo "${UDBT:-SELE BRIEFTOP FEJL $1: ingen maaling}"
   echo "$UDBT" | grep -q "SELE BRIEFTOP OK $1" || HERO_OK=0
 done
+# BRIEFNY · DEN NYE MOBILBRIEF (Le Chef 27/12, Idas ordre: »en helt ny mobiludgave af briefen … uden at ændre computeren«): probe-briefny.js taender BRIEFMOBIL_NY_TAENDT i proeven (slukket i koden til Idas klik)
+# og maaler paa 390x844 og 360x740 med en titel paa 72 tegn: skallen, ingen bundmenu/tip, ‹ i toppen og ingen »Tilbage« under kortene, »Naeste« ved skaermens kant paa alle Skriv-trin (ogsaa rullet i bund),
+# »Gem aendringer« helt synlig paa en kort side og aldrig halvt under bjaelken paa en lang (16 px fri luft i bund), intet position:fixed, aabne/lukkede kort, intet klippet, ingen versaler, trykfelter 44, felter 16, ingen vandret rul;
+# paa 1440 og 1200 er computeren uberoert med kontakten taendt. Modproevet: faldt paa 4020 (da55a1d1) og paa 70c977d2 (»Gem aendringer« halvt under bjaelken), bestaar med 4521c8c5+.
+KBNY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefny.js")
+for BNYB in "390 844" "360 740" "1440 940" "1200 900"; do
+  set -- $BNYB
+  RAABNY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBNY" 2>&1)
+  UDBNY=$(echo "$RAABNY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFNY')
+  echo "${UDBNY:-SELE BRIEFNY FEJL $1: ingen maaling}"
+  echo "$UDBNY" | grep -q "SELE BRIEFNY OK [0-9][0-9]* $1:" || { echo "SELE BRIEFNY FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # HVERT AFSNIT PAA BACKSTAGES HJEM STAAR I EN RAMME (spaerre for fejlen 8/12; Ida 7/12: »lav tydelige baggrundsfliser paa mit admin dashboard«; laas 8/12): probe-hjemrammer.js, 390 og 1440. »Tilfoej to-do« har ingen mikrofon.
 KHR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemrammer.js")
 for HRB in "390 844" "1440 940"; do
