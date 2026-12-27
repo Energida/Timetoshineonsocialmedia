@@ -287,6 +287,18 @@ for PIK in "390 1200" "1440 940"; do
   echo "$UDPI" | sed "s/^/[$1] /"
   echo "$UDPI" | grep -q "SELE PRODIDEER OK" || BS_OK=0
 done
+# MANUSSKRIV (Ida 27/12 kl. ca. 11.15: »Jeg vil også rigtig gerne have, at man inde på modulet kan tilføje idéer til manus. Både inde på modulet, men også bare på produktet.«): probe-manusskriv.js paa 390 og 1440
+# med kontakten MANUSIDEER_TAENDT taendt i maalekopien — feltet oeverst i »Idéer til manus« paa modul- og produktsiden, mikrofonen, rullemenuen Modulet/Produktet (husets .hjt-dag-ddw), Enter gemmer oeverst
+# uden at tabe en idé (fletning pr. id), grupperne, ramme og skygge, swipe-slet husket i manus_ideer_fjernet, intet over kanten. Faldt paa dd6cea98 (ingen kontakt), bestaar paa manusideer. Taeller med i Backstage-udfaldet.
+KMSKRV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-manusskriv.js")
+for MSKRV in "390 1200" "1440 940"; do
+  set -- $MSKRV
+  RAAMSKRV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMSKRV" 2>&1)
+  UDMSKRV=$(echo "$RAAMSKRV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MANUSSKRIV')
+  [ -z "$UDMSKRV" ] && UDMSKRV="SELE MANUSSKRIV FEJL: ingen maaling fra browseren"
+  echo "$UDMSKRV" | sed "s/^/[$1] /"
+  echo "$UDMSKRV" | grep -q "SELE MANUSSKRIV OK [0-9][0-9]* $1:" || { echo "SELE MANUSSKRIV FEJL $1: ingen OK-linje i formen »OK <antal> $1:«"; BS_OK=0; }
+done
 # HAKSTRUP (Ida 12/12: »det er virkelig vigtigt vi fanger alle fejl som hak efter så!!!«): hakjægeren i rigtig tid med CPU'en sat 4 gange ned, så GitHubs langsommere maskine
 # efterlignes på Macen FØR udgivelsen. Modprøvet: på 3644 frøs »Kalenderen → brief« 382–551 ms (2 fund på 390, 3 på 1440); efter rettelsen (ensretteren læser før den skriver og
 # venter på holdet, briefen åbner i to ture, felterne måles samlet) består alle 13 scener i begge bredder. Kører kun på Macen — på GitHub står rigtig tid i målingen efter udgivelsen.

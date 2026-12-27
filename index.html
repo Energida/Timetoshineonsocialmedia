@@ -108879,6 +108879,53 @@ function studioModulListe(pid) {
 }
 let BF3_PROD_IDEER_TIL = true;   /* PRODIDEER: TÆNDT (Idas klik 17/12 via Le Chef: »Ja, læg det ud«) */
 function bf3ProdIdeerTil() { try { return BF3_PROD_IDEER_TIL || /[?&]prodideer=1/.test(location.search); } catch (e) { return BF3_PROD_IDEER_TIL; } }
+/* MANUSSKRIV (Ida 27/12 kl. ca. 11.15, ordret: »Jeg vil også rigtig gerne have, at man inde på modulet kan tilføje idéer til manus. Både inde på modulet, men også bare på produktet.«) — SLUKKET (MANUSIDEER_TAENDT; ?manusskriv=1 i målekopien):
+   ét skrivefelt øverst i »Idéer til manus« på modulsiden og på produktets side — husets sendefelt med den grå mikrofon og ↵; Enter gemmer, og idéen står straks øverst i sin gruppe.
+   Hvor den hører til vælges i feltets højre side med husets lille rullemenu (samme del som »I dag ⌄« ved To-do på Hjem, Ida 26/12: »de chips skal være drop down«): Modulet (forvalgt på modulsiden) · Produktet (forvalgt på produktsiden).
+   Gemmes i samme liste som alle idéer (skema_svar ENERGIDA · Ida · manus_ideer) gennem miSikrHentet + manusIdeGemListe, så listen hentes og flettes pr. id før hvert gem. Ingen ny tabel, ingen ny regel.
+   Modulsiden får gruppen »Produktet« under »Modulet«. På telefonen slettes en idé med swipe (manusIdeSlet, som husker sletningen i manus_ideer_fjernet). Spærre: MANUSSKRIV. */
+let MANUSIDEER_TAENDT = false;
+function miSkrivTil() { try { return MANUSIDEER_TAENDT || /[?&]manusskriv=1/.test(location.search); } catch (e) { return MANUSIDEER_TAENDT; } }
+let MI_SKRIV_HVOR = { side: "", v: "" }, MI_SKRIV_N = 0;
+function miSkrivHvor(side, forvalg) { return MI_SKRIV_HVOR.side === side && MI_SKRIV_HVOR.v ? MI_SKRIV_HVOR.v : forvalg; }
+function miSkrivHtml(modulK, pid) {
+  const side = (modulK ? "m:" + modulK : "p:") + "|" + (pid || ""), hvor = modulK ? (pid ? miSkrivHvor(side, "modul") : "modul") : "produkt";
+  const id = "miSkrivFelt" + (++MI_SKRIV_N);
+  const mik = (function () { try { return (typeof taleMikHtml === "function" && taleMikHtml(id)) || ""; } catch (e) { return ""; } })();   /* den grå mikrofon i fritekstfeltet (20/11) */
+  const lab = { modul: "Modulet", produkt: "Produktet" };
+  const vinkel = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const rul = (modulK && pid) ? '<div class="hf-ddw hjt-dag-ddw mi-skriv-ddw" onclick="event.stopPropagation()"><button type="button" class="hf-dd hjt-dag" aria-haspopup="listbox" aria-expanded="false" aria-label="Hvor hører idéen til?" onclick="hjtRulSkift(event, this)"><span>' + lab[hvor] + '</span>' + vinkel + '</button><div class="hf-rul" role="listbox">'
+    + ["modul", "produkt"].map(function (k) { return '<button type="button" role="option" class="hf-rul-v' + (k === hvor ? ' on' : '') + '" aria-selected="' + (k === hvor ? 'true' : 'false') + '" data-hvor="' + k + '" onclick="event.stopPropagation();miSkrivVaelg(this,\'' + k + '\')">' + lab[k] + '</button>'; }).join('') + '</div></div>' : '';
+  const felt = sendFeltHtml({ id: id, ph: "Ny idé til manus", fn: "miSkrivGem(this)", aria: "Gem idéen", klasse: "bs-sendfelt bs3-send mi-skriv-felt" + (rul ? " mi-skriv-med-rul" : ""), attr: ' autocomplete="off"' })
+    .replace('<button type="button" class="mq-tap sendfelt-knap"', rul + mik + '<button type="button" class="mq-tap sendfelt-knap"');
+  return '<div class="bs3-fl mi-skriv" data-side="' + esc(side) + '" data-modul="' + esc(modulK || "") + '" data-pid="' + esc(pid || "") + '" data-hvor="' + hvor + '">' + felt + '</div>';
+}
+function miSkrivVaelg(b, k) {
+  const box = b && b.closest ? b.closest(".mi-skriv") : null; if (!box) return;
+  box.dataset.hvor = k; MI_SKRIV_HVOR = { side: box.dataset.side || "", v: k };
+  const w = b.closest(".hf-ddw"); if (w) { const t = w.querySelector(".hf-dd span"); if (t) t.textContent = k === "produkt" ? "Produktet" : "Modulet"; w.querySelectorAll(".hf-rul-v").forEach(function (x) { const on = x.dataset.hvor === k; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); }); const l = w.querySelector(".hf-rul"); if (l) l.classList.remove("on"); const dd = w.querySelector(".hf-dd"); if (dd) dd.setAttribute("aria-expanded", "false"); }
+  try { const f = box.querySelector(".sendfelt-felt"); if (f) f.focus({ preventScroll: true }); } catch (e) {}
+}
+async function miSkrivGem(el) {
+  const box = el && el.closest ? el.closest(".mi-skriv") : null; if (!box) return;
+  const f = box.querySelector(".sendfelt-felt"); const t = String((f && f.value) || "").trim(); if (!t) { try { f.focus(); } catch (e) {} return; }
+  if (box.dataset.gemmer) return; box.dataset.gemmer = "1";
+  if (!(await miSikrHentet())) { delete box.dataset.gemmer; try { husBesked("Listen kunne ikke hentes. Prøv igen."); } catch (e) {} return; }   /* skriv aldrig en liste, du ikke har læst (11/10) */
+  const pid = box.dataset.pid || "", m = box.dataset.modul || "", hvor = (box.dataset.hvor === "modul" && m) ? "modul" : "produkt";
+  const ny = Object.assign({ id: "mi" + Date.now(), t: t, dato: datoDK(), kursus: pid ? (bf3ProdNavn(pid) || "") : "" }, pid ? { produkt: String(pid) } : {}, hvor === "modul" ? { lekModul: m, lek: "", lekNavn: "" } : {});
+  MANUS_IDEER.unshift(ny); f.value = "";
+  const side = box.dataset.side || "";
+  const fokus = function () { try { const n = [].filter.call(document.querySelectorAll('.mi-skriv[data-side="' + side.replace(/"/g, "") + '"] .sendfelt-felt'), function (x) { return x.getClientRects().length; })[0]; if (n) n.focus({ preventScroll: true }); } catch (e) {} };
+  try { renderKlipperum(); } catch (e) {} fokus();
+  const ok = await manusIdeGemListe();
+  if (ok === false) {
+    MANUS_IDEER = MANUS_IDEER.filter(function (x) { return x !== ny; });
+    try { renderKlipperum(); } catch (e) {}
+    try { const n = document.querySelector('.mi-skriv[data-side="' + side.replace(/"/g, "") + '"] .sendfelt-felt'); if (n) n.value = t; } catch (e) {}
+    try { husBesked("Kunne ikke gemme. Prøv igen."); } catch (e) {}
+  }
+  try { renderManusIdeer(); } catch (e) {}
+}
 function miModulvalgTil() { try { return MI_MODULVALG_TIL || /[?&]modulvalg=1/.test(location.search); } catch (e) { return MI_MODULVALG_TIL; } }
 async function bf3UdenProdArk(type, id) {
   try { if (typeof ONLINEKURSER_EGNE !== "undefined" && ONLINEKURSER_EGNE === null) await manusKurserHent(); } catch (e) {}
@@ -109139,13 +109186,22 @@ function klipBud6Tegn(el) {
   const modIdeer = KLIP_MODUL_CHIP ? (MANUS_IDEER || []).filter(function (r) { return r && !String(r.lek || "").trim() && klipModulGruppe(String(r.lekModul || "")) === String(KLIP_MODUL_CHIP); }) : [];   /* lekModul gemmes med modulets fulde navn — sammenlign paa gruppen (MAALT 24/9) */
   /* ALLE MODULETS IDÉER PAA MODULSIDEN (Idas klik 27/9 »Ja, delt op pr. lektion«: »hvorfor ser jeg kun 3 ideer til manus når jeg står på modul 1?«) — foerst dem paa modulet,
      saa hver lektions idéer under lektionens navn i lektionernes raekkefoelge. De staar ogsaa stadig inde i lektionen. */
-  const miFl = function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; };
+  const miFl = function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0"' + (miSkrivTil() ? ' data-slet="manusIdeSlet(\'' + esc(String(r.id)).replace(/'/g, "") + '\')"' : '') + ' onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; };
   const lekIdeGrp = KLIP_MODUL_CHIP ? (grupper[KLIP_MODUL_CHIP] || []).slice().sort(klipSortCmp).map(function (o) { return { o: o, rr: (MANUS_IDEER || []).filter(function (r) { return r && String(r.lek || "") === String(o.id); }) }; }).filter(function (g) { return g.rr.length; }) : [];
   /* PRODIDEER (Ida 17/12 via Le Chef, ordret: »… og ideer til manus ikke bliver gemt under de 3 prikker når jeg står på modulet eller forsiden af produktet?«) — SLUKKET (BF3_PROD_IDEER_TIL; ?prodideer=1 i testkopien):
      produktets egne idéer til manus (uden modul og lektion) står direkte på produktets forside under modulerne, med samme fliser som på modulsiden; ⋯ har dem ikke længere */
   const prodIdeer = (bf3ProdIdeerTil() && BF3_PROD_VALGT && !BF3_MODUL_AABEN) ? (MANUS_IDEER || []).filter(function (r) { return r && miHoererTil(r, BF3_PROD_VALGT) && !String(r.lek || "").trim() && !String(r.lekModul || "").trim(); }) : [];
-  const prodIdeHtml = prodIdeer.length ? '<div class="bs3-modside bs3-prod-ideer">' + bf3Ver("Idéer til manus") + prodIdeer.map(function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; }).join('') + '</div>' : '';
-  const modIdeHtml = (modIdeer.length || lekIdeGrp.length) ? '<div style="margin-top:var(--luft-4);">' + bf3Ver("Idéer til manus")
+  const miSk = miSkrivTil(), miPid = (function () { let p = (typeof BF3_PROD_VALGT !== "undefined" && BF3_PROD_VALGT) ? String(BF3_PROD_VALGT) : ""; if (!p && KLIP_MODUL_CHIP) { try { const x = studioProdukter().find(function (q) { return bf3ProdModuler(q.id).has(String(KLIP_MODUL_CHIP)); }); if (x) p = String(x.id); } catch (e) {} } return p; })();
+  /* MANUSSKRIV: produktets egne idéer som gruppen »Produktet« på modulsiden; feltet øverst på både modul- og produktsiden */
+  const prodGrpIdeer = (miSk && KLIP_MODUL_CHIP && miPid) ? (MANUS_IDEER || []).filter(function (r) { return r && miHoererTil(r, miPid) && !String(r.lek || "").trim() && !String(r.lekModul || "").trim(); }) : [];
+  if (miSk && BF3_PROD_VALGT && !BF3_MODUL_AABEN) { const prodIdeSk = (MANUS_IDEER || []).filter(function (r) { return r && miHoererTil(r, BF3_PROD_VALGT) && !String(r.lek || "").trim() && !String(r.lekModul || "").trim(); }); prodIdeer.length = 0; prodIdeSk.forEach(function (r) { prodIdeer.push(r); }); }
+  const prodIdeHtml = (miSk && BF3_PROD_VALGT && !BF3_MODUL_AABEN) ? '<div class="bs3-modside bs3-prod-ideer mi-skriv-afsnit">' + bf3Ver("Idéer til manus") + miSkrivHtml("", String(BF3_PROD_VALGT)) + prodIdeer.map(miFl).join('') + '</div>'
+    : prodIdeer.length ? '<div class="bs3-modside bs3-prod-ideer">' + bf3Ver("Idéer til manus") + prodIdeer.map(function (r) { return '<div class="bs3-fl bs3-klik" role="button" tabindex="0" onclick="manusIdeRet(\'' + esc(String(r.id)) + '\')"><div class="bs3-rk"><div class="bs3-t"><div class="bs3-n">' + miTekstHtml(r.t) + '</div>' + miForslagHtml(r) + (r.dato ? '<div class="bs3-s">' + esc(dkDatoKort(String(r.dato))) + '</div>' : '') + '</div></div></div>'; }).join('') + '</div>' : '';
+  const modIdeHtml = (miSk && KLIP_MODUL_CHIP) ? '<div class="mi-skriv-afsnit" style="margin-top:var(--luft-4);">' + bf3Ver("Idéer til manus") + miSkrivHtml(String(KLIP_MODUL_CHIP), miPid)
+    + (modIdeer.length ? '<div class="bs3-mi-lek">Modulet</div>' + modIdeer.map(miFl).join('') : '')
+    + (prodGrpIdeer.length ? '<div class="bs3-mi-lek">Produktet</div>' + prodGrpIdeer.map(miFl).join('') : '')
+    + lekIdeGrp.map(function (g) { return '<div class="bs3-mi-lek">' + esc(titelVis(g.o.titel || "Uden titel")) + '</div>' + g.rr.map(miFl).join(''); }).join('') + '</div>'
+    : (modIdeer.length || lekIdeGrp.length) ? '<div style="margin-top:var(--luft-4);">' + bf3Ver("Idéer til manus")
     + (modIdeer.length ? (lekIdeGrp.length ? '<div class="bs3-mi-lek">Modulet</div>' : '') + modIdeer.map(miFl).join('') : '')
     + lekIdeGrp.map(function (g) { return '<div class="bs3-mi-lek">' + esc(titelVis(g.o.titel || "Uden titel")) + '</div>' + g.rr.map(miFl).join(''); }).join('') + '</div>' : '';
   /* NY LEKTION = PLUSSET (Ida 24/9: »på ALLE sider skal jeg kunne tilføje via plusset i højre hjørne«) — sendefeltet er ude, motoren (klipNy) er den samme */
@@ -122315,6 +122371,17 @@ html body:not(#ch1):not(#ch2):not(#ch3):not(#ch4):not(#ch5):not(#ch6):not(#ch7):
 html body:not(#tm1):not(#tm2):not(#tm3):not(#tm4):not(#tm5):not(#tm6):not(#tm7):not(#tm8):not(#tm9):not(#tm10):not(#tm11):not(#tm12):not(#tm13):not(#tm14) .maals-ide-mik .sendfelt-felt { padding-right:100px !important; }
 html body:not(#tm1):not(#tm2):not(#tm3):not(#tm4):not(#tm5):not(#tm6):not(#tm7):not(#tm8):not(#tm9):not(#tm10):not(#tm11):not(#tm12):not(#tm13):not(#tm14) .maals-ide-mik .brief-mik { position:absolute !important; right:60px !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; width:30px !important; height:30px !important; }
 html body:not(#tm1):not(#tm2):not(#tm3):not(#tm4):not(#tm5):not(#tm6):not(#tm7):not(#tm8):not(#tm9):not(#tm10):not(#tm11):not(#tm12):not(#tm13):not(#tm14) .maals-ide-mik .brief-mik::after { content:"" !important; position:absolute !important; inset:-7px !important; }
+/* MANUSSKRIV (Ida 27/12): feltet øverst i »Idéer til manus« — husets sendefelt i sin egen flise; mikrofonen og husets lille rullemenu (som »I dag ⌄« ved To-do) i feltets højre side. Hver idé i sin flise med 1 px #DEDEDE og den låste skygge (DEN STØRSTE REGEL). */
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv-afsnit .bs3-fl { border:1px solid #DEDEDE !important; box-shadow:0 1px 2px rgba(26,26,26,.05), 0 10px 24px rgba(26,26,26,.07), 0 28px 56px rgba(26,26,26,.07) !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv-afsnit .bs3-fl.mi-skriv { padding:8px !important; z-index:5; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-felt { margin:0 !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-felt .sendfelt-felt { padding-right:84px !important; text-overflow:ellipsis; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-felt.mi-skriv-med-rul .sendfelt-felt { padding-right:172px !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-felt .brief-mik { position:absolute !important; right:46px !important; top:50% !important; bottom:auto !important; transform:translateY(-50%) !important; width:30px !important; height:30px !important; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; display:flex !important; align-items:center !important; justify-content:center !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-felt .brief-mik::after { content:"" !important; position:absolute !important; inset:-7px !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-ddw { position:absolute !important; right:82px !important; top:50% !important; transform:translateY(-50%) !important; margin:0 !important; z-index:3 !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-ddw > .hf-dd { font:400 12.5px/18px Poppins,sans-serif !important; color:#686868 !important; letter-spacing:0 !important; text-transform:none !important; display:inline-flex !important; align-items:center !important; gap:2px !important; background:transparent !important; border:0 !important; padding:4px 0 4px 8px !important; min-height:0 !important; height:auto !important; width:auto !important; cursor:pointer !important; }
+html body:not(#ms1):not(#ms2):not(#ms3):not(#ms4):not(#ms5):not(#ms6):not(#ms7):not(#ms8):not(#ms9):not(#ms10):not(#ms11):not(#ms12):not(#ms13):not(#ms14):not(#ms15):not(#ms16) .mi-skriv .mi-skriv-ddw > .hf-rul { right:0 !important; left:auto !important; top:calc(100% + 6px) !important; min-width:160px !important; z-index:30 !important; }
 
 /* FEJNING · PROFIL (Le Chef 23/12 med Idas »det er galt ALLE steder«): overskrifterne over fliserne i Poppins som forsidens »I dag« (lås 11/12: »alle steder hvor vi bruger versaler nu bliver ændret til poppins som på b2b dashbordet«), uden versaler og spatiering, og de står uden for flisen (lås 22/12 kl. 23.10). Spærre: FEJNING (Profil låst). */
 html body:not(#fjP1):not(#fjP2):not(#fjP3):not(#fjP4):not(#fjP5):not(#fjP6):not(#fjP7):not(#fjP8) #tilpasSideIndhold .prof-blok > .prof-e { font:400 28px/36px Poppins,system-ui,sans-serif !important; letter-spacing:normal !important; text-transform:none !important; color:#1A1A1A !important; padding:0 0 0 4px; margin:0; border:0; }   /* !important: den gamle versal-regel (AFSTANDSSKALAEN 14/11) står med !important */
