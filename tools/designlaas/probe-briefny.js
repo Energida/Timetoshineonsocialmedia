@@ -16,6 +16,8 @@
   var top0 = async function () { window.scrollTo(0, 0); var c = C(); if (c) c.scrollTop = 0; await V(400); };
   var bund = async function () { var c = C(); if (c) c.scrollTop = c.scrollHeight; await V(400); };
   var N = function () { return document.querySelector("#briefSideNav > .dbtn.primary"); };
+  /* Ida 27/12: »De skal være 4 kantede sysmboler og ikke lyseblå« — intet symbolfelt i den nye brief er rundt eller lyseblåt */
+  var symTjek = function (rod, tag) { if (!rod) return; [].forEach.call(rod.querySelectorAll("*"), function (e) { if (!vis(e) || !e.querySelector("svg, img")) return; var q = R(e); if (q.width < 20 || q.width > 72 || Math.abs(q.width - q.height) > 4) return; if (e.matches(".ark-kryds, .b3-prik, .htg-send, .cover-tilbage, [aria-label*=Luk]")) return; var c = getComputedStyle(e), m = c.backgroundColor.match(/rgba?\((\d+), (\d+), (\d+)(, ([\d.]+))?/); var fyldt = m && !(m[5] !== undefined && +m[5] === 0), hvid = m && +m[1] === 255 && +m[2] === 255 && +m[3] === 255; var kant = parseFloat(c.borderTopWidth) > 0 || /0px 0px 0px 1px/.test(c.boxShadow); if (!(fyldt || kant)) return; var rund = /50%/.test(c.borderTopLeftRadius) || parseFloat(c.borderTopLeftRadius) >= q.width / 2 - 1; tjek(!rund && (!fyldt || hvid), tag + ": symbolfeltet " + navn(e) + " [" + String(e.className).split(" ")[0] + "] er " + (rund ? "rundt " : "") + (fyldt && !hvid ? "med baggrund " + c.backgroundColor : "") + " (skal være firkantet og hvidt, hjørne 14, 1 px #DEDEDE)"); }); };
   var GEM = function () { var g = document.querySelector("#briefSideNav > .bsd-gem"); return vis(g) ? g : null; };
   var TITEL = "Sådan bruger du vores nye julekalender til at skabe mere salg i butikken";
   var ALLE = { fakta: function () { b3Vaelg("skriv"); briefProcesTrin(0); }, ideen: function () { b3Vaelg("skriv"); briefProcesTrin(1); }, fang: function () { b3Vaelg("skriv"); briefProcesGaa(1); }, fasthold: function () { b3Vaelg("skriv"); briefProcesGaa(2); }, handle: function () { b3Vaelg("skriv"); briefProcesGaa(3); } };
@@ -53,6 +55,12 @@
           var mn = document.querySelector("#b3Kort .mb-navn"); if (mn) tjek(R(mn).height <= 48.5, "titlen fylder " + Math.round(R(mn).height) + " px (højst 2 linjer, 48)");
           var sel = document.querySelectorAll('#b3Vaelger [role="tab"][aria-selected="true"]'); tjek(sel.length === 1, "Skriv · Optag · Post: " + sel.length + " valgte faner (skal være præcis én)");
           var sd = document.querySelector("#b3Hoejre .bs3-drop"); if (vis(sd)) tjek(sd.scrollWidth <= sd.clientWidth + 1, "statusvælgeren er afkortet (" + sd.scrollWidth + "/" + sd.clientWidth + ")");
+          /* Ida 27/12 om Skriv · Optag · Post: »denne tekst er for stor« — husets 14 som statusvælgeren; ingen tekst i toppen over 14 ud over titlen i Didot */
+          [].forEach.call(document.querySelectorAll('#b3Vaelger [role="tab"]'), function (f) { if (vis(f)) tjek(parseFloat(getComputedStyle(f).fontSize) === 14, "Skriv · Optag · Post: »" + f.textContent.trim() + "« er " + getComputedStyle(f).fontSize + " (skal 14)"); });
+          [].forEach.call(document.querySelectorAll("#screen7 .mb-baand *, #b3Trin *"), function (e) { if (!vis(e) || R(e).width < 2 || R(e).height < 2 || e.closest(".mb-titel-ord") || ![].some.call(e.childNodes, function (x) { return x.nodeType === 3 && x.data.trim(); })) return; var fs = parseFloat(getComputedStyle(e).fontSize); tjek(fs <= 14, "toppen: »" + String(e.textContent).trim().slice(0, 20) + "« er " + fs + " px (højst 14 ud over titlen)"); });
+          /* »Tilføj«-arket under Fakta */
+          await gaa("fakta"); var tfk = [].find.call(document.querySelectorAll("#screen7 .fb-pil-tilfoej"), vis);
+          if (tjek(!!tfk, "»Tilføj« under Fakta findes ikke")) { tfk.click(); await V(1200); var fm = document.getElementById("bsFlytMenu"); tjek(vis(fm), "»Tilføj«-arket åbnede ikke"); symTjek(fm, W + " »Tilføj«-arket"); try { arkLuk(true); } catch (e) {} try { bsFlytLuk(); } catch (e) {} document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await V(800); }
         }
         var trin = ["fakta", "ideen", "fang", "fasthold", "handle"];
         for (var ti = 0; ti < trin.length; ti++) {
@@ -76,6 +84,7 @@
             else tjek(gq.top >= nq.top - 0.5 || nq.top - gq.bottom >= 15.5, tag + " (lang side): »Gem ændringer« står halvt under bjælken eller i dens skygge i toppen (" + Math.round(gq.top) + "–" + Math.round(gq.bottom) + ", bjælken fra " + Math.round(nq.top) + ")"); }
           if (W === 390 && runde[ri][1] === "tom" && t === "ideen") tjek(kort && !!g, tag + ": Idéen (tom) ved 390 skal være en kort side med »Gem ændringer« over bjælken (scrollHeight " + c.scrollHeight + "/" + c.clientHeight + ")");
           if (W === 390 && t === "fakta") tjek(kort && !!g, tag + ": Fakta ved 390 skal være en kort side med »Gem ændringer« over bjælken (scrollHeight " + c.scrollHeight + "/" + c.clientHeight + ")");
+          symTjek(document.getElementById("screen7"), tag);
           /* ingen vandret rul */
           if (!tjek(document.documentElement.scrollWidth <= W + 0.5 && c.scrollWidth <= c.clientWidth + 0.5, tag + ": vandret rul (" + document.documentElement.scrollWidth + "/" + c.scrollWidth + "/" + c.clientWidth + " på " + W + ")")) {
             /* hvad stikker ud (GitHubs Chromium 129 viste 406 på »handle«, Macens 159 ikke) */
