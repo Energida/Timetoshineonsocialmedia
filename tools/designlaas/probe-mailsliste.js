@@ -30,7 +30,8 @@ setTimeout(async function () {
     });
     /* 2 · hver række er sin egen flise; 8 px imellem; ingen streger */
     var rk = [].filter.call(rod.querySelectorAll(".mailout-r"), synlig);
-    ok(rk.length >= 3 + 12 + 3, "for få rækker (" + rk.length + ")");
+    /* FASTUD og FAERDIGUD 26/12 (Ida: »denne mail hader jeg alt ved - fjern den« og »slet mail 5 af 5«): 10 automatiske mails, ikke 12. Præcis tallet, så prøven også falder, hvis en af dem kommer tilbage. */
+    ok(rk.length === 3 + 10 + 3, "forkert antal rækker (" + rk.length + ", ventet 3 sendte + 10 automatiske + 3 under Mere)");
     var udenFl = rk.filter(function (r) { var c = getComputedStyle(r); return !(c.borderTopWidth === "1px" && c.borderTopColor === "rgb(222, 222, 222)" && c.borderBottomWidth === "1px" && c.borderLeftWidth === "1px" && c.boxShadow !== "none" && c.backgroundColor === "rgb(255, 255, 255)"); });
     ok(!udenFl.length, udenFl.length + " rækker er ikke en hvid flise med 1 px #DEDEDE og skygge (fx »" + (udenFl[0] ? ren(udenFl[0].textContent).slice(0, 40) : "") + "«)");
     var afst = []; for (var i = 1; i < rk.length; i++) { if (rk[i].parentElement !== rk[i - 1].parentElement) continue; var d = Math.round(rk[i].getBoundingClientRect().top - rk[i - 1].getBoundingClientRect().bottom); if (Math.abs(d - 8) > 1) afst.push(d); }
