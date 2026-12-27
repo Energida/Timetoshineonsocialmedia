@@ -3599,6 +3599,15 @@ for BGVB in "390 844" "1440 940"; do
   echo "${UDBGV:-SELE BRIEFGENVEJ FEJL $1: ingen maaling}"
   echo "$UDBGV" | grep -q "SELE BRIEFGENVEJ OK $1" || HERO_OK=0
 done
+# BRIEFTIP (REN FEJL 27/12, Idas regel 6 — Le Chef: tip-flisen stod først efter et trinskift): probe-brieftip.js paa 390 og 1440 som kunde. Landingen UDEN briefProcesTrin(0): praecis én #briefTipTlf i #briefWrap med trinnets tekst, synlig paa Fakta paa 390, og samme tilstand som efter et trinskift; efter Idéen -> Fakta staar den der praecis én gang. Modproevet: faldt paa 4015 (8a5e18f9).
+KBTIP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-brieftip.js")
+for BTIPB in "390 844" "1440 940"; do
+  set -- $BTIPB
+  RAABTIP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBTIP" 2>&1)
+  UDBTIP=$(echo "$RAABTIP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFTIP')
+  echo "${UDBTIP:-SELE BRIEFTIP FEJL $1: ingen maaling}"
+  echo "$UDBTIP" | grep -q "SELE BRIEFTIP OK $1" || HERO_OK=0
+done
 # POSTCAPTION (REN FEJL, Ida 23/12: »Når man vælger jeg har en captoin og skriver den ind der kommer den ikke ind på post«): probe-postcaption.js paa 390 og 1440 som kunde. »Captionen er allerede skrevet« + indsat caption (491 tegn, 6 linjeskift) → Post viser den hel, kopierer den hel, trykket fører til »Din caption«; uden valget vises de fire trin som foer. Modproevet: faldt paa 3944 (kun hashtagget stod paa Post), bestaar med rettelsen.
 KPCAP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-postcaption.js")
 for PCAPB in "390 844" "1440 940"; do
