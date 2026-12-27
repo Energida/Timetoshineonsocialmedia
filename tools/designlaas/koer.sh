@@ -2239,6 +2239,13 @@ for HL5 in 390 900 974 1024 1099 1440; do
   echo "${UDHL5:-SELE HJOVSLANGSOM FEJL $HL5: ingen maaling}"
   echo "$UDHL5" | grep -q "SELE HJOVSLANGSOM OK $HL5" || HERO_OK=0
 done
+# HJOVSMIDT (Fejltråden 27/12, REN FEJL): HJOVSLANGSOM faldt hos GitHub på 900 (52047020844), fordi den HURTIGE side under belastning lavede stilen af en halvlæst skabelon. Med ?midt=1 ligger pausen midt inde i skabelonens stil — så sker det hver gang.
+# Faldt 6 af 6 på 4015/4017 (900 og 1440: grå overskrifter, én spalte, også efter 10 sek.), består med rettelsen.
+for HL5 in 900 1440; do
+  UDHL5=$(node "$ROD/tools/sikkerhedschefen/lag2/realtid.mjs" "$C" "http://127.0.0.1:$LSPORT/hjovslangsom.html?bred=$HL5&midt=1" "$HL5" 1000 60 2>&1 | grep -a 'SELE HJOVSLANGSOM' | sed 's/@@//g' | tail -1)
+  echo "${UDHL5:-SELE HJOVSLANGSOM FEJL $HL5 midt: ingen maaling}"
+  echo "$UDHL5" | grep -q "SELE HJOVSLANGSOM OK $HL5 midt" || HERO_OK=0
+done
 kill $LSPID 2>/dev/null; fi
 # HJOVSKUNDE (Le Chef 25/12: »HJOVS må IKKE ændre noget på kundens sider«): som kunde er forsiden, Kommende opslag, Kalenderen og Planlægning ens med HJOVS slukket og tændt (datobrikkernes HTML, tekst og mål), og ingen .dato-flise. Faldt på træet, hvor datoFliseTil() fulgte HJOVS i hele appen.
 cp "$ROD/tools/designlaas/probe-hjovskunde.js" "$MAAL/probe-hjovskunde.js"
