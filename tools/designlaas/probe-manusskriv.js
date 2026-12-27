@@ -58,13 +58,18 @@
       var f = box.querySelector("input.sendfelt-felt, textarea.sendfelt-felt"), mik = box.querySelector(".brief-mik"), knap = box.querySelector(".sendfelt-knap"), rul = box.querySelector(".hf-ddw.hjt-dag-ddw");
       ok(!!f, hvor + ": skrivefeltet (husets sendefelt) mangler");
       ok(!!mik && syn(mik), hvor + ": den grå mikrofon mangler i feltet");
-      ok(!!knap && syn(knap), hvor + ": ↵-knappen mangler i feltet");
+      var sf = f && f.closest(".sendfelt"), efter = sf ? getComputedStyle(sf, "::after") : null;
+      var enterTegn = W >= 900 ? (!!efter && /svg/.test(efter.backgroundImage) && (!knap || !syn(knap))) : (!!knap && syn(knap));   /* ↵ i gråt på computeren (::after), pil-cirklen kun under 900 (låst 21/9) */
+      ok(!!sf && syn(sf), hvor + ": skrivefeltet står ikke synligt på siden (lånt af plusset?)");
+      ok(enterTegn, hvor + ": " + (W >= 900 ? "↵-tegnet i gråt mangler i feltet" : "pil-knappen mangler i feltet"));
       if (medRul) {
         ok(!!rul && syn(rul) && !!rul.querySelector("button.hf-dd") && rul.querySelectorAll(".hf-rul .hf-rul-v").length === 2, hvor + ": valget er ikke husets lille rullemenu (.hf-ddw.hjt-dag-ddw med to valg)");
         ok(box.querySelectorAll(".ark-chip").length === 0, hvor + ": valget står som chips (skal være rullemenu, Ida 26/12)");
       }
-      if (f && mik && knap) {
-        var rf = f.getBoundingClientRect(), dele = [mik, knap].concat(rul ? [rul.querySelector(".hf-dd")] : []).map(function (e) { return e.getBoundingClientRect(); });
+      if (f && mik && sf) {
+        var rf = f.getBoundingClientRect(), rs = sf.getBoundingClientRect();
+        var enterR = W >= 900 ? { left: rs.right - 30, right: rs.right - 14, top: rs.top + rs.height / 2 - 8, bottom: rs.top + rs.height / 2 + 8 } : knap.getBoundingClientRect();
+        var dele = [mik.getBoundingClientRect(), enterR].concat(rul ? [rul.querySelector(".hf-dd").getBoundingClientRect()] : []);
         dele.forEach(function (r) { ok(r.left >= rf.left - 0.5 && r.right <= rf.right + 0.5 && r.top >= rf.top - 0.5 && r.bottom <= rf.bottom + 0.5, hvor + ": mikrofon, ↵ eller rullemenu står uden for feltet"); });
         for (var i = 0; i < dele.length; i++) for (var j = i + 1; j < dele.length; j++) ok(dele[i].right <= dele[j].left + 0.5 || dele[j].right <= dele[i].left + 0.5, hvor + ": mikrofon, ↵ og rullemenu ligger oven i hinanden");
         var pr = parseFloat(getComputedStyle(f).paddingRight); ok(rf.right - pr <= Math.min.apply(null, dele.map(function (r) { return r.left; })) + 0.5, hvor + ": teksten i feltet kan løbe ind under mikrofonen eller rullemenuen");
