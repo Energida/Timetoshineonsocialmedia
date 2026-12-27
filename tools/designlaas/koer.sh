@@ -3143,6 +3143,16 @@ for HP2B in "390 844" "1440 940"; do
   echo "${UDHP2:-SELE HJEMPLUS2 FEJL $1: ingen maaling}"
   echo "$UDHP2" | grep -q "SELE HJEMPLUS2 OK $1" || HERO_OK=0
 done
+# IBTALSTART (REN FEJL, Le Chef 27/12 — Ida: »indbakkenotifikationer pludselig er væk hver anden gang når jeg er på dashboardet«): første dsbDoereTegn kørte, mens filen endnu blev læst; bf3BeskederHent fandtes ikke endnu, fejlen blev slugt, og beskederne blev aldrig hentet, så indbakkens røde tal aldrig kunne regnes ud.
+# probe-ibtalstart.js: tallet kan regnes ud inden 10 sek., står med tre ulæste og står stadig efter Hjem → CRM → Hjem. 390, 1100 og 1440 (1440 med ?frisk=).
+KIBS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibtalstart.js")
+for IBSB in "390 844 index-sele.html" "1100 940 index-sele.html" "1440 940 index-sele.html%3Ffrisk%3D1"; do
+  set -- $IBSB
+  RAAIBS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=$3&bred=$1&hoej=$2&kode=$KIBS" 2>&1)
+  UDIBS=$(echo "$RAAIBS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBTALSTART')
+  echo "${UDIBS:-SELE IBTALSTART FEJL $1: ingen maaling}"
+  echo "$UDIBS" | grep -q "SELE IBTALSTART OK $1$" || HERO_OK=0
+done
 # MODDATO (Ida 18/12 via Le Chef: »disse datofelter forvirrer mig helt vild!«): Studios »Åbner«-felt i modullisten og sidekolonnen viser reglen i husets ord eller datoen, aldrig en tom dd.mm.åååå; tryk åbner modulkortets datovælger; slukket som i dag. 390 og 1440.
 KMDAT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-moddato.js")
 for MDATB in "390 844" "1440 940"; do
