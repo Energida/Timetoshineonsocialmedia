@@ -28,7 +28,9 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const OPRINDELSER = ["https://energida.dk", "https://www.energida.dk", "https://b2b.energida.dk"];
+// FEJLET SIKKERHEDSLØFTE 18 (27/12): den nye hjemmeside www.succesfulddetaildrift.dk må tilmelde til nyhedsbrevet (CORS). Lagt op af Codex 26/12 kl. 20.02, v14;
+// repoet følger nu serveren. Kun CORS-svaret er ændret: hvem der må kalde, hvad der skrives, afsender og lofter er som før.
+const OPRINDELSER = ["https://energida.dk", "https://www.energida.dk", "https://b2b.energida.dk", "https://www.succesfulddetaildrift.dk"];
 function cors(req: Request) {
   const o = req.headers.get("Origin") || "";
   return { "Access-Control-Allow-Origin": OPRINDELSER.indexOf(o) >= 0 ? o : OPRINDELSER[0], "Vary": "Origin", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
