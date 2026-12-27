@@ -3458,6 +3458,18 @@ for FDUB in "390 844" "1440 940"; do
   echo "${UDFDU:-SELE FAERDIGUD FEJL $1: ingen maaling}"
   echo "$UDFDU" | grep -q "SELE FAERDIGUD OK $1" || HERO_OK=0
 done
+# SDMAIL (Idas valg 26/12: »3« om »Bud 2 i tre variationer« — Overskriften over kassen; kassen #EAF2F7 efter hendes »#EAF2F7 Kan du tilpasse den lyseblå farve i mailen med denne?«):
+# mailskabelonen supabase/functions/profil-mail/sd.js, SLUKKET bag SD_SKABELON. Idas valgte fil 1:1, »YOU GOT THIS« helt i rød og udelt, ingen fotos, foden på én linje, escaping og https-links, intet over kanten.
+# Skriften og »48 timer uden første lektion« (7d) LÅST af Ida 26/12 ca. 17.30: hilsen 22 px/400, brødtekst Poppins 300 16 px/1,8; 7d ordret i Backstage og forloeb-mail.
+# Modproevet: faldt paa 4010 (»ikke bygget«) og paa skabelonen foer laasen (3 fund), bestaar med rettelsen (29 tjek, ogsaa med BREDSKRIFT; mail 4 fortsaet LÅST 26/12 ca. 22.00 og emoji aldrig alene; mail 3 til11 LÅST 26/12 ca. 21.15; mail 2 modul0 LÅST 26/12 ca. 20.10 med underoverskrift og reels kun uden 0.4; knappens tekst Poppins 400 efter Idas »aldrig den fede skrift på knappen« 26/12). probe-sdmail.js paa 390 og 1440.
+KSDM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-sdmail.js")
+for SDMB in "390 844" "1440 940"; do
+  set -- $SDMB
+  RAASDM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KSDM" 2>&1)
+  UDSDM=$(echo "$RAASDM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SDMAIL')
+  echo "${UDSDM:-SELE SDMAIL FEJL $1: ingen maaling}"
+  echo "$UDSDM" | grep -q "SELE SDMAIL OK $1" || HERO_OK=0
+done
 # OPGAVEN KVITTERER, NAAR DEN GAAR VIDERE (fejltraaden 16/12, brugertestene af Modul 2: Birgit og Hans/Mette fik ingen besked efter »Marker opgave som færdig«, appen sprang direkte til næste lektion).
 # probe-m2kvit.js afslutter 2.3, 2.6, 2.7 og 2.8 og kræver husets kvittering »Opgaven er gennemført.« og den næste lektion, 390 og 1440. Modproevet: faldt paa 3752 (a406e2b6, 4 fund pr. bredde), bestaar med kvitVidere.
 KM2KV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-m2kvit.js")

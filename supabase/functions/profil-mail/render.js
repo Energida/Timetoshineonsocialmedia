@@ -1,6 +1,11 @@
 import {mailsHtml} from './basis.js';
+import {sdMailHtml} from './sd.js';
+// SD_SKABELON (Idas valg 26/12: »3« · Succesfuld Detaildrift-skabelonen, sd.js): SLUKKET, til Ida har klikket det byggede og kundeporten er passeret.
+// Tændt bærer profilpåmindelsen Idas egen tekst (11/12, bevaret under »tidligere«, når C er gemt oven på den) i den nye skabelon.
+export const SD_SKABELON = false;
 // C er et lag over husets eksisterende renderer; alle afsnit bevares.
 export function mailsProfilHtml(m,o={}) {
+  if(SD_SKABELON){const k=(m&&m.design==='profil-c'&&m.tidligere)?{...m.tidligere,emne:m.tidligere.emne||m.emne}:m;if(o.knapUrl!=null&&!/^https:\/\/[^\s"<>]+$/.test(String(o.knapUrl)))throw Error('Ugyldigt knaplink');return sdMailHtml(k,o)}
   const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const link=String(o.knapUrl||(m.fliser||[]).find(f=>f.t==='knap')?.link||'https://b2b.energida.dk/');
   if(!/^https:\/\/[^\s"<>]+$/.test(link))throw Error('Ugyldigt knaplink');
