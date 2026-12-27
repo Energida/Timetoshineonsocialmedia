@@ -28817,9 +28817,12 @@ try { document.addEventListener("input", function (ev) { try { if (ev.target && 
   document.addEventListener("click", function (ev) { try { if (ev.target && ev.target.closest && ev.target.closest("#briefWrap")) { setTimeout(briefTomCirkel, 60); setTimeout(briefTomCirkel, 400); } } catch (e) {} }, true);
   document.addEventListener("keyup", function (ev) { try { if (ev.key === "Enter" && ev.target && ev.target.closest && ev.target.closest("#briefWrap")) setTimeout(briefTomCirkel, 60); } catch (e) {} }, true); } catch (e) {}
 function briefProcesOversigt() { try { briefKlipLaes(); } catch (e) {} try { saveBrief(true); } catch (e) {} briefMbVis("forside"); }   /* procesbarens foerste punkt (15/11): gem og vis briefoversigten */
-function briefProcesGaa(i) { try { briefKlipLaes(); } catch (e) {} try { if (i === 2 && b3UdenFasthold()) i = 1; if (b3Sprunget(i)) i = 3; } catch (e) {} BRIEF_SIDE_AKTIV = i; BRIEF_TRIN_AKTIV = 0; briefMbVis("skriv"); }
+function briefProcesGaa(i) { if (i > 0 && csaTrinLaasVis(["", "Fang dem", "Fasthold dem", "Få dem til at handle"][i] || "Briefen")) return; try { briefKlipLaes(); } catch (e) {} try { if (i === 2 && b3UdenFasthold()) i = 1; if (b3Sprunget(i)) i = 3; } catch (e) {} BRIEF_SIDE_AKTIV = i; BRIEF_TRIN_AKTIV = 0; briefMbVis("skriv"); }
 const __briefMbVisOrig = briefMbVis;
-briefMbVis = function () { const r = __briefMbVisOrig.apply(this, arguments); setTimeout(function () { try { briefProcesTegn(); } catch (e) {} try { briefTomCirkel(); } catch (e) {} try { briefTitelBlyant(); } catch (e) {} try { b3Tegn(); } catch (e) {} }, 30); setTimeout(function () { try { briefTomCirkel(); } catch (e) {} }, 400); return r; };
+briefMbVis = function (vis, n, behold) {
+  /* CSAABNER: i kundens Modul 7 står briefen altid på Skriv › Idéen — også når en anden vej (et felt-spring, oversigten) peger på et låst trin */
+  try { if (csaKunIde() && b3Aktiv()) { vis = "skriv"; if (typeof n === "number" && n > 0) n = 0; if (BRIEF_SIDE_AKTIV > 0) { BRIEF_SIDE_AKTIV = 0; BRIEF_TRIN_AKTIV = 0; } B3_VIS = "skriv"; } } catch (e) {}
+  const r = __briefMbVisOrig.call(this, vis, n, behold); setTimeout(function () { try { briefProcesTegn(); } catch (e) {} try { briefTomCirkel(); } catch (e) {} try { briefTitelBlyant(); } catch (e) {} try { b3Tegn(); } catch (e) {} }, 30); setTimeout(function () { try { briefTomCirkel(); } catch (e) {} }, 400); return r; };
 
 /* ==== DEN NYE BRIEF, TRIN 1: SKRIV · OPTAG · POST (Idas klik 18/11 »Følg status« + »Ja, alle syv«; DESIGNLÅS »DEN NYE BRIEF«) ====
    Tre visninger af samme brief. Skriv = briefen, som den er (oversigt + trin). Optag = kun idéen og scenerne. Post = kun video, coverbillede, caption og »Sæt til Postet«.
@@ -28830,7 +28833,7 @@ function b3Sv(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 function b3Idé() { return (IDEER || []).find(function (x) { return String(x.id) === String(BRIEF_ID); }) || null; }
 function b3Aktiv() { try { const it = b3Idé(); return !!it && !!BRIEF_ID && !(typeof ssEr === "function" && ssEr(it)) && !(typeof ssErStory === "function" && ssErStory()); } catch (e) { return false; } }
 /* BRIEFEN ÅBNER EFTER STATUS (Idas klik 18/11): Skriv indtil godkendelse · Optag ved Godkendt · Post når materialet er lagt op */
-function b3FraStatus() { const st = String((b3Idé() || {}).status || ""); if (st === "Godkendt") return b3HarOptaget() ? "post" : "optag"; if (st === "Materiale uploadet" || st === "Klar til post" || st === "Postet" || st === "Målt") return "post"; return "skriv"; }
+function b3FraStatus() { try { if (csaKunIde()) return "skriv"; } catch (e) {} const st = String((b3Idé() || {}).status || ""); if (st === "Godkendt") return b3HarOptaget() ? "post" : "optag"; if (st === "Materiale uploadet" || st === "Klar til post" || st === "Postet" || st === "Målt") return "post"; return "skriv"; }
 /* ==== v3424 · SPØRGSMÅL OG HJÆLP PR. INDHOLDSSØJLE (Idas forslag 21/11, ellevte udgave; »Ja, byg det i testkopien«) ====
    Indholdssøjlen styrer spørgsmålene og hjælpen; formatet styrer felterne. INTET NYT GEMMES: alle felter og nøgler er de samme som før — kun ordene, hjælpen og visningen skifter. */
 const B3_NAVN = { "1A": "1A · Produkt", "1B": "1B · Målgruppens situation", "2A": "2A · Menneskene bag", "2B": "2B · Bag om forretningen" };
@@ -28904,6 +28907,7 @@ function b3SamletTegn() { try { const el = document.getElementById("b3Samlet"); 
 try { document.addEventListener("input", function (ev) { try { if (ev.target && /^bf_(captionFoerste|captionRelevant|captionHistorie|ctaCaption)$/.test(ev.target.id || "")) b3SamletTegn(); } catch (e) {} }, true); } catch (e) {}
 function b3Vaelg(v) {
   if (v !== "optag" && v !== "post") v = "skriv";
+  if (v !== "skriv" && csaTrinLaasVis(v === "optag" ? "Optag" : "Post")) return;   /* CSAABNER: i kundens Modul 7 er kun Skriv › Idéen åben */
   if (v === "optag" && b3HarOptaget()) v = "post";   /* videoen er allerede optaget: der er intet at optage */
   try { if (typeof saveBrief === "function" && BRIEF_ID && BRIEF_MB_VIS === "skriv") saveBrief(true); } catch (e) {}   /* det skrevne gemmes, før visningen skiftes */
   B3_VIS = v; B3_BRIEF = BRIEF_ID;
@@ -29054,7 +29058,8 @@ function b3TrinTegn(s7, baand) {
   const A = BRIEF_SIDE_AKTIV, T = (A === 0 && BRIEF_TRIN_INFO) ? (BRIEF_TRIN_INFO.t || 0) : 0, FT = briefHarFaktaTrin();   /* Fakta er et trin på telefonen igen (Ida 22/11); på computeren peger »Idéen« (før 22/11 »Overblikket«) stadig på trin 1 */
   let h = "";
   if (b3Pc()) {
-    const fl = function (i, navn, kl) { const nu = A === i; return '<button type="button" class="b3-tf' + (i === 0 ? ' b3-tf-ov' : '') + (nu ? ' nu' : '') + '" onclick="' + kl + '"' + (nu ? ' aria-current="step"' : '') + '>' + (i === 0 ? '' : B3_RAKET) + '<span>' + navn + '</span></button>'; };
+    const CK = csaKunIde();   /* CSAABNER: i kundens Modul 7 står de låste trin med husets hængelås i stedet for raketten */
+    const fl = function (i, navn, kl) { const nu = A === i, lk = CK && i > 0; return '<button type="button" class="b3-tf' + (i === 0 ? ' b3-tf-ov' : '') + (nu ? ' nu' : '') + (lk ? ' csa-laast' : '') + '" onclick="' + kl + '"' + (nu ? ' aria-current="step"' : '') + (lk ? ' aria-label="' + navn + ' — låst"' : '') + '>' + (i === 0 ? '' : (lk ? FTL_LAAS : B3_RAKET)) + '<span>' + navn + '</span></button>'; };
     const UF = b3UdenFasthold();
     h = fl(0, "Idéen", FT ? "briefProcesTrin(1)" : "briefProcesGaa(0)") + (b3Sprunget(1) ? "" : fl(1, "Fang dem", "briefProcesGaa(1)")) + (b3Sprunget(2) ? "" : fl(2, "Fasthold dem", "briefProcesGaa(2)")) + fl(3, "Få dem til at handle", "briefProcesGaa(3)");
     b3TrinKlasse(el, "b3-trin-pc" + (b3HarOptaget() ? " b3-to" : UF ? " b3-tre" : ""));
@@ -29066,7 +29071,8 @@ function b3TrinTegn(s7, baand) {
     [["Fang dem", 1, "Fang dem"], ["Fasthold dem", 2, "Fasthold"], ["Få dem til at handle", 3, "Handle"]].forEach(function (x) { if (UF && x[1] === 2) return; if (b3Sprunget(x[1])) return; TR.push({ n: x[0], k: x[2], s: x[1], kl: "briefProcesGaa(" + x[1] + ")" }); });
     let NI = A === 0 ? (FT ? Math.min(T, 1) : 0) : A + (FT ? 1 : 0);
     if (A > 0) { const fx = TR.findIndex(function (t0) { return t0.s === A; }); if (fx > -1) NI = fx; }
-    h = '<div class="b3-ts-navn">' + TR[NI].n + '</div><div class="b3-ts-rk">' + TR.map(function (t, i) { const nu = i === NI, g = i < NI; return '<button type="button" class="b3-ts' + (nu ? ' nu' : '') + (g ? ' gaa' : '') + '" onclick="' + t.kl + '"' + (nu ? ' aria-current="step"' : '') + ' aria-label="' + t.n + '"><b></b><span>' + t.k + '</span></button>'; }).join("") + '</div>';
+    const CKt = csaKunIde();   /* CSAABNER: de låste trin får husets hængelås foran det korte navn */
+    h = '<div class="b3-ts-navn">' + TR[NI].n + '</div><div class="b3-ts-rk">' + TR.map(function (t, i) { const nu = i === NI, g = i < NI, lk = CKt && !!t.s; return '<button type="button" class="b3-ts' + (nu ? ' nu' : '') + (g ? ' gaa' : '') + (lk ? ' csa-laast' : '') + '" onclick="' + t.kl + '"' + (nu ? ' aria-current="step"' : '') + ' aria-label="' + t.n + (lk ? ' — låst' : '') + '"><b></b><span>' + (lk ? FTL_LAAS : '') + t.k + '</span></button>'; }).join("") + '</div>';
     b3TrinKlasse(el, "b3-trin-tlf");
   }
   if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
@@ -29097,7 +29103,7 @@ function b3Tegn() {
   try { b3FeltPynt(); } catch (e) {}
   /* PORTEN 19/11 (målt: b3Tegn kørte 16 gange i sekundet, så længe en brief stod åben, og dækfladen blev stående i 4 sek. ved hvert sideskift): vælgeren blev skrevet om ved HVER tegning,
      det vækkede b3's egen vagt (MutationObserver), som tegnede igen — i ring. Nu skrives den kun, når den faktisk er ændret (samme greb som trin-rækken og Optag). */
-  const vh = [["skriv", "Skriv"], ["optag", "Optag"], ["post", "Post"]].filter(function (x) { return !(x[0] === "optag" && b3HarOptaget()); }).map(function (x) { const on = B3_VIS === x[0]; return '<button type="button" role="tab" aria-selected="' + on + '" class="b3-fane' + (on ? ' on' : '') + '" onclick="b3Vaelg(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("");
+  const vh = [["skriv", "Skriv"], ["optag", "Optag"], ["post", "Post"]].filter(function (x) { return !(x[0] === "optag" && b3HarOptaget()); }).map(function (x) { const on = B3_VIS === x[0], lk = x[0] !== "skriv" && csaKunIde(); return '<button type="button" role="tab" aria-selected="' + on + '" class="b3-fane' + (on ? ' on' : '') + (lk ? ' csa-laast' : '') + '" onclick="b3Vaelg(\'' + x[0] + '\')"' + (lk ? ' aria-label="' + x[1] + ' — låst"' : '') + '>' + (lk ? FTL_LAAS : '') + x[1] + '</button>'; }).join("");
   if (v.__h !== vh || !v.firstElementChild) { v.innerHTML = vh; v.__h = vh; }
   const b = document.body; b.classList.add("b3-paa"); b.classList.toggle("b3-optag", B3_VIS === "optag"); b.classList.toggle("b3-post", B3_VIS === "post");
   try { b.classList.toggle("b3-bil", String((BRIEF_STATE || {}).format || "") === "Billede"); } catch (e) {}
@@ -30585,6 +30591,7 @@ function briefTrinGaa(d) {
   try { const nu = Date.now(); if (window.__TRIN_SIDST && nu - window.__TRIN_SIDST < 400) return; window.__TRIN_SIDST = nu; } catch (e) {}
   if (d > 0) { try { briefHookHuskTjek(); } catch (e) {} }   /* spaerrer ikke (Idas kommentar 20/9) */   /* HUSK-LINJEN VED HOOKET (Idas klik 20/9 kl. ~16.30, bud 1 af fem — Hans-testen runde 3): telefonens trin-knap */
   const i = BRIEF_TRIN_INFO || { t: 0, n: 1 };
+  if (d > 0 && BRIEF_SIDE_AKTIV === 0 && !(i.t < i.n - 1) && csaTrinLaasVis("Fang dem")) return;   /* CSAABNER: »Næste« fra Idéen i kundens Modul 7 */
   if (d > 0) { if (i.t < i.n - 1) BRIEF_TRIN_AKTIV = i.t + 1; else { BRIEF_SIDE_AKTIV = BRIEF_SIDE_AKTIV + 1; BRIEF_TRIN_AKTIV = 0; } }
   else { if (i.t > 0) BRIEF_TRIN_AKTIV = i.t - 1; else { BRIEF_SIDE_AKTIV = Math.max(0, BRIEF_SIDE_AKTIV - 1); BRIEF_TRIN_AKTIV = 999; } }
   try { let v = 0; while (v++ < 3 && BRIEF_SIDE_AKTIV > 0 && BRIEF_SIDE_AKTIV < 3 && b3Sprunget(BRIEF_SIDE_AKTIV)) BRIEF_SIDE_AKTIV += d > 0 ? 1 : -1; } catch (e) {}   /* sprungne sider (Fasthold ved Kort reel og Billede; Fang dem og Fasthold, når videoen allerede er optaget) */
@@ -30661,7 +30668,7 @@ function briefHookHuskTjek() {
 }
 function briefHookHuskVaek() { try { const v = document.getElementById("forslag_hookTekst"); if (v) { v.classList.remove("husk-hook"); const l = v.parentElement && v.parentElement.querySelector(".husk-linje"); if (l) l.remove(); } } catch (e) {} }
 /* NAESTE GAAR VIDERE UDEN VALG (Idas kommentar 20/9 kl. 14.54: »det skal også være muligt at gå videre uden at vælge. Dette er jo noget man arbejder med og ofte kommer der flere hooks undervejs«) — husk-linjen og den roede kant staar, saa de moeder kunden, naar man kommer tilbage til siden; de spaerrer ikke. */
-function briefSideGaa(n) { if (n > BRIEF_SIDE_AKTIV) { try { briefHookHuskTjek(); } catch (e) {} } try { saveBrief(true); } catch (e) {} briefMbVis("skriv", n); }
+function briefSideGaa(n) { if (n > 0 && csaTrinLaasVis(["", "Fang dem", "Fasthold dem", "Få dem til at handle"][n] || "Briefen")) return; if (n > BRIEF_SIDE_AKTIV) { try { briefHookHuskTjek(); } catch (e) {} } try { saveBrief(true); } catch (e) {} briefMbVis("skriv", n); }
 /* SWIPE MELLEM BRIEFENS FIRE SIDER PAA TELEFONEN (Ida 27/9: »man skal kunne swipe mellem den første side (den gamle retning) fang dem, fasthold dem,
    få dem til at handle«): fingeren kalder PRAECIS det samme som Tilbage/Naeste (briefSideGaa). Kun paa telefonen, kun paa skrivesiderne, aldrig
    naar fingeren starter i et felt, en chip-raekke der ruller vandret, eller naar et ark er aabent. Lagt EEN gang paa dokumentet. */
@@ -36470,6 +36477,7 @@ function openBriefSide(id) {
   if (!erIdeId(id)) { try { fejlTilIda("uden_id", "openBriefSide uden id (" + String(id) + ") på " + ((document.querySelector(".screen.active") || {}).id || "") + udenIdSpor(null)); } catch (e) {} return; }   /* aldrig en brief uden id (19/10) */
   window.__FS_AABEN = {};   /* skrivefelterne lukker igen, naar en brief aabnes (18/10) */
   if (ygtBriefLaast()) { ygtLaasArk("Briefen åbner med modul 7 " + ygtAabnerOrd("8")); return; }   /* ti uger (Idas klik 30/9) */
+  try { const itK = csaKunIde() ? (IDEER || []).find(function (x) { return x.id === id; }) : null; if (itK && ((typeof ssEr === "function" && ssEr(itK)) || String(itK.type || "") === "Story")) { ygtLaasArk(csaLaasOrd("Briefen", "9")); return; } } catch (e) {}   /* CSAABNER: i kundens Modul 7 har en story ingen Idé-side — den åbner med den fulde brief */
   if (window.__MO_VAELG && typeof current !== "undefined" && current === 2) { moedeIdeSkift(id).then(function () { try { moedeVaelgLinje(); } catch (e) {} }); return; }   /* valg til moedet fra Idébanken (29/9) */
   setTimeout(function () { try { briefHookIKlip(); } catch (e) {} }, 400);   /* hook-forslagene i klip 1 (26/9) */
   setTimeout(function () { try { briefThumbFold(); } catch (e) {} }, 400);
@@ -52023,6 +52031,24 @@ function ygtBriefLaast() { return ygtHold() && ygtModul8Laast(); }
 function hjemFunktionerLaast() { try { return ygtBriefLaast() || (!ygtHold() && ygtMenuSomKunde()); } catch (e) { return false; } }   /* Ida som kunde på en YOU GOT THIS-kode ser Hjem som kunden før modul 8: intet plus i coveret (Ida 18/11: »plusset på forsiden?«) */
 /* Ti uger (del A 1/10): Idébanken, en ny idé og planlægningen aabner med modul 8 — ogsaa naar vejen ind er Hjems knapper */
 function ygtContentLaasVis(hvad) { if (!ygtBriefLaast()) return false; ygtLaasArk((hvad || "Idébanken") + " åbner med modul 7 " + ygtAabnerOrd("8")); return true; }
+/* ===== CSAABNER · CONTENT STUDIO ÅBNER I TAKT MED MODULERNE, TRIN 1 (Idas rækkefølge 27/12 via Le Chef, hendes ord: »korrekt«) =====
+   Kundens Modul 7 (basens 8): Idébanken, Inspiration og Tøm hovedet; en idé åbner kun briefens første side (trinnet »Idéen«), resten af trinene og Optag/Post giver husets låseark.
+   Kundens Modul 8 (basens 9): Content kalenderen (i menuen, uden overlay) og den fulde brief; dagens plus i kalenderen fører efter de tre trin ind i briefen på Idéen.
+   Kundens Modul 9 (basens 10): Planlægning og Ugens contentmøde. Kundens Modul 10 (basens 11): Værktøjskassen, uændret (vkLaast).
+   VÆLTER (kun når kontakten er tændt, kun YOU GOT THIS): DESIGNLÅS 6n76 (»briefen åbner med modul 8 [basens]; kalenderen med modul 10«) og 23/11 »fra dagens plus bliver man i kalenderen«.
+   Følger 1472/v3414 (»Alt åbent« åbner lektionerne, ikke Content Studio), 22/11 (trinnet hedder »Idéen«) og husets låseark (ygtLaasArk, »<del> åbner med modul N <ord>«).
+   Kun klienten: ingen data, ingen server, ingen RLS. Slukket til Idas klik på kundeporten. Spærre: probe-csaabner.js (CSAABNER). */
+let CSAABNER_TAENDT = false;
+function csaPaa() { try { return !!CSAABNER_TAENDT && ygtHold(); } catch (e) { return false; } }
+/* et modul (basens nummer) er låst efter dato/regel i Studio, og kunden har ikke set en lektion i det — som ygtModul8Laast, for ethvert modul */
+function ygtModulNLaast(nr) { nr = String(nr); if (nr === "8") return ygtModul8Laast(); if (ygtModulLaast(nr, true)) return true; try { if (ygtModulHold() && !ygtModulAabner(nr) && !(typeof KURSUS_SET !== "undefined" && Object.keys(KURSUS_SET || {}).some(function (id) { return KURSUS_SET[id] && modulNrFor(id) === nr; }))) return true; } catch (e) {} return false; }
+function csaLaasOrd(hvad, nr) { let ord = ""; try { ord = " " + ygtAabnerOrd(nr); } catch (e) {} return hvad + " åbner med modul " + modulVisNr(nr) + ord; }   /* husets tekstform, kundens nummer */
+function csaKunIde() { try { return csaPaa() && !ygtModul8Laast() && ygtModulNLaast("9"); } catch (e) { return false; } }   /* kundens Modul 7: kun Idéen */
+function csaKalAaben() { try { return csaPaa() && !ygtModulNLaast("9"); } catch (e) { return false; } }   /* kundens Modul 8 */
+function csaPlanAaben() { try { return csaPaa() && !ygtModulNLaast("10"); } catch (e) { return false; } }   /* kundens Modul 9 */
+function csaTrinLaasVis(navn) { if (!csaKunIde()) return false; try { ygtLaasArk(csaLaasOrd(navn, "9")); } catch (e) {} return true; }
+function csaPlanLaasVis() { if (!csaPaa()) return ygtContentLaasVis("Planlægningen"); if (csaPlanAaben()) return false; try { ygtLaasArk(csaLaasOrd("Planlægningen", "10")); } catch (e) {} return true; }
+function csaOpslagLaast() { try { return csaPaa() ? !csaKalAaben() : ygtBriefLaast(); } catch (e) { return false; } }   /* nye opslag og stories hører til kalenderen og den fulde brief */
 async function ygtStartHent() {
   if (!ygtModulHold() || typeof sb === "undefined" || !sb || !currentKode) return YGT_START;
   try { await ygtDageHent(); } catch (e) {}   /* Studios dage pr. modul, før låsene regnes */
@@ -53357,7 +53383,7 @@ function kursusLaasOverlay() {
   ov.innerHTML = '<div style="background:#fff;border:1px solid var(--border);border-radius:20px;padding:28px 30px;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(22,32,42,0.14);">'
     + '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
     + '<div class="kort-titel" style="margin:10px 0 6px;">Låst endnu</div>'
-    + '<div style="font-size:12.5px;color:var(--gray3);line-height:1.6;margin-bottom:16px;">' + ((typeof ygtHold === "function" && ygtHold()) ? 'Content Studio åbner med modul 7 ' + esc(ygtAabnerOrd("8")) + '. Lige nu er lektionerne vejen frem.' : 'Denne del af dit Content Studio låser op, efterhånden som du kommer gennem forløbet. Lige nu er lektionerne vejen frem.') + '</div>'   /* YGT: laasen er dage, ikke fremdrift (del C 1/10) */
+    + '<div style="font-size:12.5px;color:var(--gray3);line-height:1.6;margin-bottom:16px;">' + ((typeof ygtHold === "function" && ygtHold()) ? ((current === 8 && csaPaa()) ? esc(csaLaasOrd("Content kalenderen", "9")) : 'Content Studio åbner med modul 7 ' + esc(ygtAabnerOrd("8")))   /* CSAABNER: kalenderens lås siger kundens Modul 8 */ + '. Lige nu er lektionerne vejen frem.' : 'Denne del af dit Content Studio låser op, efterhånden som du kommer gennem forløbet. Lige nu er lektionerne vejen frem.') + '</div>'   /* YGT: laasen er dage, ikke fremdrift (del C 1/10) */
     + '<button class="dbtn primary" style="padding:11px 22px;" onclick="showTab(12)">Til ' + lekSideNavn().toLowerCase() + '</button>'   /* eet navn: Forloebet (13/9) */
     + '</div>';
   scr.appendChild(ov);
@@ -67418,7 +67444,7 @@ function hjemUgeHtml(tlf, kunKal) {
   const ugeTom = dage.every(function (x) { return !x.ting.length; });
   let dagHtml;
   if (!ting.length) dagHtml = ugeTom
-    ? (huYgtFoer8() ? '' : '<div class="hu-tom"><div class="hu-tom-q">Hvad skal der ske i denne uge?</div><button type="button" class="hu-graa" onclick="if (!ygtContentLaasVis(\'Planlægningen\')) showTab(31)">Start planlægning</button></div>')
+    ? (huYgtFoer8() ? '' : '<div class="hu-tom"><div class="hu-tom-q">Hvad skal der ske i denne uge?</div><button type="button" class="hu-graa" onclick="if (!csaPlanLaasVis()) showTab(31)">Start planlægning</button></div>')
     : '';   /* Tilføj-knappen i en tom dag er væk: der tilføjes kun øverst (Ida 7/10) */
   else dagHtml = (HU_HELE ? ting : ting.slice(0, 5)).map(huKort).join("") + (ting.length > 5 && !HU_HELE ? '<button type="button" class="hu-graa" onclick="HU_HELE=true;hjemUgeTegn()">Se hele dagen · ' + ting.length + '</button>' : '');
   const MDR3 = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
@@ -70531,7 +70557,7 @@ function buildSideNav(def) {
        den samme doer en gang til — dublet-reglen. De to flader er UROERTE og naas
        praecis som foer, saa ingen mister en vej ind.
        Idébanken bliver i menuen: Ida bad kun om de to. */
-    + ((rejseLaas || kursusLaas) ? (ygtMenuSomKunde() ? '' : laastPunkt("d8", "Content Studio", IK.kal)) +   /* YOU GOT THIS: laaste sider staar ikke i menuen, som i bundmenuen (del A 1/10) */ (ygtIdebankAaben() ? ikon("d2", "Idébanken", "showTab(2);ibVis('ideer')", IK.paere) : '')   /* Idébanken med modul 8 i YOU GOT THIS (30/9) */
+    + ((rejseLaas || kursusLaas) ? (csaKalAaben() ? ikon("d8", "Content kalenderen", "showTab(8)", IK.kal) : ygtMenuSomKunde() ? '' : laastPunkt("d8", "Content Studio", IK.kal)) +   /* CSAABNER: Content kalenderen står i menuen fra kundens Modul 8 */   /* YOU GOT THIS: laaste sider staar ikke i menuen, som i bundmenuen (del A 1/10) */ (ygtIdebankAaben() ? ikon("d2", "Idébanken", "showTab(2);ibVis('ideer')", IK.paere) : '')   /* Idébanken med modul 8 i YOU GOT THIS (30/9) */
        : !F("content") ? '' : ikon("d8", "Content kalenderen", "showTab(8)", IK.kal) + ikon("d2", "Idébanken", "showTab(2);ibVis('ideer')", IK.paere) + (   /* IDÉBANKEN ER SIT EGET PUNKT (Ida 29/9: »idebanken skal ligge som selvstændigt punkt«) — Content kalender har ingen underpunkter */   /* CONTENT KALENDER ER HOVEDPUNKTET (Ida 29/9: »Content skal være content kalender … en funktion man bruger for meget til at det skal være et underpunkt«) — punktet selv aabner kalenderen */   /* kalenderen, ikke paeren (Ida 17/9 kl. 14.20: »paere-symbolet stemmer ikke overens med at det er Content Studio«) — samme ikon som bundmenuens Content */   /* showTab aabner gruppen — snFold bagefter lukkede den igen (maalt 16/9 kl. 21.10) */
         ''   /* »Kalenderen« som underpunkt er ude — hovedpunktet ER kalenderen (29/9) */
       /* PLANLÆGNING = EGEN GRUPPE UNDER CONTENT (Ida 21/9 kl. 15.05: »under planlægning skal der være Årshjulet« + »målsætninger skal flyttes under planlægning«) — for alle pakker */   /* PLANLÆGNING = ÉT MENUPUNKT, ÉN INDGANG (Idas klik 20/9 kl. ~16.50, Hans-testen runde 3): punktet aabner Planlaegningsdagen direkte — samme sted som Hjems raekke og kalenderens kort */
@@ -70549,7 +70575,8 @@ function buildSideNav(def) {
          Maalsaetninger (maaned + uge). Strategi-gruppen er ude; Performance er eet punkt uden barn (dubletten
          Maalsaetninger dér er ude). */
       ))
-    + (!F("content") || rejseLaas || kursusLaas ? '' : gruppe("d31", "Planlægning", IK.plan, "snGruppeKlik(31,'snPlanUnder')", "snPlanUnder",
+    + (((rejseLaas || kursusLaas) && csaPlanAaben()) ? gruppe("d31", "Planlægning", IK.plan, "snGruppeKlik(31,'snPlanUnder')", "snPlanUnder", uPkt("", "Ugens contentmøde", "planRitStart()"))   /* CSAABNER: Planlægning med Ugens contentmøde fra kundens Modul 9 (Tema, Målsætninger og Årshjulet urørt) */
+       : !F("content") || rejseLaas || kursusLaas ? '' : gruppe("d31", "Planlægning", IK.plan, "snGruppeKlik(31,'snPlanUnder')", "snPlanUnder",
         uPkt("", "Ugens contentmøde", "planRitStart()")
       + uPkt("", "Tema", "tilpasAaben('tema')")   /* Tema under Planlaegning (Ida 21/9 kl. 22.25) */
       + uPkt("", "Målsætninger", "tilpasAaben('maal')")
@@ -74714,9 +74741,9 @@ function toemFotoAabn(variant) {
   const tit = (swipe || bs) ? "Tøm hovedet" : "Hvad skal der ske, makker?";
   let chips = bs ? toemSidsteForst(BF3_HJEM_VALG.filter(function (c) { return c.k !== "aftale"; })) : kundeArkChips();
   if (swipe) { const orden = ["ide", "fedt", "note"]; chips = orden.map(function (k) { return chips.filter(function (c) { return c.k === k; })[0]; }).filter(Boolean); }
-  else if (!bs) { chips = toemSidsteForst(chips); const ix = chips.map(function (c) { return c.k; }).indexOf("akt"); const pm = [{ k: "pmuge", n: "Ugens contentmøde" }, { k: "pmmd", n: "Månedligt planlægningsmøde" }]; chips = ix > -1 ? chips.slice(0, ix + 1).concat(pm, chips.slice(ix + 1)) : chips.concat(pm); }   /* plusset i bundmenuen kan tilføje ugentligt og månedligt planlægningsmøde (Ida 9/10) */
+  else if (!bs) { chips = toemSidsteForst(chips); const ix = chips.map(function (c) { return c.k; }).indexOf("akt"); const pm = (csaPaa() && !csaPlanAaben()) ? [] : [{ k: "pmuge", n: "Ugens contentmøde" }, { k: "pmmd", n: "Månedligt planlægningsmøde" }]; chips = ix > -1 ? chips.slice(0, ix + 1).concat(pm, chips.slice(ix + 1)) : chips.concat(pm); }   /* plusset i bundmenuen kan tilføje ugentligt og månedligt planlægningsmøde (Ida 9/10) */
   /* NYT OPSLAG OG NY STORY ØVERST I PLUSSET (Idas klik 2/11): man opretter et opslag direkte, uden omvej over en idé — samme ark som kalenderens plus (Opslag · Story) */
-  if (!swipe && !bs) { let laast = false; try { laast = ygtBriefLaast(); } catch (e) {} if (!laast) chips = [{ k: "opslag", n: "Nyt opslag" }, { k: "story", n: "Ny story" }].concat(chips); }
+  if (!swipe && !bs) { let laast = false; try { laast = csaOpslagLaast(); } catch (e) {} if (!laast) chips = [{ k: "opslag", n: "Nyt opslag" }, { k: "story", n: "Ny story" }].concat(chips); }
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
   let l = document.getElementById("toemFoto"); if (l) l.remove();
   l = document.createElement("div"); l.id = "toemFoto"; l.className = "toem-foto toem-fuld"; l.setAttribute("role", "dialog"); l.setAttribute("aria-label", tit);
@@ -74763,7 +74790,8 @@ function toemFotoValg(k) {
 const TOEM_KORT = { ide: "Content-idé", pmuge: "Ugens contentmøde", akt: "Aftale", begivenhed: "Begivenhed", todo: "Opgave", fedt: "Noget fedt", tema: "Idé til tema", tilpas: "Tilpas" };
 function toemValgChips() {
   const ch = kundeArkChips().filter(function (c) { return c.k !== "note"; }); const ia = ch.map(function (c) { return c.k; }).indexOf("akt"); const pmu = { k: "pmuge", n: "Ugens contentmøde" };   /* DET UGENTLIGE CONTENTMØDE KAN OPRETTES FRA PLUSSET PÅ COMPUTEREN (Ida 3/11: »jeg kan ikke oprette et ugentligt contentplanlægningsmøde nogen steder«) — telefonens plus havde den, computerens ikke (27/9: samme valg begge steder) */
-  return toemSidsteForst(ia > -1 ? ch.slice(0, ia + 1).concat([pmu], ch.slice(ia + 1)) : ch.concat([pmu])).map(function (c) {
+  const pmL = (csaPaa() && !csaPlanAaben()) ? [] : [pmu];   /* CSAABNER: contentmødet åbner med kundens Modul 9 */
+  return toemSidsteForst(ia > -1 ? ch.slice(0, ia + 1).concat(pmL, ch.slice(ia + 1)) : ch.concat(pmL)).map(function (c) {
     return '<button type="button" class="ark-vchip mq-tap' + (c.k === TOEM_VALG ? ' on' : '') + '" data-k="' + c.k + '" onclick="event.stopPropagation();toemValg(\'' + c.k + '\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (TOEM_IK[c.k] || TOEM_IK.note) + '</svg><span>' + esc(TOEM_KORT[c.k] || c.n) + '</span></button>';
   }).join("");
 }
@@ -74940,7 +74968,7 @@ function plusArkSide(dato) {
     : n === 26 ? ["hashtag", "opslag"]
     : ["opslag", "ide", "akt"];
   /* DE SAMME LÅSE SOM FØR: opslag, story og prøvereel åbner med modul 8 i YOU GOT THIS (toemFotoAabn), og idé, link og aftale står kun, hvis kunden har dem i dag (kundeArkChips) */
-  let laast = false; try { laast = ygtBriefLaast(); } catch (e) {}
+  let laast = false; try { laast = csaOpslagLaast(); } catch (e) {}   /* CSAABNER: med kontakten åbner opslag, story og prøvereel med kalenderen (kundens Modul 8); slukket = ygtBriefLaast som før */
   let har = null; try { har = kundeArkChips().map(function (c) { return c.k; }); } catch (e) {}
   return v.filter(function (k) {
     if (laast && (k === "opslag" || k === "story" || k === "reel")) return false;
@@ -82380,13 +82408,13 @@ function calVisning(v) {
 let KAL_OPRET_DATO = null;
 
 /* TRYK PAA UGENS TEMA = IND PAA PLANLAEGNINGEN (Ida 7/10) */
-function tilPlanlaegning() { try { if (!ygtContentLaasVis("Planlægningen")) showTab(31); } catch (e) { try { showTab(31); } catch (e2) {} } }
+function tilPlanlaegning() { try { if (!csaPlanLaasVis()) showTab(31); } catch (e) { try { showTab(31); } catch (e2) {} } }
 function kalOpret(dato) {
   KAL_OPRET_DATO = null;   // ingen omvej over popup'en laengere (Ida 30/7)
   /* PLUSSET PÅ EN KONKRET DAG GÅR LIGE TIL DE TRE TRIN (Ida 23/11: »jeg klikker jo på et plus direkte i kalenderen på en konkret dag!« · »den skal faktisk i stedet bare starte her når jeg klikker direkte i kalenderen«) — VÆLTER v3420 (dagens plus åbner det fælles ark): dagen HAR svaret på »Hvad vil du lave?«, så arket springes over, og dagen følger med ind i opslaget. Samme kald som arkets røde »Nyt opslag« (plusArkVaelg). Alle visninger tegner dagens plus med energidaUgeGrid, så Dag · Uge · 14 dage · Måned og Forsidens uge følger med. Uden dato (»Tilføj indhold«) og med låst brief (YOU GOT THIS før modulet) er vejen som før.
      EFTER SIDSTE TRIN BLIVER MAN I KALENDEREN (Ida 23/11): mærket __FTF_BLIV bærer det nye opslags id til briefSoejleArkStart. */
   if (dato) { let laast = false; try { laast = plusArkKunde() && ygtBriefLaast(); } catch (e) {} if (!laast) { try { bsFlytLuk(); } catch (e) {} window.__FTF_FRA_PLUS = true; const dd = String(dato);
-    Promise.resolve(opretOpslag(dd)).then(function () { try { const itN = window.__SOEJLE_ARK_IT, m = document.getElementById("bsFlytMenu"); if (itN && window.__FTF_NY && String(window.__FTF_NY) === String(itN.id) && String(itN.dato || "") === dd && m && m.style.display !== "none" && m.querySelector(".ftf-ark")) window.__FTF_BLIV = itN.id; } catch (e) {} }, function () {}); return; } }
+    Promise.resolve(opretOpslag(dd)).then(function () { try { const itN = window.__SOEJLE_ARK_IT, m = document.getElementById("bsFlytMenu"); if (itN && window.__FTF_NY && String(window.__FTF_NY) === String(itN.id) && String(itN.dato || "") === dd && m && m.style.display !== "none" && m.querySelector(".ftf-ark") && !csaPaa()) window.__FTF_BLIV = itN.id; }   /* CSAABNER: hos YOU GOT THIS fører dagens plus ind i briefen på Idéen (Idas rækkefølge: »først de samme idéspørgsmål, derefter resten af briefen«) */ catch (e) {} }, function () {}); return; } }
   /* v3420 (Idas »træf selv beslutningerne« 21/11): også plusset på en DAG åbner det fælles ark, med dagen sat — ellers kunne en aftale ikke oprettes fra kalenderen på computeren (gennemgangen 21/11). VÆLTER »dagens plus går direkte til nyt opslag« (19/11): ét tryk mere, men alt kan nås. */
   try { if (plusArk(dato ? { dato: String(dato) } : undefined)) return; } catch (e) {}   /* kundeappen: »Tilføj indhold« (uden dato) åbner det fælles plus (19/11); plusset på en dag går direkte videre som før — færrest mulige klik */
   /* FOERST VALGET: OPSLAG · STORY · PROEVEREEL (Ida 7/10); formatet er dermed valgt, og First thing first springer det over */
@@ -103065,6 +103093,7 @@ function planRitSkalHtml() {
     + '<div class="pr-faner" id="prFaner"></div><div class="pr-grid"><aside class="pr-rail" id="prRail"></aside><div id="prKrop"></div></div>';
 }
 function planRitStart(tving) {
+  try { if (csaPaa() && csaPlanLaasVis()) return; } catch (e) {}   /* CSAABNER: Ugens contentmøde åbner med kundens Modul 9 */
   try { snMoedeMarker(true); } catch (e) {}   /* mødet markerer Planlægning i sidemenuen (fund 17, b2b runde 1, 19/11) */
   /* MØDET HUSKER, HVOR MAN SLAP (Idas indsatte gennemgang 20/10, fund 7: »Jeg åbnede opslag 2 … Tilbage førte til planlægningsforsiden. Da jeg startede mødet igen, var jeg tilbage ved opslag 1« · regel 26/8 »kunden lander dér, hvor hun slap«):
      lukkes mødet (eller åbnes et opslag fra det), gemmes stedet; samme uge og samme slags møde fortsætter dér. »Færdig« rydder det. */
@@ -103779,7 +103808,7 @@ function prFaerdigHtml() {
     origShowTab(n);
     try { if (n === 3 && typeof planRitKortTegn === "function") planRitKortTegn(); } catch (e) {}   /* planlaegningsdagen paa Hjem (13/9) */
     try {
-      if (KURSUS_LAASTE_SIDER[n] && kursusLaasAktiv() && !(n === 2 && ygtIdebankAaben())) kursusLaasOverlay();   /* Idébanken aabner med modul 8 i YOU GOT THIS (30/9) */   /* een doer: kursusLaasAktiv (13/9) */
+      if (KURSUS_LAASTE_SIDER[n] && kursusLaasAktiv() && !(n === 2 && ygtIdebankAaben()) && !(n === 8 && csaKalAaben())) kursusLaasOverlay();   /* CSAABNER: Content kalenderen åbner med kundens Modul 8 */   /* Idébanken aabner med modul 8 i YOU GOT THIS (30/9) */   /* een doer: kursusLaasAktiv (13/9) */
     } catch (e) {}
   };
 })();
@@ -117879,6 +117908,10 @@ html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):
 html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2) #screen7 #briefWrap .fs-rk > button.mq-tap:not(.row-btn) svg { width:10px !important; height:10px !important; }
 /* RAKETTEN PEGER SKRÅT OP MOD HØJRE HJØRNE (Ida 19/11) */
 html body.b3-paa #screen7 #b3Trin .b3-tf svg { transform:rotate(45deg); transform-origin:50% 50%; }
+/* CSAABNER (Idas rækkefølge 27/12): i kundens Modul 7 står de låste trin og Optag/Post med husets hængelås (FTL_LAAS), ikke drejet som raketten */
+html body.b3-paa #screen7 #b3Trin .b3-tf.csa-laast svg.ftl-laas { transform:none; width:16px; height:16px; flex:none; }
+html body.b3-paa #screen7 #b3Trin .b3-ts.csa-laast span svg.ftl-laas { width:10px; height:10px; vertical-align:-1px; margin-right:2px; }
+html body #screen7 #b3Vaelger .b3-fane.csa-laast svg.ftl-laas { width:14px; height:14px; vertical-align:-2px; margin-right:6px; }
 /* FASTHOLD DEM OG FÅ DEM TIL AT HANDLE I SAMME FORM SOM FANG DEM (Idas klik 18/11 + »Ja, byg videre« 19/11): ingen »Klip 1«-række med streg · felter i samme bredde · »Hvad ser man?« 76 · tilvalgs-chips til højre · overskriften over flisen i versaler · captionens fire spørgsmål i én flise */
 html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2) #screen7 #briefWrap .klip-kort { position:relative !important; }
 html body.b3-paa:not(#q0):not(#q1):not(#q2):not(#q3):not(#q4):not(#q5):not(#q6):not(#q7):not(#q8):not(#q9):not(#q10):not(#q11):not(#q12):not(#q13):not(#q14):not(#q15):not(#q16):not(#q17):not(#q18):not(#q19):not(#q20):not(#q21):not(#r1):not(#r2) #screen7 #briefWrap .klip-kort > .klip-hoved { position:absolute !important; top:10px !important; right:14px !important; left:auto !important; width:auto !important; margin:0 !important; padding:0 !important; min-height:0 !important; border:0 !important; background:none !important; z-index:2; }

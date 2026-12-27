@@ -2811,6 +2811,15 @@ for VKLB in "390 844" "1440 940"; do
   echo "${UDVKL:-SELE VKLAAS10 FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDVKL" | grep -q "SELE VKLAAS10 OK $1" || HERO_OK=0
 done
+# CSAABNER (Idas rækkefølge 27/12 via Le Chef, hendes ord: »korrekt«) — probe-csaabner.js som YOU GOT THIS-kunde paa 390 og 1200 med kontakten CSAABNER_TAENDT taendt i maalekopien og stillet startdato (Modul 6, 7, 8, 9, 10, alt aabent, set en lektion i Modul 8): briefen kun Idéen i Modul 7 (haengelaas + laaseark »… åbner med modul 8 …«), fuld fra Modul 8; Content kalenderen i menuen og uden overlay fra Modul 8; Planlægning og Ugens contentmøde fra Modul 9; Værktøjskassen uaendret (Modul 10); dagens plus fører ind i briefen. Slukket = som live.
+KCSA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-csaabner.js")
+for CSAB in "390 844" "1200 940"; do
+  set -- $CSAB
+  RAACSA=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=180000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KCSA" 2>&1)
+  UDCSA=$(echo "$RAACSA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CSAABNER')
+  echo "${UDCSA:-SELE CSAABNER FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDCSA" | grep -q "SELE CSAABNER OK [0-9][0-9]* $1:" || { echo "SELE CSAABNER FEJL $1: prøven sagde ikke OK"; HERO_OK=0; }
+done
 # MENULUK (Ida 17/12 via Le Chef: »hver gang en kunde lander i sit studio - så skal alle menuer være lukket og ikke foldet ud«) — probe-menuluk.js paa 390 og 1440: Forløbet og Mine redskaber foldet sammen ved landing og login; et modul og en afdeling folder netop den menu ud (laasen 16/12).
 KMLK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-menuluk.js")
 for MLKB in "390 844" "1440 940"; do
