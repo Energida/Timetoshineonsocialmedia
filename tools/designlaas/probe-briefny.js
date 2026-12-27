@@ -111,6 +111,16 @@
       if (document.body.classList.contains("bmn-paa")) {
         /* »Næste« samme sted på alle trin */
         var ks = Object.keys(ny), ys = ks.map(function (k) { return ny[k]; }); tjek(ys.length === 10 && Math.max.apply(null, ys) - Math.min.apply(null, ys) <= 1, W + "×" + H + ": den røde knap står ikke samme sted på alle trin (" + ks.map(function (k) { return k + " " + ny[k]; }).join(", ") + ")");
+        /* »Captionen er allerede skrevet« på Handle: ét tryk slår til, ét tryk slår fra, og kortet med valget står åbent bagefter (fejlen 27/12: kortet forsvandt, intet stod åbent, og valget kunne ikke slås fra) */
+        await aaben("bny1"); await gaa("handle");
+        var gvc = function () { return [].find.call(document.querySelectorAll('#briefWrap [data-genvej="egenCaption"]'), vis); };
+        var gvTryk = async function (e) { var c5 = C(); c5.scrollTop = Math.max(0, c5.scrollTop + R(e).top - 200); await V(400); var q = R(e), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (h) h.click(); await V(1500); };
+        if (tjek(!!gvc(), W + " Handle: »Captionen er allerede skrevet« står ikke synligt i det åbne kort")) {
+          for (var gi = 0; gi < 2; gi++) { var foerGv = !!BRIEF_STATE.egenCaption; await gvTryk(gvc());
+            tjek(!!BRIEF_STATE.egenCaption !== foerGv, W + " Handle: ét tryk på »Captionen er allerede skrevet« skiftede ikke valget (" + foerGv + " → " + !!BRIEF_STATE.egenCaption + ")");
+            var aab2 = [].filter.call(document.querySelectorAll("#briefWrap .bmn-kort.bmn-aaben"), vis);
+            tjek(aab2.length === 1 && !!gvc() && aab2[0].contains(gvc()), W + " Handle: efter tryk " + (gi + 1) + " på valget står " + aab2.length + " kort åbne, og valget " + (gvc() ? "står" : "er skjult") + " (skal: kortet med valget åbent, så det kan slås " + (gi ? "til" : "fra") + " igen)"); if (!gvc()) break; }
+        }
         /* Idéen, tom brief: første felt uden rul, »Næste« fører kort for kort, og efter sidste kort åbner næste trin i toppen uden fokus */
         await aaben("bny1"); await gaa("ideen");
         var bf = document.getElementById("bf_beskrivelse"), nk3 = N();
