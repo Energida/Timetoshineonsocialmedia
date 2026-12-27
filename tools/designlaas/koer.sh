@@ -772,6 +772,17 @@ for BNYB in "390 844" "360 740" "1440 940" "1200 900"; do
   echo "${UDBNY:-SELE BRIEFNY FEJL $1: ingen maaling}"
   echo "$UDBNY" | grep -q "SELE BRIEFNY OK [0-9][0-9]* $1:" || { echo "SELE BRIEFNY FEJL $1: ingen OK-linje"; HERO_OK=0; }
 done
+# BRIEFNYSVAR · KUNDENS SVAR I DEN NYE MOBILBRIEF (Idas regel »kundens svar maa aldrig gaa tabt«; loefte 1, 45 og 48; Le Chef 28/12: egen proeve, BRIEFNY uroert): probe-briefnysvar.js taender BRIEFMOBIL_NY_TAENDT og skriver
+# i hvert felt paa Ideen, Fang dem og Handle kort for kort; efter hvert »Naeste« staar teksterne i BRIEF_STATE og i ideUpdate, og ingen anden noegle er tom; genvejen til og fra, stregerne frem og tilbage, »Gem aendringer«,
+# luk med ‹ og aabn igen: hvert felt har sin tekst. Modproevet: faldt, naar et kort, der lukkes, mister teksten i sit felt; bestaar paa 33b78836+.
+KBNS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-briefnysvar.js")
+for BNSB in "390 844" "360 740"; do
+  set -- $BNSB
+  RAABNS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=180000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KBNS" 2>&1)
+  UDBNS=$(echo "$RAABNS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BRIEFNYSVAR')
+  echo "${UDBNS:-SELE BRIEFNYSVAR FEJL $1: ingen maaling}"
+  echo "$UDBNS" | grep -q "SELE BRIEFNYSVAR OK [0-9][0-9]* $1:" || { echo "SELE BRIEFNYSVAR FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # HVERT AFSNIT PAA BACKSTAGES HJEM STAAR I EN RAMME (spaerre for fejlen 8/12; Ida 7/12: »lav tydelige baggrundsfliser paa mit admin dashboard«; laas 8/12): probe-hjemrammer.js, 390 og 1440. »Tilfoej to-do« har ingen mikrofon.
 KHR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemrammer.js")
 for HRB in "390 844" "1440 940"; do
