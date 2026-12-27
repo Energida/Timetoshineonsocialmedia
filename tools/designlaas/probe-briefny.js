@@ -77,7 +77,11 @@
           if (W === 390 && runde[ri][1] === "tom" && t === "ideen") tjek(kort && !!g, tag + ": Idéen (tom) ved 390 skal være en kort side med »Gem ændringer« over bjælken (scrollHeight " + c.scrollHeight + "/" + c.clientHeight + ")");
           if (W === 390 && t === "fakta") tjek(kort && !!g, tag + ": Fakta ved 390 skal være en kort side med »Gem ændringer« over bjælken (scrollHeight " + c.scrollHeight + "/" + c.clientHeight + ")");
           /* ingen vandret rul */
-          tjek(document.documentElement.scrollWidth <= W + 0.5 && c.scrollWidth <= c.clientWidth + 0.5, tag + ": vandret rul (" + document.documentElement.scrollWidth + "/" + c.scrollWidth + " på " + W + ")");
+          if (!tjek(document.documentElement.scrollWidth <= W + 0.5 && c.scrollWidth <= c.clientWidth + 0.5, tag + ": vandret rul (" + document.documentElement.scrollWidth + "/" + c.scrollWidth + "/" + c.clientWidth + " på " + W + ")")) {
+            /* hvad stikker ud (GitHubs Chromium 129 viste 406 på »handle«, Macens 159 ikke) */
+            var ud = []; c.querySelectorAll("*").forEach(function (e) { if (!e.getClientRects().length) return; var q = R(e); if (q.right > c.clientWidth + 0.5) { var cs = getComputedStyle(e); ud.push([q.right, e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + String(e.className).split(" ").slice(0, 2).join(".") + " x" + Math.round(q.left) + "–" + Math.round(q.right) + " " + cs.position + "/" + cs.whiteSpace + "/" + cs.visibility + " »" + String(e.textContent || "").trim().slice(0, 18) + "«"]); } });
+            ud.sort(function (a, b) { return b[0] - a[0]; }); fejl.push(tag + ": stikker ud: " + ud.slice(0, 4).map(function (x) { return x[1]; }).join(" | "));
+          }
           /* felter ≥ 16 px */
           [].forEach.call(document.querySelectorAll("#briefWrap textarea, #briefWrap input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), #briefWrap select"), function (e) { if (vis(e)) tjek(parseFloat(getComputedStyle(e).fontSize) >= 16, tag + ": feltet " + (e.id || navn(e)) + " har " + getComputedStyle(e).fontSize + " (iOS zoomer under 16)"); });
           /* ingen versaler i den synlige brief */
