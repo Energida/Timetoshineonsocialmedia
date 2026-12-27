@@ -82,6 +82,12 @@
             var ud = []; c.querySelectorAll("*").forEach(function (e) { if (!e.getClientRects().length) return; var q = R(e); if (q.right > c.clientWidth + 0.5) { var cs = getComputedStyle(e); ud.push([q.right, e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + "." + String(e.className).split(" ").slice(0, 2).join(".") + " x" + Math.round(q.left) + "–" + Math.round(q.right) + " " + cs.position + "/" + cs.whiteSpace + "/" + cs.visibility + " »" + String(e.textContent || "").trim().slice(0, 18) + "«"]); } });
             ud.sort(function (a, b) { return b[0] - a[0]; }); fejl.push(tag + ": stikker ud: " + ud.slice(0, 4).map(function (x) { return x[1]; }).join(" | "));
           }
+          /* felternes egenbredde følger skriften: GitHubs Chromium 129 gav hashtagfeltet 390 px (406 på »handle«, 27/12). Her gives alle felter en stor egenbredde (size=80), og der må stadig ikke være vandret rul */
+          var ins = [].filter.call(document.querySelectorAll("#briefWrap input:not([type=hidden]):not([type=checkbox]):not([type=radio])"), vis), gs = ins.map(function (i) { return i.getAttribute("size"); });
+          ins.forEach(function (i) { i.size = 80; }); await V(60);
+          var bredUd = [].filter.call(ins, function (i) { return R(i).right > c.clientWidth + 0.5; }).map(function (i) { return (i.id ? "#" + i.id : i.className) + " til " + Math.round(R(i).right); });
+          tjek(c.scrollWidth <= c.clientWidth + 0.5 && !bredUd.length, tag + ": et felt med bred skrift giver vandret rul (" + c.scrollWidth + "/" + c.clientWidth + (bredUd.length ? "; " + bredUd.slice(0, 3).join(", ") : "") + ")");
+          ins.forEach(function (i, k) { if (gs[k] === null) i.removeAttribute("size"); else i.setAttribute("size", gs[k]); }); await V(60);
           /* felter ≥ 16 px */
           [].forEach.call(document.querySelectorAll("#briefWrap textarea, #briefWrap input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), #briefWrap select"), function (e) { if (vis(e)) tjek(parseFloat(getComputedStyle(e).fontSize) >= 16, tag + ": feltet " + (e.id || navn(e)) + " har " + getComputedStyle(e).fontSize + " (iOS zoomer under 16)"); });
           /* ingen versaler i den synlige brief */
