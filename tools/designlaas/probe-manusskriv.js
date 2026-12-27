@@ -149,10 +149,55 @@
         ok(["mi1766226000001", "mi1766226000002", ANDEN.id].every(function (id) { return B3.some(function (x) { return x.id === id; }); }), "GEM MÅ ALDRIG SLETTE: produktsidens gem tabte en idé");
       }
     }
+    /* 5b · FOLDNING (Le Chef 27/12, MANUSIDEER r2): gruppen »Produktet« på modulsiden viser de 3 nyeste, resten bag »Vis alle N« (samme knap som »Vis alle 8« på Backstages Hjem: dbtn mq-tap bs3-lang lv-fb-mere);
+       starter altid foldet; ved 3 eller færre intet link; efter tryk alle i samme rækkefølge; en ny idé til »Produktet« står øverst; produktsiden viser alle. Med 2, 3 og 30 produktidéer. */
+    var prodGrp = function (a) { var ud = [], i = false; [].forEach.call(a.querySelectorAll(".bs3-mi-lek, .bs3-fl:not(.mi-skriv) .bs3-n"), function (e) { if (!syn(e)) return; if (e.classList.contains("bs3-mi-lek")) { i = e.textContent.trim() === "Produktet"; return; } if (i) ud.push(e.textContent.trim()); }); return ud; };
+    var mereKn = function (a) { return [].filter.call(a.querySelectorAll("button.lv-fb-mere"), syn); };
+    for (var ni = 0; ni < 3; ni++) {
+      var n = [2, 3, 30][ni], hv = "foldning " + n + " produktidéer";
+      var PR = []; for (var k = n; k >= 1; k--) PR.push({ id: "mi17662270" + String(k).padStart(5, "0"), t: "Produktidé nr. " + k, dato: "2026-12-21", kursus: "YOU GOT THIS", produkt: "yougotthis" });
+      var forv = PR.map(function (x) { return x.t; });
+      MANUS_IDEER = JSON.parse(JSON.stringify(PR.concat(GAMLE))); BASE.manus_ideer = JSON.parse(JSON.stringify(PR.concat(GAMLE))); BASE.manus_ideer_fjernet = []; MANUS_IDEER_HENTET = true;
+      MI_SKRIV_HVOR = { side: "", v: "" };
+      BF3_PROD_VALGT = "yougotthis"; bf3ModulAabn(M); await V(900); renderKlipperum(); await V(600);
+      var af = afsnit(); ok(!!af, hv + ": modulsidens afsnit blev ikke tegnet"); if (!af) continue;
+      var g0 = prodGrp(af);
+      ok(g0.length === Math.min(n, 3), hv + ": modulsiden viser " + g0.length + " produktidéer før tryk (højst 3, forventet " + Math.min(n, 3) + ")");
+      ok(g0.join("|") === forv.slice(0, 3).join("|"), hv + ": modulsiden viser ikke de 3 nyeste øverst (" + g0.join(" | ") + ")");
+      var mk = mereKn(af);
+      if (n > 3) {
+        ok(mk.length === 1 && mk[0].textContent.trim() === "Vis alle " + n, hv + ": linket »Vis alle " + n + "« mangler eller har forkert tal (" + mk.map(function (b) { return b.textContent.trim(); }).join(",") + ")");
+        ok(mk.length === 1 && ["dbtn", "mq-tap", "bs3-lang", "lv-fb-mere"].every(function (c) { return mk[0].classList.contains(c); }), hv + ": »Vis alle« er ikke samme knap som på Backstages Hjem (dbtn mq-tap bs3-lang lv-fb-mere)");
+        if (mk[0]) { var lab = [].filter.call(af.querySelectorAll(".bs3-mi-lek"), function (e) { return e.textContent.trim() === "Produktet"; })[0]; ok(!!lab && (lab.compareDocumentPosition(mk[0]) & Node.DOCUMENT_POSITION_FOLLOWING), hv + ": »Vis alle« står ikke under gruppen »Produktet«");
+          var rb = mk[0].getBoundingClientRect(); ok(rb.left >= -0.5 && rb.right <= W + 0.5, "OVERKANT " + hv + ": »Vis alle« går ud over skærmen");
+          mk[0].click(); await V(600); af = afsnit(); var g1 = prodGrp(af);
+          ok(g1.join("|") === forv.join("|"), hv + ": efter tryk står ikke alle " + n + " i samme rækkefølge (" + g1.length + ": " + g1.slice(0, 4).join(" | ") + ")");
+          kanter(af, hv + " foldet ud");
+          bf3ModulAabn(M); await V(700); renderKlipperum(); await V(500); af = afsnit();
+          ok(prodGrp(af).length === 3 && mereKn(af).length === 1 && mereKn(af)[0].textContent.trim() === "Vis alle " + n, hv + ": modulsiden starter ikke foldet igen, når den åbnes på ny");
+          /* ny idé til »Produktet« står øverst, stadig foldet */
+          var bx = felter()[0], dk = bx && bx.querySelector(".hjt-dag-ddw .hf-dd");
+          if (dk) { dk.click(); await V(200); var vpp = bx.querySelector('.hf-rul-v[data-hvor="produkt"]'); if (vpp) vpp.click(); await V(200);
+            enter(bx.querySelector(".sendfelt-felt"), "Helt ny produktidé"); await V(1000); af = afsnit(); var g2 = prodGrp(af);
+            ok(g2[0] === "Helt ny produktidé" && g2.length === 3, hv + ": den nye idé står ikke øverst i »Produktet« med 3 synlige (" + g2.join(" | ") + ")");
+            ok(mereKn(af).length === 1 && mereKn(af)[0].textContent.trim() === "Vis alle " + (n + 1), hv + ": efter ny idé står der ikke »Vis alle " + (n + 1) + "« (" + mereKn(af).map(function (b) { return b.textContent.trim(); }).join(",") + ")");
+          } else ok(false, hv + ": feltets rullemenu mangler");
+        }
+      } else {
+        ok(mk.length === 0, hv + ": der står et »Vis alle«-link ved kun " + n + " produktidéer");
+      }
+      kanter(afsnit(), hv);
+      /* produktsiden viser alle */
+      MI_SKRIV_HVOR = { side: "", v: "" };
+      BF3_MODUL_AABEN = false; BF3_PROD_VALGT = "yougotthis"; window.BF3_PROD_FANE = "indhold"; KLIP_VISNING = "moduler"; renderKlipperum(); await V(700);
+      var app = afsnit(), pt = app ? tekster(app).filter(function (t) { return /^Produktidé nr\./.test(t); }) : [];
+      ok(pt.join("|") === forv.join("|"), hv + ": produktsiden viser ikke alle " + n + " i rækkefølge (" + pt.length + ")");
+      ok(!!app && mereKn(app).length === 0, hv + ": produktsiden har et »Vis alle«-link (skal vise alle)");
+    }
     /* 6 · slukket: som i dag — intet felt */
     MANUSIDEER_TAENDT = false; renderKlipperum(); await V(600);
     ok(felter().length === 0, "slukket: feltet står på siden");
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE MANUSSKRIV FEJL " + W + ": " + f); });
-  console.log(fejl.length ? "SELE MANUSSKRIV FEJLET " + fejl.length + " " + W : "SELE MANUSSKRIV OK " + N + " " + W + ": " + N + " tjek — feltet øverst i »Idéer til manus« på modul- og produktsiden, mikrofon, rullemenuen Modulet/Produktet, Enter gemmer øverst uden at tabe noget, grupperne, rammer og skygger, swipe-slet husket, intet over kanten");
+  console.log(fejl.length ? "SELE MANUSSKRIV FEJLET " + fejl.length + " " + W : "SELE MANUSSKRIV OK " + N + " " + W + ": " + N + " tjek — feltet øverst i »Idéer til manus« på modul- og produktsiden, mikrofon, rullemenuen Modulet/Produktet, Enter gemmer øverst uden at tabe noget, grupperne, rammer og skygger, swipe-slet husket, »Produktet« foldet til 3 + »Vis alle N« på modulsiden (2, 3 og 30), intet over kanten");
 })();
