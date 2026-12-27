@@ -869,6 +869,16 @@ for ISB in "390 844" "1440 940"; do
   echo "$UDIS" | grep -q "SELE IDEERSLETTET OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-ideerslettet" "$MAAL/sb-stub.js"
+# LINKCHIP (REN FEJL, byggetråden 27/12, målt på live 4019): i Studios »Idéer til manus« blev et link delt i chip og løs rest (»…NTVt« + »MjA0«), fordi ordskilleren fra 15/12 skilte inde i adressen.
+# probe-linkchip.js: ét link = én chip med hele adressen, ingen løs rest, »Ret idéen« viser adressen uændret, og ordskilleren virker stadig uden for adresser. Faldt på 4019 (390 og 1440).
+KLC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-linkchip.js")
+for LCB in "390 844" "1440 940"; do
+  set -- $LCB
+  RAALC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=30000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KLC" 2>&1)
+  UDLC=$(echo "$RAALC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LINKCHIP')
+  echo "${UDLC:-SELE LINKCHIP FEJL $1: ingen maaling}"
+  echo "$UDLC" | grep -q "SELE LINKCHIP OK $1$" || HERO_OK=0
+done
 # EN GAMMEL FANE SKRIVER ALDRIG EN NYERE PLACERING VAEK · IDEER TIL MANUS (Ida 14/12 kl. 21.50: »nu har jeg lige flyttet en ide til manus til modul 4 og den kommer ikke frem under modul 4???«):
 # probe-manusflet.js spiller to faner med den huskende base paa 390 og 1440 — en flytning i den anden fane bliver ved et gem i den gamle, Energida Studio henter listen igen,
 # fanens egen flytning vinder, en slettet ide kommer ikke tilbage, og en ny fra den anden fane bevares. Modproevet: faldt paa 593f2fdc (3682) med 1 fund paa hver bredde.
