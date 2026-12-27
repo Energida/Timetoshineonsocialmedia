@@ -2260,7 +2260,7 @@ done
 # probe-hjemrolig.js paa 390 og 1440 i Backstage. Slukket er Hjem uroert; taendt er Aktivitet EN flise med 1 px #DEDEDE-streger, hoejst 5 raekker paa en linje (navn · virksomhed · hvad · kl.) + »Vis alle N«, oeverst i hoejre spalte paa 1440 med Kommende aftaler og To-do under,
 # intet afsnit er vaek, to-do og aftaler staar hver i egen flise med 12 px, faerre fliser, baggrund #F4F7FA, intet over kanten. Faldt paa live (4010, ingen kontakt), bestaar med rettelsen (kontakten slukket og taendt i koden).
 cp "$ROD/tools/designlaas/probe-hjemrolig.js" "$MAAL/probe-hjemrolig.js"
-for HJRB in "390 844" "1440 940"; do
+for HJRB in "390 844" "1200 900" "1440 940"; do   # 1200: Ida 27/12 (Besøgende stod først ved ca. 1200 på live 4019)
   set -- $HJRB
   RAAHJR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-hjemrolig.js" 2>&1)
   UDHJR=$(echo "$RAAHJR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMROLIG')
