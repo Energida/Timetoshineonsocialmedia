@@ -6,7 +6,6 @@ setTimeout(async function () {
   var HVAD390 = 120, HVADPC = 290,   /* målt 23/12 med rettelsen: 122 px på 390, 294 px på 1440 (før: symbolfliserne tog 76 px) */
       MAAL = []; var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
   try {
-    var HJR0 = typeof HJEMROLIG_TAENDT !== 'undefined' ? HJEMROLIG_TAENDT : null; if (HJR0 !== null) { HJEMROLIG_TAENDT = false; try { hjovsCssSync(); } catch (e) {} }   /* HJEMROLIG (Ida 26/12) har sin egen prøve (probe-hjemrolig.js): her måles HJOVS-formen, og Aktivitet-flisen, rækkefølgen og baggrunden måles dér */
     try { dagensKortLuk(); } catch (e) {} ['turOverlay', 'dagensKort'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
     window.indeHent = async function () { return INDE; };
     var t = function (h, m) { var d = new Date(); d.setHours(h, m, 0, 0); return d.getTime(); };
@@ -397,7 +396,6 @@ setTimeout(async function () {
     tjek(document.documentElement.scrollWidth <= innerWidth, 'vandret rul: ' + document.documentElement.scrollWidth + '/' + innerWidth);
   } catch (e) { fejl.push('proben fejlede: ' + (e && e.message)); }
   try { HJOVS_TAENDT = true; document.documentElement.classList.add('hjovs'); } catch (e) {}   /* kontakten tilbage, som den står i koden */
-  try { if (HJR0 !== null) { HJEMROLIG_TAENDT = HJR0; hjovsCssSync(); } } catch (e) {}
   MAAL.push('tid ' + Math.round(performance.now() / 1000) + ' s');
   console.log('SELE HJOVS MAAL ' + innerWidth + ': ' + MAAL.join(' · ')); fejl.forEach(function (f) { console.log('SELE HJOVS FEJL ' + innerWidth + ': ' + f); });
   console.log(fejl.length ? 'SELE HJOVS FEJL ' + innerWidth + ': ' + fejl.length + ' fund' : 'SELE HJOVS OK ' + innerWidth + ': overskrifterne står over fliserne, rækkerne uden symboler på én linje, rullemenuen på To-dos linje, gennemgangen 1–11 (' + n + ' tjek · ' + MAAL.join(' · ') + ')');
