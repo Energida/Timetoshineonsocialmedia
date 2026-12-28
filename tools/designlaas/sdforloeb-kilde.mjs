@@ -30,12 +30,24 @@ for (const id of Object.keys(LAAST)) {
     ok(crypto.createHash("sha256").update(h).digest("hex") === sha, "2 · " + id + " er ikke længere byte for byte Idas låste mail"); }
 }
 ok(/const SD_FORLOEB = \["7d", "modul0", "til11", "fortsaet"\];/.test(fm), "3 · SD_FORLOEB er ikke præcis de fire faglige mails");
-ok(/if \(SD_FORLOEB\.indexOf\(v\.mail\) > -1\) \{\s*\/\*[^]*?\*\/\s*html = sdMailHtml\(mx, \{[^}]*mangler04: v\.mangler04 === true \}\);/.test(fm), "3 · afsenderen sender ikke de fire i skabelonen");
+ok(/if \(SD_FORLOEB\.indexOf\(v\.mail\) > -1\) \{\s*\/\*[^]*?\*\/\s*html = sdMailHtml\((?:mx|Object\.assign\(\{\}, mx, \{ navnSort: [^\n]*?\}\)), \{[^}]*mangler04: v\.mangler04 === true \}\);/.test(fm), "3 · afsenderen sender ikke de fire i skabelonen");
 ok(/\} else html = mailsHtml\(mx, /.test(fm), "3 · de andre mails bruger ikke længere mailsHtml");
 const st = fm.match(/^.*som_taendt.*$/gm) || [];
 ok(st.length > 0 && st.filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l) && !/^\s+\(aktiv/.test(l)).every(l => /if \(proev && Array\.isArray\(krop\.som_taendt\)\)/.test(l)), "4 · som_taendt kan bruges uden for prøvetilstanden");
 if (sd && STD.modul0) { const med = sd(STD.modul0, { navn: "Heidi", mangler04: true }), uden = sd(STD.modul0, { navn: "Heidi", mangler04: false });
   ok(/reels/i.test(med) && !/reels/i.test(uden), "5 · mail 2's reels-afsnit følger ikke 0.4"); }
+// 6 · SDNAVN (28/12): afsenderens EGNE linjer (m bygges som i udsendelsen, så skabelonkaldet) giver Idas låste mail — v5 tabte navnSort i mail 4
+try {
+  const mLinje = (fm.match(/const m: any = (\{ emne: String\(g\.emne[^\n]*\});/) || [])[1];
+  const kald = (fm.match(/html = (sdMailHtml\([^\n]*?\}\));/) || [])[1];
+  ok(!!mLinje && !!kald, "6 · udsendelsens linjer for m og skabelonkaldet findes ikke");
+  if (mLinje && kald && sd) for (const id of Object.keys(LAAST)) {
+    const [, lek, sha] = LAAST[id];
+    const byg = new Function("sdMailHtml", "g", "std", "p", "v", "link", "const m = " + mLinje + "; const mx = Object.assign({}, m, { fliser: m.fliser }); return " + kald + ";");
+    const h = byg(sd, {}, STD[id], { fornavn: "Heidi" }, { lektion: lek, mangler04: true }, "https://b2b.energida.dk/");
+    ok(crypto.createHash("sha256").update(h).digest("hex") === sha, "6 · " + id + " sendes ikke som Idas låste mail (afsenderens egne linjer)");
+  }
+} catch (e) { fejl.push("6 · udsendelsen kunne ikke efterlignes: " + e.message); }
 fejl.forEach(f => console.log("SELE SDFORLOEB FEJL: " + f));
 console.log(fejl.length ? "SELE SDFORLOEB FEJL: " + fejl.length + " fund af " + tjek + " tjek" : "SELE SDFORLOEB OK: " + tjek + " tjek");
 process.exit(fejl.length ? 1 : 0);

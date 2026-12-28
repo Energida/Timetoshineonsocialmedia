@@ -587,7 +587,7 @@ Deno.serve(async (req) => {
         const mx = Object.assign({}, m, { fliser: fl });
         if (SD_FORLOEB.indexOf(v.mail) > -1) {
           /* Idas låste mail i SD-skabelonen. Uden fornavn er »Hej {navn}« allerede blevet til »Hej« ovenfor; et {navn} andre steder falder bort. */
-          html = sdMailHtml(mx, { navn: p.fornavn || "", knapUrl: link, lektion: v.lektion || "din næste lektion", mangler04: v.mangler04 === true });
+          html = sdMailHtml(Object.assign({}, mx, { navnSort: (g.navnSort === true || std.navnSort === true) }), { navn: p.fornavn || "", knapUrl: link, lektion: v.lektion || "din næste lektion", mangler04: v.mangler04 === true });   /* SDNAVN 28/12: mail 4 har »YOU GOT THIS« i overskriftens sorte farve (Idas lås); v5 tabte det, fordi m kun bærer fem felter */
           if (!p.fornavn) html = html.replace(/\{navn\}/g, "");
         } else html = mailsHtml(mx, { navn: p.fornavn || " ", kollegakode: p.kode, knapUrl: link, lektion: v.lektion || "din næste lektion" });
         html = v.nytProfillink ? html : maerk(html, mailId.split(":")[0]);   /* profillinket bærer en engangsnøgle i #-delen og mærkes ikke */
