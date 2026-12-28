@@ -2691,6 +2691,15 @@ for MFGL in "1440 940" "390 844"; do
   echo "${UDFGL:-SELE FORSIDEGAMMEL FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDFGL" | grep -q "SELE FORSIDEGAMMEL OK [0-9]* $1:" || HERO_OK=0
 done
+# SKEMABLINDGYDE (REN FEJL, Chef 28/12 set paa live 4035 med en ny kunde dag 0: Modul 1's ark »Find dit udgangspunkt« forte til »… aabner, naar du har gennemfoert lektionerne« med kun »OK«): dag 0 forer knappen til lektion 0.1, med skemaet aabent aabner den skemaet. probe-skemablindgyde.js paa 390 og 1440.
+KSKBG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-skemablindgyde.js")
+for MSKBG in "390 844" "1440 940"; do
+  set -- $MSKBG
+  RAASKBG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSKBG" 2>&1)
+  UDSKBG=$(echo "$RAASKBG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SKEMABLINDGYDE')
+  echo "${UDSKBG:-SELE SKEMABLINDGYDE FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDSKBG" | grep -q "SELE SKEMABLINDGYDE OK [0-9]* $1:" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
