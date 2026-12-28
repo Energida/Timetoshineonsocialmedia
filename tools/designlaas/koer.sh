@@ -52,6 +52,9 @@ UDRK=$(node "$ROD/tools/designlaas/ringkobing-kilde.mjs" "$ROD" 2>&1); echo "$UD
 # Modproevet: faldt paa SDMAIL foer koblingen (7 fund), bestaar efter (15 tjek); selvkontrol med et rettet ord i mail 3 faldt. Ingen Chrome, intet net.
 # SDNAVN (28/12): tjek 6 koerer afsenderens egne linjer; faldt paa v5 (mail 4 tabte navnSort, YOU GOT THIS i roedt), bestaar med rettelsen (20 tjek).
 UDSF=$(node "$ROD/tools/designlaas/sdforloeb-kilde.mjs" "$ROD" 2>&1); echo "$UDSF"; echo "$UDSF" | grep -q "SELE SDFORLOEB OK" || { echo "SELE LAAS FEJL: forloeb-mail sender ikke Idas laaste mails, eller som_taendt virker uden for proev"; exit 1; }
+# YGTLINJE (Chef 28/12, REN FEJL set ved 390: velkomstmailens overskrift delte »YOU / GOT THIS«; Idas regel 26/12): mail-send (velkomsten) og appens forhaandsvisning holder forloebsnavnet samlet.
+# Modproevet: faldt paa stakken foer rettelsen (4 fund), bestaar efter (6 tjek); selvkontrol med mail-send uden indpakning (2 fund) og med en af appens fire kopier uden (1 fund) faldt. Ingen Chrome, intet net.
+UDYL=$(node "$ROD/tools/designlaas/ygtlinje-kilde.mjs" "$ROD" 2>&1); echo "$UDYL"; echo "$UDYL" | grep -q "SELE YGTLINJE OK" || { echo "SELE LAAS FEJL: YOU GOT THIS kan deles over to linjer i en kundemail"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
