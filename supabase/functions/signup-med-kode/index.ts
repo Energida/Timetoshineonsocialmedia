@@ -1,5 +1,13 @@
 // ============================================================================
 // OPRET LOGIN MED KODE · Edge Function "signup-med-kode"
+// UDGAVE 28. december 2026: + YOU GOT THIS KRAEVER ET KOEB (SIGNUPLUKKET).
+// Fundet af Le Chef 28/12: IDALIVETEST2026 staar i den offentlige index.html,
+// er aktiv, YOU GOT THIS og uden virksomhed. YOU GOT THIS-undtagelsen i 2a gjaldt
+// alle koder i forloebet, saa tre fremmede kunne oprette sig gratis med koden.
+// Nu gaelder undtagelsen kun en kode med et koeb bag (virksomhed_id er sat; maalt
+// 28/12: 34 af 35 YOU GOT THIS-koder har det, kun IDALIVETEST2026 ikke). En
+// YOU GOT THIS-kode uden koeb afvises med 403 for alle andre end en administrator.
+//
 // UDGAVE 26. december 2026: + LUKKET SELVOPRETTELSE HOLDES PAA SERVEREN.
 // Fundet af Fejltraaden 26/12: funktionen tjekkede kun "aktiv", ikke
 // "login_klar". Lukket selvoprettelse blev kun holdt i appen (custCheckCode),
@@ -11,9 +19,10 @@
 // DE SEKS LINJER (kontraktens regel 3):
 // 1 · Verify JWT: FRA. Undtagelse: kunden opretter sig uden at vaere logget ind.
 // 2 · Hvem maa kalde: alle med en aktiv kode, hvis selvoprettelse er aaben
-//     (eller koden er en YOU GOT THIS-kode); en administrator altid.
+//     (eller koden er en koebt YOU GOT THIS-kode); en administrator altid.
 // 3 · Egen authorization: koden (aktiv + login_klar), loftet paa 3 for YOU GOT
-//     THIS, og admin-flaget slaaet op paa kalderens eget token (getUser).
+//     THIS, en YOU GOT THIS-kode uden koeb (ingen virksomhed_id) lukket for alle
+//     undtagen admin, og admin-flaget slaaet op paa kalderens eget token (getUser).
 // 4 · Service-role: ja, kun paa serveren.
 // 5 · Tabeller og data: virksomhedskoder (laeser kode, virksomhed, forloeb,
 //     aktiv, virksomhed_id, login_klar), auth.users (opret; liste for loft og
@@ -116,6 +125,12 @@ Deno.serve(async (req) => {
   // Samme regel som appens custCheckCode: Ida har allerede oprettet loginet, og
   // kunden skal logge ind, ikke oprette sig. YOU GOT THIS er undtaget: koeberens
   // kode er login_klar, og kollegerne opretter sig med den (loftet i 2b).
+  // SIGNUPLUKKET (28/12): undtagelsen gaelder kun en kode med et koeb bag. En
+  // YOU GOT THIS-kode uden virksomhed (fx Idas testkode, der staar i kilden) er
+  // lukket for alle andre end en administrator, uanset login_klar.
+  if (String(kodeRow.forloeb ?? "") === "YOU GOT THIS" && !kodeRow.virksomhed_id && !erAdmin) {
+    return svar({ fejl: "Koden kan ikke bruges til at oprette et login. Skriv til Ida, hvis du har koebt forloebet.", lukket: true }, 403);
+  }
   if (kodeRow.login_klar === true && String(kodeRow.forloeb ?? "") !== "YOU GOT THIS" && !erAdmin) {
     return svar({ fejl: "Loginet er allerede oprettet. Log ind med det brugernavn og den adgangskode, du har faaet af Ida.", lukket: true }, 403);
   }
