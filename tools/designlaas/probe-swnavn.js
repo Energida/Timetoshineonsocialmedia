@@ -1,6 +1,6 @@
 /* SWNAVN (Hurtigsporet 22/12 ved billedet af spørgeskema-popuppen, REN FEJL efter Idas regel 6): popuppens overskrift #swNavn (»Find dit udgangspunkt«,
    »Hvad har du fået ud af forløbet?«) stod i 10 px versaler med spatiering. Låsen 11/12 INGEN VERSALER (»alle steder hvor vi bruger versaler nu bliver ændret til poppins«).
-   Som YOU GOT THIS-kunde: openSkema(SKEMA_KEY, false) som popup → overskriften er Poppins uden versaler og uden spatiering, mindst 14 px, og INTET synligt i popuppen
+   Som YOU GOT THIS-kunde: openSkema("inden_start") som popup → overskriften er Poppins uden versaler og uden spatiering, mindst 14 px, og INTET synligt i popuppen
    står med text-transform uppercase. Intet gemmes. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0, W = innerWidth;
@@ -10,7 +10,7 @@ setTimeout(async function () {
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); } catch (e) {} window.__FT_SET = true; window.__TUR_SET = true;
     window.kursusBlobGem = function () {}; window.kursusGemLocal = function () {}; try { sb.auth.updateUser = async function () { return {}; }; } catch (e) {}
     try { OB_SKEMA = false; } catch (e) {} window.__SKEMA_INTRO_SET = true;
-    try { SKEMA_ANSWERS = {}; openSkema(SKEMA_KEY, false); await V(800); } catch (e) { fejl.push("popuppen: " + e.message); }
+    try { window.__SKEMA_INTRO_SET = true; SKEMA_ANSWERS = {}; openSkema("inden_start"); await V(1200); } catch (e) { fejl.push("popuppen: " + e.message); }
     var pb = document.getElementById("skemaBack"), h = pb && pb.querySelector("#swNavn");
     T(!!(pb && pb.getClientRects().length && h && h.textContent.trim()), "spørgeskemaet i popuppen kom ikke frem med en overskrift");
     if (h) {
