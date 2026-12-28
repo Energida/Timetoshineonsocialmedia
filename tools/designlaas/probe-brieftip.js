@@ -22,6 +22,7 @@
     if (a) {
       tjek(a.far === "briefWrap", W + ": tip-flisen står ikke i #briefWrap ved første åbning (" + a.far + ")");
       tjek(/1A · Produkt/.test(a.tekst), W + ": tip-flisen har ikke trinnets tekst ved første åbning (»" + a.tekst.slice(0, 40) + "«)");
+      if (W < 900 && document.body.classList.contains("bmn-paa")) tjek(!a.syn || a.h === 0, W + ": tip-flisen står i den nye mobilbrief (BRIEFMOBIL-NY: ingen tip-flise på telefonen)"); else /* BRIEFMOBIL-NY tændt */
       if (W < 900) tjek(a.syn && a.h > 20, W + ": tip-flisen er ikke synlig på Fakta ved første åbning (højde " + a.h + ")");
     }
     try { briefProcesTrin(1); } catch (e) {} await V(1500);
