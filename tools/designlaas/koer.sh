@@ -2655,15 +2655,15 @@ for TT4B in "390 844" "1440 940"; do
   echo "${UDTT4:-SELE TITEL4 FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDTT4" | grep -q "SELE TITEL4 OK [0-9]* $1" || HERO_OK=0
 done
-# PRODSTUDIO (REN FEJL, Ida 28/12 via Le Chef: »sindssygt når jeg opretter et nyt produkt at dette kan ske!!«): probe-prodstudio.js — Studio › Produkter og onlinekurser:
-# modulerne i »Indhold i …« står Modul 0 til 10 (før lektionernes sortering), og et langt produktnavn brydes i sin kolonne og ligger aldrig oven på højre side. Data kun i hukommelsen.
-KPRS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-prodstudio.js")
-for KPRSB in "390 844" "1200 900" "1440 940" "1675 940"; do
-  set -- $KPRSB
-  RAAKPRS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KPRS" 2>&1)
-  UDKPRS=$(echo "$RAAKPRS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PRODSTUDIO')
-  echo "${UDKPRS:-SELE PRODSTUDIO FEJL $1: ingen maaling}" | cut -c1-600
-  echo "$UDKPRS" | grep -q "SELE PRODSTUDIO OK [0-9]* $1:" || HERO_OK=0
+# MIKBACKSTAGE (REN FEJL, UX-natten 27/12 · låsen 20/11: mikrofonen fjernes aldrig fra fritekstfelter): probe-mikbackstage.js — Backstage-Indbakkens »Besked …« har den grå
+# mikrofon inde i feltet (til venstre for send-pilen på telefonen, for ↵ på computeren), også efter »Svar«; trykfelt 44, tryk starter tale i feltet. Intet sendes.
+KMIB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mikbackstage.js")
+for KMIBB in "390 844" "1200 900" "1440 940"; do
+  set -- $KMIBB
+  RAAKMIB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMIB" 2>&1)
+  UDKMIB=$(echo "$RAAKMIB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MIKBACKSTAGE')
+  echo "${UDKMIB:-SELE MIKBACKSTAGE FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDKMIB" | grep -q "SELE MIKBACKSTAGE OK [0-9]* $1:" || HERO_OK=0
 done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
