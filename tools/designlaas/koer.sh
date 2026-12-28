@@ -2682,6 +2682,15 @@ for KLNPB in "390 844" "1200 900" "1440 940"; do
   echo "${UDKLNP:-SELE LIGENUPRIK FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDKLNP" | grep -q "SELE LIGENUPRIK OK [0-9]* $1:" || HERO_OK=0
 done
+# FORSIDEGAMMEL (REN FEJL, Chef 28/12 · Ny kunde-traaden dag 49 + slutskemaet: computerens Forside stod med enhedens gamle fremdrift / uden slutskemaets kort, efter at alt var hentet, 18 af 20 aabninger paa live 4037): 20 aabninger ved login med basens svar forsinket 0-4 sek. skal alle vise det hentede paa computeren og telefonen. probe-forsidegammel.js paa 1440 og 390.
+KFGL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-forsidegammel.js")
+for MFGL in "1440 940" "390 844"; do
+  set -- $MFGL
+  RAAFGL=$(${TO/90/240} "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=900000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFGL" 2>&1)
+  UDFGL=$(echo "$RAAFGL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FORSIDEGAMMEL')
+  echo "${UDFGL:-SELE FORSIDEGAMMEL FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDFGL" | grep -q "SELE FORSIDEGAMMEL OK [0-9]* $1:" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
