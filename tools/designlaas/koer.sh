@@ -2713,6 +2713,18 @@ for KUGHB in "390 844" "1200 900" "1440 940"; do
   echo "${UDKUGH:-SELE UGEHERO FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDKUGH" | grep -q "SELE UGEHERO OK [0-9]* $1:" || HERO_OK=0
 done
+# IBTALSKIFT (REN FEJL, Ida 28/12: »og indbakken har et nyt nummer hver gang jeg logger ind - jeg kan ikke stole på mit eget system«): probe-ibtalskift.js — samme data, 20 logins
+# med forskellige svartider for de sene kilder (0,3-12 sek.): ikonets tal er det samme hver gang og = Indbakkens antal. Prøvedata i hukommelsen, intet når serveren.
+KIBSK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibtalskift.js")
+# Tidsgrænsen (GitHub 28/12, 4040 rød »ingen maaling«): ${TO/90/240} virker kun på Macen; på GitHub er TO allerede »timeout 180«, så prøven fik 180 s. Den tager 90 s på Macen og ca. det dobbelte på GitHub; nu 240 s på Macen og 420 s på GitHub. Prøven er uændret.
+KIBSKTO="${TO/90/240}"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && KIBSKTO="${TO% *} 420"
+for KIBSKB in "1440 940"; do
+  set -- $KIBSKB
+  RAAKIBSK=$($KIBSKTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=900000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KIBSK" 2>&1)
+  UDKIBSK=$(echo "$RAAKIBSK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBTALSKIFT')
+  echo "${UDKIBSK:-SELE IBTALSKIFT FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDKIBSK" | grep -q "SELE IBTALSKIFT OK [0-9]* $1:" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
