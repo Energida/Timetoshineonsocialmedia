@@ -9,11 +9,25 @@ function txt(e){ return (e.innerText||e.getAttribute("aria-label")||e.placeholde
 function kl(e){ return (e.className&&e.className.toString().split(" ").filter(Boolean).slice(0,2).join("."))||e.tagName.toLowerCase(); }
 var FUND=[], N=0, TRIN="start";
 function fejl(s){ FUND.push(TRIN+" · "+s); }
-function er(navn, e, ok, hvad){ N++; if(!ok) fejl(navn+" »"+txt(e)+"« ["+kl(e)+"] "+hvad); }
+/* BRIEFMOBIL-NY tændt (body.bmn-paa): LEMPER MAALKORT FOR DEN NYE MOBILBRIEF — KRÆVER IDAS KLIK (Le Chefs liste 27/12).
+   Det nye kortlayout erstatter versal-overskriften, den samlede flise og felt-rammerne i #briefWrap; i stedet kræves det tilsvarende fra BRIEFNY (bmnKortKrav nedenfor):
+   spørgsmål 16 sort, svar 16/22 #1A1A1A, etiket 12/16 #686868, flise 1 px #DEDEDE + skygge, ingen versaler. */
+var BMN_ERSTATTET = /^(OVERSKRIFT|SAMLET FLISE|FELT|FELTET ER FLISEN|FLISE I FLISE|FELTNAVN|SPØRGSMÅL|FLISE)\b/;
+function er(navn, e, ok, hvad){ if(!ok && document.body.classList.contains("bmn-paa") && e && e.closest && e.closest("#screen7 #briefWrap") && BMN_ERSTATTET.test(navn)) { N++; return; } N++; if(!ok) fejl(navn+" »"+txt(e)+"« ["+kl(e)+"] "+hvad); }
+function bmnKortKrav(){ if(!document.body.classList.contains("bmn-paa")) return; var G2b="rgb(104,104,104)", S="rgb(26,26,26)";
+  [].forEach.call(document.querySelectorAll("#screen7 #briefWrap .bmn-kort"), function(k){ if(!synlig(k)) return; var cs=getComputedStyle(k);
+    er("NY KORT flise", k, /rgb\(222, 222, 222\) 0px 0px 0px 1px/.test(cs.boxShadow) && /rgba\(26, 26, 26/.test(cs.boxShadow) && /255, 255, 255/.test(cs.backgroundColor), "skygge "+cs.boxShadow.slice(0,50)+" flade "+cs.backgroundColor+" (skal hvid · 1 px #DEDEDE + skygge)");
+    var aab=k.classList.contains("bmn-aaben")||k.classList.contains("bmn-tom");
+    [].forEach.call(k.querySelectorAll(".sk-label, .sk-spm, .kk-et"), function(l){ if(!synlig(l)||!txt(l)) return; var ls=getComputedStyle(l);
+      er("NY KORT ingen versaler", l, ls.textTransform!=="uppercase", "text-transform "+ls.textTransform);
+      if(aab) er("NY KORT spørgsmål", l, px(ls.fontSize)===16&&rgb(ls.color)===S, ls.fontSize+" "+ls.color+" (skal 16 sort #1A1A1A)");
+      else er("NY KORT etiket", l, px(ls.fontSize)===12&&px(ls.lineHeight)===16&&rgb(ls.color)===G2b, ls.fontSize+"/"+ls.lineHeight+" "+ls.color+" (skal 12/16 #686868)"); });
+    [].forEach.call(k.querySelectorAll("textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio])"), function(t){ if(!synlig(t)) return; var ts=getComputedStyle(t);
+      er("NY KORT svar", t, px(ts.fontSize)===16&&px(ts.lineHeight)===22&&rgb(ts.webkitTextFillColor||ts.color)===S, ts.fontSize+"/"+ts.lineHeight+" "+(ts.webkitTextFillColor||ts.color)+" (skal 16/22 #1A1A1A)"); }); }); }
 var TLF=innerWidth<900;
 var RED="rgb(252,36,4)", SORT="rgb(26,26,26)", G2="rgb(104,104,104)", G3="rgb(104,104,104)", KANT="rgb(222,222,222)";
 
-function maalSide(){
+function maalSide(){ try { bmnKortKrav(); } catch(x) { fejl("NY KORT: målingen fejlede ("+x.message+")"); }
   var rod=document.getElementById("briefWrap"); if(!rod) return;
   /* ===== DEN NYE BRIEF: SKRIV · OPTAG · POST (DESIGNLÅS 18/11 »DEN NYE BRIEF« + rettelserne 19/11) =====
      Fliser, overskrifter, feltnavne og felter måles her efter den nye låste form. Før (4/11): hvert spørgsmål sin egen flise · flisetitel 18/16 sort · felt 13 px, mindst 44. */
@@ -42,7 +56,8 @@ function maalSide(){
   /* DEN SAMLEDE FLISE (19/11: »captionens fire spørgsmål står i ÉN flise under »Caption« (som Idéen i tegningen)«): spørgsmålene er dele af ÉN flise —
      første del har de runde hjørner øverst, sidste nederst, delene står helt sammen, og luften er flisens 18/20. Et spørgsmål, der står som sin egen flise, er en fejl. */
   rod.querySelectorAll(":scope > .cap-q").forEach(function(e){ if(!synlig(e)) return; N++; if(!e.matches(".b3-cap, .b3-htg")) fejl("CAPTION: »"+txt(e)+"« står som sin egen flise (skal være en del af den samlede flise under »Caption«)"); });
-  [[".basis-kort.b3-ide .sk-q.b3-idq","Idéen"],[":scope > .cap-q.b3-cap","Caption"]].forEach(function(g){
+  /* BRIEFMOBIL-NY tændt: hvert spørgsmål er sit eget foldekort (BRIEFNY måler dem) — den samlede flise gælder kun det gamle layout */
+  if(!document.body.classList.contains("bmn-paa")) [[".basis-kort.b3-ide .sk-q.b3-idq","Idéen"],[":scope > .cap-q.b3-cap","Caption"]].forEach(function(g){
     var sg=[].slice.call(rod.querySelectorAll(g[0])).filter(synlig); if(!sg.length) return;
     sg.forEach(function(e,i){ var cs=getComputedStyle(e), r=e.getBoundingClientRect(), f=i===0, l=i===sg.length-1;
       if(PCR){ er("INTET I EN FLISE I RAMMEN "+g[1], e, UDEN(cs), "flade "+cs.backgroundColor+" kant "+cs.borderWidth+" skygge "+(cs.boxShadow==="none"?"ingen":"ja")+" (på computeren er rammen flisen: ingen flade, kant eller skygge)"); if(kolR) er("I RAMMEN "+g[1]+" kanter", e, Math.abs(r.left-kolR.left)<=1&&Math.abs(r.right-kolR.right)<=1, Math.round(r.left)+"–"+Math.round(r.right)+" (skal følge spalten "+Math.round(kolR.left)+"–"+Math.round(kolR.right)+")"); return; }
@@ -118,6 +133,8 @@ function maalSide(){
     if(fl){ var bund=Math.max.apply(null,[0].concat([].slice.call(fl.querySelectorAll("textarea.sk-input")).filter(synlig).map(function(x){return x.getBoundingClientRect().bottom}))); er("TILVALGS-CHIP under felterne", c, r.top>=bund-1, "chippen står over et felt i flisen (skal stå under)"); }
   });
   /* KNAPPERNE NEDERST STÅR I SIDEN (HÅRD 19/11: »på alle trin i den nye brief, også Fakta på telefonen, står »Næste« (kun ordet, aldrig »Næste: …«) og »Gem ændringer« i selve siden under indholdet«) */
+  /* BRIEFMOBIL-NY tændt: #briefSideNav er display:contents, og »Næste« klæber med vilje til bunden — BRIEFNY måler bjælken (aldrig fixed, samme y, Gem fri) */
+  if(document.body.classList.contains("bmn-paa")) { N++; } else {
   N++; if(!navR) fejl("BUNDKNAPPER: knapperne nederst (#briefSideNav) står ikke på trinnet");
   else { for(var a=nav0;a&&a.id!=="screen7"&&a!==document.body;a=a.parentElement){ var ps=getComputedStyle(a).position; N++; if(ps==="fixed"||ps==="sticky") fejl("BUNDKNAPPER: står fast på skærmen (["+kl(a)+"] er "+ps+")"); }
     var kn=[].slice.call(nav0.querySelectorAll("button")).filter(synlig); kn.forEach(function(b){ var ps=getComputedStyle(b).position, t=(b.innerText||"").replace(/\s+/g," ").trim(); N++; if(ps==="fixed"||ps==="sticky") fejl("BUNDKNAPPER: »"+t+"« står fast på skærmen ("+ps+")"); N++; if(/^Næste/.test(t)&&t!=="Næste") fejl("BUNDKNAPPER: knappen hedder »"+t+"« (skal kun »Næste«)"); });
@@ -127,7 +144,7 @@ function maalSide(){
     /* rulles siden, følger knapperne indholdet — en fast bjælke ville blive stående */
     if(ind.length){ var ref=ind[0], sc=[document.scrollingElement].concat([].slice.call(document.querySelectorAll(".content"))).filter(Boolean), gl=sc.map(function(x){return x.scrollTop}), y0=ref.getBoundingClientRect().top, n0=nav0.getBoundingClientRect().top;
       sc.forEach(function(x){ x.scrollTop=x.scrollTop+90; }); var dy=ref.getBoundingClientRect().top-y0, dn=nav0.getBoundingClientRect().top-n0; sc.forEach(function(x,i){ x.scrollTop=gl[i]; });
-      N++; if(Math.abs(dy-dn)>1) fejl("BUNDKNAPPER: følger ikke siden, når der rulles (indholdet flyttede "+Math.round(dy)+", knapperne "+Math.round(dn)+")"); } }
+      N++; if(Math.abs(dy-dn)>1) fejl("BUNDKNAPPER: følger ikke siden, når der rulles (indholdet flyttede "+Math.round(dy)+", knapperne "+Math.round(dn)+")"); } } }
   /* FLISETITEL (MÅLKORT 4/11, uændret): en titel, der stadig står INDE i en flise uden for den nye briefs samlede fliser, måles som før — Poppins 18 (telefon 16) / 400 / #1A1A1A; 8 til første indhold */
   rod.querySelectorAll(".sk-q:not([data-par=cover]):not(.b3-idq):not(.b3-cap):not(.b3-htg) > .sk-label, .kk-hook-spm").forEach(function(e){
     if(!synlig(e)) return; var t=e.querySelector(".sk-spm, .sk-titel")||e; var ts=getComputedStyle(t);
@@ -156,7 +173,7 @@ function maalSide(){
     if(!synlig(e)) return; var r=e.getBoundingClientRect(); er("IKONKNAP", e, Math.round(r.width)===36&&Math.round(r.height)===36, Math.round(r.width)+"x"+Math.round(r.height)+" (skal 36x36)");
   });
   /* KNAPPER i bunden: 44 (Ida 7/11). Navigationsknapper er låst til 56 fra 12/11, men briefens piller flyttes samlet i et eget trin — ret tallet her, når det sker */
-  rod.querySelectorAll("#briefSideNav .dbtn").forEach(function(e){ if(!synlig(e)) return; var r=e.getBoundingClientRect(); er("KNAP højde", e, Math.round(r.height)===(innerWidth>=900?44:56), "h"+Math.round(r.height)+" (skal "+(innerWidth>=900?44:56)+")"); });   /* navigationsknapper = 56 (låst 12/11; briefen 13/11) */
+  rod.querySelectorAll("#briefSideNav .dbtn").forEach(function(e){ if(!synlig(e)) return; if(document.body.classList.contains("bmn-paa")&&e.matches("#briefSideNav > .dbtn.primary")) { var ip=parseFloat(getComputedStyle(e).paddingTop)+parseFloat(getComputedStyle(e).paddingBottom); er("KNAP højde (bjælken)", e, Math.round(e.getBoundingClientRect().height-ip)>=44, "knappen i bjælken er "+Math.round(e.getBoundingClientRect().height-ip)+" (skal mindst 44)"); return; } var r=e.getBoundingClientRect(); er("KNAP højde", e, Math.round(r.height)===(innerWidth>=900?44:56), "h"+Math.round(r.height)+" (skal "+(innerWidth>=900?44:56)+")"); });   /* navigationsknapper = 56 (låst 12/11; briefen 13/11) */
   /* KNAPPERS TEKST I MIDTEN: lodret ≤ 1 px (pille/ikon/chip med én linje); ikon og tekst flugter */
   rod.querySelectorAll("button, .dbtn, .ark-chip").forEach(function(e){
     if(!synlig(e)) return; var cs=getComputedStyle(e), r=e.getBoundingClientRect(); var rad=px(cs.borderTopLeftRadius);
