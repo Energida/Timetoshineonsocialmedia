@@ -45,6 +45,9 @@ UDPX=$(node "$ROD/tools/designlaas/proxy-l-kilde.mjs" "$ROD" 2>&1); echo "$UDPX"
 # SIGNUPLUKKET (Le Chef 28/12): en YOU GOT THIS-kode uden koeb (ingen virksomhed_id, fx IDALIVETEST2026 i kilden) kan ikke bruges af en fremmed til at oprette et login.
 # Modproevet: faldt paa 4032 (4 fund), bestaar med rettelsen (12 tjek). Ingen Chrome, intet net, ingen logins.
 UDSL=$(node "$ROD/tools/designlaas/signuplukket-kilde.mjs" "$ROD" 2>&1); echo "$UDSL"; echo "$UDSL" | grep -q "SELE SIGNUPLUKKET OK" || { echo "SELE LAAS FEJL: signup-med-kode lader en fremmed oprette sig på en YOU GOT THIS-kode uden køb"; exit 1; }
+# RINGKOBING (Chef 28/12 paa Idas ord om en ny neutral rabatkode »Ringkøbing med O«): stripe-koeb maerker RINGKOBING som RINGKOBING2026, tabellen ellers uaendret.
+# Modproevet: faldt paa 4036 (3 fund), bestaar med rettelsen (9 tjek); selvkontrol med en aendret gammel kode faldt. Ingen Chrome, intet net, intet koeb.
+UDRK=$(node "$ROD/tools/designlaas/ringkobing-kilde.mjs" "$ROD" 2>&1); echo "$UDRK"; echo "$UDRK" | grep -q "SELE RINGKOBING OK" || { echo "SELE LAAS FEJL: stripe-koeb maerker ikke RINGKOBING som Ringkøbing Handelsforening, eller en anden kode er aendret"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).

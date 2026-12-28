@@ -549,7 +549,8 @@ Deno.serve(async (req) => {
   // fem køb med RINGKOBING2026 kom ind via Gamle kunder-linket og blev mærket »Gamle kunder«. En kendt kode bestemmer nu foreningen;
   // en ukendt kode eller ingen kode lader linkets mærke stå som før. Rabatkoden hentes én gang og bruges alle steder nedenfor.
   const rabatInfo = await hentRabatkode(String(s.id ?? ""));
-  const KODE_FORENING: Record<string, string> = { "RINGKOBING2026": "Ringkøbing Handelsforening", "JEGERVIGTIGFORIDA": "Gamle kunder", "JEGERIDASVEN": "Ven" };   // 25/11 (Ida: »Bare Ven«): Idas vennekode mærkes »Ven«, ikke »Gamle kunder« (Mia kom ind via Gamle kunder-linket)
+  // 28/12 RINGKOBING (Ida: »en ny neutral en, der hedder Ringkøbing med O, sådan at den også virker fremadrettet på samme måde som den anden«): mærkes som RINGKOBING2026. Spærre: RINGKOBING.
+  const KODE_FORENING: Record<string, string> = { "RINGKOBING2026": "Ringkøbing Handelsforening", "RINGKOBING": "Ringkøbing Handelsforening", "JEGERVIGTIGFORIDA": "Gamle kunder", "JEGERIDASVEN": "Ven" };   // 25/11 (Ida: »Bare Ven«): Idas vennekode mærkes »Ven«, ikke »Gamle kunder« (Mia kom ind via Gamle kunder-linket)
   const forening = (erYGT && KODE_FORENING[String(rabatInfo.kode || "").trim().toUpperCase()]) || String(md.forening ?? "").trim();
   const pakke = String(md.pakke ?? "detaildrift").trim() || "detaildrift";
   // 0 kr. = testadgang — MEN ikke for YOU GOT THIS: foreningens 140 butikker køber til
