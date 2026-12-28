@@ -2725,6 +2725,15 @@ for KIBSKB in "1440 940"; do
   echo "${UDKIBSK:-SELE IBTALSKIFT FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDKIBSK" | grep -q "SELE IBTALSKIFT OK [0-9]* $1:" || HERO_OK=0
 done
+# HJEMNAVN (REN FEJL, Chef 28/12 · kundens side hedder Forsiden; »Forloebet er i maal« sagde »Senere. Det venter paa Hjem«): efter forloebets sidste lektion staar »Senere. Det venter paa Forsiden« under »Fortael, hvor du staar nu«, og kortet naevner aldrig »Hjem«. probe-hjemnavn.js paa 390 og 1440.
+KHJN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjemnavn.js")
+for MHJN in "390 844" "1440 940"; do
+  set -- $MHJN
+  RAAHJN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KHJN" 2>&1)
+  UDHJN=$(echo "$RAAHJN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMNAVN')
+  echo "${UDHJN:-SELE HJEMNAVN FEJL $1: ingen maaling}" | cut -c1-400
+  echo "$UDHJN" | grep -q "SELE HJEMNAVN OK [0-9]* $1:" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
