@@ -926,7 +926,7 @@ for STB in "390 844" "1440 940"; do
   echo "$UDST2" | grep -q "SELE STARTET OK $1" || HERO_OK=0
 done
 mv "$MAAL/sb-stub.js.foer-startet" "$MAAL/sb-stub.js"
-# UGEBS (REN FEJL, Idas »Ja, ud nu« 23/12 til at fjerne ugenummeret helt, via Le Chef): ingen » · Uge N« paa Backstages Hjem, »Se alle« uden versaler,
+# UGEBS (REN FEJL, Idas »Ja, ud nu« 23/12 til at fjerne ugenummeret helt, via Le Chef; UGEHERO 28/12 »Ja, sæt det tilbage«: kun heroens datolinje maa have det): ingen » · Uge N« paa Backstages Hjem uden for heroen, »Se alle« uden versaler,
 # og rullemenuen i »Det skal goeres« siger kun datoerne i naeste uge. probe-ugebs.js, Backstage og kundens forside paa 390 og 1440.
 KUB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ugebs.js")
 for UB in "390 844 dash" "1440 940 dash" "390 844 kunde" "1440 940 kunde"; do
@@ -2699,6 +2699,16 @@ for MSKBG in "390 844" "1440 940"; do
   UDSKBG=$(echo "$RAASKBG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SKEMABLINDGYDE')
   echo "${UDSKBG:-SELE SKEMABLINDGYDE FEJL $1: ingen maaling}" | cut -c1-600
   echo "$UDSKBG" | grep -q "SELE SKEMABLINDGYDE OK [0-9]* $1:" || HERO_OK=0
+done
+# UGEHERO (REN FEJL, Ida 28/12: »Og lige pludselig så mangler ugenummeret også op i mit coverbillede.« + klikket »Ja, sæt det tilbage«): probe-ugehero.js — heroens datolinje paa
+# Backstages Hjem slutter med » · Uge N« (dagens ISO-uge, regnet i proeven), og »Uge N« staar ingen andre steder paa Hjem. Telefon og computer.
+KUGH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ugehero.js")
+for KUGHB in "390 844" "1200 900" "1440 940"; do
+  set -- $KUGHB
+  RAAKUGH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KUGH" 2>&1)
+  UDKUGH=$(echo "$RAAKUGH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UGEHERO')
+  echo "${UDKUGH:-SELE UGEHERO FEJL $1: ingen maaling}" | cut -c1-600
+  echo "$UDKUGH" | grep -q "SELE UGEHERO OK [0-9]* $1:" || HERO_OK=0
 done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).

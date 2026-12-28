@@ -21,7 +21,7 @@ setTimeout(async function () {
       try { visDashSide("overblik"); } catch (e) {} await V(600); try { await dashForsideTegn(); } catch (e) {} await V(1800);
       var el = synlige(); n++;
       if (el.length < 15) fejl.push("kun " + el.length + " tekster på Backstages Hjem — prøven måler ikke siden");
-      el.forEach(function (e) { var t = (e.textContent || "").replace(/\s+/g, " ").trim(); if (/·\s*uge\s*\d+/i.test(egen(e)) || (/^(man|tirs|ons|tors|fre|lør|søn)/i.test(t) && /\buge\s*\d+/i.test(t) && t.length < 60)) { n++; fejl.push("Backstages Hjem har ugenummer i datolinjen: »" + t.slice(0, 60) + "« (" + e.className + ")"); } });
+      el.forEach(function (e) { var t = (e.textContent || "").replace(/\s+/g, " ").trim(); if (e.closest(".bs-eye-over, .bs-baand .mb-dato")) return;   /* UGEHERO (Ida 28/12 »Ja, sæt det tilbage«): »· Uge N« er kun tilladt i heroens datolinje (i coverbilledet: .bs-baand .mb-dato) */ if (/·\s*uge\s*\d+/i.test(egen(e)) || (/^(man|tirs|ons|tors|fre|lør|søn)/i.test(t) && /\buge\s*\d+/i.test(t) && t.length < 60)) { n++; fejl.push("Backstages Hjem har ugenummer i datolinjen: »" + t.slice(0, 60) + "« (" + e.className + ")"); } });
       var se = el.filter(function (e) { return /^se alle$/i.test(egen(e)); }); n++;
       if (!se.length) fejl.push("ingen synlig »Se alle« på Backstages Hjem — prøven måler ikke det, den skal");
       se.forEach(function (e) { n++; var cs = getComputedStyle(e); if (cs.textTransform === "uppercase" || parseFloat(cs.letterSpacing) > 0.3) fejl.push("»Se alle« står i versaler/spatieret (" + cs.textTransform + ", " + cs.letterSpacing + ", " + e.className + ")"); });
