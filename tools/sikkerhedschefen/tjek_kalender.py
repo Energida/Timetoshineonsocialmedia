@@ -1,7 +1,7 @@
 """SIKKERHEDSCHEFEN · LØFTE 6 · Kalenderen viser hvert opslag på begge flader (lovet Ida 18/10). Kør: python3 tools/sikkerhedschefen/tjek_kalender.py [repo]"""
 import os, sys, json, time, socket, shutil, subprocess, tempfile, urllib.parse, datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET, fra_tjek
 from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 HER = os.path.dirname(os.path.abspath(__file__))
 KODE = "KALENDER2026"
@@ -35,7 +35,7 @@ def koer(repo=REPO, bred=390):
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
     if not d: return [Resultat(6, navn, IKKE_TESTET, "ingen måling fra browseren")]
-    ud = [Resultat(6, t["navn"], BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
+    ud = fra_tjek(d, 6, lambda t: t["navn"])
     if d.get("fejl"): ud.append(Resultat(6, navn, FEJLET, "scriptfejl: " + d["fejl"]))
     return ud or [Resultat(6, navn, IKKE_TESTET, "intet målt")]
 

@@ -4,7 +4,7 @@ En opdigtet kursuskunde (samme opsætning som TESTKUNDEA2026) udfylder ALLE lekt
 Kør: python3 tools/sikkerhedschefen/tjek_forloeb.py [repo]"""
 import os, sys, json, time, socket, shutil, subprocess, tempfile, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET, fra_tjek
 from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 HER = os.path.dirname(os.path.abspath(__file__))
 KODE = "FORLOEBTEST2026"
@@ -44,7 +44,7 @@ def koer(repo=REPO, bred=390, afvis=""):   # afvis="fejl" = modprøven: alle skr
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
     if not d: return [Resultat(52, navn, IKKE_TESTET, "ingen måling fra browseren")]
-    ud = [Resultat(t["loefte"], f"{bred} px · " + t["navn"], BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
+    ud = fra_tjek(d, None, lambda t: f"{bred} px · " + t["navn"])
     if d.get("fejl"): ud.append(Resultat(52, navn, FEJLET, "scriptfejl: " + d["fejl"]))
     return ud or [Resultat(52, navn, IKKE_TESTET, "intet målt")]
 

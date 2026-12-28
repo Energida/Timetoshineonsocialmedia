@@ -521,6 +521,13 @@ print('SELE HAK OK: ingen hak i sideskiftene paa 390 og 1440' if not fejl else '
 " "$ROD" 2>&1); fi
 echo "$UDK"
 echo "$UDK" | grep -q "SELE HAK OK\|SELE HAK IKKE MAALT" || HERO_OK=0
+# PORTVAGT (PORTSAMMENSTOED, Le Chef 28/12: »læser en måling en anden målings svar, kan en prøve blive falsk grøn på et andet træ«): tjek_portvagt.py starter to maalinger i RIGTIG tid
+# (realtid.mjs) side om side med Math.random laast, saa de foer valgte samme debug-port; hver skal faa sin EGEN sides svar. Del 2: den faelles tolkning (resultat.fra_tjek) goer et tjek uden »ok« eller
+# »navn« til en »ingen maaling«-FEJL. Modproevet: faldt paa 4021 (»maaling A fik den anden maalings svar«, to gange), bestaar med rettelsen (5 tjek).
+if ! node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then echo "SELE PORTVAGT IKKE MAALT: Node $(node -v 2>/dev/null) har ingen WebSocket"; else
+UDPV=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portvagt.py" "$ROD" 2>&1 | grep -a "SELE PORTVAGT" | tail -1)
+echo "${UDPV:-SELE PORTVAGT FEJL: ingen maaling}" | cut -c1-600
+echo "$UDPV" | grep -q "SELE PORTVAGT OK" || HERO_OK=0; fi
 # BRIEFVAGTEN MAALER IKKE, MENS BRIEFEN BYGGES (hakket 14/12, 3679/3681 efter udgivelsen 1440: »Kalenderen → brief med cover« froes 588–695 ms): briefKlikVagtStart kaldte
 # elementFromPoint i hvert billede i op til 4 sek. og tvang layoutet regnet om midt i opbygningen. probe-briefvagt.js i RIGTIG tid (requestAnimationFrame koerer ikke i virtuel tid) paa 390 og 1440:
 # ingen maaling, mens briefen ikke er aktiv eller holdet skjuler den; maaling, naar den staar fremme. Modproevet: faldt paa 593f2fdc (3682) med 2 fund paa hver bredde.

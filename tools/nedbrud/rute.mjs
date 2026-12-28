@@ -9,22 +9,24 @@ import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PORT_ARG, egenPort } from "../sikkerhedschefen/lag2/egen-chrome.mjs";   // PORTVAGT 28/12: aldrig en anden målings Chrome
 
 const [chrome, url, udFil, slags = "fuld"] = process.argv.slice(2);
 if (typeof WebSocket === "undefined") { console.log("NEDBRUD RUTE: Node " + process.version + " har ingen WebSocket"); process.exit(2); }
 const B = 390, H = 844, ROLIG_FRA = 1500, ROLIG_TIL = 6500, BLOK_VINDUE = 3000;
 const prof = mkdtempSync(join(tmpdir(), "nedbrud-prof-"));
-const port = 9500 + Math.floor(Math.random() * 400);
 const c = spawn(chrome, ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--mute-audio", "--autoplay-policy=no-user-gesture-required",
   "--disable-features=site-per-process,IsolateOrigins,Translate,OptimizationHints,MediaRouter", "--disable-site-isolation-trials", "--no-first-run", "--disable-extensions",
-  `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, `--window-size=${B},${H}`, "about:blank"], { stdio: "ignore" });
+  PORT_ARG, `--user-data-dir=${prof}`, `--window-size=${B},${H}`, "about:blank"], { stdio: "ignore" });
 let slutter = false;
 const slut = (kode) => { if (slutter) return; slutter = true; try { c.kill("SIGKILL"); } catch {} setTimeout(() => { try { rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(kode); }, 400); };
 setTimeout(() => { console.log("NEDBRUD RUTE: tiden løb ud (8 min.)"); slut(1); }, 8 * 60 * 1000);
 const vent = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const port = await egenPort(prof);
+if (!port) { console.log("NEDBRUD RUTE: Chrome startede ikke (ingen DevToolsActivePort i målingens egen profil)"); slut(1); }
 let side = null, browser = null;
-for (let i = 0; i < 80 && !side; i++) { await vent(250); try { const l = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); side = l.find((x) => x.type === "page"); browser = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch {} }
+for (let i = 0; i < 80 && !side && port; i++) { await vent(250); try { const l = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); side = l.find((x) => x.type === "page"); browser = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl; } catch {} }
 if (!side) { console.log("NEDBRUD RUTE: Chrome startede ikke"); slut(1); }
 
 function forbind(wsUrl, ved) {

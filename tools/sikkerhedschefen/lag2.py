@@ -3,7 +3,7 @@ husk-stub.js og koerer scenarierne i faser i samme browser-profil og paa samme p
 genindlaesningen. Kun opdigtede data. Koer: python3 tools/sikkerhedschefen/lag2.py [--bred 390|1440]"""
 import os, sys, re, json, glob, time, socket, shutil, subprocess, tempfile, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET, et_tjek
 HER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HER, "..", ".."))
 FASER = ["nulstil", "skriv", "laes1", "laes2", "link", "kode"]
@@ -93,8 +93,8 @@ def koer(bred=1440):
                 ud.append(Resultat(1, f"Fase {fase} ({bred})", IKKE_TESTET, "ingen måling fra browseren")); break
             if d.get("fejl"): ud.append(Resultat(1, f"Fase {fase} ({bred})", FEJLET, "scriptfejl: " + d["fejl"]))
             for t in d.get("tjek", []):
-                if t["loefte"] == 0: continue
-                ud.append(Resultat(t["loefte"], f"{t['navn']} ({bred})", BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]))
+                if isinstance(t, dict) and t.get("loefte") == 0: continue
+                ud.append(et_tjek(t, None, lambda t: f"{t['navn']} ({bred})"))   # PORTVAGT 28/12: fælles tolkning, et ufuldstændigt tjek er »ingen måling«
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True); shutil.rmtree(profil, ignore_errors=True)
     return ud

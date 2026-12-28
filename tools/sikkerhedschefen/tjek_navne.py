@@ -2,7 +2,7 @@
 Kør: python3 tools/sikkerhedschefen/tjek_navne.py [repo]"""
 import os, sys, json, time, socket, shutil, subprocess, tempfile, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET, fra_tjek
 from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 HER = os.path.dirname(os.path.abspath(__file__))
 import datetime
@@ -33,7 +33,7 @@ def koer(repo=REPO):
             except subprocess.TimeoutExpired:
                 d = None
             if not d: ud.append(Resultat(37, f"Ét navn pr. ting ({hvem})", IKKE_TESTET, "ingen måling fra browseren")); continue
-            ud += [Resultat(37, f"{t['navn']} · {hvem}", BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
+            ud += fra_tjek(d, 37, lambda t: f"{t['navn']} · {hvem}")
             if d.get("fejl"): ud.append(Resultat(37, f"Navne-scenariet ({hvem})", FEJLET, "scriptfejl: " + d["fejl"]))
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)

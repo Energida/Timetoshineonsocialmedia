@@ -2,7 +2,7 @@
 Selen startes med en kunde_def-række (Energien og Lektionerne fra) for HINGES2026; kunden logger ind og måles. Kør: python3 tools/sikkerhedschefen/tjek_adgang.py [repo]"""
 import os, sys, json, time, socket, shutil, subprocess, tempfile, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET
+from sikkerhedschefen.resultat import Resultat, BESTAAET, FEJLET, IKKE_TESTET, fra_tjek
 from sikkerhedschefen.lag2 import chromium, fortolk, REPO
 HER = os.path.dirname(os.path.abspath(__file__))
 DEF = {"virksomhed": "Hinges Hus", "type": "forloeb", "funktioner": ["indbakke", "content", "strategi", "resultat"]}
@@ -30,7 +30,7 @@ def koer(repo=REPO):
     finally:
         srv.terminate(); shutil.rmtree(sele, ignore_errors=True)
     if not d: return [Resultat(28, "Fluebenene når kunden", IKKE_TESTET, "ingen måling fra browseren")]
-    ud = [Resultat(28, t["navn"], BESTAAET if t["ok"] else FEJLET, "" if t["ok"] else t["detalje"]) for t in d.get("tjek", [])]
+    ud = fra_tjek(d, 28, lambda t: t["navn"])
     if d.get("fejl"): ud.append(Resultat(28, "Adgangs-scenariet", FEJLET, "scriptfejl: " + d["fejl"]))
     return ud or [Resultat(28, "Fluebenene når kunden", IKKE_TESTET, "intet målt")]
 
