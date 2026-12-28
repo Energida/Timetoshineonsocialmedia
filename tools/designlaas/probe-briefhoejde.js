@@ -16,6 +16,7 @@
       try { briefTrinGaa(1); } catch (e) {} await V(800);
       var c = document.querySelector(".content.med-navsti") || document.querySelector(".content"); if (c) c.scrollTop = 1e6; await V(400);
       var tb = [].filter.call(document.querySelectorAll("#briefSideNav .dbtn"), function (b) { return /Tilbage/.test(b.textContent) && b.offsetParent; })[0];
+      if (document.body.classList.contains("bmn-paa")) tb = [].filter.call(document.querySelectorAll("#screen7 .mb-baand > .cover-tilbage"), function (b) { return b.offsetParent || b.getClientRects().length; })[0]; /* BRIEFMOBIL-NY tændt: »Tilbage« er ‹ i toppen */
       tjek(!!tb, "»Tilbage« står ikke i briefen på trin 2");
       if (tb) { var q = tb.getBoundingClientRect(), t = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
         tjek(t && (t === tb || tb.contains(t)), "»Tilbage« (y" + Math.round(q.top) + ") er dækket af " + (t ? t.tagName + " i " + [t.parentElement, t.parentElement && t.parentElement.parentElement, t.closest("[id]")].map(function (p) { return p ? (p.id || String(p.className.baseVal || p.className).slice(0, 30)) : ""; }).join("<") : "intet")); }
