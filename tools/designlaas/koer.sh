@@ -895,6 +895,18 @@ for MFB in "390 844" "1440 940"; do
   echo "$UDMF" | grep -q "SELE MANUSFLET OK $1" || HERO_OK=0
 done
 cp "$MAAL/sb-stub.js.foer-manusflet" "$MAAL/sb-stub.js"
+# KUNDEMAILS (Ida 28/12: »de mails jeg ser i studio på kundens profil skal KUN være dem kunden har fået ikke mig!«): afsnittet »Mails« på kundens profil viser kun mails, kunden selv har fået,
+# aldrig Idas egne beskeder (aktiveret, køb, status, ugerapport, fejl). probe-kundemails.js, Backstage paa 390, 1200 og 1440 med den huskende base.
+KKM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kundemails.js")
+cp "$MAAL/sb-stub.js" "$MAAL/sb-stub.js.foer-kundemails" && cp "$ROD/tools/sikkerhedschefen/lag2/husk-stub.js" "$MAAL/sb-stub.js"
+for STB in "390 844" "1200 900" "1440 940"; do
+  set -- $STB
+  RAAKM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 --screenshot="$MAAL/kundemails-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KKM" 2>&1)
+  UDKM=$(echo "$RAAKM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KUNDEMAILS')
+  echo "${UDKM:-SELE KUNDEMAILS FEJL $1: ingen maaling}"
+  echo "$UDKM" | grep -q "SELE KUNDEMAILS OK $1" || HERO_OK=0
+done
+mv "$MAAL/sb-stub.js.foer-kundemails" "$MAAL/sb-stub.js"
 # STARTET, IKKE BARE 0 (v3462, Ida 24/11 med Avantis kort: »han er igang med modul 0 men jeg ikke kan se han har set nogle lektioner«): en kode med aabnede, men ikke faerdige lektioner
 # (lektion_visdage uden lektion_set_) staar som »0 af 5 faerdige · 1 startet« med »Sidst: Startede paa lektion 0.1 · i dag kl. …«. probe-startet.js, Backstage paa 390 og 1440.
 KST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-startet.js")

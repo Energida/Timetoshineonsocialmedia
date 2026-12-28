@@ -107597,7 +107597,7 @@ async function ksYgtHent(k) {
   let mails = [];
   if (Object.keys(adr).length) { try {
     const ml = await sb.from("mail_log").select("created_at,email,mail_id,emne,status").in("email", Object.keys(adr)).order("created_at", { ascending: false }).limit(40);
-    mails = ml.error ? null : (ml.data || []).filter(function (x) { return !/^status-/i.test(String(x.mail_id || "")); });
+    mails = ml.error ? null : (ml.data || []).filter(ksKundensMail);
   } catch (e) { mails = null; } }
   return {
     mails: mails,
@@ -107613,6 +107613,12 @@ async function ksYgtHent(k) {
     logins: (lg && !lg.error && Array.isArray(lg.data)) ? lg.data : null
   };
 }
+/* KUN KUNDENS EGNE MAILS (Ida 28/12: »de mails jeg ser i studio på kundens profil skal KUN være dem kunden har fået ikke mig!«): mail_log gemmer også Idas egne beskeder.
+   Modtageren kendes på mail_id, som funktionerne sætter, ikke på emnet: »aktiveret« (mail-send gemmer kundens adresse som nøgle, men sender til Ida), »koeb:« (stripe-koeb, til Ida),
+   »status-« (status-mail), »uge-« (uge-rapport) og »fejl:« (fejl-meld). En mail til Idas egen adresse er heller aldrig kundens. Kun læsning; ingen regel eller funktion er ændret. */
+const KS_IDA_MAIL_ART = /^(aktiveret$|koeb:|status-|uge-|fejl:)/i;
+const KS_IDA_ADR = ["kontakt@energida.dk"];
+function ksKundensMail(x) { if (!x) return false; return !KS_IDA_MAIL_ART.test(String(x.mail_id || "")) && KS_IDA_ADR.indexOf(String(x.email || "").trim().toLowerCase()) < 0; }
 /* DANSK DAG AF ET TIDSSTEMPEL (Hans/Mette 29/10: et skema sendt kl. 00.40 dansk tid stod som »Sendt 28. oktober« — created_at er UTC) */
 function dagTxtKs(iso, tid) { const U = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"]; return U[new Date(String(iso).slice(0, 10) + "T12:00:00").getDay()] + " " + String(dkDatoKort(String(iso).slice(0, 10))).replace(/^[a-zæøå]+\.\s*/i, "") + (tid ? " kl. " + String(tid).slice(0, 5).replace(":", ".") : ""); }
 /* v3462 · FÆRDIGE OG STARTET (Ida 24/11 med Avantis kort: »jeg bliver alvorlig bekymret når min ven her siger at han er igang med modul 0 men jeg ikke kan se han har set nogle lektionern« · »kunne man få det lavet om så der fx står startet på lektiopn eller sådan noget?«).
