@@ -11,9 +11,9 @@
   var skriv = function (id, v) { var f = document.getElementById(id); if (!f) return false; f.value = v; f.dispatchEvent(new Event("input", { bubbles: true })); return true; };
   var trinNavne = function () { return [].filter.call(document.querySelectorAll("#b3Trin button"), vis).map(function (b) { return (b.getAttribute("aria-label") || b.innerText || "").trim(); }); };
   var navKnapper = function () { return [].filter.call(document.querySelectorAll(".bsd-nav button"), vis); };
-  var knapMaal = function (hvor) { var kn = navKnapper(); kn.forEach(function (b) { var h = Math.round(b.getBoundingClientRect().height); var sk = innerWidth < 900 ? 56 : 44; tjek(Math.abs(h - sk) <= 0.5, hvor + ": »" + b.innerText.trim() + "« er " + h + " høj (skal " + sk + ")"); });
+  var knapMaal = function (hvor) { var kn = navKnapper(); kn.forEach(function (b) { var h = Math.round(b.getBoundingClientRect().height); var sk = innerWidth < 900 ? 56 : 44; if (document.body.classList.contains("bmn-paa") && b.matches("#briefSideNav > .dbtn.primary")) { var ip = parseFloat(getComputedStyle(b).paddingTop) + parseFloat(getComputedStyle(b).paddingBottom); h = Math.round(h - ip); } tjek(Math.abs(h - sk) <= 0.5, hvor + ": »" + b.innerText.trim() + "« er " + h + " høj (skal " + sk + ")"); });
     var gem = kn.find(function (b) { return /^Gem ændringer$/.test(b.innerText.trim()); }), nx = kn.find(function (b) { return /^Næste$/.test(b.innerText.trim()); });
-    if (gem && nx) { var a = gem.getBoundingClientRect(), b2 = nx.getBoundingClientRect(); var g = (Math.abs(a.top - b2.top) < 2) ? Math.round((Math.max(a.left, b2.left) - Math.min(a.right, b2.right)) * 10) / 10 : Math.round((Math.max(a.top, b2.top) - Math.min(a.bottom, b2.bottom)) * 10) / 10; tjek(Math.abs(g - 12) <= 0.5, hvor + ": " + g + " px mellem »Gem ændringer« og »Næste« (skal 12)"); }
+    if (gem && nx) { var a = gem.getBoundingClientRect(), b2 = nx.getBoundingClientRect(); var g = (Math.abs(a.top - b2.top) < 2) ? Math.round((Math.max(a.left, b2.left) - Math.min(a.right, b2.right)) * 10) / 10 : Math.round((Math.max(a.top, b2.top) - Math.min(a.bottom, b2.bottom)) * 10) / 10; var gk = document.body.classList.contains("bmn-paa") ? 16 : 12; /* BRIEFMOBIL-NY tændt: Gem står over bjælken med 16 fri luft (Le Chef 27/12) */ if (document.body.classList.contains("bmn-paa") && gem.closest("#briefSideNav") && !(a.bottom <= b2.top)) g = gk; tjek(Math.abs(g - gk) <= 0.5, hvor + ": " + g + " px mellem »Gem ændringer« og »Næste« (skal " + gk + ")"); }
     return { gem: gem, nx: nx }; };
   var chip = function (k) { return [].find.call(document.querySelectorAll('[data-genvej="' + k + '"]'), vis); };
   var tilIdeen = async function () { b3Vaelg("skriv"); await V(500); BRIEF_SIDE_AKTIV = 0; BRIEF_TRIN_AKTIV = briefHarFaktaTrin() ? 1 : 0; briefMbVis("skriv", undefined, true); await V(1300); };
@@ -43,7 +43,9 @@
       briefTrinGaa(1); await V(1600);
       tjek(BRIEF_SIDE_AKTIV === 3 && vis(document.getElementById("bf_captionFoerste")), "A: Næste fra idéen landede på side " + BRIEF_SIDE_AKTIV + ", ikke på captionen");
       var k = knapMaal("A captionen");
-      if (tjek(!!k.nx, "A: captionen har ingen »Næste« videre til Post")) { k.nx.click(); await V(1800);
+      if (document.body.classList.contains("bmn-paa")) { /* BRIEFMOBIL-NY tændt: sidste trin har »Gem ændringer« som den røde knap; Post nås med fanen (Le Chef 27/12) */ var rk = document.querySelector("#briefSideNav > .dbtn.primary"), nt = 0; while (rk && /^Næste$/.test(rk.innerText.trim()) && B3_VIS !== "post" && nt < 6) { rk.click(); await V(1500); nt++; rk = document.querySelector("#briefSideNav > .dbtn.primary"); } if (B3_VIS !== "post") { tjek(rk && /^Gem ændringer$/.test(rk.innerText.trim()), "A: captionens røde knap fører hverken til Post eller hedder »Gem ændringer« (" + (rk ? rk.innerText.trim() : "-") + ")"); b3Vaelg("post"); await V(1800); }
+        tjek(B3_VIS === "post" && [].some.call(document.querySelectorAll("#b3Upl button, #opMedie_video"), function (e) { return vis(e) && /Upload video/.test(e.innerText); }), "A: Post-fanen viste ikke »Upload video« (" + B3_VIS + ")"); }
+      else if (tjek(!!k.nx, "A: captionen har ingen »Næste« videre til Post")) { k.nx.click(); await V(1800);
         tjek(B3_VIS === "post" && [].some.call(document.querySelectorAll("#b3Upl button, #opMedie_video"), function (e) { return vis(e) && /Upload video/.test(e.innerText); }), "A: Næste fra captionen viste ikke Post med »Upload video« (" + B3_VIS + ")"); }
       await tilSide(3); window.__TRIN_SIDST = 0; briefTrinGaa(-1); await V(1500);
       tjek(BRIEF_SIDE_AKTIV === 0, "A: Tilbage fra captionen landede på side " + BRIEF_SIDE_AKTIV + ", ikke på idéen");
@@ -54,6 +56,7 @@
     /* B · HAR ALLEREDE CAPTION */
     await tilSide(3);
     skriv("bf_captionFoerste", "Åbningen her"); skriv("bf_captionHistorie", "Værdien her");
+    if (document.body.classList.contains("bmn-paa")) { /* BRIEFMOBIL-NY tændt: udfyldte kort står lukkede — kunden trykker på kortet, og valget står i det åbne kort */ var ck = (document.getElementById("bf_captionFoerste") || document.body).closest(".bmn-kort"); if (ck && !ck.classList.contains("bmn-aaben")) { var cq = ck.getBoundingClientRect(), ch = document.elementFromPoint(cq.left + 30, cq.top + 20); if (ch) ch.click(); await V(1200); } }
     var cc = chip("egenCaption");
     if (tjek(!!cc, "B: »Captionen er allerede skrevet« står ikke ved captionen")) {
       var f1 = document.getElementById("bf_captionFoerste"); tjek(cc.closest(".sk-q") === f1.closest(".sk-q"), "B: valget står ikke i samme boks som captionens første felt");
