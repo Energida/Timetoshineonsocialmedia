@@ -2783,6 +2783,15 @@ for MBGT in "390 844" "1440 940"; do
   echo "${UDBGT:-SELE BEGIVTITEL FEJL $1: ingen maaling}" | cut -c1-400
   echo "$UDBGT" | grep -q "SELE BEGIVTITEL OK [0-9]* $1:" || HERO_OK=0
 done
+# AFTALER-ELLIPSE (REN FEJL, Chef 28/12 · laasen v13 24/12 »INGEN tekst klippes med ... paa Hjem«): en lang titel i Kommende aftaler paa Backstages Hjem gaar paa flere linjer i sin flise, aldrig »...«. probe-aftalerklip.js paa 390, 1200 og 1440.
+KAKL=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-aftalerklip.js")
+for MAKL in "390 844" "1200 900" "1440 940"; do
+  set -- $MAKL
+  RAAAKL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KAKL" 2>&1)
+  UDAKL=$(echo "$RAAAKL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE AFTALERKLIP')
+  echo "${UDAKL:-SELE AFTALERKLIP FEJL $1: ingen maaling}" | cut -c1-400
+  echo "$UDAKL" | grep -q "SELE AFTALERKLIP OK [0-9]* $1:" || HERO_OK=0
+done
 # PLUSSTORY (REN FEJL, Ida 22/12: »når jeg direkte på en konkret kalenderdag vælger opret story - kommer jeg ind på en brief som et opslag!!!!«): probe-plusstory.js — plusset paa en dag → Story →
 # Daglig check-in / Opbygning til deling → Opret gemmer EN story (type og soejle Story, navn, dag, Planlagt); »Opslag« gemmer stadig et opslag. Som kunden og som Ida inde hos kunden (#somkunde).
 KPST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-plusstory.js")
