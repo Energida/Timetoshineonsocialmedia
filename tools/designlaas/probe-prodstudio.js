@@ -42,8 +42,9 @@
         var hoej = rects.length ? Math.max.apply(null, rects.map(function (q) { return q.right; })) : 0;
         tjek(hoej <= kq.right + 0.5, '»' + navn + '«: teksten går ' + Math.round(hoej - kq.right) + ' px ud over sin kolonne');
         if (side) tjek(hoej <= hq.left + 0.5, '»' + navn + '«: teksten ligger oven på højre side');
-        var linjer = {}; rects.forEach(function (q) { linjer[Math.round(q.top)] = 1; });
-        tjek(Object.keys(linjer).length <= 2, '»' + navn + '«: ' + Object.keys(linjer).length + ' linjer (højst 2)');
+        var lin = [];   /* én linje = tekststykker, der overlapper lodret (tallet er mindre skrift og har sin egen top) */
+        rects.forEach(function (q) { var l = lin.find(function (x) { return q.top < x.b - 1 && q.bottom > x.t + 1; }); if (l) { l.t = Math.min(l.t, q.top); l.b = Math.max(l.b, q.bottom); } else lin.push({ t: q.top, b: q.bottom }); });
+        tjek(lin.length <= 2, '»' + navn + '«: ' + lin.length + ' linjer (højst 2): ' + rects.map(function (q) { return Math.round(q.top) + '-' + Math.round(q.bottom) + '/' + Math.round(q.width); }).join(' '));
         if (tal) { var tq = tal.getBoundingClientRect(); tjek(tq.right <= kq.right + 0.5 && tq.top >= bq.top - 0.5 && tq.bottom <= bq.bottom + 0.5, '»' + navn + '«: tallet følger ikke med navnet i kolonnen'); }
         rects.forEach(function (q) { var h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (h && !k.contains(h)) { n++; fejl.push('»' + navn + '«: noget andet ligger oven på navnet (' + h.tagName + ')'); } });
       });
