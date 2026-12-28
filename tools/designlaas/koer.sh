@@ -31,6 +31,7 @@ ROD="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT_SKRIV=""; [ -z "${GITHUB_ACTIONS:-}" ] && PORT_SKRIV=1
 portSlut() { local r=$?; if [ "$(type -t ryd)" = "function" ]; then ryd; fi; if [ -n "$PORT_SKRIV" ]; then python3 "$ROD/tools/sikkerhedschefen/port_resultat.py" skriv "$ROD" "${PORT_RESULTAT_MAPPE:-$HOME/Energida-byg-logs/port-resultater}" "$r" >/dev/null 2>&1 || true; fi; exit $r; }
 trap portSlut EXIT
+trap 'exit 143' TERM HUP INT   # TESTSERVERE (28/12): INT stoppede porten uden at køre EXIT-trappen, så serveren blev stående
 MAAL="${SELE_MAPPE:-$(mktemp -d)}"
 python3 "$ROD/tools/designlaas/byg-sele.py" "$MAAL" || exit 1
 # MÅLE-CHROME (Ida 15/12 »Ja, hent den«: målingerne kørte fra Idas egen Chrome i Programmer, og så kunne hun ikke åbne sin Chrome): maale-chrome-vagt.py fejler, hvis et måleværktøj
@@ -101,7 +102,8 @@ tidsgraense() { perl -e 'my $s = shift; my $p = fork(); die "fork" unless define
 [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && TO="${TO% *} 180"
 PORT=$(python3 -c "import socket;s=socket.socket();s.bind(('127.0.0.1',0));print(s.getsockname()[1]);s.close()")
 cd "$MAAL" || exit 1
-python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 &
+# TESTSERVERE (Le Chef 28/12): serveren lukker sig selv, når porten er væk — også efter KILL, hvor ingen trap kører (278 forældreløse servere 28/12). Spærre: TESTSERVERE
+python3 "$ROD/tools/designlaas/sele-server.py" "$PORT" >/dev/null 2>&1 &
 SERVER=$!
 # RYD OP (15/9): mktemp-mappen blev efterladt ved hver koersel (17 MB pr. gang) og fyldte disken paa en eftermiddag. Kun vores egen mappe slettes.
 ryd() { kill "$SERVER" >/dev/null 2>&1; if [ -z "${SELE_MAPPE:-}" ] && [ -f "$MAAL/sele.html" ]; then rm -rf "$MAAL"; fi; rydChrome; }
@@ -608,6 +610,12 @@ echo "$UDHB" | grep -q "SELE HASBARN OK" || HERO_OK=0
 UDPS=$(CHROME="$C" python3 "$ROD/tools/sikkerhedschefen/tjek_portslut.py" "$ROD" 2>&1 | grep -a "SELE PORTSLUT")
 echo "${UDPS:-SELE PORTSLUT FEJL: ingen maaling}"
 echo "$UDPS" | grep -q "SELE PORTSLUT OK" || HERO_OK=0
+# TESTSERVERE (Le Chef 28/12, REN FEJL · skærpelse af værktøjet): 278 forældreløse »python3 -m http.server« på Macen holdt slettede arbejdskopier åbne og optog porte —
+# en EXIT-trap kører ikke ved KILL (portkoe sender KILL 5 sek. efter TERM), og koer.sh havde ingen trap for INT. tjek_testservere.py: selens server startes kun via sele-server.py
+# (i koer.sh og i hver gruppe), og serveren er væk 3 sek. efter KILL og efter INT. Ingen Chrome. Modprøvet: faldt på 5f24ed94 (KILL og INT: serveren lever), består.
+UDTS=$(python3 "$ROD/tools/sikkerhedschefen/tjek_testservere.py" "$ROD" 2>&1 | grep -a "SELE TESTSERVERE")
+echo "${UDTS:-SELE TESTSERVERE FEJL: ingen maaling}"
+echo "$UDTS" | grep -q "SELE TESTSERVERE OK" || HERO_OK=0
 # MELLEMTILSTANDE I PORTEN (Ida 22/11: »GRUNDIGT gennemgår at alle klik på siden går naturligt og der ikke kommer alle de forstyrrende elementer«, sikkerhedschefens loefte 57):
 # et klik giver ÉT skift. tjek_mellemtilstande.py filmer i RIGTIG tid (realtid.mjs) menuen, Forsiden, hver popup, briefen, moedesiden, lektionen og Backstage paa 390 og 1440
 # og navngiver tre slags brud: forskydning · blink · ufaerdigt indhold. Et fund taeller foerst, naar det er set i to koersler. Kendte fund (mt-grundlinje.json) vises, men vaelter ikke porten;
