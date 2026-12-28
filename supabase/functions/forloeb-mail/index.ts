@@ -378,6 +378,113 @@ function samlPersoner(raa) {
 
 /* Kladdernes standardtekster — de samme som MAILS_STD i index.html (Backstage › Mails). Idas egen rettelse i mail_tekster vinder altid. */
 const MAIL_STD: Record<string, any> = {"48t":{"foto":"ingen","fod":"","fra":"Ida fra Energida","emne":"Mangler du at komme ind i YOU GOT THIS?","fliser":[{"et":"","tekst":"Hej {navn}\n\nDin plads i YOU GOT THIS står klar. Du skal bare lige oprette din profil, så er du inde.\n\nLinket i min første mail virker kun i 24 timer, så her får du et helt nyt.","knap":"Opret min profil","under":"Driller det? Svar bare på mailen her. Det er mig selv, der sidder i den anden ende, og jeg hjælper dig ind.\n\nKærlig hilsen\nIda"}],"forhaandstekst":"Her er et helt nyt link, så du kan oprette din profil."},"velkomst_ny":{"emne":"Dit YOU GOT THIS-forløb er klar","foto":"https://eikcvvppuphnananxcvp.supabase.co/storage/v1/object/public/mail-billeder/mail/mwp43n5u-dkd2fa.jpg","fod":"Gem gerne denne mail, så du altid kan finde den igen.","fra":"Ida fra Energida","forhaandstekst":"Her er din adgang, dit første skridt og hjælpen til at komme i gang.","fliser":[{"et":"","tekst":"Hej {navn}\n\nVelkommen til YOU GOT THIS. Jeg er virkelig glad for, at du er med.\n\nDu starter i modul 0. Det er introduktionen: fem lektioner, der får dig godt fra start.\n\nAlt det praktiske står længere nede. Begynd bare her 👇🏻","knap":"Start modul 0","knapLink":"https://b2b.energida.dk/#fane=12&lektion=1-1"},{"t":"billede","src":"https://eikcvvppuphnananxcvp.supabase.co/storage/v1/object/public/mail-billeder/mail/mwwnu249-2nitmq.jpg"},{"et":"","ks":{"lg":"kort"},"knap":"Gå til dit forløb","tekst":"Dit Content Studio hvor dit forløb er samlet er nu klar. Du kan altid finde det på [b2b.energida.dk](https://b2b.energida.dk/).\n\nLog ind med din e-mail og den adgangskode, du valgte. \nKan du ikke huske den? Tryk »Glemt adgangskode?« på login-siden.\n\n**Tip:** Gem b2b.energida.dk som favoritter eller bogmærke på din computer, så du let kan finde adgangen næste gang.","knapLink":"https://b2b.energida.dk/"},{"et":"Dit første skridt","tekst":"Start med Modul 0 og Modul 1 som nu er åbne.\nNæste lektion åbner når du har gennemført den forrige.\n\nModulerne åbner herfra med 7 dages interval, så du har tid til at reflektere og implementere ugens indhold.\n\nSæt tid af til ugens lektioner i din kalender og skab dig et rart rum hvor du har ro omkring dig.\n\n **Tip:** Brug høretelefoner til lektionerne for fuld fokus og udbytte."},{"t":"trin","et":"Få web-appen ned på din telefon","kol":[{"navn":"iPhone","trin":[{"ik":"net","tekst":"Kopiér b2b.energida.dk, og åbn den i Safari"},{"ik":"del","tekst":"Tryk på Del, og rul ned"},{"ik":"plus","tekst":"Vælg »Føj til hjemmeskærm«"}]},{"navn":"Android","trin":[{"ik":"net","tekst":"Kopiér b2b.energida.dk, og åbn den i Chrome"},{"ik":"prikker","tekst":"Tryk på menuen med de tre prikker"},{"ik":"plus","tekst":"Vælg »Føj til startskærm«"}]}],"tekst":"Så har du den altid ved hånden, og det får du brug for undervejs i forløbet."},{"et":"Du kan give 2 kollegaer adgang","kode":"{kollegakode}","efter":"**Lad os passe på hinanden**\n\nLigesom du gerne vil passe på din forretning, vil jeg også gerne passe på min. Derfor håber jeg, at du ikke deler dit login med andre ♥️","tekst":"I dit køb har du 3 adgange. Derfor kan du dele kollegakoden nedenfor med 2 kollegaer du vil give adgang til forløbet.\n\nDine kollegaer går ind på b2b.energida.dk, klikker på »Jeg har en kode« og opretter deres egen profil - præcis som dig.","harKode":true},{"s":{"fed":false},"et":"Hvem kan se dine svar?","ks":{"lg":"kort"},"knap":"Læs om personlig sparring","tekst":"**Dit indledende spørgeskema**\n\nDet kan jeg se, så jeg kender dit udgangspunkt og det, du ønsker at få ud af forløbet.\n\n**Del 1 · Energi -** Dine personlige svar er private.\n\n**Del 2 · Strategi -** Jeg kan se dine svar, i tilfælde af du ønsker personlig sparring, så jeg kan guide dig bedst mulig.\n\n**Del 3  · Resultat -** Jeg kan se dine svar, i tilfælde af du ønsker personlig sparring, så jeg kan guide dig bedst mulig.\n\nVed hver opgave står der, hvem der kan se dit svar: »Kun dig« eller »Ida kan se«. Så du aldrig er i tvivl.\n\nVi er alle forskellige og har forskellige måder at udvikle os på. Hvis du vil have mig ved din side undervejs, kan du læse mere om Personlig sparring her 👇🏻","knapLink":"https://energida.dk/succesfulddetaildrift/#personlig-sparring"},{"t":"hero"},{"et":"Bare kald mig IT-Ida","tekst":"Jeg har helt selv bygget Content Studio (lidt stolt😂). Derfor må du endelig sige til, hvis du savner noget, har en god idé, eller noget driller.\n\nSvar bare på denne mail - then I'm on it🫡\n\n**Rigtig god fornøjelse!**\n\nKærlig hilsen\nIda"}]},"7d":{"foto":"ingen","fod":"","fra":"Ida fra Energida","emne":"Hvad hvis det ikke er tid du mangler?","fliser":[{"et":"","tekst":"Hej {navn} 🌸\n\nDu har travlt. Butikken skal passes, kunderne skal have svar, og sociale medier ender nederst på listen.\n\nMåske ligger der billeder på din telefon, som aldrig blev lagt op. Måske poster du trofast, uden at det kan mærkes i kassen.\n\nMen hvad hvis det ikke er tid, du mangler? Det handler den første video om ✨\n\nKlik på knappen nedenfor, så kommer du direkte til videoen 👇🏻\n\nKærlig hilsen Ida ❤️","knap":"Se den første video","knapLink":"https://b2b.energida.dk/#fane=12&lektion=1-1"}],"forhaandstekst":"Du har travlt. Butikken skal passes, og sociale medier ender nederst på listen."},"modul0":{"foto":"ingen","fod":"","fra":"Ida fra Energida","emne":"Fortsæt, hvor du slap","fliser":[{"et":"","tekst":"Hej {navn} 🌸\n\nHvor er det dejligt, at du er i gang ✨\n\nDu er på vej mod en strategi til sociale medier, som vi bygger sammen ud fra dine egne svar. Så du aldrig mere skal bekymre dig om, hvad du skal poste.\n\nUndervejs får du redskaber, der viser dig, hvor din tid og energi forsvinder hen. Og til sidst får du din egen drejebog: hele strategien samlet, lige til at printe og bruge i hverdagen."},{"et":"Hvad venter på dig?","vis":"uden-0.4","tekst":"I modul 0 viser jeg dig to reels, der er klippet af præcis de samme optagelser. Den ene fik over 90.000 visninger, den anden under 1.000, og du får at vide hvorfor."},{"et":"","tekst":"Klik på knappen nedenfor, så fortsætter du lige dér, hvor du slap 👇🏻\n\nKærlig hilsen Ida ❤️","knap":"Fortsæt, hvor jeg slap"}],"forhaandstekst":"Her er det, du har i vente."},"til11":{"foto":"ingen","fod":"","fra":"Ida fra Energida","emne":"Modul 1 er nu klar til dig","fliser":[{"et":"","tekst":"Hej {navn} 🌸\n\nModul 0 er i hus, og modul 1 er nu klar til dig ✨"},{"et":"Det kan du glæde dig til i Modul 1","tekst":"I modul 1 handler det om dig. For det, du lægger op på sociale medier, skal ikke kun passe til forretningen. Det skal også passe til dig, så det bliver let at gå i gang med.\n\nDu finder ud af, hvad der gør netop dig glad. Og du får Shinebarometeret, et redskab, der viser dig, hvornår du har overskud, og hvornår du er ved at løbe tør for energi."},{"et":"","tekst":"Klik på knappen nedenfor, så kommer du direkte til modul 1 👇🏻\n\nKærlig hilsen Ida ❤️","knap":"Gå til modul 1","knapLink":"https://b2b.energida.dk/#fane=12&lektion=2-1"}],"forhaandstekst":"Det kan du glæde dig til."},"fortsaet":{"foto":"ingen","fod":"","fra":"Ida fra Energida","emne":"Her slap du i YOU GOT THIS","navnSort":true,"fliser":[{"et":"","tekst":"Hej {navn} 🌸\n\nDin næste lektion hedder »{lektion}«, og den ligger klar til dig ✨\n\nKlik på knappen nedenfor, så kommer du direkte til lektionen 👇🏻\n\nKærlig hilsen Ida ❤️","knap":"Fortsæt, hvor jeg slap"}],"forhaandstekst":"Din næste lektion står klar."}};
+/* ===== SD-SKABELON (Idas valg 26/12 »3«; tekster LÅST 26/12 mail 1–4) — ORDRET KOPI af supabase/functions/profil-mail/sd.js. Spærren SDFORLOEB holder de to ens. =====
+   Bruges KUN til flowets fire faglige mails (7d, modul0, til11, fortsaet), så det sendte er Idas låste mail. Alle andre mails bruger mailsHtml som før. */
+const SD_FORLOEB = ["7d", "modul0", "til11", "fortsaet"];
+const sdMailHtml = (function () {
+// SUCCESFULD DETAILDRIFT · mailskabelonen (Idas valg 26/12: »3« om »Bud 2 i tre variationer« — 3 · Overskriften over kassen).
+// SLUKKET: bruges kun, når SD_SKABELON i render.js er true (kræver Idas klik på det byggede og kundeporten).
+// Idas ord undervejs, ordret: »Fjern succesfuld detaildrift by Energida hernede og samle resten på én linje.« (foden) ·
+// »… ærgerligt, mit Energida-logo ikke er der … succesfuld detaildrift i samme farve … You Got This havde en rød farve, sådan at det træder i karakter.« ·
+// »#EAF2F7 Kan du tilpasse den lyseblå farve i mailen med denne?« (kassen; kun mails).
+// Hvid side og hvidt kort · »Succesfuld Detaildrift« i Didot-stakken, #1A1A1A, »BY ENERGIDA« under · 1 px #DEDEDE · overskriften på hvidt over kassen,
+// hele »YOU GOT THIS« i rød #FC2404, opret og udelt · lyseblå kasse med skarpe hjørner, der kun rummer teksten og den røde firkantede knap med pil ·
+// »Er der noget, der driller? …« på hvidt · Energidas hjertelogo (mail/logo.png) · foden på én linje. Ingen fotos: hero og billeder tegnes ikke.
+// Samme flisemodel som husets mails, så forløbsmailene bærer skabelonen uden tekstændringer:
+//   overskrift = m.overskrift · ellers første flises »et« · ellers et afsnit, der KUN er **fed** tekst (flyttes op) · ellers emnet.
+//   kassen = tekst (+ efter) og under; knappen står sidst i kassen.
+//   linjen under kassen = m.fod; tom fod og en knap i mailen giver husets standardlinje; ingen knap = ingen linje (teksten beder selv om svar).
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ROED = '#FC2404', SORT = '#1A1A1A', STREG = '#DEDEDE', GRAA = '#686868', KASSE = '#EAF2F7';
+// Didot findes kun på Mac og iPhone; Outlook og Gmail på Windows viser Georgia. Poppins indlæses kun i Apple Mail; ellers Arial.
+const DIDOT = "font-family:'Energida Didot Regular',Didot,'Bodoni 72','Bodoni MT',Georgia,'Times New Roman',serif;";
+const POPPINS = 'font-family:Poppins,Arial,Helvetica,sans-serif;';
+const LOGO = 'https://b2b.energida.dk/mail/logo.png';
+const DRILLER = 'Er der noget, der driller? Så svar på denne mail - jeg hjælper dig gerne.';
+const FOD = 'Kontakt@energida.dk · +45 28 60 30 36 · Holstebrovej 80, 6950 Ringkøbing · CVR: 45114651';
+const okLink = u => /^https:\/\/[^\s"<>]+$/.test(String(u || ''));
+const fmt = x => esc(x)
+  .replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)<>"]+)\)/g, `<a href="$2" style="color:${SORT};text-decoration:underline;">$1</a>`)
+  .replace(/\*\*([^*\n]+)\*\*/g, '<b style="font-weight:600;">$1</b>')
+  .replace(/(^|[\s(>])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+  .replace(/YOU GOT THIS/g, '<span style="white-space:nowrap;">YOU GOT THIS</span>');   // forløbsnavnet deles aldrig over to linjer, heller ikke i brødteksten (Ida 26/12)
+const afsnit = t => String(t || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+// SKRIFTEN (LÅST af Ida 26/12, gælder alle mails i skabelonen): »du må gerne lave hej hejdi større« → hilsenen 22 px, Poppins 400 ·
+// »kan du ikke gøre brødteksten mere let og lækker i teksten som min hjemmeside??« → brødtekst Poppins 300, 16 px, linjehøjde 1,8, 16 px mellem afsnit.
+const P = `${POPPINS}font-size:16px;font-weight:300;line-height:1.8;color:${SORT};`;
+const HEJ = `${POPPINS}font-size:22px;font-weight:400;line-height:1.3;color:${SORT};`;
+// UNDEROVERSKRIFT (LÅST af Ida 26/12, mail 2: »flyt underoverskriften tættere på teksten under så man kan se det er 2 afsnit«): Poppins 18 px/400, 24 px luft over, 2 px under.
+const UNDER = `${POPPINS}font-size:18px;font-weight:400;line-height:1.4;color:${SORT};`;
+// EMOJI ALDRIG ALENE (Ida 26/12: »det er da en gang rod«, en ✨ stod alene på en linje): en emoji sidst i et afsnit bindes med hårde mellemrum til de to sidste ord,
+// som i Idas låste mail 4 (»til&nbsp;dig&nbsp;✨«). Hilsenen og »Kærlig hilsen …« står som i de låste filer. Ingen ord ændres.
+const EMOJI_SIDST = /(\S+) (\S+) ((?:\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F\u200D\p{Extended_Pictographic}]*)+)$/u;
+const bindEmoji = h => h.replace(EMOJI_SIDST, '$1&nbsp;$2&nbsp;$3');
+function afsnitHtml(liste) {
+  return liste.map((p, i) => {
+    if (p && typeof p === 'object') return `<p style="margin:24px 0 2px;${UNDER}">${fmt(p.under)}</p>`;   // en flises overskrift = underoverskrift
+    const sidst = i === liste.length - 1, mg = sidst ? 'margin:0;' : 'margin:0 0 16px;', l = p.split('\n');
+    if (i === 0 && l.length === 1 && /^Hej\b/.test(p)) return `<p style="${mg}${HEJ}">${fmt(p)}</p>`;   // hilsenen øverst i kassen
+    if (l.every(x => /^\s*[-•]\s+/.test(x))) return `<ul style="${mg}padding-left:20px;${P}">` + l.map(x => `<li style="margin:0 0 4px;">${fmt(x.replace(/^\s*[-•]\s+/, ''))}</li>`).join('') + '</ul>';
+    const x = fmt(p).replace(/\n/g, '<br>');
+    return `<p style="${mg}${P}">${/^Kærlig hilsen/.test(p) ? x : bindEmoji(x)}</p>`;
+  }).join('');
+}
+// Forløbsnavnet står altid samlet, i én farve og opret (Ida 26/12: aldrig delt; hele navnet i rød er godt).
+// Idas låste mail 4 (26/12 ca. 22.00) har navnet i overskriftens egen sorte farve, samlet med hårde mellemrum: m.navnSort = true.
+const ovHtml = (t, sort) => esc(t).replace(/\n/g, '<br>').replace(/YOU GOT THIS/g, sort ? 'YOU&nbsp;GOT&nbsp;THIS' : `<span style="color:${ROED};font-style:normal;font-weight:400;white-space:nowrap;">YOU&nbsp;GOT&nbsp;THIS</span>`);
+
+function sdMailHtml(m, o = {}) {
+  m = m || {};
+  const navn = String(o.navn ?? '').trim() || '{navn}';
+  const sub = t => String(t || '').replace(/\{navn\}/g, navn).replace(/\{kollegakode\}/g, o.kollegakode || '{kollegakode}').replace(/\{lektion\}/g, o.lektion || '{lektion}');
+  // ingen fotos i den nye identitet · »vis: 'uden-0.4'« (Idas lås 26/12, mail 2): flisen står kun, når kunden IKKE har gennemført lektion 0.4 (o.mangler04 === true)
+  const fliser = (m.fliser || []).filter(f => f && f.t !== 'hero' && f.t !== 'billede' && !(f.vis === 'uden-0.4' && o.mangler04 !== true));
+  let ov = String(m.overskrift || '').trim();
+  const forste = fliser.find(f => !f.t);
+  if (!ov && forste && String(forste.et || '').trim()) ov = String(forste.et).trim();
+  let fjern = null;
+  if (!ov && forste) { const a = afsnit(forste.tekst); const i = a.findIndex(p => /^\*\*[^*\n]+\*\*$/.test(p)); if (i >= 0 && i <= 1) { ov = a[i].slice(2, -2).trim(); fjern = a[i]; } }
+  if (!ov) ov = String(m.emne || '').trim();
+  // kassen: tekst (+ efter) og under fra hver tekstflise; knappen sidst
+  let ind = [], knap = null;
+  for (const f of fliser) {
+    if (f.t === 'knap') { if (!knap && String(f.tekst || '').trim()) knap = { tekst: f.tekst, link: f.link }; continue; }
+    if (f.t) continue;   // streg og andre særlige fliser hører ikke til i kassen
+    if (f !== forste && String(f.et || '').trim()) ind.push({ under: String(f.et).trim() });
+    ind = ind.concat(afsnit(f.tekst).filter(p => p !== fjern), afsnit(f.efter), afsnit(f.under));
+    if (!knap && String(f.knap || '').trim()) knap = { tekst: f.knap, link: f.knapLink };
+  }
+  ind = ind.map(x => typeof x === 'string' ? sub(x) : { under: sub(x.under) });
+  const link = okLink(o.knapUrl) ? o.knapUrl : (knap && okLink(knap.link) ? knap.link : 'https://b2b.energida.dk/');
+  const fod = typeof m.fod === 'string' && m.fod.trim() ? m.fod.trim() : (knap ? DRILLER : '');
+  const forh = String(m.forhaandstekst || '').trim();
+  const rk = (p, x, al) => `<tr><td class="sd-ind"${al ? ' align="center" bgcolor="#FFFFFF"' : ''} style="padding:${p};${al ? 'background:#FFFFFF;' : ''}">${x}</td></tr>`;
+  return '<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">'
+    + '<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">'
+    + `<title>${esc(m.emne || '')}</title>`
+    + '<style>body{margin:0;padding:0;background:#FFFFFF}@media (max-width:520px){.sd-ind{padding-left:24px!important;padding-right:24px!important}.sd-ov{font-size:34px!important}.sd-yder{padding:12px 0 24px!important}.sd-kasse{padding:36px 20px 28px!important}.sd-knap{width:100%!important}.sd-knap a{display:block!important;text-align:center!important;padding-left:12px!important;padding-right:12px!important}}</style></head>'
+    + '<body bgcolor="#FFFFFF" style="margin:0;padding:0;background:#FFFFFF;">'
+    + (forh ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#FFFFFF;">${esc(sub(forh))}${'&#8204;&nbsp;'.repeat(40)}</div>` : '')
+    + '<table role="presentation" width="100%" bgcolor="#FFFFFF" cellpadding="0" cellspacing="0" border="0" style="background:#FFFFFF;"><tr><td class="sd-yder" bgcolor="#FFFFFF" align="center" style="padding:32px 16px 48px;background:#FFFFFF;">'
+    + '<table class="sd-kort" role="presentation" width="600" bgcolor="#FFFFFF" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;border-collapse:separate;">'
+    + rk('28px 48px 24px', `<div style="margin:0;${DIDOT}font-size:27px;font-weight:400;font-style:normal;line-height:1.1;letter-spacing:-0.02em;color:${SORT};">Succesfuld Detaildrift</div><div style="margin:7px 0 0;${POPPINS}font-size:11px;font-weight:500;line-height:1.4;letter-spacing:0.2em;text-transform:uppercase;color:${SORT};">BY ENERGIDA</div>`)
+    + rk('0 48px', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="1" bgcolor="${STREG}" style="height:1px;line-height:1px;font-size:0;background:${STREG};">&nbsp;</td></tr></table>`)
+    + (ov ? rk('36px 48px 0', `<div class="sd-ov" role="heading" aria-level="1" style="margin:0;${DIDOT}font-size:40px;font-weight:400;line-height:1.04;letter-spacing:-0.035em;color:${SORT};">${ovHtml(sub(ov), m.navnSort === true)}</div>`) : '')
+    + rk('28px 48px 0', `<table role="presentation" width="100%" bgcolor="${KASSE}" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:${KASSE};border-collapse:separate;border-radius:0;"><tr><td class="sd-kasse" bgcolor="${KASSE}" style="padding:36px 48px 40px;background:${KASSE};border-radius:0;">`
+      + afsnitHtml(ind)
+      + (knap ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="30" style="height:30px;line-height:30px;font-size:0;">&nbsp;</td></tr></table>'
+        + `<table class="sd-knap" role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td bgcolor="${ROED}" align="center" style="background:${ROED};border-radius:0;"><a href="${esc(link)}" style="display:inline-block;padding:16px 28px;${POPPINS}font-size:15px;font-weight:400;line-height:1.45;letter-spacing:-0.02em;color:#FFFFFF;text-decoration:none;border-radius:0;">${esc(sub(knap.tekst))}&nbsp;&nbsp;&nbsp;<span style="font-size:19px;line-height:1;">&rarr;</span></a></td></tr></table>` : '')
+      + '</td></tr></table>')
+    + (fod ? rk('28px 48px 0', `<p style="margin:0;${POPPINS}font-size:14px;font-weight:300;line-height:1.6;color:${SORT};">${fmt(sub(fod))}</p>`) : '')
+    + rk('36px 48px 0', `<img src="${esc(o.logo || LOGO)}" width="116" alt="energida" style="display:block;margin:0 auto;width:116px;height:auto;border:0;">`, true)
+    + `<tr><td class="sd-ind" align="center" style="padding:16px 8px 32px;text-align:center;"><p style="margin:0;text-align:center;${POPPINS}font-size:11px;line-height:1.7;color:${GRAA};">${FOD}</p></td></tr>`
+    + (o.afmeld ? `<tr><td class="sd-ind" align="center" style="padding:0 8px 28px;text-align:center;"><p style="margin:0;text-align:center;${POPPINS}font-size:11px;line-height:1.6;color:${GRAA};">Vil du ikke have flere mails? <a href="${o.afmeld === true ? '{afmeld}' : esc(o.afmeld)}" style="color:${GRAA};text-decoration:underline;">Afmeld her</a></p></td></tr>` : '')
+    + '</table></td></tr></table></body></html>';
+}
+
+return sdMailHtml;
+})();
+/* ===== SD-SKABELON-SLUT ===== */
 const MAKS_KALD = 40, MAKS_DOEGN = 280;
 const SVAR_TIL = { email: "support@energida.dk", name: "Ida fra Energida" };   /* svar er en handling i mail 2, 7 og 8: support@ er et alias på Kontakt@ (målt 8/12), så svarene lander i Idas overvågede indbakke (Ida 8/12: »rette mailen i alle e-mailsene til support@energida.dk«) */
 
@@ -411,6 +518,9 @@ Deno.serve(async (req) => {
     /* »velkomst_ny« afløser den gamle velkomst, men kun sammen med ændringen i mail-send, som IKKE er lagt op (21/12). Indtil da altid slukket her,
        så kunden aldrig får to velkomster. */
     mails["velkomst_ny"] = { aktiv: false, taendt: null, dage: mails["velkomst_ny"] && mails["velkomst_ny"].dage };
+    /* SOM TÆNDT (SDMAIL 28/12): kun i prøvetilstanden. { proev: true, som_taendt: [...] } regner, som om Ida tændte netop de mails i dette øjeblik
+       (aktiv + taendt = nu, præcis det hendes klik skriver). Svaret er kun tal; intet sendes, intet gemmes. Viser, hvem en tænding ville ramme bagud: skal være 0. */
+    if (proev && Array.isArray(krop.som_taendt)) for (const id of krop.som_taendt) if (SD_FORLOEB.indexOf(String(id)) > -1) mails[String(id)] = Object.assign({}, mails[String(id)], { aktiv: true, taendt: nu });
     if (!proev && !Object.keys(mails).some((id) => mails[id].aktiv && mails[id].taendt)) return svar({ ok: true, sendt: 0, grund: "slukket" }, 200);
     if (!proev && (fmTimeDK(nu) < 8 || fmTimeDK(nu) >= 20)) return svar({ ok: true, sendt: 0, grund: "uden-for-dagen" }, 200);   /* kun mellem 08 og 20, dansk tid */
 
@@ -475,7 +585,11 @@ Deno.serve(async (req) => {
           return x;
         });
         const mx = Object.assign({}, m, { fliser: fl });
-        html = mailsHtml(mx, { navn: p.fornavn || " ", kollegakode: p.kode, knapUrl: link, lektion: v.lektion || "din næste lektion" });
+        if (SD_FORLOEB.indexOf(v.mail) > -1) {
+          /* Idas låste mail i SD-skabelonen. Uden fornavn er »Hej {navn}« allerede blevet til »Hej« ovenfor; et {navn} andre steder falder bort. */
+          html = sdMailHtml(mx, { navn: p.fornavn || "", knapUrl: link, lektion: v.lektion || "din næste lektion", mangler04: v.mangler04 === true });
+          if (!p.fornavn) html = html.replace(/\{navn\}/g, "");
+        } else html = mailsHtml(mx, { navn: p.fornavn || " ", kollegakode: p.kode, knapUrl: link, lektion: v.lektion || "din næste lektion" });
         html = v.nytProfillink ? html : maerk(html, mailId.split(":")[0]);   /* profillinket bærer en engangsnøgle i #-delen og mærkes ikke */
       }
       /* pladsen tages FØRST: det unikke indeks (mail_id + adresse) afviser nr. 2 — dublerede kørsler giver aldrig to mails */

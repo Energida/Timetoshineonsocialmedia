@@ -48,6 +48,9 @@ UDSL=$(node "$ROD/tools/designlaas/signuplukket-kilde.mjs" "$ROD" 2>&1); echo "$
 # RINGKOBING (Chef 28/12 paa Idas ord om en ny neutral rabatkode »Ringkøbing med O«): stripe-koeb maerker RINGKOBING som RINGKOBING2026, tabellen ellers uaendret.
 # Modproevet: faldt paa 4036 (3 fund), bestaar med rettelsen (9 tjek); selvkontrol med en aendret gammel kode faldt. Ingen Chrome, intet net, intet koeb.
 UDRK=$(node "$ROD/tools/designlaas/ringkobing-kilde.mjs" "$ROD" 2>&1); echo "$UDRK"; echo "$UDRK" | grep -q "SELE RINGKOBING OK" || { echo "SELE LAAS FEJL: stripe-koeb maerker ikke RINGKOBING som Ringkøbing Handelsforening, eller en anden kode er aendret"; exit 1; }
+# SDFORLOEB (Mails-traaden 28/12): forloeb-mail sender de fire faglige mails i Idas skabelon med hendes LAASTE tekster (26/12), byte for byte; som_taendt kun i proev.
+# Modproevet: faldt paa SDMAIL foer koblingen (7 fund), bestaar efter (15 tjek); selvkontrol med et rettet ord i mail 3 faldt. Ingen Chrome, intet net.
+UDSF=$(node "$ROD/tools/designlaas/sdforloeb-kilde.mjs" "$ROD" 2>&1); echo "$UDSF"; echo "$UDSF" | grep -q "SELE SDFORLOEB OK" || { echo "SELE LAAS FEJL: forloeb-mail sender ikke Idas laaste mails, eller som_taendt virker uden for proev"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
