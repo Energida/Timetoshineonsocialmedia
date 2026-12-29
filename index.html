@@ -94014,6 +94014,44 @@ function taleTastatur(feltId) {   /* tastaturets egen diktering: feltet får fok
   /* INGEN GRÅ LINJE (Ida 12/12 kl. 11.23: »den der tekst skal ikke komme op«): før kom »Tryk i feltet, og tryk så på mikrofonen på tastaturet.« over feltet.
      Nu får feltet kun fokus, så tastaturet og dets egen mikrofon står klar. Spærre: HJEMMIK. */
 }
+/* MIKRØD — PRØVEN PÅ IDAS EGEN TELEFON (Ida 29/12 via Chef: »Microfonen bliver aldrig rød når jeg klikker på den??« · »det har altså virket før??«; ingen betaling, TALESERVER slukket).
+   SLUKKET = PRÆCIS SOM LIVE (HJEMMIK). Tændt på DENNE enhed (localStorage, ingen adresse): på hjemmeskærmen prøves husets mikrofon først, som 30/9–12/12 — rød med det samme,
+   teksten i feltet; intet på 6 sekunder, eller siger iOS nej, går den til tastaturet som i dag. Hvert tryk skrives i enhedens egen log (de seneste 5): talegenkendelse ja/nej,
+   hjemmeskærm ja/nej og hændelserne med millisekunder — ingen tekst, ingen persondata. Kun Ida (admin-login) kan tænde den: hold en mikrofon nede i 2 sekunder.
+   Holdes den igen, vises loggen med »Sluk prøven«. Spærre: MIKRØD. */
+const MIKROED_NOEGLE = "energida_mikroed", MIKROED_LOG = "energida_mikroed_log";
+function mikRoedTil() { try { return localStorage.getItem(MIKROED_NOEGLE) === "1"; } catch (e) { return false; } }
+function mikRoedLogLaes() { try { const l = JSON.parse(localStorage.getItem(MIKROED_LOG) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function mikRoedLogGem(o) { try { const l = mikRoedLogLaes(); const i = l.findIndex(function (x) { return x && x.t0 === o.t0; }); if (i > -1) l[i] = o; else l.push(o); while (l.length > 5) l.shift(); localStorage.setItem(MIKROED_LOG, JSON.stringify(l)); } catch (e) {} }
+function mikRoedLogStart(SR) { if (!mikRoedTil()) return null; const o = { t0: Date.now(), tid: new Date().toLocaleString("da-DK"), sr: !!SR, sa: taleErHjemmeskaerm(), ios: taleErIos(), ev: [] }; mikRoedLogGem(o); return o; }
+function mikRoedLog(o, navn) { if (!o) return; o.ev.push(navn + " " + (Date.now() - o.t0) + " ms"); mikRoedLogGem(o); }
+async function mikRoedErIda() { try { const s = await sb.auth.getSession(); const am = (s && s.data && s.data.session && s.data.session.user && s.data.session.user.app_metadata) || {}; return am.rolle === "admin"; } catch (e) { return false; } }
+function mikRoedLuk() { const el = document.getElementById("mikRoedLog"); if (el) el.remove(); }
+function mikRoedSluk() { try { localStorage.removeItem(MIKROED_NOEGLE); } catch (e) {} mikRoedLuk(); try { husKvit("Mikrofonprøven er slukket på denne telefon"); } catch (e) {} }
+function mikRoedVis() {
+  mikRoedLuk();
+  const l = mikRoedLogLaes().slice().reverse();
+  const tekst = l.length ? l.map(function (o, i) { return (i + 1) + ". " + o.tid + " · talegenkendelse " + (o.sr ? "ja" : "nej") + " · hjemmeskærm " + (o.sa ? "ja" : "nej") + "\n   " + ((o.ev || []).join(" · ") || "ingen hændelser"); }).join("\n\n") : "Ingen forsøg endnu.";
+  const el = document.createElement("div"); el.id = "mikRoedLog";
+  el.style.cssText = "position:fixed;inset:0;z-index:2000;background:#fff;padding:calc(20px + env(safe-area-inset-top)) 18px 24px;overflow-y:auto;font-family:Poppins,sans-serif;box-sizing:border-box;";
+  el.innerHTML = '<div style="font-size:17px;margin-bottom:12px;">Mikrofonprøven</div><pre style="white-space:pre-wrap;font-size:12.5px;line-height:1.5;font-family:inherit;margin:0 0 18px;">' + esc(tekst) + '</pre>'
+    + '<button type="button" class="ark-knap ark-knap-roed" style="width:100%;margin-bottom:12px;" onclick="mikRoedSluk()">Sluk prøven</button><button type="button" class="ark-knap" style="width:100%;" onclick="mikRoedLuk()">Luk</button>';
+  document.body.appendChild(el);
+}
+function mikRoedHoldStart(k) {
+  clearTimeout(window.__MIKROED_T); window.__MIKROED_IDA = null;
+  mikRoedErIda().then(function (ja) { window.__MIKROED_IDA = ja; });
+  window.__MIKROED_T = setTimeout(function () {
+    if (window.__MIKROED_IDA !== true) return;   /* kun Ida: for alle andre sker der intet ved at holde mikrofonen */
+    window.__MIKROED_SLUG = Date.now();
+    if (!mikRoedTil()) { try { localStorage.setItem(MIKROED_NOEGLE, "1"); } catch (e) {} try { husKvit("Mikrofonprøven er tændt på denne telefon"); } catch (e) {} return; }
+    mikRoedVis();
+  }, 2000);
+}
+try {
+  document.addEventListener("pointerdown", function (e) { const k = e.target && e.target.closest ? e.target.closest('[id^="taleKnap_"]') : null; if (k) mikRoedHoldStart(k); }, true);
+  ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(window.__MIKROED_T); }, true); });
+} catch (e) {}
 /* TALE TIL TEKST PÅ SERVEREN (Ida 19/12 via Le Chef, vej 2: »Mic virker ik« fra hjemmeskærmen). iOS giver ingen talegenkendelse til appen på hjemmeskærmen,
    og tastaturets diktering kræver, at kunden selv finder mikrofonen på tastaturet. Nu optager husets mikrofon selv lyden (MediaRecorder): mikrofonen bliver rød,
    et tryk mere stopper, og teksten fra Edge Function »tale-tekst« sættes ind ved markøren. KUN på iPhone/iPad, når iOS ikke kan lytte (hjemmeskærmen, ingen
@@ -94080,6 +94118,8 @@ function taleServerToggle(feltId) {
 }
 function taleToggle(feltId) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (window.__MIKROED_SLUG && Date.now() - window.__MIKROED_SLUG < 1500) { window.__MIKROED_SLUG = 0; return; }   /* MIKRØD: Idas hold på mikrofonen tændte prøven — det er ikke et tryk */
+  const mlog = (TALE_REC || TALE_SRV) ? null : mikRoedLogStart(SR);   /* MIKRØD: kun når prøven er tændt på denne enhed */
   /* MIKROFONEN LYTTER SELV FOERST — OGSAA PAA HJEMMESKAERMEN (Ida 30/9 kl. 09.35: »Det er ikke en ny funktion! Det skal være samme funktion der har virket
      hele tiden??«). 29/9 sendte jeg ALLE iPhones paa hjemmeskaermen direkte til tastaturet uden at have maalt det paa en rigtig telefon — og slog dermed
      den mikrofon fra, der virkede hos Ida. Nu: kun uden talegenkendelse gaar vi straks til tastaturet; ellers proeves husets mikrofon, og tastaturet
@@ -94088,13 +94128,15 @@ function taleToggle(feltId) {
      WebKit 225298: talegenkendelsen er »not available in … web apps added to Home Screen«). Appen startede den alligevel: iOS spurgte om lov, mikrofonen blev rød,
      og der kom intet. Nu går et tryk på hjemmeskærmen straks til tastaturets egen mikrofon — ingen tilladelse at spørge om. I Safari prøves husets mikrofon stadig først. Spærre: HJEMMIK. */
   if (taleServerBrug(SR) || (TALE_SRV && TALE_SRV.feltId === feltId)) { taleServerToggle(feltId); return; }   /* TALESERVER (19/12): kun bag kontakten */
-  if (taleErIos() && (!SR || taleErHjemmeskaerm())) { taleTastatur(feltId); return; }
+  if (taleErIos() && (!SR || (taleErHjemmeskaerm() && !mikRoedTil()))) { mikRoedLog(mlog, SR ? "tastatur (hjemmeskærm)" : "tastatur (ingen talegenkendelse)"); taleTastatur(feltId); return; }   /* HJEMMIK; MIKRØD tændt: husets mikrofon prøves først */
   if (!SR) return;
   if (TALE_REC) { try { TALE_REC.stop(); } catch(e) {} return; }
   const felt = document.getElementById(feltId); if (!felt) return;
   TALE_FELT = feltId;
   const rec = new SR();
   rec.lang = "da-DK"; rec.continuous = true; rec.interimResults = true;
+  if (mlog) { let svar = 0; ["start", "audiostart", "soundstart", "speechstart", "speechend", "nomatch", "end"].forEach(function (n) { try { rec.addEventListener(n, function () { mikRoedLog(mlog, n); }); } catch (e) {} });
+    try { rec.addEventListener("result", function () { svar++; if (svar === 1) mikRoedLog(mlog, "result"); }); rec.addEventListener("error", function (ev) { mikRoedLog(mlog, "error:" + ((ev && ev.error) || "?")); }); rec.addEventListener("end", function () { if (svar > 1) mikRoedLog(mlog, "results i alt " + svar); }); } catch (e) {} }   /* MIKRØD: hvad iOS svarer — kun hændelser, aldrig teksten */
   /* Teksten, der stod i feltet FOER man trykkede. Alt det talte laegges efter den,
      saa en indtaling aldrig kan slette noget, kunden allerede havde skrevet. */
   TALE_BASE = felt.value || ""; TALE_FRA = 0; TALE_ANTAL = 0; TALE_SIDST = TALE_BASE; TALE_TIDER = [];
@@ -94122,7 +94164,7 @@ function taleToggle(feltId) {
   rec.onend = () => { TALE_REC = null; try { if (TALE_LYT) TALE_LYT.el.removeEventListener("input", TALE_LYT.fn); TALE_LYT = null; } catch (e) {} try { taleNiveauStop(); } catch (e) {} taleKnapVis(feltId, false); if (window.__TALE_TAST === feltId) { window.__TALE_TAST = ""; if (taleServerKan()) { taleServerToggle(feltId); return; } taleTastatur(feltId, true); return; } taleFejlVis(feltId); };
   rec.onerror = ev => { window.__TALE_FEJL = (ev && ev.error) || "fejl"; if (taleErIos() && window.__TALE_FEJL !== "aborted") { window.__TALE_FEJL = ""; window.__TALE_TAST = feltId; } try { rec.stop(); } catch(e) {} };
   /* iPhone i Safari: intet paa 6 sekunder = tastaturets diktering */
-  if (taleErIos()) setTimeout(function () { if (TALE_REC === rec && !TALE_ANTAL) { window.__TALE_TAST = feltId; try { rec.stop(); } catch (e) {} } }, 6000);
+  if (taleErIos()) setTimeout(function () { if (TALE_REC === rec && !TALE_ANTAL) { mikRoedLog(mlog, "6 s uden tekst → tastatur"); window.__TALE_TAST = feltId; try { rec.stop(); } catch (e) {} } }, 6000);
   /* KNAPPEN BLIVER ROED MED DET SAMME (Ida 19/8, koe-punkt 14: "mikrofonen skal VISE
      optagelse"). MAALT 20/8: naar mikrofonen er blokeret, naaede knappen aldrig at
      skifte — klikket saa doedt ud. Nu ses klikket altid, og kan optagelsen ikke
@@ -94131,7 +94173,7 @@ function taleToggle(feltId) {
   try { taleNiveauStart(felt); } catch (e) {}
   /* v3417: mens mikrofonen optager en note, holder lektionsvideoen pause og starter selv igen (Hans vil se videre, Mette kan ikke høre sig selv) */
   try { if (typeof LEK_AABEN !== "undefined" && LEK_AABEN && window.__LEK_SPILLER) { lekVideoPause(); const o4 = rec.onend; rec.onend = function () { try { if (o4) o4.apply(this, arguments); } catch (e4) {} try { lekVideoAfspil(); } catch (e5) {} }; } } catch (e3) {}
-  try { rec.start(); TALE_REC = rec; } catch(e) { TALE_REC = null; taleKnapVis(feltId, false); if (taleErIos()) { taleTastatur(feltId); return; } window.__TALE_FEJL = "start"; taleFejlVis(feltId); }
+  try { rec.start(); TALE_REC = rec; mikRoedLog(mlog, "rød"); } catch(e) { mikRoedLog(mlog, "start fejlede"); TALE_REC = null; taleKnapVis(feltId, false); if (taleErIos()) { taleTastatur(feltId); return; } window.__TALE_FEJL = "start"; taleFejlVis(feltId); }
 }
 /* Kan mikrofonen ikke bruges, skal det SIGES — en hvid knap, der ikke svarer, ligner
    en fejl i appen. "no-speech"/"aborted" er ikke fejl (stilhed eller eget stop). */

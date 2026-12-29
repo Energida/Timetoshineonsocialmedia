@@ -372,6 +372,17 @@ for HMV in dash kunde; do for HMB in "390 844" "1440 940"; do
   echo "$UDHM" | sed "s/^/[$HMV $1] /"
   echo "$UDHM" | grep -q "SELE HJEMMIK OK" || BS_OK=0
 done; done
+# MIKRØD (Ida 29/12 via Chef: »Microfonen bliver aldrig rød når jeg klikker på den??«): prøven, der kun tændes på Idas telefon (localStorage, Idas hold på mikrofonen i 2 sekunder). Slukket = som live (HJEMMIK ovenfor er uændret).
+# probe-mikroed.js efterligner en iPhone på hjemmeskærmen i »Ny idé«: slukket startes talegenkendelsen aldrig; tændt er knappen rød med det samme, tekst lander i feltet, intet på 6 s eller nej → tastaturet; loggen uden tekst, højst 5. Faldt på 4050.
+KMR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mikroed.js")
+for MRB in "390 844" "1440 940"; do
+  set -- $MRB
+  RAAMR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMR" 2>&1)
+  UDMR=$(echo "$RAAMR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MIKROED')
+  [ -z "$UDMR" ] && UDMR="SELE MIKROED FEJL $1: ingen maaling fra browseren"
+  echo "$UDMR" | sed "s/^/[kunde $1] /"
+  echo "$UDMR" | grep -q "SELE MIKROED OK $1" || BS_OK=0
+done
 # INDBAKKEN SOM IDEBANKEN (Ida 9/12: »overskrifter med stort« · »mangler skygger på fliserne inde i« · klik »Ja, sådan«): probe-indbakke-ovs.js paa 390 og 1440 — taeller med i Backstage-udfaldet.
 KIO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-indbakke-ovs.js")
 for IOK in "390 1200" "1440 940"; do
