@@ -37,7 +37,9 @@
     var a = await aabn(); T(!!(a.m && a.f), 'arket »Tøm hovedet« har ingen mikrofon med felt');
     if (!(a.m && a.f)) throw new Error('ingen mikrofon');
     optag.length = 0; await tryk(a.m);
-    T(optag.indexOf('start') < 0 && !TALE_SRV && !srStart.length, 'G · slukket kontakt gør noget andet end før: optager ' + optag.join(',') + ' · tale ' + srStart.length);
+    /* MIKALLE (Idas »Ja, tænd for alle« 29/12): slukket kontakt = husets talegenkendelse prøves én gang, aldrig serveren */
+    T(optag.indexOf('start') < 0 && !TALE_SRV && srStart.length === 1, 'G · slukket kontakt gør noget andet end husets mikrofon (MIKALLE): optager ' + optag.join(',') + ' · tale ' + srStart.length);
+    try { if (TALE_REC) TALE_REC.stop(); } catch (e) {} await V(100);
 
     /* B–E · tændt */
     TALESERVER_TAENDT = true;

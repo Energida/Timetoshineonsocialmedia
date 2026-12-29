@@ -1,6 +1,6 @@
 /* MIKRØD (Ida 29/12 via Chef: »Microfonen bliver aldrig rød når jeg klikker på den??« · »det har altså virket før??«) — prøven, der KUN tændes på Idas egen telefon.
    Efterligner en iPhone på hjemmeskærmen med en falsk talegenkendelse (ingen lyd, intet gemmes) og trykker på mikrofonen i »Ny idé«:
-   S  slukket (standard, som live/HJEMMIK): talegenkendelsen startes aldrig, feltet får fokus, intet logges, og et hold på mikrofonen tænder intet, når man ikke er Ida.
+   S  slukket (MIKALLE 29/12, Idas »Ja, tænd for alle«): husets mikrofon prøves for alle (rød, én start), intet logges, og et hold på mikrofonen tænder intet, når man ikke er Ida.
    T  tændt (kun via Idas hold på 2 sekunder): knappen er rød med det samme, og tekst fra talegenkendelsen lander i feltet; intet på 6 sekunder → tilbage til tastaturet (hvid knap, feltet har fokus);
       iOS siger nej → tastaturet; ingen grå linje. Loggen på enheden har hændelserne med millisekunder, aldrig teksten; højst 5 forsøg; holdet viser loggen og »Sluk prøven« slukker. */
 (async function () {
@@ -36,9 +36,10 @@
     if (!f || !k) throw new Error("»Ny idé« har ingen mikrofon at trykke på");
     /* S · slukket */
     STARTS = 0; try { f.blur(); } catch (e) {} k.click(); await V(120);
-    tjek(STARTS === 0, "slukket: talegenkendelsen blev startet på hjemmeskærmen (skal være som live, HJEMMIK)");
-    tjek(document.activeElement === (document.getElementById(fid) || f), "slukket: feltet fik ikke fokus (tastaturet)");
-    tjek(logL().length === 0, "slukket: der blev logget " + logL().length + " forsøg");
+    tjek(STARTS === 1, "slukket: husets mikrofon blev ikke prøvet på hjemmeskærmen (" + STARTS + " starter) — efter Idas »Ja, tænd for alle« 29/12 gælder vejen alle (MIKALLE)");
+    tjek(roed(k), "slukket: mikrofonen blev ikke rød ved trykket (MIKALLE)");
+    tjek(logL().length === 0, "slukket: der blev logget " + logL().length + " forsøg — loggen er kun Idas, når kontakten er tændt");
+    await ryd();
     /* S · et hold uden Ida-login tænder intet, og trykket bagefter er et almindeligt tryk */
     window.mikRoedErIda = async function () { return false; };
     STARTS = 0; await hold(document.getElementById("taleKnap_" + fid) || k);
@@ -87,8 +88,10 @@
     if (vis) { var pre = (vis.querySelector("pre") || vis).textContent; tjek(/talegenkendelse ja · hjemmeskærm ja/.test(pre) && (pre.match(/^\d\. /gm) || []).length === 5, "loggen viser ikke de 5 forsøg som tekst");
       var sl = [].filter.call(vis.querySelectorAll("button"), function (b) { return /Sluk prøven/.test(b.textContent); })[0]; tjek(!!sl, "loggen har ingen »Sluk prøven«"); if (sl) sl.click(); await V(150); }
     tjek(localStorage.getItem(NOEGLE) !== "1", "»Sluk prøven« slukkede ikke");
-    await ryd(); STARTS = 0; k = document.getElementById("taleKnap_" + fid) || k; k.click(); await V(120);
-    tjek(STARTS === 0, "efter »Sluk prøven« startes talegenkendelsen stadig på hjemmeskærmen");
+    await ryd(); SVAR = "intet"; STARTS = 0; k = document.getElementById("taleKnap_" + fid) || k; k.click(); await V(120);
+    var nLog = logL().length; await V(200);
+    tjek(STARTS === 1 && roed(document.getElementById("taleKnap_" + fid) || k), "efter »Sluk prøven« prøves husets mikrofon ikke længere (MIKALLE: vejen gælder alle)");
+    await ryd(); tjek(logL().length === nLog, "efter »Sluk prøven« logges der stadig");
     /* RESERVEVEJEN: ordet »mikrofonprøve« i feltet + tryk på mikrofonen */
     window.mikRoedErIda = async function () { return false; };
     await ryd(); STARTS = 0; f = document.getElementById(fid) || f; f.value = "mikrofonprøve"; k = document.getElementById("taleKnap_" + fid) || k;

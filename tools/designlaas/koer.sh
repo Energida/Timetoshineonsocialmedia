@@ -362,6 +362,8 @@ done; done
 # probe-hjemmik.js efterligner en iPhone og trykker på mikrofonen i Backstage (Tøm hovedet · To-do) og kundesiden (Ny idé · Idébanken) paa 390 og 1440 — paa hjemmeskærmen startes
 # talegenkendelsen aldrig (iOS giver den ikke dér, WebKit 225298, og spurgte om lov hver gang) og feltet faar fokus; ingen grå linje »Tryk i feltet …«, heller ikke i Safari efter 6 sek. eller ved nej.
 # Faldt paa live 3794 (10 fund pr. flade), bestaar med rettelsen.
+# ÆNDRET EFTER IDAS KLIK 29/12 (MIKALLE): Ida på sin egen iPhone fra hjemmeskærmen, ordret »Rød, og den skrev tekst«, og i kundeporten »Ja, tænd for alle«: nu kræves den røde mikrofon med én start, et tryk mere stopper,
+# og intet på 6 s / nej / startfejl → tastaturet. Kravet »ingen grå linje« står uændret. Faldt på 4052 (dc8ade79).
 KHM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemmik.js")
 for HMV in dash kunde; do for HMB in "390 844" "1440 940"; do
   set -- $HMB
