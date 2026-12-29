@@ -75,6 +75,21 @@
         var lk = document.querySelector('#arkSlor .ark-luk'); if (lk) { set++; T(!lk.getClientRects().length, 'H · ' + andre[a2][0] + ': .ark-luk ses (skal være skjult, reglen 7/10)'); } }
       T(set >= 2, 'H · kun ' + set + ' andre ark med .ark-luk målt');
       try { arkLuk(true); } catch (e) {} await V(250); await aabn();
+      /* I · øjelinjen står aldrig under krydset: lang opslagstitel, én linje, klippet med »…« (Chef 29/12) */
+      try { arkLuk(true); } catch (e) {} await V(250);
+      var lang = IDEER.find(function (x) { return String(x.id) === id; }); var gl = lang.titel;
+      for (var ti of ['Tre looks med vinterstøvler', 'Tre looks med vinterstøvler til den travle mor der også vil se godt ud i december']) {
+      lang.titel = ti; try { arkLuk(true); } catch (e) {} await V(250); await aabn(); var ey = document.querySelector('#arkSlor .ark-eye'), kx = knap('.ark-kryds');
+      if (ey && kx) { var re = ey.getBoundingClientRect(), rk = kx.getBoundingClientRect(), cs = getComputedStyle(ey);
+        var rg = document.createRange(); rg.selectNodeContents(ey); var synl = { l: re.left + parseFloat(cs.paddingLeft), r: re.right - parseFloat(cs.paddingRight) };
+        var under = [].filter.call(rg.getClientRects(), function (q) { var l = Math.max(q.left, cs.overflow === 'hidden' ? synl.l : -1e9), r = Math.min(q.right, cs.overflow === 'hidden' ? synl.r : 1e9); return r > l && r > rk.left - 8 && l < rk.right && q.bottom > rk.top && q.top < rk.bottom; });
+        var kant = re.right - parseFloat(cs.paddingRight); T(!(re.bottom > rk.top && re.top < rk.bottom) || kant <= rk.left - 8 + 0.5, 'I · øjelinjens tekstfelt når ind til krydset (højre kant ' + Math.round(kant) + ', krydset ' + Math.round(rk.left) + ', skal være 8 px fri)');
+        T(!under.length, 'I · øjelinjens tekst går ind under krydset (eller nærmere end 8 px): ' + under.map(function (q) { return Math.round(q.left) + '–' + Math.round(q.right); }).join(', ') + ' mod krydset ' + Math.round(rk.left) + '–' + Math.round(rk.right));
+        T(re.height <= parseFloat(cs.lineHeight || 0) * 1.5 + 2 || re.height <= 20, 'I · øjelinjen står på mere end én linje (' + Math.round(re.height) + ' px)');
+        T(ey.scrollWidth > ey.clientWidth ? cs.textOverflow === 'ellipsis' : true, 'I · den lange titel klippes ikke med »…«'); }
+      else T(false, 'I · øjelinjen eller krydset findes ikke');
+      }
+      lang.titel = gl; try { arkLuk(true); } catch (e) {} await V(250); await aabn();
       var ark = document.querySelector('#arkSlor .ark'); if (ark) { var ra = ark.getBoundingClientRect(); T(ra.left >= -0.5 && ra.right <= W + 0.5, 'arket går over skærmkanten (' + Math.round(ra.left) + '–' + Math.round(ra.right) + ')'); }
     }
   } catch (e) { fejl.push('prøven fejlede: ' + (e && e.message)); }
