@@ -67217,6 +67217,10 @@ function hfOpgaver(tlf) {
   const f = hfFilter(), pl = hfPersoner(), pv = hfPersonValgt(pl), man = hfMandag(), son = new Date(man); son.setDate(son.getDate() + 6);
   const idag = huIso(new Date()), tre = new Date(); tre.setDate(tre.getDate() + 3); const iTre = huIso(tre), fra = huIso(man), til = huIso(son);
   const iVindue = function (iso, ingenDato) { if (f === "alle") return true; if (!iso) return false; return f === "idag" ? iso <= (ingenDato ? idag : iTre) : (iso >= fra && iso <= til); };
+  /* OPGAVESYNLIG (Idas fejl 29/12 via Chef: »når man giver en opgave inde på et stykke content … så har vi haft problemer med, at det ikke kom frem ud på forsiden«): en opgave følger samme vindue som et opslag — under »I dag« frist senest i dag + 3 (og alt overskredet);
+     en opgave uden frist står under »I dag« og under den aktuelle uge (og under »Alle«), nederst efter dem med frist; en anden uge viser kun opgaver med frist i den uge. Spærre OPGAVESYNLIG. */
+  const opgVindue = function (iso) { if (f === "alle") return true; if (!iso) return f === "idag" || HU_OFF === 0; return f === "idag" ? iso <= iTre : (iso >= fra && iso <= til); };
+  const opgNy = (function () { try { return !huYgtFoer8(); } catch (e) { return true; } })();   /* OPGAVESYNLIG-VAGT: YOU GOT THIS uændret, til Ida har klikket ja (kundeporten); fjernes som egen udgave ved at sætte opgNy = true */
   const rk = [];
   const fl = hfFl(), dagT = function (iso) { if (!iso || f === "idag") return ""; const d = new Date(String(iso).slice(0, 10) + "T12:00:00"); return '<i class="hf-sttl">' + HF_DAG3[d.getDay()] + ". " + d.getDate() + ". " + HF_MDRL[d.getMonth()] + '</i>'; };
   (IDEER || []).forEach(function (x) {
@@ -67227,7 +67231,7 @@ function hfOpgaver(tlf) {
   });
   if (!pv || pv === "*" || pv === hfMig(pl)) { (OPGAVER || []).forEach(function (o) {
     if (!o || o.done || o.aktiv === false || (typeof opgaveErTilMig === "function" && !opgaveErTilMig(o))) return;
-    const iso = o.deadline ? String(o.deadline).slice(0, 10) : ""; if (!iVindue(iso, true)) return;
+    const iso = o.deadline ? String(o.deadline).slice(0, 10) : ""; if (!(opgNy ? opgVindue(iso) : iVindue(iso, true))) return;
     rk.push({ d: iso || "9999", h: '<div class="hf-rk' + (fl ? ' hf-opg' : '') + '" role="button" tabindex="0" onclick="haengRetAabn(\'' + esc(String(o.id)) + '\')" onkeydown="if(event.key===\'Enter\'){event.preventDefault();haengRetAabn(\'' + esc(String(o.id)) + '\')}"><span class="hf-cirp"><button type="button" class="hf-cir hf-cir-k" aria-label="Markér som gjort" onclick="event.stopPropagation();hjemUgeDone(\'' + esc(String(o.id)) + '\', this)"></button></span><div class="hf-rt"><b>' + esc(o.titel || "") + '</b>' + (fl && dagT(iso) ? '<span class="hf-chs">' + dagT(iso) + '</span>' : '') + '</div></div>' });
   }); }
   rk.sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : 0); });

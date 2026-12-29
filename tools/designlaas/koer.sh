@@ -2033,6 +2033,16 @@ for HFL in "390 844" "1440 940"; do
   echo "${UDHFL:-SELE HFLAVET FEJL $1: ingen maaling}"
   echo "$UDHFL" | grep -q "SELE HFLAVET OK $1" || HERO_OK=0
 done
+# OPGAVESYNLIG (ren fejl 29/12, Idas egen melding via Chef): en opgave på kundens Forside følger opslagets vindue under »I dag« (frist senest i dag + 3), og en opgave uden frist står under »I dag« og den aktuelle uge, nederst.
+# probe-opgavesynlig.js: fem opgaver (i dag, i morgen, +3, +4, uden frist) under »I dag«, ugen og »Alle« på Forsiden og telefonens Content kalender, i dag, 31/12 og 1/1; YOU GOT THIS uændret bag vagten. Faldt på 4046.
+KOSY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgavesynlig.js")
+for OSYB in "390 844" "1440 940"; do
+  set -- $OSYB
+  RAAOSY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 --screenshot="$MAAL/opgavesynlig-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KOSY" 2>&1)
+  UDOSY=$(echo "$RAAOSY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPGAVESYNLIG')
+  echo "${UDOSY:-SELE OPGAVESYNLIG FEJL $1: ingen maaling}"
+  echo "$UDOSY" | grep -q "SELE OPGAVESYNLIG OK $1" || HERO_OK=0
+done
 # STORYTX (ren fejl 22/12, regel 6; UX-traaden paa live): feltet under »Tekster« i storyserien skar teksten over paa 390 (et felt paa en linje, der foerst voksede ved skrivning).
 # probe-storytx.js aabner en story-brief med lang tekst og lang pladsholder og kraever, at hvert felt viser hele teksten. Faldt paa 3925, bestaar efter.
 KSTX=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-storytx.js")
