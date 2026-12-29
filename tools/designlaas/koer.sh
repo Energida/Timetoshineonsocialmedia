@@ -4584,6 +4584,15 @@ for TOSB in "390 844" "1440 940"; do
   echo "${UDTOS:-SELE TOMSLET FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDTOS" | grep -q "SELE TOMSLET OK $1" || HERO_OK=0
 done
+# REFLSPRING (Ida 29/12 kl. 09.35 via Chef: »der skal tilføjes en spring over knap her«): refleksionen efter »Ja, postet« — Spring over ses under Gem (samme bredde og højde, 12 px), Gem og Spring over går videre trin for trin, skrevet tekst gemmes ved Spring over, kryds og Escape, .ark-luk stadig skjult i andre ark. Måles med kontakten tændt (REFLSPRING_TIL), til Ida har klikket ja; faldt på 98562304 (4046).
+KRFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('try { REFLSPRING_TIL = true; } catch (e) {}\n'+open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-reflspring.js")
+for RFSRB in "390 844" "1440 940"; do
+  set -- $RFSRB
+  RAARFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=150000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRFS" 2>&1)
+  UDRFS=$(echo "$RAARFS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE REFLSPRING')
+  echo "${UDRFS:-SELE REFLSPRING FEJL $1: ingen maaling}"
+  echo "$UDRFS" | grep -q "SELE REFLSPRING OK $1" || HERO_OK=0
+done
 # ENTER-TEGNET PAA COMPUTEREN, PILEN KUN PAA TELEFONEN (Ida 24/11 paa v3452: »nu er det pilen i skrivefeltet der er blevet som mobil … låse computersymbolet alle steder«).
 # probe-enter.js paa 1440, kundeappen (sider, briefen i fem formater med alle trin + Optag/Post, ark med felter) og Backstage (13 sider + ark): ingen synlig pil op ved et
 # skrivefelt, ↵ i hver tilfoej-raekke, og ingen tekst under mikrofon/skraldespand/↵. Modproevet paa v3457: roed (karrusellens hook, hashtags, soegefeltet).
