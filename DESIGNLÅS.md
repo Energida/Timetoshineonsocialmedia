@@ -10,7 +10,7 @@
 > ═══════════════════════════════════════════════════════════════
 
 ## 29. december · REFLEKSIONEN FÅR »SPRING OVER« · UNDTAGELSE FRA »KRYDS PÅ ALLE POPUPS« (Ida 29/12 kl. 09.35 via Chef, med billede af arket »Refleksion · … · Hvad gik godt?«, ordret: »der skal tilføjes en spring over knap her«; bygget SLUKKET bag REFLSPRING_TIL, venter på Idas klik på det byggede)
-- **Kun refleksionsarket** (efter »Ja, postet«) viser arkets egen »Spring over« (`.ark-luk`) under »Gem«: samme bredde og højde som »Gem«, centreret, hvid med grå kant, 12 px imellem (låsene 14/12 og 17/12 om lange, centrerede knapper). På telefonen står de i fuld bredde over hinanden.
+- **Kun refleksionsarket** (efter »Ja, postet«) viser arkets egen »Spring over« (`.ark-luk`) under »Gem«: samme bredde og højde som »Gem«, centreret, husets hvide knap (`.ark-knap`, hvid med husets skygge), 12 px imellem (låsene 14/12 og 17/12 om lange, centrerede knapper). På telefonen står de i fuld bredde over hinanden.
 - **Undtagelse fra reglen 7/10** (»bankens kryds på alle popups, ingen Annullér«, `.ark-luk` skjult). Reglen gælder uændret for alle andre popups; ingen anden popup får knappen tilbage. (Velkomstens profilspørgsmål har allerede sin egen undtagelse, `.ark.vk-profil .ark-luk`, og er urørt.)
 - **Gem** gemmer svaret og går til næste spørgsmål. **Spring over** går til næste spørgsmål uden at gemme dette; står der skrevet tekst, gemmes den først. På det sidste spørgsmål lukker begge arket. Prikkerne følger spørgsmålet.
 - **Krydset og Escape** gemmer skrevet tekst først og lukker så hele refleksionen (Idas regel 15/12: kundens svar må aldrig gå tabt; swipet gjorde det allerede). Klik udenfor er uændret.
