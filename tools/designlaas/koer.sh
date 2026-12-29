@@ -2612,6 +2612,16 @@ for IKB in "390 844" "1440 940"; do
   echo "${UDIK:-SELE IBKLOKKE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIK" | grep -q "SELE IBKLOKKE OK $1" || HERO_OK=0
 done
+# KLOKKEPRIK (Ny kunde-tråden 29/12 via Chef, nr. 7: »efter læsning er tallet væk, men den røde prik på klokken bliver stående, også ved næste login«): prikken talte hele orienteringen, læst eller ej.
+# probe-klokkeprik.js hos YOU GOT THIS-proevekunden: ulæst = tallet 1 uden prik; læst = intet tal og ingen prik, med det samme og efter Hjem forfra; et ønske-svar tæller til Set. Faldt på 4050 (d16fbfdb).
+KKP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-klokkeprik.js")
+for KPB in "390 844" "1440 940"; do
+  set -- $KPB
+  RAAKP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DRINGKOBING2026&bred=$1&hoej=$2&kode=$KKP" 2>&1)
+  UDKP=$(echo "$RAAKP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KLOKKEPRIK')
+  echo "${UDKP:-SELE KLOKKEPRIK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
+  echo "$UDKP" | grep -q "SELE KLOKKEPRIK OK $1" || HERO_OK=0
+done
 # EN BESKED FRA IDA FORSVINDER IKKE VED KLIK (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): et klik paa flisen skjulte beskeden for altid (ibSetMark + filter).
 # probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0
 # (16/12) Proeven slukker kundens indbakke A under maalingen; samme krav med A taendt (listen → tryk → aaben, laest, tallet falder, Slet) maales i probe-ibk.js »laest-kravet«, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
