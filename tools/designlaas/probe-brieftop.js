@@ -5,7 +5,10 @@
 var hvornaarVidere = async function (V) { var vis = function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; var dt = [].find.call(document.querySelectorAll("#bsFlytMenu .ftf-dt"), vis); if (!dt) return false;
   var md = new Date(); md.setDate(md.getDate() + 3); var iso = md.getFullYear() + "-" + String(md.getMonth() + 1).padStart(2, "0") + "-" + String(md.getDate()).padStart(2, "0");
   var pl = [].find.call(dt.querySelectorAll("button, [onclick]"), vis); if (pl) { pl.click(); await V(1200); }
-  var dg = [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && (x.getAttribute("onclick") || "").indexOf("datoArkVaelg('" + iso + "')") > -1; }); if (dg) { dg.click(); await V(1500); }
+  /* DATOSKIFT (29/12): i dag + 3 kan ligge i næste måned (29/12 → 1/1); arket viser én måned, så prøven bladrer frem med pilen som en kunde. */
+  var dagKnap = function () { return [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && (x.getAttribute("onclick") || "").indexOf("datoArkVaelg('" + iso + "')") > -1; }); };
+  var dg = dagKnap(); for (var mf = 0; !dg && mf < 2; mf++) { var frem = [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && /datoArkSkift\(\s*1\s*\)/.test(x.getAttribute("onclick") || ""); }); if (!frem) break; frem.click(); await V(600); dg = dagKnap(); }
+  if (dg) { dg.click(); await V(1500); }
   var nx = [].find.call(document.querySelectorAll("#bsFlytMenu button"), function (b) { return vis(b) && /^Næste$/.test((b.innerText || "").trim()); }); if (nx) { nx.click(); await V(1800); }
   return true; };
 
