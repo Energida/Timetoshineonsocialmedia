@@ -4585,7 +4585,8 @@ for TOSB in "390 844" "1440 940"; do
   echo "$UDTOS" | grep -q "SELE TOMSLET OK $1" || HERO_OK=0
 done
 # REFLSPRING (Ida 29/12 kl. 09.35 via Chef: »der skal tilføjes en spring over knap her«): refleksionen efter »Ja, postet« — Spring over ses under Gem (samme bredde og højde, 12 px), Gem og Spring over går videre trin for trin, skrevet tekst gemmes ved Spring over, kryds og Escape, .ark-luk stadig skjult i andre ark. Måles med kontakten tændt (REFLSPRING_TIL), til Ida har klikket ja; faldt på 98562304 (4046).
-KRFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('try { REFLSPRING_TIL = true; } catch (e) {}\n'+open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-reflspring.js")
+# Tændt 29/12 ca. kl. 17 (Idas »Ja, læg den ud«): prøven måler træet, som det er — ingen tænding i prøven.
+KRFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-reflspring.js")
 for RFSRB in "390 844" "1440 940"; do
   set -- $RFSRB
   RAARFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=150000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KRFS" 2>&1)
