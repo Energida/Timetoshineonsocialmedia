@@ -8,7 +8,7 @@ var hvornaarVidere = async function (V) { var vis = function (b) { var r = b.get
   /* DATOSKIFT (29/12): i dag + 3 kan ligge i næste måned (29/12 → 1/1); arket viser én måned, så prøven bladrer frem med pilen som en kunde. */
   var dagKnap = function () { return [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && (x.getAttribute("onclick") || "").indexOf("datoArkVaelg('" + iso + "')") > -1; }); };
   var dg = dagKnap(); for (var mf = 0; !dg && mf < 2; mf++) { var frem = [].find.call(document.querySelectorAll("[onclick]"), function (x) { return vis(x) && /datoArkSkift\(\s*1\s*\)/.test(x.getAttribute("onclick") || ""); }); if (!frem) break; frem.click(); await V(600); dg = dagKnap(); }
-  if (dg) { dg.click(); await V(1500); }
+  if (dg) { dg.click(); await V(1500); } else if (pl) { window.__BRIEFTOP_DAG = "dagen " + iso + " stod ikke i datoarket"; }   /* en dag, der ikke findes, er en fejl (Chef 29/12) */
   var nx = [].find.call(document.querySelectorAll("#bsFlytMenu button"), function (b) { return vis(b) && /^Næste$/.test((b.innerText || "").trim()); }); if (nx) { nx.click(); await V(1800); }
   return true; };
 
@@ -38,6 +38,7 @@ var hvornaarVidere = async function (V) { var vis = function (b) { var r = b.get
         /* 23/11: trinene står nu Indholdssøjle → Format → Navn, så første trin har ingen »Reel«: står intet valgt på trinnet, vælges det første valg (en indholdssøjle eller et format), før »Næste« trykkes */
         var ch = [].filter.call(document.querySelectorAll("#bsFlytMenu .ark-chip"), function (b) { return b.getClientRects().length; }); if (ch.length && !ch.some(function (b) { return b.classList.contains("on"); })) { ch[0].click(); await V(600); continue; }
         var nx = kn.filter(function (b) { return /^Næste$/.test((b.innerText || "").trim()); })[0]; if (!nx) break; nx.click(); await V(1200); }
+      if (window.__BRIEFTOP_DAG) fejl.push("»Nyt opslag«: " + window.__BRIEFTOP_DAG);
       if (!set) fejl.push("»Nyt opslag«: fandt ikke trinnet med »Tilbage« under den røde knap"); try { bsFlytLuk(); } catch (e) {} } }
   } catch (e) { fejl.push("proben fejlede: " + (e && e.message)); }
   fejl.forEach(function (f) { console.log("SELE BRIEFTOP FEJL " + innerWidth + ": " + f); });
