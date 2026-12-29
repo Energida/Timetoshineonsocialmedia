@@ -55,6 +55,9 @@ UDSF=$(node "$ROD/tools/designlaas/sdforloeb-kilde.mjs" "$ROD" 2>&1); echo "$UDS
 # YGTLINJE (Chef 28/12, REN FEJL set ved 390: velkomstmailens overskrift delte »YOU / GOT THIS«; Idas regel 26/12): mail-send (velkomsten) og appens forhaandsvisning holder forloebsnavnet samlet.
 # Modproevet: faldt paa stakken foer rettelsen (4 fund), bestaar efter (6 tjek); selvkontrol med mail-send uden indpakning (2 fund) og med en af appens fire kopier uden (1 fund) faldt. Ingen Chrome, intet net.
 UDYL=$(node "$ROD/tools/designlaas/ygtlinje-kilde.mjs" "$ROD" 2>&1); echo "$UDYL"; echo "$UDYL" | grep -q "SELE YGTLINJE OK" || { echo "SELE LAAS FEJL: YOU GOT THIS kan deles over to linjer i en kundemail"; exit 1; }
+# UNDERTEKST24 (Idas svar 29/12 via Chef: »Ja, ret til 24 timer«): raekken for paamindelsen om adgangskode i Backstage › Mails hedder »24 timer uden adgangskode« og siger »24 timer efter koebet«, som profil-mail goer (koebTid < 86400000 ms). Id'et »48t« er uaendret.
+# Modproevet: faldt paa 4058 (9 fund), bestaar med rettelsen (8 tjek); selvkontrol med det gamle navn i en probe og med v2835-linjen i DESIGNLAAS aendret faldt. Ingen Chrome, intet net.
+UDU24=$(node "$ROD/tools/designlaas/undertekst24-kilde.mjs" "$ROD" 2>&1); echo "$UDU24"; echo "$UDU24" | grep -q "SELE UNDERTEKST24 OK" || { echo "SELE LAAS FEJL: raekken for paamindelsen om adgangskode siger ikke 24 timer, som profil-mail goer"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).

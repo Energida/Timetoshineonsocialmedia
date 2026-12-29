@@ -2,7 +2,7 @@
    forloeb-mail + uret er lagt op slukket på serveren. Appen skal vide det, ellers står »7 dage uden første lektion« som »Kan ikke sende endnu«,
    og en tænding uden tidspunkt (mail_tekster.<id>.taendt) får aldrig forloeb-mail til at sende.
    1 · »7 dage uden første lektion« uden tekst: »Slukket«, kontakten kan bruges · med tekst og tændt: »Kører«
-   2 · »48 timer uden adgangskode« kan stadig ikke tændes (profil-mail kræver den nye login-indgang)
+   2 · »24 timer uden adgangskode« kan stadig ikke tændes (profil-mail kræver den nye login-indgang)
    3 · tænd gemmer aktiv + tidspunktet; sluk gemmer aktiv false · kvitteringen lover ikke, at der ikke sendes
    4 · Automatiske mails (dashboardet) tæller en tændt forløbsmail som kørende med samme regel. Prøvedata, intet sendes, intet skrives. */
 setTimeout(async function () {

@@ -1,6 +1,6 @@
 /* AUTOMAIL2 — EMAILFLOWETS KLADDER I MAILS (Idas tekster godkendt 8/12 »Ja, godkendt«; forloeb-mail lagt op slukket 21/12, AUTOMAIL1).
    1 · de seks forløbsmails står i Automatiske mails med Idas emne og tekst, slukket, og kan tændes (afsenderen findes)
-   2 · »48 timer uden adgangskode« er uændret og låst (ejes af profil-mail) · der er INGEN ny velkomst (den venter på mail-send; ellers to velkomster)
+   2 · »24 timer uden adgangskode« er uændret og låst (ejes af profil-mail) · der er INGEN ny velkomst (den venter på mail-send; ellers to velkomster)
    3 · forhåndsvisningen erstatter {lektion} og viser »Tekst under knappen« i samme flise som knappen. Prøvedata, intet sendes, intet skrives. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); };
@@ -20,7 +20,7 @@ setTimeout(async function () {
       ok(m && String(m.emne || "").trim() && mailsHarTekst(m), "1 · " + id + " har ikke Idas emne og tekst");
       var r = m && rk[m.navn]; ok(r && r.s === "Slukket" && r.k && !r.k.disabled, "1 · »" + (m ? m.navn : id) + "« står ikke som Slukket med en kontakt, der kan bruges (" + (r ? r.s : "ingen række") + ")"); });
     var m48 = mailsFind("48t"), r48 = m48 && rk[m48.navn];
-    ok(m48 && m48.navn === "48 timer uden adgangskode" && r48 && r48.s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && r48.k.disabled, "2 · »48 timer uden adgangskode« er ændret eller kan tændes (" + (r48 ? r48.s : "") + ")");
+    ok(m48 && m48.navn === "24 timer uden adgangskode" && r48 && r48.s === (typeof MAILSSLET_TIL !== "undefined" && MAILSSLET_TIL ? "Ikke bygget endnu" : "Kan ikke sende endnu") && r48.k.disabled, "2 · »24 timer uden adgangskode« er ændret eller kan tændes (" + (r48 ? r48.s : "") + ")");
     ok(!mailsFind("velkomst_ny") && MAILS_STD.filter(function (m) { return /velkomst/i.test(m.id); }).length === 1, "2 · der er kommet en ny velkomst — kunden ville få to");
     /* 3 · forhåndsvisningen */
     var h = mailsHtml(mailsFind("fortsaet"), { marker: false, navn: "Mette", kollegakode: "YGT-EKSEMPEL", lektion: "Hvem er du?" });
