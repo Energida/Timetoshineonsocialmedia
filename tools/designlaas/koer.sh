@@ -2956,9 +2956,10 @@ done
 # KALUDGAVE1 (KALFLISER, DESIGNLAAS 29/12; Idas ord 22/12 samlet af Chef 29/12): probe-kaludgave1.js taender kontakten KALFLISER og kraever i Contentkalenderen paa 390, 1200 og 1440 med store data
 # (lang titel, fire personer, forslag, stories med 1/3/8 slides, anden skabelon, tom story, uge 53 -> uge 1, forslag -> opslag): »OPSLAG · person« over titlen (ikke formatet), titel og etiket paa én linje med »…«,
 # storyens titel = skabelonens navn, ingen status paa story, kun antallet, appens eget story-symbol, story #F4F7FA med graa kant og kontrast >= 4,5, forslag stiplet 1,5 px #686868 uden fyld og skygge.
+# Tillaeg 29/12 (Chef efter billederne): titelklip uden mellemrum foer »…« paa opslag, forslag og story, fjorten dage og dagsvisningen, og 1024.
 # Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
 KKFU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kaludgave1.js")
-for KKFUB in "390 844" "1200 900" "1440 940"; do
+for KKFUB in "390 844" "1024 768" "1200 900" "1440 940"; do
   set -- $KKFUB
   RAAKKFU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFU" 2>&1)
   UDKKFU=$(echo "$RAAKKFU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALUDGAVE1')
@@ -2967,17 +2968,18 @@ for KKFUB in "390 844" "1200 900" "1440 940"; do
 done
 # KALCHIPS (KALFLISER, DESIGNLAAS 29/12; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalchips.js med kontakten KALFLISER taendt — én hel soejlechip pr. opslag inde i flisen, ingen chip paa story,
 # ingen chip gentager etiket, titel, person eller format, forslagets chip inde i den stiplede kant, og den lange titel med fire personer goer ikke flisen hoejere. 390, 1200 og 1440.
+# Tillaeg 29/12 (Chef: »CHIPPEN må aldrig brydes«): chippen paa én linje med »…« (hoejden = én linje) ved 390, 1024, 1200 og 1440, aldrig koden alene.
 # Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
 KKFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalchips.js")
-for KKFCB in "390 844" "1200 900" "1440 940"; do
+for KKFCB in "390 844" "1024 768" "1200 900" "1440 940"; do
   set -- $KKFCB
   RAAKKFC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFC" 2>&1)
   UDKKFC=$(echo "$RAAKKFC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALCHIPS')
   echo "${UDKKFC:-SELE KALCHIPS FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
   echo "$UDKKFC" | grep -q "SELE KALCHIPS OK $1" || HERO_OK=0
 done
-# HJEMSTORY (KALFLISER, Chef 29/12: »Med kontakten slukket skal kunden se præcis det samme som i dag«): probe-hjemstory.js — kontakten KALFLISER findes og er slukket, Kalenderen slukket er som i dag
-# (storyen med egen titel og »Ikke startet · 3 stories«, ingen .kalfl), og Hjem er tegn for tegn den samme taendt og slukket. 390 og 1440. Modproevet: falder paa live 98562304 (kontakten findes ikke), bestaar paa grenen.
+# HJEMSTORY (KALFLISER, Chef 29/12: »Med kontakten slukket skal kunden se præcis det samme som i dag« og »HJEM FØLGER MED«): probe-hjemstory.js — kontakten KALFLISER findes og er slukket, Kalenderen og Forsiden slukket er som i dag
+# (storyen med egen titel og »Ikke startet · 3 stories«, ingen .kalfl), og taendt er Forsidens raekke og Kalenderens flise ens for opslag, forslag og story. 390 og 1440. Modproevet: falder paa live 98562304 (kontakten findes ikke), bestaar paa grenen.
 KKFH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjemstory.js")
 for KKFHB in "390 844" "1440 940"; do
   set -- $KKFHB

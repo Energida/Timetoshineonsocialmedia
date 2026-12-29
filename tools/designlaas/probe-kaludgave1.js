@@ -8,6 +8,7 @@
    · forslag → opslag: når forslaget godkendes (status Planlagt), bliver flisen et hvidt opslag med »OPSLAG · Annette«
    Telefon (390; dagsrækkerne i Kalenderen og uge 53 → uge 1): samme etiket, storyens titel og antal uden status, appens eget story-symbol (TOEM_IK.story, ikke den stiplede cirkel),
    storyens lyse flade med grå kant og skygge og hvidt ikonfelt, forslaget stiplet uden fyld og skygge med hvidt ikonfelt og kant #DEDEDE, rækkerne lige høje og lige brede, titlen på én linje.
+   TITELKLIP (Chef 29/12): lange titler på opslag, forslag og story klippes med »…« uden mellemrum før. Fjorten dage og dagsvisningen måles også (1024, 1200, 1440).
    Faldt på live 98562304 (udgave 4046), består på grenen kalfliser. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
@@ -21,6 +22,10 @@ setTimeout(async function () {
   var kontrast = function (a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   var afstand = function (a, b) { return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b); };
   var bagved = function (e) { var p = e.parentElement; while (p) { var c = rgb(getComputedStyle(p).backgroundColor); if (c && c.a > 0.5) return c; p = p.parentElement; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  var hel = function (e) { return e ? ren(e.getAttribute("data-hel") || e.textContent) : ""; };
+  /* TITELKLIP (Chef 29/12): en klippet titel slutter med et tegn og »…«, aldrig mellemrum før »…«, er begyndelsen af titlen, og CSS skærer intet af */
+  var klip = function (e, hvad) { if (!e) return; var vis = e.textContent, h = hel(e); tjek(!/\s…$/.test(vis), hvad + ": mellemrum før »…« (»" + vis.slice(-16) + "«)"); tjek(e.scrollWidth <= e.clientWidth + 1, hvad + ": teksten skæres af CSS (" + e.scrollWidth + " > " + e.clientWidth + "), ikke ved et helt tegn"); if (/…$/.test(vis)) tjek(h.indexOf(vis.slice(0, -1)) === 0, hvad + ": den klippede tekst »" + vis + "« er ikke begyndelsen af »" + h.slice(0, 40) + "«"); return /…$/.test(vis); };
+  var klippet = {};
   var stiplet = function (cs) { var bi = decodeURIComponent(cs.backgroundImage || ""); return /stroke-dasharray='6 4'/.test(bi) && /#686868/i.test(bi) && /stroke-width='3'/.test(bi); };
   var tomFlade = function (cs) { var c = rgb(cs.backgroundColor); return !c || c.a === 0; };
   try {
@@ -30,23 +35,24 @@ setTimeout(async function () {
     var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     var idag = new Date(); idag.setHours(12, 0, 0, 0); var D = iso(idag);
     var serie = function (k) { var a = []; for (var i = 0; i < k; i++) a.push({ t: "Tekst " + (i + 1), q: "Spørgsmål " + (i + 1) }); a.push({ t: "", q: "", s: ["", ""], m: "" }); return a; };
+    var FLANG = "Sådan arbejder vi med farver i butikken, i vinduerne og på hjemmesiden", SLANG = "Spørgsmål og svar fra kunderne i butikken hele ugen";
     var LANG = "3 underholdningsideer til julens fest med hele familien, naboerne og kollegerne fra kontoret";
     var DATA = [
       { id: "kfl-o1", titel: "Bag kulissen i køkkenet", type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } },
       { id: "kfl-o2", titel: LANG, type: "Karrusel", format: "Karrusel", status: "Brief i gang", soejle: "1A", dato: D, brief: { format: "Karrusel", hvemPerson: "Annette · Ida · Line · Mads" } },
-      { id: "kfl-f1", titel: "Sådan arbejder vi med farver", type: "Reel", format: "Reel", status: "Klar til godkendelse", soejle: "2A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } },
+      { id: "kfl-f1", titel: FLANG, type: "Reel", format: "Reel", status: "Klar til godkendelse", soejle: "2A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } },
       { id: "kfl-s3", titel: "Story 1", type: "Story", format: "Story", status: "Planlagt", dato: D, brief: { hvemPerson: "Annette", storytype: "Opbygning til deling", storyserie: serie(3) } },
       { id: "kfl-s1", titel: "Story 2", type: "Story", format: "Story", status: "Klar til post", dato: D, brief: { hvemPerson: "Annette", storytype: "Check-in", storyserie: serie(1) } },
-      { id: "kfl-s8", titel: "Story 3", type: "Story", format: "Story", status: "Idé", dato: D, brief: { hvemPerson: "Annette", storytype: "Spørgsmål og svar", storyserie: serie(8) } },
+      { id: "kfl-s8", titel: "Story 3", type: "Story", format: "Story", status: "Idé", dato: D, brief: { hvemPerson: "Annette", storytype: SLANG, storyserie: serie(8) } },
       { id: "kfl-s0", titel: "Min egen story", type: "Story", format: "Story", status: "Planlagt", dato: D, brief: { hvemPerson: "Annette", storyserie: [{ t: "", q: "", s: ["", ""], m: "" }] } }];
     [].push.apply(IDEER, DATA);
     var FORV = {   /* titel → etiket, statuslinje (null = ingen), slags */
       "Bag kulissen i køkkenet": ["Opslag · Annette", "Planlagt", "opslag"],
       [LANG]: ["Opslag · Annette, Ida, Line og Mads", "Brief i gang", "opslag"],
-      "Sådan arbejder vi med farver": ["Opslag", "Forslag", "forslag"],
+      [FLANG]: ["Opslag", "Forslag", "forslag"],
       "Opbygning til deling": ["Story · Annette", "3 stories", "story"],
       "Daglig check-in": ["Story · Annette", "1 story", "story"],
-      "Spørgsmål og svar": ["Story · Annette", "8 stories", "story"],
+      [SLANG]: ["Story · Annette", "8 stories", "story"],
       "Min egen story": ["Story · Annette", null, "story"] };
     var TIT = Object.keys(FORV);
     var STATUSORD = /^(Planlagt|Brief i gang|Ikke startet|Klar til post|Idé|Postet|Målt|Forslag)\b/;
@@ -55,12 +61,12 @@ setTimeout(async function () {
       var visOrig = typeof CAL_VISNING !== "undefined" ? CAL_VISNING : "uge";
       try { calUgeStart = (function () { var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(0, 0, 0, 0); return d; })(); } catch (e) {}
       try { calVisning("uge"); } catch (e) {} await V(1200);
-      var fliser = function () { var ud = {}; [].forEach.call(document.querySelectorAll("#screen8 .uge-op"), function (x) { if (!synlig(x)) return; var t = x.querySelector(".t"); var z = t ? ren(t.getAttribute("data-hel") || t.textContent) : ""; if (FORV[z] && !ud[z]) ud[z] = x; }); return ud; };
+      var fliser = function () { var ud = {}; [].forEach.call(document.querySelectorAll("#screen8 .uge-op"), function (x) { if (!synlig(x)) return; var t = x.querySelector(".t"); var z = hel(t); if (FORV[z] && !ud[z]) ud[z] = x; }); return ud; };
       var tjekFlise = function (x, tit, hvor) {
         var f = FORV[tit], et = x.querySelector(".uge-et"), t = x.querySelector(".t"), cs = getComputedStyle(x);
         tjek(!!et && synlig(et) && ren(et.textContent) === f[0], "»" + tit.slice(0, 30) + "« (" + hvor + "): etiketten over titlen er »" + (et ? ren(et.textContent) : "ingen") + "« (skal være »" + f[0] + "«, personen, ikke formatet)");
         if (et) { var v = et.querySelector(".uge-et-v"); tjek(!!v && getComputedStyle(v).textTransform === "uppercase" && getComputedStyle(et).textTransform !== "uppercase", "»" + tit.slice(0, 30) + "« (" + hvor + "): typen står ikke i versaler med navnet almindeligt (»OPSLAG · Ida«)"); enLinje(et, "»" + tit.slice(0, 30) + "« (" + hvor + ") etiketten"); if (t) tjek(et.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 1, "»" + tit.slice(0, 30) + "« (" + hvor + "): etiketten står ikke over titlen"); }
-        enLinje(t, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen");
+        enLinje(t, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen"); if (klip(t, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen")) klippet[f[2]] = 1;
         var under = t ? [].filter.call(x.children, function (c) { return c !== et && c !== t && synlig(c) && !c.querySelector(".uge-chip") && (t.compareDocumentPosition(c) & 4); }).map(function (c) { return ren(c.textContent); }) : [];
         if (f[1] === null) tjek(under.length === 0, "»" + tit + "« (" + hvor + "): en tom story viser »" + under.join(" | ") + "« (skal vise intet)");
         else tjek(under[0] === f[1], "»" + tit.slice(0, 30) + "« (" + hvor + "): linjen under titlen er »" + (under[0] || "ingen") + "« (skal være »" + f[1] + "«)");
@@ -83,33 +89,37 @@ setTimeout(async function () {
       try { calVisning("maaned"); } catch (e) {} await V(1200);
       var mi = fliser(); tjek(Object.keys(mi).length === TIT.length, "månedens kalender viser " + Object.keys(mi).length + " af de " + TIT.length + " fliser");
       Object.keys(mi).forEach(function (tit) { var x = mi[tit]; enLinje(x.querySelector(".t"), "»" + tit.slice(0, 30) + "« (måned " + W + ") titlen"); var et = x.querySelector(".uge-et"); tjek(!!et && ren(et.textContent) === FORV[tit][0], "»" + tit.slice(0, 30) + "« (måned " + W + "): etiketten er »" + (et ? ren(et.textContent) : "ingen") + "«"); });
+      /* FJORTEN DAGE og DAGSVISNINGEN (Chef 29/12: mål det, der ikke var målt) */
+      for (var vv of ["fjorten", "dag"]) { try { calUgeStart = (function () { var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(0, 0, 0, 0); return d; })(); calVisning(vv); } catch (e) {} await V(1200);
+        var fv = fliser(); tjek(Object.keys(fv).length === TIT.length, vv + " " + W + ": kalenderen viser " + Object.keys(fv).length + " af de " + TIT.length + " fliser");
+        Object.keys(fv).forEach(function (tit) { tjekFlise(fv[tit], tit, vv + " " + W); }); }
       /* UGE 53 → UGE 1: 28/12 2026 er uge 53; næste uge (4/1 2027) tegnes med samme fliser */
       IDEER.push({ id: "kfl-n1", titel: "Nytårsopslag i uge 1", type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: "2027-01-05", brief: { format: "Reel", hvemPerson: "Annette" } },
         { id: "kfl-n2", titel: "Story 9", type: "Story", format: "Story", status: "Planlagt", dato: "2027-01-06", brief: { hvemPerson: "Annette", storytype: "Opbygning til deling", storyserie: serie(3) } });
       FORV["Nytårsopslag i uge 1"] = ["Opslag · Annette", "Planlagt", "opslag"];
       try { calVisning("uge"); calUgeStart = new Date(2026, 11, 28); renderCalendar(); } catch (e) {} await V(900);
       try { nextMonth(); } catch (e) {} await V(1200);
-      var nu = [].filter.call(document.querySelectorAll("#screen8 .uge-op"), synlig), ny = nu.find(function (x) { var t = x.querySelector(".t"); return t && ren(t.textContent) === "Nytårsopslag i uge 1"; }), nys = nu.find(function (x) { var t = x.querySelector(".t"); return t && ren(t.textContent) === "Opbygning til deling"; });
+      var nu = [].filter.call(document.querySelectorAll("#screen8 .uge-op"), synlig), ny = nu.find(function (x) { return hel(x.querySelector(".t")) === "Nytårsopslag i uge 1"; }), nys = nu.find(function (x) { return hel(x.querySelector(".t")) === "Opbygning til deling"; });
       tjek(!!ny && !!nys, "uge 53 → uge 1: næste uge viser ikke opslaget og storyen (" + nu.length + " fliser)");
       if (ny) tjekFlise(ny, "Nytårsopslag i uge 1", "uge 1 " + W); if (nys) tjekFlise(nys, "Opbygning til deling", "uge 1 " + W);
       dagLige("uge 1 " + W);
       /* FORSLAG → OPSLAG: forslaget godkendes */
       try { calUgeStart = (function () { var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(0, 0, 0, 0); return d; })(); } catch (e) {}
-      var it = IDEER.find(function (i) { return i.id === "kfl-f1"; }); it.status = "Planlagt"; FORV["Sådan arbejder vi med farver"] = ["Opslag · Annette", "Planlagt", "opslag"];
+      var it = IDEER.find(function (i) { return i.id === "kfl-f1"; }); it.status = "Planlagt"; FORV[FLANG] = ["Opslag · Annette", "Planlagt", "opslag"];
       try { renderCalendar(); } catch (e) {} await V(1000);
-      var go = fliser()["Sådan arbejder vi med farver"]; tjek(!!go, "forslag → opslag: flisen findes ikke efter godkendelsen"); if (go) { tjekFlise(go, "Sådan arbejder vi med farver", "godkendt " + W); tjek(!/kalfl-venter|uge-venter/.test(go.className), "forslag → opslag: flisen er stadig et forslag"); }
+      var go = fliser()[FLANG]; tjek(!!go, "forslag → opslag: flisen findes ikke efter godkendelsen"); if (go) { tjekFlise(go, FLANG, "godkendt " + W); tjek(!/kalfl-venter|uge-venter/.test(go.className), "forslag → opslag: flisen er stadig et forslag"); }
       try { calVisning(visOrig); } catch (e) {}
     } else {
       try { HU_OFF = 0; } catch (e) {} try { KN_VALGT = null; } catch (e) {}
       try { kalNyOmtegn(); } catch (e) {} await V(900);
       var kal = document.getElementById("kalUgeTlf");
       tjek(!!kal, "telefonens kalender (#kalUgeTlf) findes ikke");
-      var raekker = function () { var ud = {}; [].forEach.call(kal ? kal.querySelectorAll(".hf-rk") : [], function (x) { if (!synlig(x)) return; var b = x.querySelector(".hf-rt b"); var z = b ? ren(b.textContent) : ""; if (FORV[z] && !ud[z]) ud[z] = x; }); return ud; };
+      var raekker = function () { var ud = {}; [].forEach.call(kal ? kal.querySelectorAll(".hf-rk") : [], function (x) { if (!synlig(x)) return; var b = x.querySelector(".hf-rt b"); var z = hel(b); if (FORV[z] && !ud[z]) ud[z] = x; }); return ud; };
       var tjekRk = function (x, tit, hvor) {
         var f = FORV[tit], et = x.querySelector(".hf-et"), b = x.querySelector(".hf-rt b"), stl = x.querySelector(".hf-rt > .hf-stl"), sy = x.querySelector(".hf-sym"), sv = sy && sy.querySelector("svg"), cs = getComputedStyle(x), sys = sy ? getComputedStyle(sy) : null;
         tjek(!!et && synlig(et) && ren(et.textContent) === f[0], "»" + tit.slice(0, 30) + "« (" + hvor + "): etiketten er »" + (et ? ren(et.textContent) : "ingen") + "« (skal være »" + f[0] + "«)");
         if (et && b) tjek(et.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1, "»" + tit.slice(0, 30) + "« (" + hvor + "): etiketten står ikke over titlen");
-        enLinje(b, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen");
+        enLinje(b, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen"); if (klip(b, "»" + tit.slice(0, 30) + "« (" + hvor + ") titlen")) klippet[f[2]] = 1;
         var st = stl && synlig(stl) ? ren(stl.textContent) : null;
         tjek(st === f[1], "»" + tit.slice(0, 30) + "« (" + hvor + "): linjen under titlen er »" + (st || "ingen") + "« (skal være »" + (f[1] || "ingen") + "«)");
         if (f[2] === "story") {
@@ -142,11 +152,12 @@ setTimeout(async function () {
       if (r1["Nytårsopslag i uge 1"]) tjekRk(r1["Nytårsopslag i uge 1"], "Nytårsopslag i uge 1", "uge 1 telefon"); if (r1["Opbygning til deling"]) tjekRk(r1["Opbygning til deling"], "Opbygning til deling", "uge 1 telefon");
       /* FORSLAG → OPSLAG */
       try { HU_OFF = 0; KN_VALGT = null; } catch (e) {}
-      var it2 = IDEER.find(function (i) { return i.id === "kfl-f1"; }); it2.status = "Planlagt"; FORV["Sådan arbejder vi med farver"] = ["Opslag · Annette", "Planlagt", "opslag"];
+      var it2 = IDEER.find(function (i) { return i.id === "kfl-f1"; }); it2.status = "Planlagt"; FORV[FLANG] = ["Opslag · Annette", "Planlagt", "opslag"];
       try { kalNyOmtegn(); } catch (e) {} await V(900);
-      var g2 = raekker()["Sådan arbejder vi med farver"]; tjek(!!g2, "forslag → opslag: rækken findes ikke efter godkendelsen (telefon)"); if (g2) { tjekRk(g2, "Sådan arbejder vi med farver", "godkendt telefon"); tjek(!/kalfl-venter/.test(g2.className), "forslag → opslag: rækken er stadig et forslag (telefon)"); }
+      var g2 = raekker()[FLANG]; tjek(!!g2, "forslag → opslag: rækken findes ikke efter godkendelsen (telefon)"); if (g2) { tjekRk(g2, FLANG, "godkendt telefon"); tjek(!/kalfl-venter/.test(g2.className), "forslag → opslag: rækken er stadig et forslag (telefon)"); }
     }
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
+  ["opslag", "forslag", "story"].forEach(function (k) { tjek(!!klippet[k], innerWidth + ": ingen " + k + "-titel blev klippet med »…« — titelklippet er ikke prøvet på alle tre fliseformer"); });
   try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {}
   fejl.forEach(function (f) { console.log("SELE KALUDGAVE1 FEJL " + innerWidth + ": " + f); });
   console.log(fejl.length ? "SELE KALUDGAVE1 FEJLET " + fejl.length + " " + innerWidth : "SELE KALUDGAVE1 OK " + innerWidth + ": " + n + " tjek — »OPSLAG · person« over titlen på én linje, storyen med skabelonens navn og antal uden status, story #F4F7FA, forslag stiplet #686868");

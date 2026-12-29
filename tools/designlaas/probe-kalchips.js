@@ -3,6 +3,7 @@
    Telefon (390) og computer (1200, 1440): opslagene viser indholdssøjlen som én hel chip (aldrig koden alene, aldrig skåret af eller »…«) inde i flisen — også ved den lange titel og fire personer;
    ingen chip gentager etiketten, titlen, personen, formatet (»Reel«/»Karrusel«) eller »Story«; storyen har ingen chip; forslagets chip står inde i den stiplede kant.
    Computer: flisen med den lange titel og fire personer er lige så høj som den korte (titlen og etiketten på én linje). Telefon: rækken med chip er lige så høj som rækken uden.
+   Tillæg 29/12 (Chef: »CHIPPEN må aldrig brydes«): chippen står på én linje med »…« (højden = én linje) ved 390, 1024, 1200 og 1440, aldrig koden alene.
    Faldt på live 98562304 (udgave 4046), består på grenen kalfliser. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
@@ -17,7 +18,7 @@ setTimeout(async function () {
     var LANG = "Tre fejl jeg selv har lavet med min hjemmeside, og hvad jeg ville gøre anderledes i dag";
     IDEER.push(
       { id: "kch-1", titel: "Bag kulissen i køkkenet", type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } },
-      { id: "kch-2", titel: LANG, type: "Karrusel", format: "Karrusel", status: "Brief i gang", soejle: "1A", dato: D, brief: { format: "Karrusel", hvemPerson: "Annette · Ida · Line · Mads" } },
+      { id: "kch-2", titel: LANG, type: "Karrusel", format: "Karrusel", status: "Brief i gang", soejle: "2A", dato: D, brief: { format: "Karrusel", hvemPerson: "Annette · Ida · Line · Mads" } },
       { id: "kch-3", titel: "Spørgsmål fra en kunde", type: "Story", format: "Story", status: "Planlagt", soejle: "2B", dato: D, brief: { hvemPerson: "Annette", storytype: "Opbygning til deling", storyserie: [{ t: "Tekst", q: "x" }, { t: "", q: "", s: ["", ""], m: "" }] } },
       { id: "kch-4", titel: "Sådan arbejder vi med farver", type: "Reel", format: "Reel", status: "Klar til godkendelse", soejle: "2A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } });
     var TIT = ["Bag kulissen i køkkenet", LANG, "Opbygning til deling", "Sådan arbejder vi med farver"], SLAGS = ["opslag", "opslag", "story", "forslag"];
@@ -25,16 +26,21 @@ setTimeout(async function () {
     showTab(8); await V(1500);
     var fl = {};
     if (PC) { try { calUgeStart = (function () { var m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); m.setHours(0, 0, 0, 0); return m; })(); calVisning("uge"); } catch (e) {} await V(1200);
-      [].forEach.call(document.querySelectorAll("#screen8 .uge-op"), function (x) { var t = x.querySelector(".t"), z = t ? ren(t.textContent) : ""; if (synlig(x) && TIT.indexOf(z) > -1 && !fl[z]) fl[z] = x; }); }
+      [].forEach.call(document.querySelectorAll("#screen8 .uge-op"), function (x) { var t = x.querySelector(".t"), z = t ? ren(t.getAttribute("data-hel") || t.textContent) : ""; if (synlig(x) && TIT.indexOf(z) > -1 && !fl[z]) fl[z] = x; }); }
     else { try { HU_OFF = 0; KN_VALGT = null; kalNyOmtegn(); } catch (e) {} await V(900);
-      [].forEach.call(document.querySelectorAll("#kalUgeTlf .hf-rk"), function (x) { var b = x.querySelector(".hf-rt b"), z = b ? ren(b.textContent) : ""; if (synlig(x) && TIT.indexOf(z) > -1 && !fl[z]) fl[z] = x; }); }
+      [].forEach.call(document.querySelectorAll("#kalUgeTlf .hf-rk"), function (x) { var b = x.querySelector(".hf-rt b"), z = b ? ren(b.getAttribute("data-hel") || b.textContent) : ""; if (synlig(x) && TIT.indexOf(z) > -1 && !fl[z]) fl[z] = x; }); }
     tjek(Object.keys(fl).length === TIT.length, (PC ? "computerens uge" : "telefonens kalender") + " viser " + Object.keys(fl).length + " af de " + TIT.length + " fliser");
     TIT.forEach(function (tit, i) {
       var x = fl[tit]; if (!x) return; var hvor = (PC ? "computer " : "telefon ") + W, q = x.getBoundingClientRect();
       var ch = [].filter.call(x.querySelectorAll(PC ? ".uge-chip" : ".hf-ch"), synlig);
       ch.forEach(function (c) { var z = ren(c.textContent), cq = c.getBoundingClientRect();
-        tjek(FORBUDT.indexOf(z) < 0 && z !== tit, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« gentager etiketten, titlen, personen eller formatet");
-        tjek(!/^\d+[A-Za-zÆØÅæøå]?$/.test(z) && !/…$/.test(z) && c.scrollWidth <= c.clientWidth + 1, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« er koden alene, afkortet eller skåret af");
+        tjek(FORBUDT.indexOf(ren(c.getAttribute("data-hel") || z)) < 0 && z !== tit, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« gentager etiketten, titlen, personen eller formatet");
+        /* CHIPPEN PÅ ÉN LINJE (Chef 29/12: »CHIPPEN må aldrig brydes«): én linje med »…«, navnet klippes, aldrig koden alene, intet mellemrum før »…«, og CSS skærer intet af */
+        var h = ren(c.getAttribute("data-hel") || c.textContent), r = document.createRange(); r.selectNodeContents(c); var tops = []; [].forEach.call(r.getClientRects(), function (qq) { if (qq.width > 0.5 && !tops.some(function (t) { return Math.abs(t - qq.top) < 3; })) tops.push(qq.top); });
+        var ccs = getComputedStyle(c), lh = parseFloat(ccs.lineHeight) || parseFloat(ccs.fontSize) * 1.4, ramme = parseFloat(ccs.paddingTop) + parseFloat(ccs.paddingBottom) + parseFloat(ccs.borderTopWidth) + parseFloat(ccs.borderBottomWidth);
+        tjek(tops.length === 1 && cq.height <= lh + ramme + 1.5, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + h + "« står på " + tops.length + " linjer (" + Math.round(cq.height) + " px høj, én linje er " + Math.round(lh + ramme) + ")");
+        tjek(!/^\d+[A-Za-zÆØÅæøå]?\s*(·\s*)?…?$/.test(z), "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen viser kun koden »" + z + "« (lås »1A aldrig uden navnet«)");
+        tjek(!/\s…$/.test(z) && c.scrollWidth <= c.clientWidth + 1 && (!/…$/.test(z) || h.indexOf(z.slice(0, -1)) === 0), "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« er skåret af CSS, har mellemrum før »…« eller er ikke begyndelsen af »" + h + "«");
         tjek(cq.left >= q.left + 1 && cq.right <= q.right - 1.5 && cq.bottom <= q.bottom - 1.5, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« står ikke inde i flisen"); });
       if (SLAGS[i] === "story") tjek(ch.length === 0, "»" + tit + "« (" + hvor + "): storyen har chippen »" + ch.map(function (c) { return ren(c.textContent); }).join(", ") + "« (Ida 22/12: chippen skal fjernes, når det er titlen)");
       else tjek(ch.length === 1, "»" + tit.slice(0, 30) + "« (" + hvor + "): opslaget har " + ch.length + " chips (skal være indholdssøjlen alene)");
