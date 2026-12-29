@@ -12,13 +12,24 @@ ROD="$(cd "$(dirname "$0")/../.." && pwd)"
 # gruppen »efter-udgivelsen« (filen under .github kan ikke ændres med nøglen uden »workflow«-adgang). Den gruppe findes ikke længere: hakjægeren, mellemtilstandene og
 # briefen i rigtig tid måles i porten FØR udgiv (rigtig-tid-1/-2). Her måles KUN, at live (b2b og admin) er byte for byte den udgivne index.html.
 if [ "$G" = "efter-udgivelsen" ]; then
+  # EFTERKONTROL-CACHE (Idas klik 29/12 kl. ca. 19.30 hos Chef, ordret: »Ja, den må vente 5 min«; kortets spørgsmål: »Må kontrollen efter en udlægning
+  # spørge igen i op til 5 minutter, før den melder rød? … Kravet om, at live er præcis den godkendte udgave, bliver stående.«): 4059's efterkontrol
+  # var rød, fordi b2b's cache i ÉT kald gav den forrige index.html. Nu spørges igen hvert 20. sek. i HØJST 300 sek. (5 min); kravet er uændret:
+  # b2b og admin skal være byte for byte den udgivne index.html — ellers rød. EFTER_URL/EFTER_VENT findes kun til spærrens modprøve (lokal server);
+  # EFTER_VENT kan aldrig give mere end 300 sek.
   V=$(tr -d '[:space:]' < "$ROD/version.txt"); S1=$(shasum -a 256 "$ROD/index.html" | cut -c1-12)
+  MAKS=${EFTER_VENT:-300}; [ "$MAKS" -gt 300 ] 2>/dev/null && MAKS=300
   for h in b2b admin; do
-    LV=$(curl -s --max-time 10 "https://$h.energida.dk/version.txt?t=$(date +%s)" | tr -d '[:space:]')
-    if [ -n "$LV" ] && [ "$LV" -gt "$V" ] 2>/dev/null; then echo "::notice title=Afloest::$h er allerede v$LV"; continue; fi
-    curl -s --compressed --max-time 180 "https://$h.energida.dk/?t=$(date +%s)" -o "${RUNNER_TEMP:-/tmp}/live-$h.html"
-    if cmp -s "${RUNNER_TEMP:-/tmp}/live-$h.html" "$ROD/index.html"; then echo "$h: live index.html er byte for byte v$V ($S1) — alle prøver er målt FØR produktion";
-    else echo "::error title=$h viser ikke udgaven v$V::live index.html ($(shasum -a 256 "${RUNNER_TEMP:-/tmp}/live-$h.html" | cut -c1-12), $(wc -c < "${RUNNER_TEMP:-/tmp}/live-$h.html") byte) er ikke v$V ($S1)"; exit 1; fi
+    U="${EFTER_URL:-https://$h.energida.dk}"; U="${U//\{h\}/$h}"; START=$(date +%s); F="${RUNNER_TEMP:-/tmp}/live-$h.html"
+    while :; do
+      LV=$(curl -s --max-time 10 "$U/version.txt?t=$(date +%s)" | tr -d '[:space:]')
+      if [ -n "$LV" ] && [ "$LV" -gt "$V" ] 2>/dev/null; then echo "::notice title=Afloest::$h er allerede v$LV"; break; fi
+      curl -s --compressed --max-time 180 "$U/?t=$(date +%s)" -o "$F"
+      if cmp -s "$F" "$ROD/index.html"; then echo "$h: live index.html er byte for byte v$V ($S1) efter $(( $(date +%s) - START )) sek. — alle prøver er målt FØR produktion"; break; fi
+      if [ $(( $(date +%s) - START )) -ge "$MAKS" ]; then
+        echo "::error title=$h viser ikke udgaven v$V::live index.html ($(shasum -a 256 "$F" | cut -c1-12), $(wc -c < "$F") byte) er ikke v$V ($S1) efter $(( $(date +%s) - START )) sek. (spurgt igen hvert 20. sek. i op til $MAKS sek.)"; exit 1; fi
+      echo "$h: endnu ikke v$V ($(shasum -a 256 "$F" | cut -c1-12)) — spørger igen om 20 sek."; sleep 20
+    done
   done
   [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "## Live er udgaven v$V ($S1) · alle prøver blev målt før produktion" >> "$GITHUB_STEP_SUMMARY"
   exit 0
