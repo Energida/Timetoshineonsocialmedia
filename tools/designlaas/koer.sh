@@ -2953,6 +2953,39 @@ for IBGB in "390 844" "1440 940"; do
   echo "${UDIBG:-SELE IBGODK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIBG" | grep -q "SELE IBGODK OK $1" || HERO_OK=0
 done
+# KALUDGAVE1 (KALFLISER, DESIGNLAAS 29/12; Idas ord 22/12 samlet af Chef 29/12): probe-kaludgave1.js taender kontakten KALFLISER og kraever i Contentkalenderen paa 390, 1200 og 1440 med store data
+# (lang titel, fire personer, forslag, stories med 1/3/8 slides, anden skabelon, tom story, uge 53 -> uge 1, forslag -> opslag): »OPSLAG · person« over titlen (ikke formatet), titel og etiket paa én linje med »…«,
+# storyens titel = skabelonens navn, ingen status paa story, kun antallet, appens eget story-symbol, story #F4F7FA med graa kant og kontrast >= 4,5, forslag stiplet 1,5 px #686868 uden fyld og skygge.
+# Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
+KKFU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kaludgave1.js")
+for KKFUB in "390 844" "1200 900" "1440 940"; do
+  set -- $KKFUB
+  RAAKKFU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFU" 2>&1)
+  UDKKFU=$(echo "$RAAKKFU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALUDGAVE1')
+  echo "${UDKKFU:-SELE KALUDGAVE1 FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFU" | grep -q "SELE KALUDGAVE1 OK $1" || HERO_OK=0
+done
+# KALCHIPS (KALFLISER, DESIGNLAAS 29/12; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalchips.js med kontakten KALFLISER taendt — én hel soejlechip pr. opslag inde i flisen, ingen chip paa story,
+# ingen chip gentager etiket, titel, person eller format, forslagets chip inde i den stiplede kant, og den lange titel med fire personer goer ikke flisen hoejere. 390, 1200 og 1440.
+# Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
+KKFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalchips.js")
+for KKFCB in "390 844" "1200 900" "1440 940"; do
+  set -- $KKFCB
+  RAAKKFC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFC" 2>&1)
+  UDKKFC=$(echo "$RAAKKFC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALCHIPS')
+  echo "${UDKKFC:-SELE KALCHIPS FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFC" | grep -q "SELE KALCHIPS OK $1" || HERO_OK=0
+done
+# HJEMSTORY (KALFLISER, Chef 29/12: »Med kontakten slukket skal kunden se præcis det samme som i dag«): probe-hjemstory.js — kontakten KALFLISER findes og er slukket, Kalenderen slukket er som i dag
+# (storyen med egen titel og »Ikke startet · 3 stories«, ingen .kalfl), og Hjem er tegn for tegn den samme taendt og slukket. 390 og 1440. Modproevet: falder paa live 98562304 (kontakten findes ikke), bestaar paa grenen.
+KKFH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjemstory.js")
+for KKFHB in "390 844" "1440 940"; do
+  set -- $KKFHB
+  RAAKKFH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFH" 2>&1)
+  UDKKFH=$(echo "$RAAKKFH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMSTORY')
+  echo "${UDKKFH:-SELE HJEMSTORY FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFH" | grep -q "SELE HJEMSTORY OK $1" || HERO_OK=0
+done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.
 KM2TD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-m2tildag.js")
