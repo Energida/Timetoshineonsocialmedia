@@ -3931,6 +3931,15 @@ for CHTB in "390 844" "1440 940"; do
   echo "${UDCHT:-SELE CAPTIONHASHTAG FEJL $1: ingen maaling}"
   echo "$UDCHT" | grep -q "SELE CAPTIONHASHTAG OK [0-9][0-9]* $1:" || { echo "SELE CAPTIONHASHTAG FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }   # 23/12 (Hurtigsporet): prøven skriver »OK 20 390:« — OKMOENSTER fangede, at blokken krævede »OK $1«
 done
+# KASSEFRI (REN FEJL, Fejltrådens nr. 11, Chef 29/12): med »Captionen er allerede skrevet« stod en tom grå kasse i fuld bredde under captionen — det skjulte datafelt bf_hashtags, som trinopdelingen gjorde synligt. probe-kassefri.js paa 390 og 1440 som kunde: de skjulte datafelter (bf_hashtags, bf_caption) staar aldrig synligt paa noget trin, med captionen skrevet, tom og uden genvejen.
+KKFR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kassefri.js")
+for KFRB in "390 844" "1440 940"; do
+  set -- $KFRB
+  RAAKFR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFR" 2>&1)
+  UDKFR=$(echo "$RAAKFR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KASSEFRI')
+  echo "${UDKFR:-SELE KASSEFRI FEJL $1: ingen maaling}"
+  echo "$UDKFR" | grep -q "SELE KASSEFRI OK [0-9][0-9]* $1:" || { echo "SELE KASSEFRI FEJL $1: linjen sagde ikke OK med antal og bredde"; HERO_OK=0; }
+done
 # TRINBANNER (REN FEJL, UX-traadens mobil-runde 23/12, fund 11): efter »Naeste« i briefen laa trinlinjen (Fakta · Idéen · Fang dem · Fasthold · Handle) over det synlige — som Ida hos kunden halvt under admin-banneret. probe-trinbanner.js: rullet ned, Naeste gennem trinene → trinlinjen helt under det synlige omraades top; fra toppen staar skaermen stille (Ida 17/9). Som kunden og som Ida inde hos kunden (#somkunde). Modproevet: faldt paa 3944 som somkunde 390 (81 og 41 px over), bestaar med rettelsen.
 KTRB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-trinbanner.js")
 for TRBB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkunde"; do
