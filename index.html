@@ -94048,10 +94048,31 @@ function mikRoedHoldStart(k) {
     mikRoedVis();
   }, 2000);
 }
+/* Holdet: iOS' egen menu og markering må ikke tage fingeren (Chef 29/12). En berøring afbrydes kun af touchend/touchcancel — et pointercancel alene, mens fingeren
+   stadig er nede, stopper ikke de 2 sekunder. Mus og pen stoppes af pointerup/pointercancel som før. */
 try {
-  document.addEventListener("pointerdown", function (e) { const k = e.target && e.target.closest ? e.target.closest('[id^="taleKnap_"]') : null; if (k) mikRoedHoldStart(k); }, true);
-  ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(window.__MIKROED_T); }, true); });
+  const mrKnap = function (e) { return e.target && e.target.closest ? e.target.closest('[id^="taleKnap_"]') : null; };
+  document.addEventListener("pointerdown", function (e) { const k = mrKnap(e); if (k) mikRoedHoldStart(k); }, true);
+  ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function (e) { if (e && e.pointerType === "touch") return; clearTimeout(window.__MIKROED_T); }, true); });
+  ["touchend", "touchcancel"].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(window.__MIKROED_T); }, true); });
+  document.addEventListener("contextmenu", function (e) { if (mrKnap(e)) e.preventDefault(); }, true);
+  const mrCss = document.createElement("style"); mrCss.textContent = '[id^="taleKnap_"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}';
+  (document.head || document.documentElement).appendChild(mrCss);
 } catch (e) {}
+/* RESERVEVEJEN (Chef 29/12: virker på enhver telefon, også hvis holdet ikke gør): står der præcis »mikrofonprøve« i feltet, og trykker Ida (admin) på mikrofonen,
+   tændes prøven (samme kvittering), og ordet fjernes; er den tændt, åbner samme greb loggen. For alle andre er ordet bare tekst, og mikrofonen gør det, den plejer. */
+function mikRoedOrd(feltId) {
+  const f = document.getElementById(feltId); if (!f) return false;
+  if (String(f.value || "").trim().toLowerCase() !== "mikrofonprøve") return false;
+  if (window.__MIKROED_ORD_FORBI === feltId) { window.__MIKROED_ORD_FORBI = ""; return false; }
+  mikRoedErIda().then(function (ja) {
+    if (!ja) { window.__MIKROED_ORD_FORBI = feltId; taleToggle(feltId); return; }
+    try { f.value = ""; f.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+    if (!mikRoedTil()) { try { localStorage.setItem(MIKROED_NOEGLE, "1"); } catch (e) {} try { husKvit("Mikrofonprøven er tændt på denne telefon"); } catch (e) {} return; }
+    mikRoedVis();
+  });
+  return true;
+}
 /* TALE TIL TEKST PÅ SERVEREN (Ida 19/12 via Le Chef, vej 2: »Mic virker ik« fra hjemmeskærmen). iOS giver ingen talegenkendelse til appen på hjemmeskærmen,
    og tastaturets diktering kræver, at kunden selv finder mikrofonen på tastaturet. Nu optager husets mikrofon selv lyden (MediaRecorder): mikrofonen bliver rød,
    et tryk mere stopper, og teksten fra Edge Function »tale-tekst« sættes ind ved markøren. KUN på iPhone/iPad, når iOS ikke kan lytte (hjemmeskærmen, ingen
@@ -94119,6 +94140,7 @@ function taleServerToggle(feltId) {
 function taleToggle(feltId) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (window.__MIKROED_SLUG && Date.now() - window.__MIKROED_SLUG < 1500) { window.__MIKROED_SLUG = 0; return; }   /* MIKRØD: Idas hold på mikrofonen tændte prøven — det er ikke et tryk */
+  if (!TALE_REC && !TALE_SRV && mikRoedOrd(feltId)) return;   /* MIKRØD: reservevejen med ordet »mikrofonprøve« */
   const mlog = (TALE_REC || TALE_SRV) ? null : mikRoedLogStart(SR);   /* MIKRØD: kun når prøven er tændt på denne enhed */
   /* MIKROFONEN LYTTER SELV FOERST — OGSAA PAA HJEMMESKAERMEN (Ida 30/9 kl. 09.35: »Det er ikke en ny funktion! Det skal være samme funktion der har virket
      hele tiden??«). 29/9 sendte jeg ALLE iPhones paa hjemmeskaermen direkte til tastaturet uden at have maalt det paa en rigtig telefon — og slog dermed

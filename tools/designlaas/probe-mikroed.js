@@ -89,6 +89,37 @@
     tjek(localStorage.getItem(NOEGLE) !== "1", "»Sluk prøven« slukkede ikke");
     await ryd(); STARTS = 0; k = document.getElementById("taleKnap_" + fid) || k; k.click(); await V(120);
     tjek(STARTS === 0, "efter »Sluk prøven« startes talegenkendelsen stadig på hjemmeskærmen");
+    /* RESERVEVEJEN: ordet »mikrofonprøve« i feltet + tryk på mikrofonen */
+    window.mikRoedErIda = async function () { return false; };
+    await ryd(); STARTS = 0; f = document.getElementById(fid) || f; f.value = "mikrofonprøve"; k = document.getElementById("taleKnap_" + fid) || k;
+    k.click(); await V(300);
+    tjek(localStorage.getItem(NOEGLE) !== "1", "reservevejen: ordet tændte prøven for en, der ikke er Ida");
+    tjek((document.getElementById(fid) || f).value === "mikrofonprøve", "reservevejen: ordet blev fjernet for en, der ikke er Ida");
+    window.mikRoedErIda = async function () { return true; };
+    await ryd(); STARTS = 0; f = document.getElementById(fid) || f; f.value = "mikrofonprøve"; k = document.getElementById("taleKnap_" + fid) || k;
+    k.click(); await V(300);
+    tjek(localStorage.getItem(NOEGLE) === "1", "reservevejen: Idas »mikrofonprøve« + tryk tændte ikke prøven");
+    tjek((document.getElementById(fid) || f).value === "", "reservevejen: ordet blev ikke fjernet fra feltet");
+    tjek(STARTS === 0, "reservevejen: trykket startede også mikrofonen");
+    await ryd(); f = document.getElementById(fid) || f; f.value = "mikrofonprøve"; k = document.getElementById("taleKnap_" + fid) || k;
+    k.click(); await V(300);
+    var vis2 = document.getElementById("mikRoedLog");
+    tjek(!!vis2 && vis2.getClientRects().length > 0, "reservevejen: ordet åbnede ikke loggen, da prøven var tændt");
+    if (vis2) vis2.remove();
+    try { localStorage.removeItem(NOEGLE); } catch (e) {}
+    /* HOLDET MED FINGER: pointercancel alene afbryder ikke; iOS' menu og markering er slået fra på knappen */
+    await ryd(); STARTS = 0; k = document.getElementById("taleKnap_" + fid) || k;
+    k.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" })); await V(300);
+    k.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerType: "touch" })); await V(2100);
+    k.dispatchEvent(new Event("touchend", { bubbles: true })); await V(150);
+    tjek(localStorage.getItem(NOEGLE) === "1", "holdet med fingeren blev afbrudt af pointercancel");
+    try { localStorage.removeItem(NOEGLE); } catch (e) {}
+    k.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch" })); await V(300);
+    k.dispatchEvent(new Event("touchend", { bubbles: true })); await V(2100);
+    tjek(localStorage.getItem(NOEGLE) !== "1", "et kort tryk med fingeren tændte prøven");
+    var cm = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); k.dispatchEvent(cm);
+    tjek(cm.defaultPrevented, "mikrofonknappen åbner stadig iOS' egen menu (contextmenu)");
+    var cs = getComputedStyle(k); tjek((cs.userSelect || cs.webkitUserSelect) === "none", "mikrofonknappen kan stadig markeres (user-select)");
     tjek(document.documentElement.scrollWidth <= innerWidth + 1, "vandret rul");
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
   finally { await ryd(); try { arkLuk(true); } catch (e) {} if (glIda) window.mikRoedErIda = glIda; try { localStorage.removeItem(NOEGLE); localStorage.removeItem(LOG); } catch (e) {} var m = document.getElementById("mikRoedLog"); if (m) m.remove(); }
