@@ -2033,6 +2033,16 @@ for HFL in "390 844" "1440 940"; do
   echo "${UDHFL:-SELE HFLAVET FEJL $1: ingen maaling}"
   echo "$UDHFL" | grep -q "SELE HFLAVET OK $1" || HERO_OK=0
 done
+# UGETAELSTORY (ren fejl 29/12, Ny kunde-tråden på 4045): Planlægningens gennemgang talte storyen »Opbygning til deling« som et af ugens opslag (»Ugen er fuld · 3 opslag«, sidste forslag skjult); tilbageblikket også.
+# probe-ugetaelstory.js: ugemål = ugens opslag + 1, to opslag og en delings-story → ét forslag, »Ligger allerede« uden storyen; tilbageblikket tæller to opslag og en story som 2. Faldt på 4047.
+KUTS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ugetaelstory.js")
+for UTSB in "390 844" "1440 940"; do
+  set -- $UTSB
+  RAAUTS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 --screenshot="$MAAL/ugetaelstory-$1.png" "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KUTS" 2>&1)
+  UDUTS=$(echo "$RAAUTS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE UGETAELSTORY')
+  echo "${UDUTS:-SELE UGETAELSTORY FEJL $1: ingen maaling}"
+  echo "$UDUTS" | grep -q "SELE UGETAELSTORY OK $1" || HERO_OK=0
+done
 # OPGAVESYNLIG (ren fejl 29/12, Idas egen melding via Chef): en opgave på kundens Forside følger opslagets vindue under »I dag« (frist senest i dag + 3), og en opgave uden frist står under »I dag« og den aktuelle uge, nederst.
 # probe-opgavesynlig.js: fem opgaver (i dag, i morgen, +3, +4, uden frist) under »I dag«, ugen og »Alle« på Forsiden og telefonens Content kalender, i dag, 31/12 og 1/1; YOU GOT THIS uændret bag vagten. Faldt på 4046.
 KOSY=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opgavesynlig.js")
