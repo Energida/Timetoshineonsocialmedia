@@ -2046,6 +2046,16 @@ for HFL in "390 844" "1440 940"; do
   echo "${UDHFL:-SELE HFLAVET FEJL $1: ingen maaling}"
   echo "$UDHFL" | grep -q "SELE HFLAVET OK $1" || HERO_OK=0
 done
+# IBTALBUND (ren fejl 29/12, Ny kunde-tråden på 4045): Indbakkens tal i Backstages bundmenu talte alle ventende rækker uden Indbakkens filter og ingen samtaler (»3«, hvor der stod 1).
+# probe-ibtalbund.js (admin): tre ventende rækker, Indbakken viser én; bundmenuens tal = Indbakkens tal (ibTal), også når det skifter. Faldt på 4050.
+KIBB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ibtalbund.js")
+for IBBB in "390 844" "1440 940"; do
+  set -- $IBBB
+  RAAIBB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?fil=index-sele.html&side=overblik&bred=$1&hoej=$2&kode=$KIBB" 2>&1)
+  UDIBB=$(echo "$RAAIBB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBTALBUND')
+  echo "${UDIBB:-SELE IBTALBUND FEJL $1: ingen maaling (admin)}" | sed "s/^/[admin $1] /"
+  echo "$UDIBB" | grep -q "SELE IBTALBUND OK $1" || HERO_OK=0
+done
 # UGETAELSTORY (ren fejl 29/12, Ny kunde-tråden på 4045): Planlægningens gennemgang talte storyen »Opbygning til deling« som et af ugens opslag (»Ugen er fuld · 3 opslag«, sidste forslag skjult); tilbageblikket også.
 # probe-ugetaelstory.js: ugemål = ugens opslag + 1, to opslag og en delings-story → ét forslag, »Ligger allerede« uden storyen; tilbageblikket tæller to opslag og en story som 2. Faldt på 4047.
 KUTS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-ugetaelstory.js")
