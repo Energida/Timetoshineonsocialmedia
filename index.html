@@ -7256,6 +7256,8 @@ html body .ark-kryds { width:40px; height:40px; border:0; background:#fff; color
 html body .ark-kryds svg { width:18px; height:18px; }
 html body .ark-kryds::after { inset:-4px; }
 html body .ark-luk, html body .modal-luk-mobil { display:none !important; }
+/* REFLSPRING (slukket bag REFLSPRING_TIL, Ida 29/12): refleksionsarkets »Spring over« ses under »Gem« — samme bredde og højde som »Gem«, centreret, hvid med grå kant, 12 px imellem (lås 14/12 og 17/12) */
+html body .ark-slor .ark.refl-spring .ark-luk.ark-luk { display:flex !important; order:5; align-self:stretch; width:auto; margin:12px 0 0 !important; box-sizing:border-box; }
 /* PLACEHOLDEREN I FORSLAGSFELTER (tekst paa coverbilledet m.fl.) KLIPPES IKKE (Ida 7/10: »placeholder i tekst paa coverbilledet?«): et tomt felt er hoejt nok til hele placeholderen */
 @media (max-width:899px) { html body.mb #briefWrap .fs-rk textarea.sk-input:placeholder-shown { height:auto !important; min-height:76px !important; } }
 /* DET LAASTE HOOK-FELT I SCENE 1: ÉT VENSTRESTILLET FELT UDEN INDRYK (Ida 7/10: »det laaste felt og teksten ... ude i normal side, naar der ikke er en cirkel«) */
@@ -75829,6 +75831,12 @@ async function opslagPostetJa(id) {
   try { opslagRefleksionVis(id); } catch (e) {}
 }
 let REFL_TRIN = 0, REFL_UDKAST = null;
+/* REFLSPRING (Ida 29/12 kl. 09.35 via Chef, med billede af arket: »der skal tilføjes en spring over knap her«). SLUKKET, til Ida har klikket ja til det byggede (?reflspring=1 tænder det i testkopien).
+   Arkets egen »Spring over« (.ark-luk, lukTekst) står synlig under »Gem«, lige så bred og centreret, 12 px imellem (lås 14/12 og 17/12). Chefs afgørelser 29/12:
+   »Spring over« går til næste spørgsmål uden at gemme dette; står der skrevet tekst, gemmes den først (intet må gå tabt, som swipet). »Gem« gemmer og går til næste spørgsmål. På det sidste spørgsmål lukker begge arket. Krydset lukker hele refleksionen som før.
+   Før: »Gem« lukkede hele arket efter første spørgsmål, og spørgsmål 2 og 3 kunne kun nås med swipe på en touchskærm (ikke på computeren). Spærre: REFLSPRING (probe-reflspring.js). */
+let REFLSPRING_TIL = false;
+function reflSpringTil() { try { return REFLSPRING_TIL || /[?&]reflspring=1/.test(location.search); } catch (e) { return REFLSPRING_TIL; } }
 /* ===== REFLEKSIONEN: TRE SPOERGSMAAL, MAN SWIPER IMELLEM (Ida 14/9 kl. 09.55) =====
    Hendes ord: »Dette med Ida skal jo heller ikke komme op paa you got this kunder…? Men kun komme op
    paa i got you. Men til alle content studio kunder og you got this skal det hedde »reflektion« eller
@@ -75896,9 +75904,58 @@ function opslagRefleksionVis(id) {
         const ok = await gemTrin(tekst, k);
         return ok === false ? false : "Gemt.";
       },
-      efterLuk: function () { REFL_TRIN = 0; REFL_UDKAST = null; }
+      efterLuk: function () { REFL_TRIN = 0; REFL_UDKAST = null; },
+      klasse: reflSpringTil() ? "refl-spring" : ""
     });
     refleksionTrinTegn(trin, id, it);
+    /* REFLSPRING (slukket): Gem og Spring over går videre trin for trin i stedet for at lukke arket */
+    if (reflSpringTil()) {
+      let gemtNoget = false, travl = false;
+      const gaa = async function (medGem) {
+        if (travl) return; travl = true;
+        try {
+          const f = document.getElementById("arkTekst"), kv = document.getElementById("arkKvit");
+          const skrevet = f ? String(f.value || "") : "", k = (trin[REFL_TRIN] || trin[0]).k;
+          void medGem;   /* Gem og Spring over gør det samme med tekst i feltet: teksten gemmes (Chefs afgørelse 2 og 3); uden tekst går begge videre */
+          if (skrevet.trim() && skrevet.trim() !== String(r()[k] || "").trim()) {
+            if (kv) kv.textContent = "Gemmer …";
+            const ok = await gemTrin(skrevet, k);
+            if (ok === false) { if (kv) kv.textContent = "Kunne ikke gemme. Prøv igen."; return; }
+            gemtNoget = true;
+          } else if (skrevet.trim()) { gemtNoget = true; }
+          if (REFL_TRIN >= trin.length - 1) { try { arkLuk(true); } catch (e) {} if (gemtNoget) { try { husKvit("Gemt."); } catch (e) {} } return; }
+          REFL_TRIN += 1;
+          refleksionTrinTegn(trin, id, it);
+          if (kv) kv.textContent = "";
+        } finally { travl = false; }
+      };
+      try {
+        const sl = document.getElementById("arkSlor");
+        const g = sl && sl.querySelector(".ark-send-pille"), sp = sl && sl.querySelector(".ark-luk");
+        if (g) g.onclick = function (e) { e.preventDefault(); gaa(true); };
+        if (sp) { sp.classList.add("ark-knap"); sp.onclick = function (e) { e.preventDefault(); gaa(false); }; }   /* husets knapklasse som »Gem«: samme højde på alle bredder (lås 14/11: hver knap med tekst ens) */
+      } catch (e) {}
+      /* KRYDSET OG ESCAPE GEMMER FØRST (Chefs afgørelse 29/12 efter Idas regel 15/12 »kundens svar må aldrig gå tabt«; swipet gør det allerede): skrevet tekst gemmes, så lukkes hele refleksionen. Klik udenfor er uændret. */
+      const lukMedGem = async function () {
+        const f = document.getElementById("arkTekst"), skrevet = f ? String(f.value || "") : "", k = (trin[REFL_TRIN] || trin[0]).k;
+        if (skrevet.trim() && skrevet.trim() !== String(r()[k] || "").trim()) {
+          const kv = document.getElementById("arkKvit"); if (kv) kv.textContent = "Gemmer …";
+          const ok = await gemTrin(skrevet, k);
+          if (ok === false) { if (kv) kv.textContent = "Kunne ikke gemme. Prøv igen."; return; }
+          try { arkLuk(); } catch (e) {} try { husKvit("Gemt."); } catch (e) {} return;
+        }
+        try { arkLuk(); } catch (e) {}
+      };
+      const fang = function (e) {
+        const sl = document.getElementById("arkSlor"); if (!sl || !sl.querySelector(".ark.refl-spring")) { ryd(); return; }
+        if (e.type === "keydown" ? e.key === "Escape" : !!(e.target && e.target.closest && e.target.closest("#arkSlor .ark-kryds"))) {
+          e.preventDefault(); e.stopImmediatePropagation(); lukMedGem();
+        }
+      };
+      const ryd = function () { document.removeEventListener("click", fang, true); document.removeEventListener("keydown", fang, true); };
+      document.addEventListener("click", fang, true); document.addEventListener("keydown", fang, true);
+      try { const o0 = ARK; if (o0) { const ef = o0.efterLuk; o0.efterLuk = function () { ryd(); if (typeof ef === "function") ef(); }; } } catch (e) {}
+    }
     /* Swipet: kun vandret, og kun naar fingeren IKKE begynder i feltet (det skal kunne markere tekst). */
     try {
       const slor = document.getElementById("arkSlor"); const kort = slor && slor.querySelector(".ark");
