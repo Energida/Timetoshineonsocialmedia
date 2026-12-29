@@ -2354,6 +2354,19 @@ for HK in "390 844" "1440 940"; do
   echo "${UDHK:-SELE HJOVSKUNDE FEJL $1: ingen maaling}"
   echo "$UDHK" | grep -q "SELE HJOVSKUNDE OK $1" || HERO_OK=0
 done
+# SYMBOLENS (Chef 29/12, skærpelse uden klik; fejllog SYMBOLER-NYTEGNET; Ida 29/12: »hver eneste gang … så laver den enten et nyt design eller et forfærdeligt design. Altså det er bare aldrig det samme«):
+# hvert synligt symbol (svg op til 64 px) i kundens visninger (Hjem, Kalenderen, Idébanken, Inspiration og, når de findes i træet, IDEBANKNY, Inspirationens to faner og mobilbriefen) står på
+# produktionens symbolliste (symbolliste.json, lavet af lav-symbolliste.py fra origin/dashboard-og-database), ingen datobrik uden datoFlise(), hver datoflise 56 x 56 med ugedag · dato · maaned,
+# og symbolfelter i nyt design er firkantede og hvide. Faldt paa en maalekopi med et nytegnet symbol og en »27 / dec«-brik paa Hjem (390 og 1440); bestaar paa 98562304.
+cp "$ROD/tools/designlaas/probe-symbolens.js" "$MAAL/probe-symbolens.js"
+cp "$ROD/tools/designlaas/symbolliste.json" "$MAAL/symbolliste.json"
+for SY in "390 844" "1440 940"; do
+  set -- $SY
+  RAASY=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kodefil=probe-symbolens.js" 2>&1)
+  UDSY=$(echo "$RAASY" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SYMBOLENS')
+  echo "${UDSY:-SELE SYMBOLENS FEJL $1: ingen maaling}" | sed "s/^/[$1] /" | cut -c1-900
+  echo "$UDSY" | grep -q "SELE SYMBOLENS OK [0-9][0-9]* $1:" || HERO_OK=0
+done
 # PLUSSET PÅ BACKSTAGES HJEM (Ida 17/12 via Le Chef: »jeg mangler bare det der plus på forsiden, så jeg kan oprette aftaler … skrive ting ind … og idéer til manus«): kontakten HJEM_PLUS_TIL.
 # Slukket: Hjem som før. Tændt: ét plus, »Tilføj« med Aftale · Jeg skal bare have skrevet det ned · Idé til manus, hvert ark med mikrofon og gemt det rigtige sted (gemmevejene stubbet). Faldt på 3797.
 KHP=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-hjemplus.js")
