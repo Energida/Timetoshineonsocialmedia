@@ -26,7 +26,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { "Content-Type": "application/json" } }); }
-const LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang"];
+/* LEADREGEL (Chef 30/12, MÅLT: Ida omdøbte »Lead« til »Ikke kontaktet«, og så krævede serveren ikke længere ja): reglen er vendt om. Kun de kendte kundestatusser slipper for ja-kravet; alt andet, også tomt og fremtidige navne, er lead. */
+const KUNDE_STATUS = ["kunde", "aktiv", "passiv", "afsluttet"];
 const AFMELD_SIDE = "https://b2b.energida.dk/afmeld.html";
 const MAKS_KALD = 250, MAKS_DOEGN = 280, MAKS_PR_KALD = 5;
 
@@ -89,7 +90,7 @@ Deno.serve(async (req) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { sprunget.udenMail++; continue; }
       if (sete.has(e)) continue; sete.add(e);
       if (afmeldt.has(e)) { sprunget.afmeldt++; continue; }
-      const erLead = LEAD_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) >= 0 && String(k.source || "").trim() !== "Gamle kunder";
+      const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";
       if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }
       if (sendtFoer.has(e)) { sprunget.alleredeSendt++; continue; }
       modt.push({ id: k.id, email: e, navn: String(k.kontaktperson || "").trim().split(/\s+/)[0] || String(k.kunde || "").trim() });

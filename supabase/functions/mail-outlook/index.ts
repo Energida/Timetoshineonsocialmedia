@@ -38,7 +38,8 @@ import { bygMail, erSvar, outlookLink, SIGNATUR, SIGNATUR_CID } from "./krop.js"
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { ...cors, "Content-Type": "application/json" } }); }
 const POSTKASSE = "kontakt@energida.dk", AFSENDER = "Ida Jessen - Energida";   /* som i Idas egne mails (Le Chef 19/12) */
-const LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang"];
+/* LEADREGEL (Chef 30/12, MÅLT: Ida omdøbte »Lead« til »Ikke kontaktet«, og så krævede serveren ikke længere ja): reglen er vendt om. Kun de kendte kundestatusser slipper for ja-kravet; alt andet, også tomt og fremtidige navne, er lead. */
+const KUNDE_STATUS = ["kunde", "aktiv", "passiv", "afsluttet"];
 const MAKS_KALD = 250, MAKS_DOEGN = 280;
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -158,7 +159,7 @@ Deno.serve(async (req) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { sprunget.udenMail++; continue; }
       if (sete.has(e)) continue; sete.add(e);
       if (afmeldt.has(e)) { sprunget.afmeldt++; continue; }
-      const erLead = LEAD_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) >= 0 && String(k.source || "").trim() !== "Gamle kunder";
+      const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";
       if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }
       ud.push({ id: k.id, email: e, navn: fornavn(k), spores: k.spor_ok === true });   /* kun fornavnet — aldrig firmanavnet i »Hej {fornavn}« (MAILOUT2) */
     }
