@@ -2253,10 +2253,10 @@ done
 # Tillaeg 23/12 (Ida: »Opbygning til deling skal IKKE med … datosymbolet«; Le Chef: »Kommende aftaler« med ugens contentmøde): kun opslag i Kommende opslag med datobrik og titel paa én linje,
 # »Kommende aftaler« med højst 3 rækker, mødet om 6 dage altid med, samme datobrik, »Tirsdag kl. 10.00–11.00«, og en dag uden data. Kunde ACORNS2026, 390 · 1024 · 1440.
 # Faldt paa live 3944 med kontakten tændt (koden uroert), bestaar med rettelsen.
-KHOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjovk.js")
+cp "$ROD/tools/designlaas/probe-hjovk.js" "$MAAL/probe-hjovk.js"   # som fil (kodefil), ikke i adressen: med KALFLISER-afløseren (Chef 30/12) blev prøven over ca. 64 KB i adressen, og Chrome lukkede uden et ord (som HJOVS 23/12)
 for HOVB in "390 844" "1024 800" "1440 940"; do
   set -- $HOVB
-  RAAHOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kode=$KHOV" 2>&1)
+  RAAHOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kodefil=probe-hjovk.js" 2>&1)
   UDHOV=$(echo "$RAAHOV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJOVK')
   echo "${UDHOV:-SELE HJOVK FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDHOV" | grep -q "SELE HJOVK OK $1" || HERO_OK=0
