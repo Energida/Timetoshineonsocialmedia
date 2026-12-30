@@ -5,7 +5,7 @@ setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0, info = [];
   var tjek = function (ok, t) { n++; if (!ok && fejl.indexOf(t) < 0) fejl.push(t); };
   var tryk = async function (x, y, hold) { var el = document.elementFromPoint(x, y); if (!el) return null; var o = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0, buttons: 1, pointerId: 7, pointerType: 'touch', isPrimary: true };
-    el.dispatchEvent(new PointerEvent('pointerdown', o)); try { el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [new Touch({ identifier: 7, target: el, clientX: x, clientY: y })] })); } catch (e) {}
+    el.dispatchEvent(new PointerEvent('pointerdown', o)); if (el.tagName === 'INPUT' && el.style.position === 'fixed') el.style.zIndex = '1';   /* feltet ligger i siden under arket, som i appen */ try { el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, cancelable: true, touches: [new Touch({ identifier: 7, target: el, clientX: x, clientY: y })] })); } catch (e) {}
     if (hold) await V(hold); var o2 = Object.assign({}, o, { buttons: 0 }); el.dispatchEvent(new PointerEvent('pointerup', o2)); try { el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, cancelable: true, changedTouches: [new Touch({ identifier: 7, target: el, clientX: x, clientY: y })] })); } catch (e) {}
     var mal = document.elementFromPoint(x, y) || el; mal.dispatchEvent(new MouseEvent('click', Object.assign({}, o2, { detail: 1 }))); return mal; };
   var arkAabent = function () { var m = document.getElementById('bsFlytMenu'); return !!(m && m.style.display !== 'none' && m.querySelector('.dato-ark')); };
@@ -28,7 +28,7 @@ setTimeout(async function () {
         var tag = T.navn + ' (' + Math.round(steder[si] * 100) + ' % nede, ' + H[hi] + ' ms)';
         var inp = T.lav(si); inp.value = '2026-12-30'; inp.style.cssText = 'position:fixed;left:20px;right:20px;width:' + (B - 40) + 'px;height:44px;top:' + Math.round(innerHeight * steder[si]) + 'px;z-index:2147483000;font-size:16px;';
         document.body.appendChild(inp); var q = inp.getBoundingClientRect(); var x = q.left + q.width / 2, y = q.top + q.height / 2;
-        var top = document.elementFromPoint(x, y); if (top !== inp) { info.push(tag + ': feltet var ikke øverst (' + (top && top.tagName) + ')'); inp.remove(); continue; }
+        inp.style.zIndex = '2147483000'; var top = document.elementFromPoint(x, y); if (top !== inp) { info.push(tag + ': feltet var ikke øverst (' + (top && top.tagName) + ')'); inp.remove(); continue; }
         gemt = 0; var mal = await tryk(x, y, H[hi]); await V(350);
         tjek(inp.value === '2026-12-30', tag + ': ét tryk på feltet ændrede datoen til ' + (inp.value || 'tom') + ' (klikket ramte ' + (mal && (mal.className || mal.tagName)) + ')');
         tjek(arkAabent(), tag + ': datoarket står ikke åbent efter trykket');
