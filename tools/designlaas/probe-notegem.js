@@ -30,6 +30,12 @@ setTimeout(async function () {
     var langsom = 1; sb = { from: function (t) { return { update: function (row) { var id; var o = { eq: function (k, v) { id = String(v); return o; }, select: function () { kald++; var vent = langsom-- > 0 ? 3000 : 50; return new Promise(function (r) { setTimeout(function () { db[id] = row.noter; r({ data: [{ id: id }], error: null }); }, vent); }); } }; return o; } }; } };
     saveNote("prv-note-2", "Ring"); await V(700); saveNote("prv-note-2", "Ring efter"); await V(700); saveNote("prv-note-2", "Ring efter nytår"); try { closeModal(); } catch (e) {} await V(4500);
     if (db["prv-note-2"] !== "Ring efter nytår") fejl.push("6: et langsomt gem landede sidst og overskrev den nyeste tekst (basen har " + JSON.stringify(db["prv-note-2"]) + ")");
+    /* 8 · SIDEN FRYSER IKKE (Chef 30/12): uden sb og med en sb.from, der kaster med det samme — skriv to gange, luk kortet, og siden skal stadig svare. Frøs den, står »VENTER8« som sidste linje og intet OK. */
+    console.log("SELE NOTEGEM VENTER8 " + B);
+    var svar8 = false; setTimeout(function () { svar8 = true; }, 300);
+    sb = null; saveNote("prv-note-1", "Uden net"); await V(600); saveNote("prv-note-1", "Uden net igen"); try { closeModal(); } catch (e) {} await V(400);
+    sb = { from: function () { throw new Error("net nede"); } }; saveNote("prv-note-1", "Kaster"); await V(600); saveNote("prv-note-1", "Kaster igen"); try { closeModal(); } catch (e) {} await V(700);
+    if (!svar8) fejl.push("8: siden svarede ikke efter gem uden net");
     /* 7 · kundernes lektionsnoter har stadig deres egen noteGemNu (en ny global af samme navn overskrev den) */
     if (typeof noteGemNu !== "function" || String(noteGemNu).indexOf("LEK_NOTE_T") < 0) fejl.push("7: lektionsnoternes noteGemNu er overskrevet af CRM-noterne");
   } catch (e) { fejl.push("scriptfejl: " + (e && e.message)); }
