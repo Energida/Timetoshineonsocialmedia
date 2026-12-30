@@ -17,6 +17,10 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 /* {fornavn} (og det gamle {navn}) flettes; mangler fornavnet, forsvinder ordet og mellemrummet foran: »Hej {fornavn},« → »Hej,«. Samme regel som mailOutFlet i index.html. */
 export function flet(t, n) { n = String(n || "").trim(); return String(t || "").replace(/( ?)\{(fornavn|navn)\}/g, (_m, mel) => (n ? mel + n : "")); }
+/* MAILLINK (Ida 30/12 via Chef: »hvad gør jeg for at kunne tracke på aktiviteten i de mails jeg sender ud? hvis jeg fx gerne vil sende en mail på www.succesfulddetaildrift.dk/intro«):
+   et link er 1) http(s)://… eller 2) www.… eller 3) en ren adresse på vores egne domæner (succesfulddetaildrift.dk, energida.dk og deres underdomæner) med eller uden sti.
+   Aldrig en del af en mailadresse eller af et andet ord (intet @, bogstav, punktum, skråstreg eller bindestreg lige foran). Punktum, komma m.m. sidst hører ikke med. */
+export const LINK_RE = /https?:\/\/[^\s<]+|(?<![@\w.\/-])(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)*(?:succesfulddetaildrift|energida)\.dk)(?![\w@-])(?:[\/?#][^\s<]*)?/gi;
 export function sporLink(sid, t, i) { return EGET + "/l/k/" + sid + "/" + t + "/" + i; }
 export function sporPixel(sid, t) { return EGET + "/l/o/" + sid + "/" + t + ".gif"; }
 
@@ -26,10 +30,10 @@ export function bygMail(o) {
   const linje = (l) => {
     if (!l.trim()) return '<div style="' + FONT + '"><br /></div>';
     let i = 0;   /* klik pr. link: links[i] gemmes på modtagerens række; mail-spor skriver { i, at } i mail_spor.klik */
-    const ind = esc(l).replace(/https?:\/\/[^\s<]+/g, (u) => {
+    const ind = esc(l).replace(LINK_RE, (u) => {
       const rigtig = u.replace(/&amp;/g, "&").replace(/[.,;:!?)»]+$/, ""), hale = u.slice(esc(rigtig).length);
-      let href = rigtig;
-      if (o.spor && /^https:\/\//.test(rigtig)) { links.push(rigtig); href = sporLink(o.spor.sid, o.spor.t, links.length - 1); }
+      let href = /^https?:\/\//i.test(rigtig) ? rigtig : "https://" + rigtig;   /* MAILLINK: »www.…« og vores egne domæner uden https bliver et https-link; teksten står, som Ida skrev den */
+      if (o.spor && /^https:\/\//.test(href)) { links.push(href); href = sporLink(o.spor.sid, o.spor.t, links.length - 1); }
       i++; return '<a href="' + esc(href) + '">' + esc(rigtig) + '</a>' + hale;
     });
     return '<div style="' + FONT + '">' + ind + '</div>';
@@ -41,6 +45,20 @@ export function bygMail(o) {
   if (o.spor && o.spor.pixel === true) krop += '\n<img src="' + esc(sporPixel(o.spor.sid, o.spor.t)) + '" width="1" height="1" alt="" style="width:1px;height:1px;border:0">';
   const html = '<html><head>\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8">\n</head>\n<body>\n' + krop.replace(/\n/g, "") + '\n</body>\n</html>';
   return { html, links };
+}
+
+/* MAILLINK (Chef 30/12): hvilken mail i samtalen er modtagerens svar? Ren funktion, så prøven kan måle den uden Graph.
+   l = Graph-beskeder { from, receivedDateTime, internetMessageId, parentFolderId, subject }; o = { email, beskedId, sendtAt, sendtMappe }. Giver den tidligste rigtige, ellers null. */
+export const AUTOSVAR_RE = /^\s*(automatisk svar|automatic reply|autosvar|auto[- ]?reply|out of office|fraværende|ikke til stede)\b/i;
+export function erSvar(l, o) {
+  const mail = String(o.email || "").trim().toLowerCase(), efter = Date.parse(o.sendtAt || ""), id = String(o.beskedId || "");
+  return (Array.isArray(l) ? l : []).filter((m) => {
+    if (String(m?.from?.emailAddress?.address || "").trim().toLowerCase() !== mail) return false;
+    if (id && String(m.internetMessageId || "") === id) return false;   /* den sendte mail selv, også kopien i Indbakken, når Ida skriver til sig selv */
+    if (o.sendtMappe && String(m.parentFolderId || "") === o.sendtMappe) return false;
+    const t = Date.parse(m.receivedDateTime || ""); if (!Number.isFinite(t) || !Number.isFinite(efter) || t <= efter) return false;
+    return !AUTOSVAR_RE.test(String(m.subject || ""));
+  }).sort((a, b) => Date.parse(a.receivedDateTime) - Date.parse(b.receivedDateTime))[0] || null;
 }
 
 /* Alle værter i href/src, så prøven kan se, at der ingen fremmede domæner er */

@@ -58,6 +58,9 @@ UDYL=$(node "$ROD/tools/designlaas/ygtlinje-kilde.mjs" "$ROD" 2>&1); echo "$UDYL
 # UNDERTEKST24 (Idas svar 29/12 via Chef: »Ja, ret til 24 timer«): raekken for paamindelsen om adgangskode i Backstage › Mails hedder »24 timer uden adgangskode« og siger »24 timer efter koebet«, som profil-mail goer (koebTid < 86400000 ms). Id'et »48t« er uaendret.
 # Modproevet: faldt paa 4058 (9 fund), bestaar med rettelsen (8 tjek); selvkontrol med det gamle navn i en probe og med v2835-linjen i DESIGNLAAS aendret faldt. Ingen Chrome, intet net.
 UDU24=$(node "$ROD/tools/designlaas/undertekst24-kilde.mjs" "$ROD" 2>&1); echo "$UDU24"; echo "$UDU24" | grep -q "SELE UNDERTEKST24 OK" || { echo "SELE LAAS FEJL: raekken for paamindelsen om adgangskode siger ikke 24 timer, som profil-mail goer"; exit 1; }
+# MAILLINK (Ida 30/12 via Chef: »… hvis jeg fx gerne vil sende en mail på www.succesfulddetaildrift.dk/intro«): www.… og vores egne domæner bliver målte https-links, mailadresser røres ikke;
+# links gemmes FØR afsendelsen; »Kun mig« spores; et svar er aldrig den sendte mail selv (Kun mig: svaret_at 1 sek. efter afsendelsen 30/12). Modproevet: faldt paa 4063 (11 fund), bestaar (18 tjek).
+UDML=$(node "$ROD/tools/mailtekster/maillink.test.mjs" 2>&1); echo "$UDML"; echo "$UDML" | grep -q "MAILLINK OK" || { echo "SELE LAAS FEJL: links eller svar i Mails via Outlook maales forkert"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).

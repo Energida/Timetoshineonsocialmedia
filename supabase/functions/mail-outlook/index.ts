@@ -31,7 +31,7 @@
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { bygMail, SIGNATUR, SIGNATUR_CID } from "./krop.js";
+import { bygMail, erSvar, SIGNATUR, SIGNATUR_CID } from "./krop.js";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { ...cors, "Content-Type": "application/json" } }); }
@@ -88,14 +88,18 @@ Deno.serve(async (req) => {
   /* SVAR: læs Idas indbakke (kun afsender, tid og samtale) — Mail.ReadBasic */
   if (krop.art === "svar") {
     const mailId = String(krop.mail_id || ""); if (!UUID.test(mailId)) return svar({ fejl: "Ukendt mail." }, 400);
-    const { data: rk } = await db.from("mail_spor").select("id,email,graph_samtale_id,svaret_at,sendt_at").eq("mail_id", mailId).not("graph_samtale_id", "is", null).is("svaret_at", null);
+    const { data: rk } = await db.from("mail_spor").select("id,email,graph_samtale_id,graph_besked_id,svaret_at,sendt_at").eq("mail_id", mailId).not("graph_samtale_id", "is", null).is("svaret_at", null);
     if (!rk || !rk.length) return svar({ ok: true, nye: 0 }, 200);
     const tok = await graphToken(); if (!tok) return svar({ fejl: "ikke-klar" }, 503);
-    let nye = 0;
+    let nye = 0, sendtMappe = "";
     for (const r of rk as any[]) {
-      const q = G + "/messages?$select=from,receivedDateTime&$top=10&$filter=" + encodeURIComponent("conversationId eq '" + String(r.graph_samtale_id).replace(/'/g, "''") + "'");
+      /* MAILLINK (Chef 30/12, LÆST: »Kun mig« fik svaret_at ét sekund efter afsendelsen — den sendte mail selv og dens kopi i Indbakken har samme afsender som modtageren).
+         Et svar er nu kun en mail i samtalen, der IKKE er den sendte (internetMessageId ≠ graph_besked_id), ikke ligger i Sendt, er modtaget efter sendt_at og ikke er et autosvar.
+         Den tidligste af dem tæller, med dens eget tidspunkt. Mail.ReadBasic giver ingen headere, så et autosvar kendes på emnet. */
+      const q = G + "/messages?$select=from,receivedDateTime,internetMessageId,parentFolderId,subject&$top=25&$filter=" + encodeURIComponent("conversationId eq '" + String(r.graph_samtale_id).replace(/'/g, "''") + "'");
       const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } }); if (!g.ok) continue;
-      const j = await g.json(); const fra = (j.value || []).find((m: any) => String(m?.from?.emailAddress?.address || "").toLowerCase() === String(r.email).toLowerCase());
+      if (!sendtMappe) { const sm = await fetch(G + "/mailFolders/sentitems?$select=id", { headers: { Authorization: "Bearer " + tok } }); if (sm.ok) sendtMappe = String((await sm.json()).id || ""); }
+      const j = await g.json(); const fra = erSvar(j.value || [], { email: r.email, beskedId: r.graph_besked_id, sendtAt: r.sendt_at, sendtMappe });
       if (fra) { const u = await db.from("mail_spor").update({ svaret_at: fra.receivedDateTime }).eq("id", r.id).select("id"); if (u.data && u.data.length) nye++; }
     }
     return svar({ ok: true, nye }, 200);
@@ -122,7 +126,7 @@ Deno.serve(async (req) => {
 
   let ud: any[] = []; const sprunget = { udenMail: 0, afmeldt: 0, ikkeJa: 0 };
   if (til === "mig") {
-    ud = [{ id: null, email: String(bruger.user.email || "").toLowerCase(), navn: "Ida", spores: false }];
+    ud = [{ id: null, email: String(bruger.user.email || "").toLowerCase(), navn: "Ida", spores: true }];   /* MAILLINK (Chef 30/12): »Kun mig« måler åbninger, så Ida kan prøve det hele på sig selv; »Send en prøve til mig« (art proeve) er uden sporing */
   } else {
     const ids = Array.from(new Set((Array.isArray(krop.kontakter) ? krop.kontakter : []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x))));
     if (!ids.length) return svar({ fejl: "Ingen modtagere." }, 400);
@@ -161,6 +165,8 @@ Deno.serve(async (req) => {
     if (rk.error || !rk.data) { fejl++; continue; }
     const sid = rk.data.id as string, t = await hmac("spor:" + sid);
     const { html, links } = bygMail({ tekst, navn: m.navn, gruppe, signatur: sig.html, spor: { sid, t, pixel: m.spores === true } });
+    /* MAILLINK (Chef 30/12, LÆST): links blev først gemt efter afsendelsen og 1,5 sek. ventetid, så et tidligt klik landede på forsiden. Nu gemmes de, FØR mailen sendes. */
+    { const lk = await db.from("mail_spor").update({ links }).eq("id", sid).select("id"); if (lk.error || !lk.data || lk.data.length !== 1) { fejl++; await db.from("mail_spor").update({ fejl: "links ikke gemt" }).eq("id", sid); continue; } }
     const foer = new Date(Date.now() - 5000).toISOString();
     const r = await fetch(G + "/sendMail", { method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
       body: JSON.stringify({ message: { subject: emne, from: { emailAddress: { name: AFSENDER, address: POSTKASSE } }, body: { contentType: "HTML", content: html }, toRecipients: [{ emailAddress: { address: m.email } }], attachments: sig.bilag }, saveToSentItems: true }) });
@@ -174,7 +180,7 @@ Deno.serve(async (req) => {
       const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } });
       if (g.ok) { const j = await g.json(); const f = (j.value || []).find((x: any) => x.subject === emne && (x.toRecipients || []).some((y: any) => String(y?.emailAddress?.address || "").toLowerCase() === m.email)); if (f) { samtale = f.conversationId; beskedId = f.internetMessageId; } }
     } catch (_e) { /* svar kan så ikke ses for denne modtager; mailen er sendt */ }
-    await db.from("mail_spor").update({ sendt_at: new Date().toISOString(), graph_samtale_id: samtale, graph_besked_id: beskedId, links }).eq("id", sid);
+    await db.from("mail_spor").update({ sendt_at: new Date().toISOString(), graph_samtale_id: samtale, graph_besked_id: beskedId }).eq("id", sid);
   }
   return svar({ ok: true, mail_id: mailId, sendt, sprunget, fejl }, 200);
 });
