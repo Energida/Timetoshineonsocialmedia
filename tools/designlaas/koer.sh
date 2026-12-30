@@ -2921,6 +2921,17 @@ for CLDB in "1200 900" "1440 940" "390 844"; do
   echo "${UDCLD:-SELE CRMLEAD FEJL $1: ingen maaling}" | sed "s/^/[dash $1] /" | cut -c1-900
   echo "$UDCLD" | grep -q "SELE CRMLEAD OK" || HERO_OK=0
 done
+# OPSLAGDAG ét tryk på datofeltet flytter ikke opslaget (REN FEJL 30/12, Ny kunde-tråden via Chef — set i Måle-Chrome, ikke på en rigtig iPhone: »Postes« 30.12 → 10.12): probe-opslagdag.js
+# Hele trykket (down, touch, hold 0/90/250 ms, up, klik) på datofelter tre steder på skærmen: datoen står, arket står åbent, og et tryk på en dag gemmer den dag. Briefens felt, Backstage og klipperens deadline. Faldt på 4063.
+KOPD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opslagdag.js")
+for OPDB in "390 844 kunde" "390 844 dash" "1200 900 dash"; do
+  set -- $OPDB
+  if [ "$3" = "dash" ]; then OPDU="sele.html?vis=dash&side=overblik&fil=index-sele.html"; else OPDU="sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026"; fi
+  RAAOPD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/$OPDU&bred=$1&hoej=$2&kode=$KOPD" 2>&1)
+  UDOPD=$(echo "$RAAOPD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE OPSLAGDAG' | grep -av 'INFO')
+  echo "${UDOPD:-SELE OPSLAGDAG FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
+  echo "$UDOPD" | grep -q "SELE OPSLAGDAG OK" || HERO_OK=0
+done
 # SLETBLIV man bliver, hvor man slettede (REN FEJL 22/12, Ida: »når jeg sletter et opslag så ryger det i indbakken?«): »Slet opslaget« i kalenderens og Idébankens menu arkiverede opslaget og kastede kunden over i Indbakken (indbakkenAaben → showTab(23)).
 # probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om; briefens »Slet opslaget« fra alle veje lander paa Hjem (Idas laas 7/10), aldrig paa Indbakken. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
 KSLB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sletbliv.js")
