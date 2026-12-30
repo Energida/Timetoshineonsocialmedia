@@ -38,12 +38,13 @@ setTimeout(async function () {
       var f = r.querySelector(".dato-flise");
       tjek(!!f && synlig(f), W + " tændt: rækken har ingen datoFlise()");
       if (f) {
-        var q = f.getBoundingClientRect(), k = f.parentElement, kq = k.getBoundingClientRect();
+        var q = f.getBoundingClientRect(), fm = getComputedStyle(f), kq = { left: q.left - parseFloat(fm.marginLeft), right: q.right + parseFloat(fm.marginRight), top: q.top - parseFloat(fm.marginTop), bottom: q.bottom + parseFloat(fm.marginBottom) }; kq.width = kq.right - kq.left; kq.height = kq.bottom - kq.top;
+        tjek(f.parentElement === r, W + " tændt: datoflisen står i en indpakning (billedværktøjet ser den så som en datobrik)");
         tjek(Math.abs(q.width - 56) < 0.6 && Math.abs(q.height - 56) < 0.6, W + " tændt: datoflisen er " + Math.round(q.width) + " × " + Math.round(q.height) + " (skal 56 × 56)");
         var em = f.querySelector("em"), b = f.querySelector("b"), i = f.querySelector("i");
         var tx = (em ? ren(em.textContent) : "") + "|" + (b ? ren(b.textContent) : "") + "|" + (i ? ren(i.textContent) : "");
         tjek(tx === DAG[om2.getDay()] + "|" + om2.getDate() + "|" + MDR[om2.getMonth()], W + " tændt: datoflisen viser »" + tx + "« (skal »" + DAG[om2.getDay()] + "|" + om2.getDate() + "|" + MDR[om2.getMonth()] + "«)");
-        tjek(k && k !== r && Math.abs(kq.width - 64) < 0.6, W + " tændt: datoflisens kolonne er " + Math.round(kq.width) + " bred (skal 64)");
+        tjek(Math.abs(kq.width - 64) < 0.6 && Math.abs(kq.height - 64) < 0.6, W + " tændt: datoflisens kolonne er " + Math.round(kq.width) + " × " + Math.round(kq.height) + " (skal 64 × 64)");
         tjek(Math.abs((q.left - kq.left) - 4) < 0.6 && Math.abs((kq.right - q.right) - 4) < 0.6, W + " tændt: datoflisen står ikke midt i kolonnen på 64 (venstre " + (q.left - kq.left).toFixed(1) + ", højre " + (kq.right - q.right).toFixed(1) + ")");
         var cf = getComputedStyle(f);
         tjek(cf.borderTopWidth === "1px" && /222, 222, 222/.test(cf.borderTopColor) && /255, 255, 255/.test(cf.backgroundColor), W + " tændt: datoflisen har ikke husets grå kant og hvide flade (" + cf.borderTopWidth + " " + cf.borderTopColor + ", " + cf.backgroundColor + ")");
