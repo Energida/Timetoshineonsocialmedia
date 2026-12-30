@@ -1,5 +1,5 @@
 /* CRMLEAD (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte statussen »Lead« til »Ikke kontaktet«; koden ledte stadig efter ordet »Lead«.
-   Fanen Leads var tom, og Mails' »Alle kunder« rummede 161 leads. Prøven bygger en opdigtet liste, der ligner hendes (180 leads fra én kilde, kunder, gamle kunder, tom status, et gammelt »Lead«),
+   Fanen Leads var tom, og Mails' »Alle kunder« rummede 161 leads. Prøven bygger en opdigtet liste, der ligner hendes (235 leads fra én kilde som i basen, 5 af dem koblet til et køb, kunder, gamle kunder, tom status, et gammelt »Lead«),
    med valgene som i basen (»Lead« omdøbt, ingen nøgler), og kræver samme kontakter i fanen Leads og samme grupper i Mails før og efter endnu en omdøbning og en genindlæsning.
    Kun opdigtede kontakter i selen; basen er en stub, intet sendes. */
 setTimeout(async function () {
@@ -14,15 +14,28 @@ setTimeout(async function () {
     var vl = JSON.parse(JSON.stringify(crmValgStd()));
     vl.status.grupper.forEach(function (g) { g.valg.forEach(function (x) { delete x.k; if (x.n === 'Lead') x.n = 'Ikke kontaktet'; }); });
     vl.status.std = 'Ikke kontaktet';
-    CRM_VALG = vl; CRM_VALG_LOFTE = Promise.resolve(); try { crmValgAnvend(true); } catch (e) {}
     var K = [], i;
-    for (i = 0; i < 180; i++) K.push({ id: 'zL' + i, kunde: 'Bychef ' + i, status: 'Ikke kontaktet', source: 'Bychefer', email: 'by' + i + '@eksempel.invalid', produkt: '' });
+    for (i = 0; i < 235; i++) K.push({ id: 'zL' + i, kunde: 'Bychef ' + i, status: 'Ikke kontaktet', source: 'Bychefer', email: 'by' + i + '@eksempel.invalid', produkt: '' });
     for (i = 0; i < 12; i++) K.push({ id: 'zA' + i, kunde: 'Kunde ' + i, status: i < 8 ? 'Aktiv' : 'Passiv', source: 'backstage', email: 'ku' + i + '@eksempel.invalid', produkt: 'YOU GOT THIS' });
     for (i = 0; i < 6; i++) K.push({ id: 'zG' + i, kunde: 'Gammel ' + i, status: 'Ikke kontaktet', source: 'Gamle kunder', email: 'ga' + i + '@eksempel.invalid', produkt: '' });
     for (i = 0; i < 5; i++) K.push({ id: 'zT' + i, kunde: 'Tom ' + i, status: '', source: 'backstage', email: 'to' + i + '@eksempel.invalid', produkt: '' });
     for (i = 0; i < 3; i++) K.push({ id: 'zO' + i, kunde: 'Gammelt lead ' + i, status: 'Lead', source: 'backstage', email: 'ol' + i + '@eksempel.invalid', produkt: '' });
+    for (i = 0; i < 5; i++) K.push({ id: 'zP' + i, kunde: 'Køb ' + i, status: 'Kunde', source: 'stripe', email: '', kommentar: 'Køb ' + i + ' · by' + i + '@eksempel.invalid · Kode: ZZPROEVE' + i, produkt: 'YOU GOT THIS' });   /* leadet blev kunde */
     for (i = 0; i < 4; i++) K.push({ id: 'zK' + i, kunde: 'Kontaktet ' + i, status: 'Kontaktet', source: 'backstage', email: 'kt' + i + '@eksempel.invalid', produkt: '' });
     CUSTOMERS = K;
+    /* 0 · Mails åbnes direkte, før CRM har hentet valgene: »Alle kunder« må ikke rumme et lead, og når valgene kommer, tegnes grupperne efter Idas navne */
+    var orgVR = window.vaneRow; var vrKald = 0;
+    try { vaneRow = window.vaneRow = async function (sk) { if (sk === 'crm_valg') { vrKald++; await V(600); return [JSON.parse(JSON.stringify(vl))]; } return orgVR.apply(this, arguments); }; } catch (e) { info.push('vaneRow: ' + e.message); }
+    CRM_VALG = null; CRM_VALG_LOFTE = null;
+    var a0 = []; try { a0 = mailsModtagerIds('alle', {}).filter(function (x) { return /^z/.test(x); }); } catch (e) { info.push('0 Mails: ' + e.message); }
+    tjek(!a0.some(function (x) { return /^z[LGOTK]/.test(x); }), '0: Mails åbnet før CRM: »Alle kunder« rummer ' + a0.filter(function (x) { return /^z[LGOTK]/.test(x); }).length + ' leads, gamle kunder eller tom status');
+    try { await mailsTegn(); } catch (e) { info.push('mailsTegn: ' + e.message); }
+    for (var w0 = 0; w0 < 30 && !(CRM_VALG && CRM_VALG.status && CRM_VALG.status.std === 'Ikke kontaktet'); w0++) await V(100);
+    tjek(!!(CRM_VALG && CRM_VALG.status && CRM_VALG.status.std === 'Ikke kontaktet'), '0: Mails hentede ikke Idas egne statusnavne (' + vrKald + ' opslag)');
+    var l0 = []; try { l0 = mailsModtagerIds('leads', {}).filter(function (x) { return /^zL/.test(x); }); } catch (e) {}
+    tjek(l0.length === 235, '0: Mails åbnet før CRM: »Leads i CRM« har ' + l0.length + ' af 235, efter valgene er hentet');
+    try { vaneRow = window.vaneRow = orgVR; } catch (e) {}
+    CRM_VALG = JSON.parse(JSON.stringify(vl)); CRM_VALG_LOFTE = Promise.resolve(); try { crmValgAnvend(true); } catch (e) {}
     var gemt = null; window.vaneGemRow = async function (sk, v) { if (sk === 'crm_valg') gemt = JSON.stringify(v); return true; };
     try { vaneGemRow = window.vaneGemRow; } catch (e) {}
     sb = { from: function () { var f = {}, op = 'sel', patch = null, head = false; var q = {
@@ -41,7 +54,8 @@ setTimeout(async function () {
     };
     var tjekSaet = function (m, tag) {
       var by = m.leads.filter(function (x) { return /^zL/.test(x); }).length;
-      tjek(by === 180, tag + ': fanen Leads viser ' + by + ' af de 180 leads fra Bychefer (»Lead« hedder nu »Ikke kontaktet«)');
+      tjek(by === 230, tag + ': fanen Leads viser ' + by + ' af de 230 leads, der ikke er koblet til et køb (»Lead« hedder nu »Ikke kontaktet«)');
+      tjek(!m.leads.some(function (x) { return /^zL[0-4]$/.test(x) || /^zP/.test(x); }), tag + ': fanen Leads rummer et lead, der blev kunde, eller købet selv');
       tjek(m.leads.filter(function (x) { return /^zO/.test(x); }).length === 3, tag + ': de gamle kontakter med »Lead« er ikke i fanen Leads');
       tjek(!m.leads.some(function (x) { return /^z[AKT]/.test(x); }), tag + ': fanen Leads rummer kunder, »Kontaktet« eller tom status');
       var lA = m.alle.filter(function (x) { return /^z[LGO]/.test(x); }).length;
@@ -49,7 +63,7 @@ setTimeout(async function () {
       tjek(!m.alle.some(function (x) { return /^zT/.test(x); }), tag + ': Mails › Alle kunder rummer kontakter med tom status');
       tjek(!m.alle.some(function (x) { return /^zK/.test(x); }), tag + ': Mails › Alle kunder rummer »Kontaktet« (et lead)');
       tjek(m.alle.filter(function (x) { return /^zA/.test(x); }).length === 12, tag + ': Mails › Alle kunder mangler kunder (' + m.alle.filter(function (x) { return /^zA/.test(x); }).length + ' af 12)');
-      tjek(m.ml.filter(function (x) { return /^zL/.test(x); }).length === 180, tag + ': Mails › Leads i CRM har ' + m.ml.filter(function (x) { return /^zL/.test(x); }).length + ' af de 180 leads');
+      tjek(m.ml.filter(function (x) { return /^zL/.test(x); }).length === 235, tag + ': Mails › Leads i CRM har ' + m.ml.filter(function (x) { return /^zL/.test(x); }).length + ' af de 235 leads');
     };
     var m0 = maal('før'); tjekSaet(m0, 'før');
     info.push('før: Leads ' + m0.leads.length + ' · Alle kunder ' + m0.alle.length + ' · Leads i Mails ' + m0.ml.length);
@@ -64,12 +78,20 @@ setTimeout(async function () {
     if (gemt) { var g = JSON.parse(gemt); CRM_VALG = Array.isArray(g) ? g[0] : g; try { crmValgAnvend(true); } catch (e) {} } else info.push('valgene blev ikke gemt');
     var m2 = maal('genindlæst'); tjekSaet(m2, 'genindlæst');
     tjek(JSON.stringify(m2) === JSON.stringify(m0), 'genindlæst: ikke de samme kontakter i fanen Leads og grupperne i Mails som før');
+    /* omdøb lead-statussen en gang til, genindlæs (nu uden nøglen i det gemte, som før denne udgave) */
+    var ok3 = await crmValgOmdoeb('status', 'Nye emner', 'Ikke kontaktet endnu'); await V(200);
+    tjek(ok3 !== false, 'omdøbning nr. 2 gik ikke igennem');
+    if (gemt) { var g3 = JSON.parse(gemt); g3 = Array.isArray(g3) ? g3[0] : g3; g3.status.grupper.forEach(function (gr) { gr.valg.forEach(function (x) { delete x.k; }); }); CRM_VALG = g3; try { crmValgAnvend(true); } catch (e) {} }
+    var m3 = maal('igen'); tjekSaet(m3, 'omdøbt igen og genindlæst uden nøgler');
+    tjek(JSON.stringify(m3) === JSON.stringify(m0), 'omdøbt igen og genindlæst: ikke de samme kontakter i fanen Leads og grupperne i Mails som før');
+    info.push('tal: Leads ' + m3.leads.length + ' · Alle kunder ' + m3.alle.length + ' · Leads i Mails ' + m3.ml.length);
     /* et nyt lead får Idas eget navn */
     window.__CRMLEAD_INS = null; try { fetchCustomers = async function () { return CUSTOMERS; }; } catch (e) {}
     try { await nyIdeGem('Opdigtet nyt lead', 'lead'); } catch (e) { info.push('nyIdeGem: ' + e.message); }
     var st = window.__CRMLEAD_INS && window.__CRMLEAD_INS.status;
-    tjek(st === 'Nye emner', 'et nyt lead fik status »' + st + '« — ikke Idas eget navn »Nye emner«');
+    tjek(st === 'Ikke kontaktet endnu', 'et nyt lead fik status »' + st + '« — ikke Idas eget navn »Ikke kontaktet endnu«');
   } catch (e) { tjek(false, 'scriptfejl: ' + (e && e.message)); }
+  try { if (typeof orgVR === 'function') { vaneRow = window.vaneRow = orgVR; } } catch (e) {}
   try { CUSTOMERS = orgC; CRM_VALG = orgV; CRM_VALG_LOFTE = orgL; sb = orgSb; window.vaneGemRow = orgG; vaneGemRow = orgG; fetchCustomers = orgF; } catch (e) {}
   info.forEach(function (t) { console.log('SELE CRMLEAD INFO ' + B + ': ' + t); });
   fejl.forEach(function (t, i) { console.log('SELE CRMLEAD FUND ' + B + ' ' + (i + 1) + ': ' + t); });

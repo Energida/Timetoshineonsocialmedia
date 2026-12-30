@@ -2911,6 +2911,16 @@ for OFSB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDOFS:-SELE OFFLINESTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDOFS" | grep -q "SELE OFFLINESTORY OK" || HERO_OK=0
 done
+# CRMLEAD et omdøbt »Lead« er stadig et lead (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte »Lead« til »Ikke kontaktet«; fanen Leads blev tom, og Mails' »Alle kunder« rummede leads.
+# probe-crmlead.js: opdigtet liste som hendes (235 leads fra én kilde, 5 koblet til et køb, kunder, gamle kunder, tom status, gammelt »Lead«); Mails åbnet før CRM; to omdøbninger og genindlæsning — samme kontakter i Leads og Mails' grupper. Faldt på 4063.
+KCLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmlead.js")
+for CLDB in "1200 900" "1440 940" "390 844"; do
+  set -- $CLDB
+  RAACLD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KCLD" 2>&1)
+  UDCLD=$(echo "$RAACLD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMLEAD' | grep -av 'INFO')
+  echo "${UDCLD:-SELE CRMLEAD FEJL $1: ingen maaling}" | sed "s/^/[dash $1] /" | cut -c1-900
+  echo "$UDCLD" | grep -q "SELE CRMLEAD OK" || HERO_OK=0
+done
 # SLETBLIV man bliver, hvor man slettede (REN FEJL 22/12, Ida: »når jeg sletter et opslag så ryger det i indbakken?«): »Slet opslaget« i kalenderens og Idébankens menu arkiverede opslaget og kastede kunden over i Indbakken (indbakkenAaben → showTab(23)).
 # probe-sletbliv.js: slet fra Kalenderen, Idébanken og Indbakken — samme side bagefter, opslaget Arkiveret og ude af kalenderen, Indbakken tegnes stadig om; briefens »Slet opslaget« fra alle veje lander paa Hjem (Idas laas 7/10), aldrig paa Indbakken. Som kunden og som Ida inde hos kunden. Faldt paa live 3933, bestaar.
 KSLB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-sletbliv.js")
