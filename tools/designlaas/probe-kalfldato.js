@@ -3,6 +3,7 @@
    1) slukket (som i dag): »Kommende opslag« har den gamle datobrik (.hf-dato) og ingen .dato-flise;
    2) tændt: rækken har datoFlise() — 56 × 56, »Tor · 31 · dec.« (ugedag · dato · måned) — midt i en kolonne på 64 (4 px hver vej, ±0,5), ingen .hf-dato i »Kommende opslag«,
       og teksten (.hf-rt) står på samme lodrette linje som under »I dag« (±0,5);
+   2b) tændt: bogstavboksen (ugedagens og månedens linje) står mindst 3 px fra flisens kant foroven og forneden, ens ±1 (Chef 30/12: »Tor« og »dec.« stødte mod kanten med 16+22+16; faldt på 24f58488);
    3) begge: datostriben øverst har ingen .dato-flise, og Backstages kontakt (datoFliseTil) er slukket på kundens Forside.
    Falder på a48935e4 (den gamle brik også tændt), består på grenen kalfliser-4063 efter rettelsen. */
 setTimeout(async function () {
@@ -46,6 +47,8 @@ setTimeout(async function () {
         tjek(tx === DAG[om2.getDay()] + "|" + om2.getDate() + "|" + MDR[om2.getMonth()], W + " tændt: datoflisen viser »" + tx + "« (skal »" + DAG[om2.getDay()] + "|" + om2.getDate() + "|" + MDR[om2.getMonth()] + "«)");
         tjek(Math.abs(kq.width - 64) < 0.6 && Math.abs(kq.height - 64) < 0.6, W + " tændt: datoflisens kolonne er " + Math.round(kq.width) + " × " + Math.round(kq.height) + " (skal 64 × 64)");
         tjek(Math.abs((q.left - kq.left) - 4) < 0.6 && Math.abs((kq.right - q.right) - 4) < 0.6, W + " tændt: datoflisen står ikke midt i kolonnen på 64 (venstre " + (q.left - kq.left).toFixed(1) + ", højre " + (kq.right - q.right).toFixed(1) + ")");
+        if (em && i) { var eq = em.getBoundingClientRect(), iq = i.getBoundingClientRect(), op = eq.top - q.top, ned = q.bottom - iq.bottom;
+          tjek(op >= 3 - 0.01 && ned >= 3 - 0.01 && Math.abs(op - ned) <= 1, W + " tændt: bogstavboksen står " + op.toFixed(1) + " px fra kanten foroven og " + ned.toFixed(1) + " px forneden (skal mindst 3 begge steder, ens ±1)"); }
         var cf = getComputedStyle(f);
         tjek(cf.borderTopWidth === "1px" && /222, 222, 222/.test(cf.borderTopColor) && /255, 255, 255/.test(cf.backgroundColor), W + " tændt: datoflisen har ikke husets grå kant og hvide flade (" + cf.borderTopWidth + " " + cf.borderTopColor + ", " + cf.backgroundColor + ")");
       }
