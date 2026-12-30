@@ -18,6 +18,9 @@
 var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, W = innerWidth, fejl = [], n = 0;
 var T = function (ok, d) { n++; if (!ok) fejl.push(d); };
 var KF = false;   /* KALFLISER-AFLØSER (Chef 30/12): sættes, når appen er tegnet; kun med kontakten tændt — slukket måles alt som før */
+/* DATOFLISEN I KOMMENDE OPSLAG OG KOMMENDE AFTALER (Idas klik 30/12 via Chef: »Ja, ret de to tjek«): med KALFLISER tændt er brikken datoFlise() med klassen kalfl-df — og KUN den;
+   dato, tre linjer, ens element og ens størrelse i de to lister måles som før. Slukket gælder det gamle krav (.hf-dato) uændret. */
+var DF = function () { return KF ? ".dato-flise.kalfl-df" : ".hf-dato"; };
 /* KALFLISER-AFLØSER (Chef 30/12; gælder KUN, når kontakten KALFLISER er tændt — slukket måles alt som før): titlen står på præcis én linje og løber ikke ud over flisen.
    Er den for lang, slutter den med »…« lige efter sidste tegn (aldrig mellemrum før), viser titlens begyndelse, og ét tegn mere kunne ikke have stået (Ida 22/12: »titlen må ikke blive delt op i 2 linjer! ALDRIG«). */
 var KFKLIP = function (b, hel, hvor) {
@@ -197,11 +200,11 @@ var under = rod.querySelector(".hf-dsg .hf-dsg-lin + .hf-liste, .hf-dsg .hf-dsg-
 
 var sig1 = stribSig(rod), dagB1 = dagB(rod); if (dagB0.every(function (w) { return w >= 44; })) T(dagB1.join(",") === dagB0.join(","), W + ": datofliserne har skiftet bredde (" + dagB0.join(",") + " → " + dagB1.join(",") + ")"); T(sig1 === dagSig0, W + ": datofliserne har ændret design (" + dagSig0.slice(0, 160) + " → " + sig1.slice(0, 160) + ")");
 var dg = [].filter.call(rod.querySelectorAll(".hf-strib .hf-dag"), synlig);
-T(![].some.call(rod.querySelectorAll(".hf-dato i"), function (x) { return synlig(x) && /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }), W + ": en datobrik skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
+T(![].some.call(rod.querySelectorAll(DF() + " i"), function (x) { return synlig(x) && /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }), W + ": en datobrik skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
 var DAG3 = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"], MDK = /^(jan\.|feb\.|mar\.|apr\.|maj|jun\.|jul\.|aug\.|sep\.|okt\.|nov\.|dec\.)$/;
 var dbS = function (x) { var k = [].slice.call(x.children), c = function (e) { var g = getComputedStyle(e); return e.tagName + "/" + g.fontSize + "/" + g.lineHeight + "/" + g.color + "/" + g.fontWeight; }, q = x.getBoundingClientRect(), g = getComputedStyle(x); return k.map(c).join(" ") + " | " + Math.round(q.width) + "x" + Math.round(q.height) + " " + g.borderTopColor + " " + g.borderRadius + " " + (g.boxShadow !== "none"); };
-var dbE = [].filter.call(rod.querySelectorAll(".hf-kop .hf-dato, .hf-kaf .hf-dato"), synlig);
-T(dbE.length >= 2 && rod.querySelector(".hf-kaf .hf-dato") && rod.querySelector(".hf-kop .hf-dato"), W + ": datofliserne i Kommende opslag og Kommende aftaler mangler (" + dbE.length + ")");
+var dbE = [].filter.call(rod.querySelectorAll(".hf-kop " + DF() + ", .hf-kaf " + DF()), synlig);
+T(dbE.length >= 2 && rod.querySelector(".hf-kaf " + DF()) && rod.querySelector(".hf-kop " + DF()), W + ": datofliserne i Kommende opslag og Kommende aftaler mangler (" + dbE.length + ")");
 dbE.forEach(function (x) { var k = x.children, t = [].map.call(k, function (e) { return ren(e.textContent); }); T(k.length === 3 && DAG3.indexOf(t[0]) > -1 && /^\d{1,2}$/.test(t[1]) && MDK.test(t[2]) && k[0].getBoundingClientRect().top < k[1].getBoundingClientRect().top && k[1].getBoundingClientRect().top < k[2].getBoundingClientRect().top, W + ": datoflisen er ikke ugedag · dato · måned på dansk (" + t.join(" ") + ")"); });
 T(dbE.every(function (x) { return dbS(x) === dbS(dbE[0]); }), W + ": datofliserne i Kommende opslag og Kommende aftaler er ikke samme element (" + dbE.map(dbS).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" ≠ ") + ")");
 T(!dg.some(function (d) { return [].some.call(d.querySelectorAll("span"), function (x) { return /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }); }), W + ": datofliserne skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
@@ -229,7 +232,7 @@ T(kopR.length >= 2, W + ": »Kommende opslag« viser ikke prøvens opslag (" + k
 T(!kopT.some(function (t) { return /Opbygning til deling|story/i.test(t); }), W + ": en story står i »Kommende opslag« (" + kopT.join(", ") + ")");
 T(kopT.indexOf("PRØVE karrusel") > -1, W + ": karrusellen om 4 dage står ikke i »Kommende opslag«");
 var enLinje = function (r, hvor) { var b = r.querySelector(".hf-rt b"), cs = b ? getComputedStyle(b) : null; if (!b) return; var lh = parseFloat(cs.lineHeight) || 20; T(b.getBoundingClientRect().height <= lh + 1, W + ": titlen »" + ren(b.textContent).slice(0, 24) + "« i " + hvor + " står på mere end én linje"); if (b.scrollWidth > b.clientWidth + 1) T(cs.textOverflow === "ellipsis", W + ": den lange titel i " + hvor + " slutter ikke med »…«"); };
-kopR.forEach(function (r) { T(!!r.querySelector(":scope > .hf-dato"), W + ": en række i »Kommende opslag« har ikke datobrikken"); T(!r.querySelector(".hf-sym"), W + ": symbol i »Kommende opslag«"); enLinje(r, "Kommende opslag"); });
+kopR.forEach(function (r) { T(!!r.querySelector(":scope > " + DF()), W + ": en række i »Kommende opslag« har ikke datobrikken"); T(!r.querySelector(".hf-sym"), W + ": symbol i »Kommende opslag«"); enLinje(r, "Kommende opslag"); });
 var lang = kopR.filter(function (r) { return r.textContent.indexOf("PRØVE Sådan") > -1; })[0]; if (lang && !KF) { var lb = lang.querySelector(".hf-rt b"); T(lb.scrollWidth > lb.clientWidth, W + ": den lange titel er ikke længere end rækken — prøven måler ikke »…«"); }
 if (KF) T(!!lang && /…$/.test(ren(lang.querySelector(".hf-rt b").textContent)), W + ": KALFLISER: den lange titel i »Kommende opslag« er ikke klippet med »…« — prøven måler ikke det, den skal");
 if (KF && lang) { var xl = (IDEER || []).filter(function (i) { return i.id === "hjovk-lang"; })[0]; var kle = KFKLIP(lang.querySelector(".hf-rt b"), xl ? storStart(titelVis(xl.titel)) : "?", W + " KALFLISER »Kommende opslag (lang titel)«"); T(!kle.length, kle.join(" · ")); }
@@ -240,9 +243,9 @@ T(kafR.length >= 1 && kafR.length <= 3, W + ": »Kommende aftaler« har " + kafR
 T(kafT.indexOf("Ugens contentmøde") > -1 && kafT.indexOf("Ugentlig contentplanlægning") === -1 && kafT.indexOf("Det ugentlige contentmøde") === -1, W + ": ugens contentmøde om 6 dage står ikke i »Kommende aftaler« (" + kafT.join(", ") + ")");
 var m6 = kafR.filter(function (r) { return r.textContent.indexOf("Ugens contentmøde") > -1; })[0];
 if (m6) { var dd = new Date(isoOm(6) + "T12:00:00"); var naar = ren((m6.querySelector(".hf-sttl, .hf-hoe") || {}).textContent); var mb = m6.querySelector(".hf-rt b"); T(mb && mb.scrollWidth <= mb.clientWidth + 1, W + ": mødets titel »Ugens contentmøde« er klippet (" + (mb ? mb.scrollWidth + "/" + mb.clientWidth : "") + ")"); T(naar === "kl. 10.00–11.00", W + ": mødets linje er »" + naar + "«, ikke »kl. 10.00–11.00« (ugedagen står i datoflisen)");
-var db = m6.querySelector(":scope > .hf-dato"); T(!!db && ren((db.querySelector("b") || {}).textContent) === String(dd.getDate()), W + ": mødets datobrik viser ikke " + dd.getDate()); }
-var dA = kafR.map(function (r) { return r.querySelector(":scope > .hf-dato"); }), dO = kopR.map(function (r) { return r.querySelector(":scope > .hf-dato"); }).filter(Boolean)[0];
-T(dA.every(Boolean), W + ": en række i »Kommende aftaler« har ikke datobrikken (.hf-dato)");
+var db = m6.querySelector(":scope > " + DF()); T(!!db && ren((db.querySelector("b") || {}).textContent) === String(dd.getDate()), W + ": mødets datobrik viser ikke " + dd.getDate()); }
+var dA = kafR.map(function (r) { return r.querySelector(":scope > " + DF()); }), dO = kopR.map(function (r) { return r.querySelector(":scope > " + DF()); }).filter(Boolean)[0];
+T(dA.every(Boolean), W + ": en række i »Kommende aftaler« har ikke datobrikken (" + DF() + ")");
 if (dO) dA.filter(Boolean).forEach(function (d) { var a = d.getBoundingClientRect(), b = dO.getBoundingClientRect(); T(d.className === dO.className && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5, W + ": datobrikken i aftalerne (" + d.className + " " + Math.round(a.width) + "×" + Math.round(a.height) + ") er ikke som i »Kommende opslag« (" + dO.className + " " + Math.round(b.width) + "×" + Math.round(b.height) + ")"); });
 kafR.forEach(function (r) { enLinje(r, "Kommende aftaler"); });
 

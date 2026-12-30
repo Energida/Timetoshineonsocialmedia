@@ -1,6 +1,7 @@
 /* HJEMSTORY · KALFLISER ER ÉT DESIGN OVERALT (Chef 29/12: »HJEM FØLGER MED under samme kontakt KALFLISER_TAENDT … Mål, at slukket stadig er som i dag, og at tændt Hjem og tændt kalender er ens«).
    Prøvedata kun i hukommelsen (et opslag, en story med 3 slides og et forslag i dag). Telefon (390) og computer (1440):
-   1) kontakten findes (kalflTil) og er slukket som standard (KALFLISER_TAENDT = false);
+   1) kontakten findes (kalflTil) og er TÆNDT som standard (KALFLISER_TAENDT = true, Idas tre klik 30/12 via Chef: »Ja, de er rigtige« · »Ja, ret de tre tjek« · »Ja, læg dem ud«);
+      proben slukker den selv og måler punkt 2 slukket som før, så ingen tjek forsvinder;
    2) slukket: hverken Kalenderen eller Forsiden har KALFLISER-klasser (.kalfl), og storyen står med sin egen titel og »Ikke startet · 3 stories« begge steder, som i dag;
    3) tændt: Forsidens række og Kalenderens flise er ens for opslag, forslag og story — samme etiket, titel og linje under titlen, samme flade (story #F4F7FA med kant #DEDEDE),
       forslaget stiplet #686868 uden fyld og skygge begge steder; på telefonen også samme klasser og samme story-symbol.
@@ -18,7 +19,9 @@ setTimeout(async function () {
     try { dagensKortLuk(); } catch (e) {} try { turLuk(); window.turStart = function () {}; } catch (e) {} try { ftSlut(); } catch (e) {}
     try { localStorage.removeItem("kalfliser"); } catch (e) {}
     tjek(typeof kalflTil === "function", "kontakten KALFLISER (kalflTil) findes ikke");
-    tjek(typeof KALFLISER_TAENDT !== "undefined" && KALFLISER_TAENDT === false && typeof kalflTil === "function" && kalflTil() === false, "kontakten KALFLISER er ikke slukket som standard");
+    tjek(typeof KALFLISER_TAENDT !== "undefined" && KALFLISER_TAENDT === true && typeof kalflTil === "function" && kalflTil() === true, "kontakten KALFLISER er ikke tændt som standard (Idas klik 30/12)");
+    try { KALFLISER_TAENDT = false; } catch (e) { window.KALFLISER_TAENDT = false; }   /* slukket måles stadig som i dag */
+    tjek(typeof kalflTil === "function" && kalflTil() === false, "kontakten KALFLISER kan ikke slukkes (kalflTil følger ikke KALFLISER_TAENDT)");
     var d = new Date(), D = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     IDEER.push({ id: "hst-1", titel: "Bag kulissen i køkkenet", type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: D, brief: { format: "Reel", hvemPerson: "Annette" } });
     IDEER.push({ id: "hst-2", titel: "Story 1", type: "Story", format: "Story", status: "Planlagt", dato: D, brief: { hvemPerson: "Annette", storytype: "Opbygning til deling", storyserie: [{ t: "Tekst", q: "Hvad tror du?" }, { t: "", q: "Se resultatet" }, { t: "", q: "", s: ["Ja", "Nej"] }, { t: "", q: "", s: ["", ""], m: "" }] } });
@@ -52,7 +55,7 @@ setTimeout(async function () {
       if (sl === "forslag") tjek(b.stiplet && b.skygge === "ingen", "tændt " + W + ": Forsidens forslag er ikke stiplet #686868 uden skygge");
     });
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
-  try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {}
+  try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = true; } catch (e) {}
   fejl.forEach(function (f) { console.log("SELE HJEMSTORY FEJL " + innerWidth + ": " + f); });
-  console.log(fejl.length ? "SELE HJEMSTORY FEJLET " + fejl.length + " " + innerWidth : "SELE HJEMSTORY OK " + innerWidth + ": " + n + " tjek — KALFLISER slukket som standard og som i dag; tændt er Forsiden og Kalenderen ens for opslag, forslag og story");
+  console.log(fejl.length ? "SELE HJEMSTORY FEJLET " + fejl.length + " " + innerWidth : "SELE HJEMSTORY OK " + innerWidth + ": " + n + " tjek — KALFLISER tændt som standard; slukket som i dag; tændt er Forsiden og Kalenderen ens for opslag, forslag og story");
 }, 400);
