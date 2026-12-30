@@ -1,4 +1,5 @@
-// MAIL-SPOR · Edge Function "mail-spor"   (v2 22/12: underskriften tjekkes før metoden — anonymt POST/PUT/DELETE = 401. Lagt op af Claude, Mails-tråden)
+// MAIL-SPOR · Edge Function "mail-spor"   (v3 30/12, IKKE lagt op: hver hentning af pixlen gemmes i mail_spor.hentninger — rolletest i docs/mailflow/hentninger-rolletest-2026-12-30.md)
+//   (v2 22/12: underskriften tjekkes før metoden — anonymt POST/PUT/DELETE = 401. Lagt op af Claude, Mails-tråden)
 //
 // Åbninger (pixel) og klik (omskrevne links) i mails sendt med mail-outlook. Idas svar 21/12 via Le Chef (»Klik hos alle kunder«): klik gemmes hos ALLE modtagere;
 // åbninger KUN på rækker med spores = true (kopi af contacts.spor_ok, »Må spores« på CRM-kortet). Et klik sætter aldrig aabnet_at på en række uden spores.
@@ -13,8 +14,10 @@
 //   3. Egen authorization: ja — underskriften tjekkes som det ALLERFØRSTE i konstant tid, før metoden; databasen røres først bagefter.
 //      Forkert/manglende: GET/HEAD = pixel/forsiden, alle andre metoder = 401. Intet læst, intet skrevet. Gyldig underskrift med anden metode end GET/HEAD = 405.
 //      Klik sender KUN videre til et link, der er gemt på netop den række (mail_spor.links[i], https) — aldrig til en adresse fra kaldet (ingen åben omdirigering).
-//   4. Service-role: ja, kun efter gyldig underskrift, kun til at læse én række (spores, links, klik) og sætte klikket_at/klik (alle) og aabnet_at (kun spores) første gang.
-//   5. Når: mail_spor (læse spores + links + klik for én række; skrive aabnet_at, klikket_at og klik = første klik pr. link). Intet andet. Gemmer ingen IP, ingen browser, intet fingeraftryk.
+//   4. Service-role: ja, kun efter gyldig underskrift, kun til at læse én række (spores, links, klik) og sætte klikket_at/klik (alle) og aabnet_at (kun spores) første gang,
+//      og (v3) kalde mail_spor_hentning for netop den række (én atomar sætning; execute kun for service_role).
+//   5. Når: mail_spor (læse spores + links + klik for én række; skrive aabnet_at, klikket_at og klik = første klik pr. link; v3: lægge {at, art} til hentninger, højst 20,
+//      mindst 5 sek. imellem, kun spores). Intet andet. Gemmer ingen IP, ingen browser, intet fingeraftryk. Arten er i trin 1 altid »ukendt«; et art= i adressen ignoreres.
 //   6. Direkte omkostning: nej.
 // ============================================================================
 
@@ -54,5 +57,8 @@ Deno.serve(async (req) => {
     if (aabnOk && !r.aabnet_at) opd.aabnet_at = nu;
     await db.from("mail_spor").update(opd).eq("id", s);
   } else if (!erKlik && a === "o" && aabnOk && !r.aabnet_at) await db.from("mail_spor").update({ aabnet_at: nu }).eq("id", s);
+  /* HENTNINGER (v3, Chef 30/12): hver hentning af pixlen gemmes (tid + art), atomart i basen. Trin 1: arten er altid »ukendt« — intet fra adressen godtages.
+     Fejler kaldet (fx før SQL-filen er kørt), svarer funktionen stadig med pixlen, og aabnet_at er sat som før. */
+  if (!erKlik && a === "o" && aabnOk) { try { await db.rpc("mail_spor_hentning", { p_id: s, p_art: "ukendt" }); } catch (_e) { /* som v2 */ } }
   return erKlik ? videre(maal) : pixel();
 });
