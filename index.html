@@ -77892,8 +77892,8 @@ function plKontakter() { return (typeof CUSTOMERS !== "undefined" && Array.isArr
 function koebsMail(c) { const m = String((c && c.kommentar) || "").split("·").map(function (x) { return x.trim(); }).filter(function (x) { return /@/.test(x); })[0]; return m ? m.toLowerCase() : ""; }
 function leadKoebKort() {
   const lm = {}, lead = {}, koeb = {};
-  plKontakter().forEach(function (c) { if (/^lead$/i.test(String(c.status || "").trim())) { const m = String(c.email || "").trim().toLowerCase(); if (m) lm[m] = c; } });
-  plKontakter().forEach(function (c) { if (/^lead$/i.test(String(c.status || "").trim())) return; const m = koebsMail(c); if (m && lm[m]) { lead[lm[m].id] = c; koeb[c.id] = lm[m]; } });
+  plKontakter().forEach(function (c) { if (crmErLeadSt(c.status)) { const m = String(c.email || "").trim().toLowerCase(); if (m) lm[m] = c; } });
+  plKontakter().forEach(function (c) { if (crmErLeadSt(c.status)) return; const m = koebsMail(c); if (m && lm[m]) { lead[lm[m].id] = c; koeb[c.id] = lm[m]; } });
   return { lead: lead, koeb: koeb, mails: lm };
 }
 function plDato(x) { return x ? String(x).slice(0, 10) : ""; }
@@ -77949,7 +77949,7 @@ async function plNyGem() {
   const b = document.getElementById("plNyBesked");
   if (!sb) { if (b) b.textContent = "Ingen forbindelse til basen."; return; }
   try {
-    const r = await sb.from("contacts").insert({ kunde: navn, status: "Lead", source: "backstage" }).select("id");
+    const r = await sb.from("contacts").insert({ kunde: navn, status: await crmLeadNavnHent(), source: "backstage" }).select("id");
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");   /* kvittering (3/8) */
     try { CUSTOMERS = await fetchCustomers(); kunderneTegn(true); } catch (e) {}
     salgTegn();
@@ -83821,7 +83821,7 @@ async function saveCustomer(j) {
   const shineOp = document.getElementById("shineOp").value.trim();
   const rec = {
     kunde: document.getElementById("shopName").value.trim(),
-    status: "Lead",
+    status: (typeof crmLeadNavn === "function" ? crmLeadNavn() : "Lead"),   /* CRMLEAD: intet ekstra opslag herfra */
     source: "app-b2b",
     kommentar: [produktBesk ? ("Tilbyder: " + produktBesk) : "", idealKunde ? ("Målgruppe: " + idealKunde) : "", vaerdier ? ("Værdier: " + vaerdier) : ""].filter(Boolean).join(" · "),
     styrker: getChips("styrker"),
@@ -89638,7 +89638,7 @@ async function ovKpi() {
     if (data) {
       const uge = Date.now() - 7 * 864e5;
       saet("ovKpiCrmIndhold", data.filter(k => k.created_at && new Date(k.created_at).getTime() > uge).length, "Nye · 7 dage",
-        [["Leads", data.filter(k => k.status === "Lead").length],
+        [["Leads", data.filter(k => crmErLeadSt(k.status)).length],
          ["Kontaktet", data.filter(k => k.status === "Kontaktet").length],
          ["Kontakter i alt", data.length]], "crm", "Gå til CRM");
     }
@@ -100840,7 +100840,7 @@ function renderFollowUp() {
   if (wrapKort) wrapKort.style.display = items.length ? "" : "none";   // tomme kasser vises aldrig (Ida 22/7)
   el.innerHTML = items.length
     ? items.map(it => '<div class="follow-item" onclick="openModal(\'' + it.c.id + '\')"><div class="fi-main"><div class="fi-name">' + esc(it.c.kunde) + '</div><div class="fi-why">' + esc(it.why) + '</div></div>'
-        + (it.c.status === "Lead" ? '<button class="row-btn view" onclick="event.stopPropagation();setStatus(\'' + it.c.id + '\',\'Kontaktet\')" title="Flyt status til Kontaktet">Markér kontaktet</button>' : '')
+        + (crmErLeadSt(it.c.status) ? '<button class="row-btn view" onclick="event.stopPropagation();setStatus(\'' + it.c.id + '\',\'Kontaktet\')" title="Flyt status til Kontaktet">Markér kontaktet</button>' : '')
         + '<span class="fi-tag ' + it.cls + '">' + it.tag + '</span></div>').join("")
     : '<div class="ws-empty">Alt er fulgt op — flot!</div>';
 }
@@ -101922,7 +101922,7 @@ function renderEnergidaIdeas() {
 
 function renderKpis() {
   const list = CUSTOMERS;
-  const leads = list.filter(c => c.status === "Lead").length;
+  const leads = list.filter(c => crmErLeadSt(c.status)).length;
   const aktive = list.filter(c => c.status === "Aktiv").length;
   const afsluttet = list.filter(c => c.status === "Afsluttet").length;
   const mini = (label, num, status) => '<div onclick="filterByStatus(\'' + status + '\')" style="cursor:pointer;"><div style="font-size:22px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1.1;">' + num + '</div><div style="font-size:10px;color:var(--gray3);margin-top:2px;">' + label + '</div></div>';
@@ -104486,7 +104486,7 @@ async function nyIdeGem(tekst, k) {
   if (k === "lead") {
     const navn = String(tekst || "").trim(); if (!navn) throw new Error("!Skriv navnet.");
     if (!sb) return false;
-    const rec = { kunde: navn, status: "Lead", source: "backstage" }; const pr = (window.BF3_DROP_VALG || {}).nyLeadProdukt || ""; if (pr) rec.produkt = pr;
+    const rec = { kunde: navn, status: await crmLeadNavnHent(), source: "backstage" }; const pr = (window.BF3_DROP_VALG || {}).nyLeadProdukt || ""; if (pr) rec.produkt = pr;
     const r = await sb.from("contacts").insert(rec).select("id");
     if (r.error || !r.data || !r.data.length) return false;
     try { if (typeof fetchCustomers === "function") CUSTOMERS = await fetchCustomers(); } catch (e) {}
@@ -106127,7 +106127,7 @@ function bf3KontaktNyArk() {
     gem: async function (tekst) {
       const navn = String(tekst || "").trim(); if (!navn) return false;
       if (!sb) throw new Error("!Ingen forbindelse til basen.");
-      const r = await sb.from("contacts").insert({ kunde: navn, status: "Lead", source: "backstage" }).select("id");
+      const r = await sb.from("contacts").insert({ kunde: navn, status: await crmLeadNavnHent(), source: "backstage" }).select("id");
       if (r.error || !r.data || !r.data.length) throw new Error("!Kontakten blev ikke tilføjet. Prøv igen.");
       try { CUSTOMERS = await fetchCustomers(); kunderneTegn(true); } catch (e) {}
       try { kunderneTegn(true); } catch (e) {}
@@ -106500,7 +106500,7 @@ function crmOvMatch(r,id) {
     case "sd": return sd();
     case "aktiv": return r.st==="Aktiv";
     case "passiv": return r.st==="Passiv";
-    case "leads": return r.st==="Lead";
+    case "leads": return crmErLeadSt(r.st);
     case "gratis": return har("gratis");
     case "hub": return har("content hub");
     case "foelg": return !!r.naeste;
@@ -106661,12 +106661,12 @@ function crmKontakt(id) { try { return plKontakter().find(function (c) { return 
 function crmKodeNaeste(k) { try { const idag = datoDK(); const o = (window.__ALLE_OPSLAG || []).filter(function (x) { return x.kode === k && x.dato && String(x.dato).slice(0, 10) >= idag && x.status !== "Postet"; }).sort(function (a, b) { return a.dato < b.dato ? -1 : 1; })[0]; return o ? String(o.dato).slice(0, 10) : ""; } catch (e) { return ""; } }
 function crmRaekker(q) {
   const LK = leadKoebKort(); const ud = []; q = String(q || "").trim().toLowerCase();
-  const erLead = function (c) { return /^lead$/i.test(String(c.status || "").trim()) && !LK.lead[c.id]; };
+  const erLead = function (c) { return crmErLeadSt(c.status) && !LK.lead[c.id]; };
   /* ET KØB ER ÉN RÆKKE (Ida 15/11: »Køb af you got this går ind som kunde« + »det her layout må ikke engang eksistere«): købet opretter både kundekoden og en kontakt
      (status »Kunde«, navn · mail · telefon · »Kode: X« i kommentaren). Kontakten er den samme kunde og vises ikke som sin egen række — kunderækken åbner den nye kundeside.
      Kontaktens navn og mail udfylder kunderækken, hvor den mangler dem. Intet slettes eller ændres i basen. */
   const KOEB_KODE = {}; const koebKode = function (c) { const m = /Kode:\s*([A-Za-z0-9_\-]+)/.exec(String((c && c.kommentar) || "")); if (!m) return ""; const K = m[1].toUpperCase(); try { return VIRKSOMHEDSKODER[K] ? K : (VIRKSOMHEDSKODER[m[1]] ? m[1] : ""); } catch (e) { return ""; } };
-  plKontakter().forEach(function (c) { if (/^lead$/i.test(String(c.status || "").trim())) return; const K = koebKode(c); if (K && !KOEB_KODE[K]) KOEB_KODE[K] = c; });
+  plKontakter().forEach(function (c) { if (crmErLeadSt(c.status)) return; const K = koebKode(c); if (K && !KOEB_KODE[K]) KOEB_KODE[K] = c; });
   const koebDel = function (c, slags) { const d = String((c && c.kommentar) || "").split("·").map(function (x) { return x.trim(); }).filter(Boolean); for (let i = 0; i < d.length; i++) { const x = d[i]; if (/^(Kode|Beløb|Rabatkode):/i.test(x)) break; if (slags === "mail" && /@/.test(x)) return x.toLowerCase(); if (slags === "navn" && !/@/.test(x) && !/^[+\d\s()\-]{6,}$/.test(x)) return x; } return ""; };
   const DTK = {}; try { ((DT && DT.kunder) || []).forEach(function (x) { DTK[x.k] = x; }); } catch (e) {}   /* aktiviteten: samme rækker som tabellen på Hjem */
   let koder = []; try { koder = Object.keys(VIRKSOMHEDSKODER).filter(function (k) { return (erRigtigKunde(k) || (q && erTestkunde(k))) && VIRKSOMHEDSKODER[k].aktiv !== false; }); } catch (e) {}
@@ -106679,7 +106679,7 @@ function crmRaekker(q) {
       venter: bsKundeVenter(k).length, aktivSort: String(a.sidstDato || ""), opSort: String((KOEB_KODE[k] && KOEB_KODE[k].created_at) || ""), pinKey: k, tagId: "k:" + k, mail: String((typeof KUNDE_MAILS !== "undefined" && KUNDE_MAILS[k]) || (KOEB_KODE[k] && (KOEB_KODE[k].email || koebDel(KOEB_KODE[k], "mail"))) || ""), tags: (function () { try { return crmTagsPaa("k:" + k); } catch (e) { return []; } })(), lead: false, gammel: false });   /* TAGS PÅ KUNDER MED KODE (Ida 10/12): gemmes i samme crm_tags-række under »k:<kode>« */
     crmOvData(ud[ud.length-1],KOEB_KODE[k]);
   });
-  plKontakter().filter(function (c) { return !LK.koeb[c.id] && !(!/^lead$/i.test(String(c.status || "").trim()) && koebKode(c)); }).forEach(function (c) {
+  plKontakter().filter(function (c) { return !LK.koeb[c.id] && !(!crmErLeadSt(c.status) && koebKode(c)); }).forEach(function (c) {
     const na = plDato(c.naeste_aktivitet), sk = plDato(c.sidste_kontakt), op = plDato(c.created_at); const ad = CRM_ADR[String(c.id)] || {};
     ud.push({ key: "c:" + c.id, erKode: false, id: String(c.id), st: LK.lead[c.id] ? "Blev kunde" : String(c.status || "").trim(), kunde: c.kunde || "Uden navn", kontakt: String(c.kontaktperson || "").trim(), postnr: ad.postnr || "", by: ad.by || "", produkt: crmProdukterVis(c.produkt), produktRaa: crmProdukter(c.produkt).join(" "), naeste: na, kom: String(c.kommentar || "").replace(/\s+/g, " ").trim(), sidst: sk, oprettet: op,
       venter: 0, aktivSort: [sk, na, op].filter(Boolean).sort().pop() || "", opSort: String(c.created_at || ""), pinKey: "c:" + c.id, mail: String(c.email || "").toLowerCase(), tags: (function () { try { return crmTagsPaa(c.id); } catch (e) { return []; } })(), lead: erLead(c), gammel: String(c.source || "") === "Gamle kunder", kodeTekst: String(c.kommentar || "").toLowerCase() });
@@ -107336,11 +107336,35 @@ function crmStFarve(n) { n = String(n || "").trim(); const v = crmStAlle().find(
 function crmPrListe() { return crmValg().produkt.valg.filter(function (v) { return !v.arkiv && !erDetailNavn(v.n); }).map(function (v) { return v.n; }); }
 function crmPrFarve(p) { p = String(p || "").trim(); const v = crmValg().produkt.valg.find(function (x) { return x.n.toLowerCase() === p.toLowerCase(); }); return v ? v.f : (CRM_PR_FARVE[p.toLowerCase()] || "gra"); }
 function crmStStandard() { const s = crmValg().status.std; return s && crmStAlle().some(function (v) { return v.n === s && !v.arkiv; }) ? s : "Lead"; }
+/* CRMLEAD (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): ÉT sted afgør, om en status er et lead. Hvert statusvalg får en fast nøgle (k), der overlever et nyt navn:
+   nøglen sættes én gang ud fra standardnavnet (»Lead«, »Kontaktet« …); er »Lead« allerede omdøbt (fx »Ikke kontaktet«), får standardvalget for nye kontakter nøglen »lead« — omdøbningen flyttede standarden med.
+   Nøglen gemmes med valgene, næste gang Ida selv gemmer dem; intet skrives i basen her. Fanen Leads, Mails' grupper, koblingen fra lead til køb, optællingerne og nye leads bruger alle crmStNoegle.
+   »Alle kunder« i Mails rummer aldrig et lead, og en kontakt med tom eller ukendt status tælles ikke som kunde. Spærre: CRMLEAD. */
+const CRM_ST_LEADNOEGLER = ["lead", "ikke sendt", "kontaktet", "ikke igang"];   /* de fire »før start«-valg, Mails altid har regnet som leads */
+function crmStNoegler() {
+  try {
+    const alle = crmStAlle(); const std = {}; CRM_ST_GRP.forEach(function (g) { g[1].forEach(function (n) { std[n.toLowerCase()] = 1; }); });
+    const brugt = {}; alle.forEach(function (v) { if (v && v.k) brugt[v.k] = 1; });
+    alle.forEach(function (v) { if (!v || v.k) return; const l = String(v.n || "").trim().toLowerCase(); if (std[l] && !brugt[l]) { v.k = l; brugt[l] = 1; } });
+    if (!brugt.lead) {
+      const sn = crmValg().status.std; let v = alle.find(function (x) { return x && !x.k && x.n === sn; });
+      if (!v) { const g = crmValg().status.grupper.find(function (gr) { return gr.valg.some(function (x) { return x && CRM_ST_LEADNOEGLER.indexOf(x.k) > -1; }); }); const uden = g ? g.valg.filter(function (x) { return x && !x.k && !x.arkiv; }) : []; if (uden.length === 1) v = uden[0]; }
+      if (v) v.k = "lead";
+    }
+  } catch (e) {}
+}
+function crmStValg(s) { const n = String(s || "").trim(); if (!n) return null; try { const a = crmStAlle(); return a.find(function (x) { return x && x.n === n; }) || a.find(function (x) { return x && String(x.n).toLowerCase() === n.toLowerCase(); }) || null; } catch (e) { return null; } }
+function crmStNoegle(s) { const n = String(s || "").trim(); if (!n) return ""; crmStNoegler(); const v = crmStValg(n); return v ? String(v.k || "") : n.toLowerCase(); }   /* et navn uden for listen (fx et gammelt »Lead«) er sin egen nøgle */
+function crmErLeadSt(s) { return crmStNoegle(s) === "lead"; }
+function crmStKendt(s) { const n = String(s || "").trim(); if (!n) return false; return !!crmStValg(n) || /^(kunde|blev kunde)$/i.test(n); }
+function crmLeadNavn() { crmStNoegler(); try { const v = crmStAlle().find(function (x) { return x && x.k === "lead" && !x.arkiv; }); return v ? v.n : "Lead"; } catch (e) { return "Lead"; } }
+async function crmLeadNavnHent() { try { await crmValgHent(); } catch (e) {} return crmLeadNavn(); }
 /* STATUSES og kontaktkortets type-chips følger valgene (samme array, så ingen anden kode mister referencen) */
 /* to produktnavne er det samme produkt, når de er ens uden store/små bogstaver, eller når CRM_PR_SYN siger det (fx Content-planner · Content Planner · Content Studio) */
 function crmPrSammeNavn(a, b) { a = String(a || "").trim().toLowerCase(); b = String(b || "").trim().toLowerCase(); if (!a || !b) return false; if (a === b) return true;
   try { return Object.keys(CRM_PR_SYN).some(function (k) { const g = [k].concat(CRM_PR_SYN[k] || []); return g.indexOf(a) > -1 && g.indexOf(b) > -1; }); } catch (e) { return false; } }
 function crmValgAnvend(udenTegn) {
+  crmStNoegler();   /* CRMLEAD */
   try { const nu = []; crmStGrupper().forEach(function (g) { g[1].forEach(function (n) { nu.push(n); }); }); STATUSES.length = 0; nu.forEach(function (n) { STATUSES.push(n); }); } catch (e) {}
   try { crmPrListe().forEach(function (n) { if (KONTAKT_TYPER.indexOf(n) < 0 && !KONTAKT_TYPER.some(function (t) { return crmPrSammeNavn(t, n); })) KONTAKT_TYPER.splice(KONTAKT_TYPER.length - 1, 0, n); }); } catch (e) {}
   if (!udenTegn) { try { kunderneTegn(true); } catch (e) {} }
@@ -107367,6 +107391,7 @@ function crmValgFarveSaet(felt, n, f) { return crmValgAendr(function () { crmVal
 function crmValgStdSaet(n) { return crmValgAendr(function () { crmValg().status.std = n; }); }
 function crmValgGruppeSaet(n, gi) { return crmValgAendr(function () { const g = crmValg().status.grupper; let v = null; g.forEach(function (x) { const i = x.valg.findIndex(function (y) { return y.n === n; }); if (i > -1) v = x.valg.splice(i, 1)[0]; }); if (v) g[gi].valg.push(v); }); }
 async function crmValgOmdoeb(felt, gl, ny) {
+  if (felt === "status") crmStNoegler();   /* CRMLEAD: nøglen sidder på valget, før navnet skifter */
   if(felt==="produkt" && plKontakter().some(c=>{const a=crmProdukter(c.produkt);return a.length>1&&a.some(x=>crmOvPrEns(x,gl));})){
     husBesked("Produktet er valgt sammen med andre produkter. Navnet er uændret.");return false;
   }
@@ -107562,7 +107587,7 @@ function kontaktStatus(st) { BS_KONTAKT_STATUS = st || ""; kunderneTegn(true); }
 async function kontaktNyGem() {
   const f = document.getElementById("kontaktNyFelt"); const navn = ((f && f.value) || "").trim(); if (!navn) { if (f) f.focus(); return; }
   if (!sb) { husBesked("Ingen forbindelse til basen."); return; }
-  const rec = { kunde: navn, status: "Lead", source: "backstage" }; if (BS_KONTAKT_PROD && BS_KONTAKT_PROD !== "Uden produkt") rec.produkt = BS_KONTAKT_PROD;
+  const rec = { kunde: navn, status: await crmLeadNavnHent(), source: "backstage" }; if (BS_KONTAKT_PROD && BS_KONTAKT_PROD !== "Uden produkt") rec.produkt = BS_KONTAKT_PROD;
   try {
     const r = await sb.from("contacts").insert(rec).select("id");
     if (r.error) throw r.error; if (!r.data || !r.data.length) throw new Error("Skrivningen ramte 0 rækker");
@@ -111481,7 +111506,7 @@ async function hcNyKlient() {
   const kn = document.getElementById("hcNyKnap"); if (kn) kn.disabled = true;
   try {
     let r = await sb.from("contacts").insert({ kunde: navn, status: "Aktiv", produkt: "Klient", source: "backstage" }).select("id");
-    if (r.error || !r.data || !r.data.length) r = await sb.from("contacts").insert({ kunde: navn, status: "Lead", source: "backstage" }).select("id");
+    if (r.error || !r.data || !r.data.length) r = await sb.from("contacts").insert({ kunde: navn, status: await crmLeadNavnHent(), source: "backstage" }).select("id");
     if (r.error || !r.data || !r.data.length) throw new Error("ingen række");
     try { CUSTOMERS = await fetchCustomers(); } catch (e) {}
     await hcKlientAabn(String(r.data[0].id), true, navn);
@@ -114365,6 +114390,7 @@ async function rapSe(id) {
   if (har) { try { m.querySelector(".rap-ramme").srcdoc = String(sv.html); } catch (e) {} }   /* sandbox="" : ingen scripts, ingen formularer, ingen adgang til appen */
 }
 async function mailsTegn() {
+  try { if (!CRM_VALG_LOFTE) crmValgHent().then(function () { if (document.querySelector(".mails-side")) mailsTegn(); }).catch(function () {}); } catch (e) {}   /* CRMLEAD: grupperne følger Idas egne statusnavne */
   try { if (MAILS_OUTLOOK_TIL || MAILS_NY_TIL) MAILS_SIDER.outlook = "Mails via Outlook"; else delete MAILS_SIDER.outlook; } catch (e) {}
   try { if (MAILSSLET_TIL) MAILS_SIDER.slettede = "Slettede"; else delete MAILS_SIDER.slettede; } catch (e) {}   /* MAILSSLET */   /* MAILOUTLOOK: siden findes kun med kontakten tændt */
   try { if (!window.__KODE_KONTAKT_SET) { window.__KODE_KONTAKT_SET = true; kodeKontakterSikr().then(function (n) { if (n && document.querySelector(".mails-side")) mailsTegn(); }).catch(function () {}); } } catch (e) {}   /* alle kunder med kode på »Alle kunder« (Ida 10/12) */
@@ -114488,7 +114514,8 @@ async function mailsProeve(id) {
    Modtagerne er kontakt-id'er; funktionen slår adresserne op selv og springer afmeldte, leads uden ja og dem, der har fået mailen, over.
    Gamle kunder (kilden »Gamle kunder«) står som Lead, men har købt før — de får mailen. Samme regel står i funktionen. */
 const MAILS_LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang"];
-function mailsErLead(c) { return MAILS_LEAD_STATUS.indexOf(String(c.status || "").trim().toLowerCase()) >= 0 && String(c.source || "").trim() !== "Gamle kunder"; }
+function mailsErLead(c) { return CRM_ST_LEADNOEGLER.indexOf(crmStNoegle(c.status)) >= 0 && String(c.source || "").trim() !== "Gamle kunder"; }   /* CRMLEAD: nøglen, ikke navnet — et omdøbt »Lead« er stadig et lead */
+function mailsErKunde(c) { return !mailsErLead(c) && String(c.source || "").trim() !== "Gamle kunder" && crmStKendt(c.status); }   /* CRMLEAD: tom eller ukendt status er aldrig »Alle kunder« */
 function mailsKanSende(m) { return !!(m && m.egen && m.til && m.til !== "mig" && String(m.emne || "").trim() && mailsHarTekst(m)); }
 function mailsModtagerIds(til, m) {
   if (til === "udvalgte") { const ok = {}; mailsUdvKontakter().forEach(function (c) { ok[String(c.id)] = 1; }); return ((m && m.udv) || []).filter(function (id) { return ok[String(id)]; }); }
@@ -114498,7 +114525,7 @@ function mailsModtagerIds(til, m) {
     if (til === "gamle") return String(c.source || "").trim() === "Gamle kunder";
     if (til === "leads") return mailsErLead(c);
     if (til === "nyhedsbrev") return !!NYH_D.mails[String(c.email || "").trim().toLowerCase()];
-    if (til === "alle") return !mailsErLead(c) && String(c.source || "").trim() !== "Gamle kunder";
+    if (til === "alle") return mailsErKunde(c);
     return false;
   }).map(function (c) { return String(c.id); });
 }
@@ -114727,7 +114754,7 @@ function mailOutNyArk() {
 function mailsUdvPasser(c) {
   const F = MAILS_UDV_F;
   if (F.q) { const h = [c.kunde, c.kontaktperson, c.email].join(" ").toLowerCase(); if (h.indexOf(F.q.toLowerCase()) < 0) return false; }
-  if (F.gruppe === "kunder" && (mailsErLead(c) || String(c.source || "").trim() === "Gamle kunder")) return false;
+  if (F.gruppe === "kunder" && !mailsErKunde(c)) return false;
   if (F.gruppe === "leads" && !mailsErLead(c)) return false;
   if (F.gruppe === "gamle" && String(c.source || "").trim() !== "Gamle kunder") return false;
   if (F.tag) { let t = []; try { t = crmTagsPaa(c.id); } catch (e) {} if (t.indexOf(F.tag) < 0) return false; }
@@ -114796,6 +114823,7 @@ async function kodeKontakterSikrNu() {
   return nye.length;
 }
 async function mailsUdsendKald(m, proev) {
+  try { await crmValgHent(); } catch (e) {}   /* CRMLEAD */
   try { await kodeKontakterSikr(); } catch (e) {}
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
   if (m.til === "nyhedsbrev") { try { await nyhHent(); } catch (e) {} if (NYH_D.fejl) return { fejl: "Tilmeldingerne kunne ikke hentes. Prøv igen." }; }   /* altid friske tilmeldinger før en udsendelse */
@@ -114887,6 +114915,7 @@ async function mailsPlanGem(id) {
   const g = document.getElementById("mpGem"); if (g) { g.disabled = true; g.textContent = "Planlægger …"; }
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) await fetchCustomers(); } catch (e) {}
   try { await kodeKontakterSikr(); } catch (e) {}   /* alle kunder med kode og mail er med (Ida 10/12) */
+  try { await crmValgHent(); } catch (e) {}   /* CRMLEAD */
   const ids = mailsModtagerIds(m.til, m).slice(0, 250);
   const { data, error } = await sb.from("mail_planlagt").insert({ mail_id: m.id, emne: m.emne, html: mailsHtml(m, { marker: false, navn: "{navn}", afmeld: true }), fra: m.fra || "Energida", kontakter: ids, send_kl: iso }).select("id");
   if (error || !data || !data.length) { if (g) { g.disabled = false; g.textContent = "Planlæg"; } husBesked("Mailen kunne ikke planlægges. Prøv igen."); return; }
