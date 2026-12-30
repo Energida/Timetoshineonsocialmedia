@@ -2911,6 +2911,16 @@ for OFSB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDOFS:-SELE OFFLINESTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDOFS" | grep -q "SELE OFFLINESTORY OK" || HERO_OK=0
 done
+# SLIDETABT karrusellens slides uden tekst forsvinder ikke ved gem (REN FEJL 30/12, Ida via Chef: »fejl når jeg prøver at oprette karrussel i acorns?« — seks billeder, nr. 5 og 6 kom ikke ind): probe-slidetabt.js
+# Opdigtet base i siden: 6 og 20 billeder uden tekst ét ad gangen og på én gang, genindlæsning, slet og flyt uden tekst, to enheder, løfte 33, et billede uden for slides. Faldt på 4064.
+KSLT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-slidetabt.js")
+for SLTB in "390 844" "1440 940"; do
+  set -- $SLTB
+  RAASLT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KSLT" 2>&1)
+  UDSLT=$(echo "$RAASLT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SLIDETABT' | grep -av 'INFO')
+  echo "${UDSLT:-SELE SLIDETABT FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDSLT" | grep -q "SELE SLIDETABT OK" || HERO_OK=0
+done
 # CRMLEAD et omdøbt »Lead« er stadig et lead (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte »Lead« til »Ikke kontaktet«; fanen Leads blev tom, og Mails' »Alle kunder« rummede leads.
 # probe-crmlead.js: opdigtet liste som hendes (235 leads fra én kilde, 5 koblet til et køb, kunder, gamle kunder, tom status, gammelt »Lead«); Mails åbnet før CRM; to omdøbninger og genindlæsning — samme kontakter i Leads og Mails' grupper. Faldt på 4063.
 KCLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmlead.js")
