@@ -101291,18 +101291,19 @@ function vaneFlet(lokal, base, set) {
   });
   return ud;
 }
-async function vaneRow(skema) {
-  if (!sb) return null;
+async function vaneRow(skema, fejlUdef) {   /* MAILVAERN: med fejlUdef svarer en netfejl undefined, så den kan skelnes fra »ingen række« (null) */
+  if (!sb) return fejlUdef ? undefined : null;
   try {
     /* MAALT 14/9 kl. 16.05: haengepartier har TRE raekker (13/7 + to fra 10/9) for ENERGIDA/Ida. maybeSingle() fejler paa flere
        raekker og svarede null, saa Idas to-dos kom fra browserens localStorage — 10 i Chrome, 1 i basen, og ingen af de ni naaede
        basen. Nu laeses den foerste raekke; vaneGemRow opdaterer alle raekker med samme noegle, saa de holder samme indhold. */
     const { data, error } = await sb.from("skema_svar").select("svar").eq("kode", "ENERGIDA").eq("navn", "Ida").eq("skema", skema).limit(1);
     if (!error && Array.isArray(data)) { try { (window.VANE_LAEST = window.VANE_LAEST || {})[skema] = true; } catch (e) {} }   /* basen har svaret — listen er LAEST (11/10) */
+    else if (fejlUdef) return undefined;
     const v = (data && data.length) ? data[0].svar : null;
     try { vaneAftryk(skema, v); } catch (e) {}
     return v;
-  } catch(e) { return null; }
+  } catch(e) { return fejlUdef ? undefined : null; }
 }
 /* KVITTERING (Ida 3/8). Basen AFVISER skrivninger, den ikke tillader — og den kaster ikke:
    Postgres rammer nul raekker, og Supabase svarer error = null. Uden .select() og et tjek af
@@ -113948,9 +113949,24 @@ const MAILS_STD = [
 ];
 let MAILS_GEMT = null, MAILS_HENTET = false, MAILS_AABEN = "", MAILS_RET = null;
 const MAILS_STD_FOTO = "https://b2b.energida.dk/mail/hero.jpg";
+/* MAILVAERN (REN FEJL 30/12, Chef): mailsHent satte MAILS_HENTET = true, også når basen ikke svarede, så Mails lignede standardteksterne, og næste »Gem« skrev hele rækken og slettede
+   Idas egne tekster og kladder. To åbne faner gav det samme tab. Nu: rækken regnes kun for hentet, når basen har svaret i denne fane, og ALLE gem af mail_tekster går gennem
+   mailsGemRet: rækken læses frisk lige før gem, kun den ene mail eller kladde rettes i den friske kopi, og svarer basen ikke, gemmes intet, og en besked siger det.
+   Noget, der er slettet et andet sted, kommer ikke tilbage. Spærre: MAILVAERN. */
+async function mailsLaesFrisk() {
+  let v; try { v = await vaneRow("mail_tekster", true); } catch (e) { v = undefined; }   /* undefined = basen svarede ikke; null = rækken findes ikke endnu */
+  if (v === undefined) return { ok: false };
+  return { ok: true, v: (v && typeof v === "object" && !Array.isArray(v)) ? v : {} };
+}
 async function mailsHent() {
   if (MAILS_HENTET) return;
-  try { const v = await vaneRow("mail_tekster"); MAILS_GEMT = (v && typeof v === "object" && !Array.isArray(v)) ? v : {}; MAILS_HENTET = true; } catch (e) { MAILS_GEMT = MAILS_GEMT || {}; }
+  const f = await mailsLaesFrisk();
+  if (f.ok) { MAILS_GEMT = f.v; MAILS_HENTET = true; } else { MAILS_GEMT = MAILS_GEMT || {}; }   /* ikke hentet: intet gem, før basen har svaret */
+}
+async function mailsGemRet(ret) {
+  const f = await mailsLaesFrisk(); if (!f.ok) return false;
+  const ny = JSON.parse(JSON.stringify(f.v)); try { ret(ny); } catch (e) { return false; }
+  const ok = await vaneGemBevist("mail_tekster", ny); if (ok) { MAILS_GEMT = ny; MAILS_HENTET = true; } return ok;   /* KVITBEVIS: rækken læses tilbage, før der kvitteres */
 }
 function mailsKopi(x) { return JSON.parse(JSON.stringify(x)); }
 /* TIDSPUNKT PR. MAIL (bud A trin 1): udloeser = mailens hvornaar (fast tekst), dage efter udloeseren (0-30), klokkeslaet. TRIN 2 (IKKE BYGGET): en planlagt funktion i Supabase, der hver time finder dem, hvis tid er gaaet, og sender via Brevo — foer den findes, sendes INTET automatisk. */
@@ -114132,16 +114148,13 @@ function mailsKontaktHtml(m) {
   return '<button type="button" class="mails-kontakt" role="switch" aria-checked="' + (til ? "true" : "false") + '" aria-label="' + (til ? "Slå mailen fra" : "Tænd mailen") + '" onclick="event.stopPropagation();mailsAktivSkift(\'' + m.id + '\')" onkeydown="event.stopPropagation()"><span class="mails-sw"><i></i></span></button>';
 }
 async function mailsAktivGem(id, v) {
-  await mailsHent();
-  const ny = Object.assign({}, MAILS_GEMT || {}); ny[id] = Object.assign({}, ny[id] || {}, { aktiv: !!v }, v ? { taendt: new Date().toISOString() } : {});   /* AUTOMAIL1: forloeb-mail ser kun på hændelser efter tændingen, så en tænding aldrig giver en bunke bagudrettede mails */
-  const ok = await vaneGemRow("mail_tekster", ny); if (ok) MAILS_GEMT = ny; return ok;
+  return await mailsGemRet(function (ny) { ny[id] = Object.assign({}, ny[id] || {}, { aktiv: !!v }, v ? { taendt: new Date().toISOString() } : {}); });   /* AUTOMAIL1: forloeb-mail ser kun på hændelser efter tændingen, så en tænding aldrig giver en bunke bagudrettede mails · MAILVAERN */
 }
 async function mailsTidGem(id, del) {
   await mailsHent(); const m = mailsFind(id); if (!m) return;
-  const ny = Object.assign({}, MAILS_GEMT || {}); const g = Object.assign({}, ny[id] || {}); g.tid = Object.assign({}, m.tid || {}, del || {}); delete g.tid.udloeser; ny[id] = g;
-  const ok = await vaneGemRow("mail_tekster", ny);
+  const ok = await mailsGemRet(function (ny) { const g = Object.assign({}, ny[id] || {}); g.tid = Object.assign({}, m.tid || {}, del || {}); delete g.tid.udloeser; ny[id] = g; });   /* MAILVAERN */
   if (!ok) { husBesked("Tidspunktet kunne ikke gemmes. Prøv igen."); return; }
-  MAILS_GEMT = ny; try { husKvit("Tidspunktet er gemt."); } catch (e) {}
+  try { husKvit("Tidspunktet er gemt."); } catch (e) {}
 }
 function mailsVisEfter(id) { if (document.querySelector(".mails-side")) mailsAabn(id); else mailsTegn(); }
 /* MAILSNY (Ida 21/12: »Jeg har brug for et fuldstændig nyt design på mails … moderne, helt enkelt, overskueligt i hierarki … jeg kan stole på det« · »nogen hvor der står aktiveret, og så er der nogen,
@@ -114161,9 +114174,7 @@ function mailsSkjult(m) { return !!(MAILSSLET_TIL && m && ((MAILS_GEMT || {})[m.
 function mailsKanSlettes(m) { return !!(MAILSSLET_TIL && m && !m.egen && m.kilde !== "supabase"); }
 function mailsSletKl() { return MAILSSLET_TIL ? " mailsslet" : ""; }
 async function mailsAutoSkjul(id, skjul) {
-  await mailsHent();
-  const ny = Object.assign({}, MAILS_GEMT || {}); ny[id] = Object.assign({}, ny[id] || {}, { skjult: !!skjul }, skjul ? { aktiv: false } : {});
-  const ok = await vaneGemBevist("mail_tekster", ny); if (ok) MAILS_GEMT = ny; return ok;   /* KVITBEVIS: rækken læses tilbage, før der kvitteres */
+  return await mailsGemRet(function (ny) { ny[id] = Object.assign({}, ny[id] || {}, { skjult: !!skjul }, skjul ? { aktiv: false } : {}); });   /* MAILVAERN */
 }
 function mailsAutoSlet(id, direkte) {
   const m = mailsFind(id); if (!mailsKanSlettes(m)) return;
@@ -114443,20 +114454,18 @@ function mailsNyArk() {
     gem: async function (t, k) {
       const emne = String(t || "").trim(); if (!emne) throw new Error("!Skriv emnet.");
       if (!k) throw new Error("!Vælg, hvem der skal have den.");
-      await mailsHent();
-      const ny = Object.assign({}, MAILS_GEMT || {}); const id = "e" + Date.now().toString(36);
-      ny.egne = ((ny.egne || []).slice()).concat([{ id: id, emne: emne.charAt(0).toUpperCase() + emne.slice(1), til: k, fliser: [], oprettet: new Date().toISOString() }]);
-      const ok = await vaneGemRow("mail_tekster", ny); if (!ok) throw new Error("!Kladden kunne ikke gemmes. Prøv igen.");
-      MAILS_GEMT = ny; setTimeout(function () { mailsAabn(id); }, 50);
+      const id = "e" + Date.now().toString(36);
+      const ok = await mailsGemRet(function (ny) { ny.egne = ((Array.isArray(ny.egne) ? ny.egne : []).slice()).concat([{ id: id, emne: emne.charAt(0).toUpperCase() + emne.slice(1), til: k, fliser: [], oprettet: new Date().toISOString() }]); });   /* MAILVAERN */
+      if (!ok) throw new Error("!Kladden kunne ikke gemmes. Prøv igen.");
+      setTimeout(function () { mailsAabn(id); }, 50);
       return "Kladden er oprettet.";
     } });
 }
 async function mailsSlet(id) {
   arkSpoerg({ titel: "Slet mailen?", tekst: "Kladden forsvinder fra Mails.", jaTekst: "Slet", nejTekst: "Annuller", ja: async function () {
-    await mailsHent();
-    const ny = Object.assign({}, MAILS_GEMT || {}); ny.egne = (ny.egne || []).filter(function (e) { return e.id !== id; });
-    const ok = await vaneGemRow("mail_tekster", ny); if (!ok) { husBesked("Mailen kunne ikke slettes. Prøv igen."); return; }
-    MAILS_GEMT = ny; await mailsTegn(); try { husKvit("Slettet."); } catch (e) {}
+    const ok = await mailsGemRet(function (ny) { ny.egne = (Array.isArray(ny.egne) ? ny.egne : []).filter(function (e) { return e.id !== id; }); });   /* MAILVAERN */
+    if (!ok) { husBesked("Mailen kunne ikke slettes. Prøv igen."); return; }
+    await mailsTegn(); try { husKvit("Slettet."); } catch (e) {}
   } });
 }
 function mailsRammePas(f) {
@@ -115405,12 +115414,14 @@ async function mailsRetGem() {
     .filter(function (f) { if (f.t === "hero") return R.foto !== "ingen"; if (f.t === "streg") return true; if (f.t === "overskrift") return !!String(f.tekst || "").trim(); if (f.t === "billede") return !!f.src; if (f.t === "knap") return String(f.tekst || "").trim() || String(f.link || "").trim(); return f.et || String(f.tekst || "").trim() || String(f.forslag || "").trim() || f.harKode || f.knap; });
   await mailsHent();
   const felles = { emne: String(R.emne || "").trim(), forhaandstekst: String(R.forhaandstekst || "").replace(/\s+/g, " ").trim().slice(0, 200), fra: String(R.fra || "").trim() || "Energida", foto: R.foto || "", fod: String(R.fod == null ? MAILS_FOD_STD : R.fod).trim(), fliser: fliser, rettet: new Date().toISOString() };
-  const ny = Object.assign({}, MAILS_GEMT || {});
-  if (R.egen) ny.egne = (ny.egne || []).map(function (e) { return e.id === R.id ? Object.assign({}, e, felles, { til: R.til || e.til, udv: (R.udv || []).slice() }) : e; });
-  else { ny[R.id] = Object.assign({}, ny[R.id] || {}, felles); const nv = String(R.navn || "").trim(); if (nv) ny[R.id].navn = nv; }   /* bevarer aktiv og tid; et tomt navn sletter aldrig det gemte */
-  const ok = await vaneGemRow("mail_tekster", ny);
+  let vaek = false;
+  const ok = await mailsGemRet(function (ny) {   /* MAILVAERN: kun denne mail rettes i den friske række */
+    if (R.egen) { const eg = Array.isArray(ny.egne) ? ny.egne : []; if (!eg.some(function (e) { return e.id === R.id; })) { vaek = true; throw new Error("væk"); } ny.egne = eg.map(function (e) { return e.id === R.id ? Object.assign({}, e, felles, { til: R.til || e.til, udv: (R.udv || []).slice() }) : e; }); }
+    else { ny[R.id] = Object.assign({}, ny[R.id] || {}, felles); const nv = String(R.navn || "").trim(); if (nv) ny[R.id].navn = nv; }   /* bevarer aktiv og tid; et tomt navn sletter aldrig det gemte */
+  });
+  if (vaek) { husBesked("Kladden er slettet et andet sted, så den blev ikke gemt."); MAILS_RET = null; MAILS_SE = false; await mailsTegn(); return; }
   if (!ok) { husBesked("Teksten kunne ikke gemmes. Prøv igen."); return; }
-  MAILS_GEMT = ny; MAILS_RET = null; MAILS_SE = false;
+  MAILS_RET = null; MAILS_SE = false;
   await mailsAabn(R.id);
   try { husKvit("Gemt."); } catch (e) {}
 }

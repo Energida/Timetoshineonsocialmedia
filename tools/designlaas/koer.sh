@@ -3586,6 +3586,16 @@ for MSLB in "390 844" "1440 940"; do
   echo "${UDMSL:-SELE MAILSSLET FEJL $1: ingen maaling}"
   echo "$UDMSL" | grep -q "SELE MAILSSLET OK $1" || HERO_OK=0
 done
+# MAILVAERN mail_tekster skrives aldrig over (REN FEJL 30/12, Chef: en netfejl ved hentning eller to åbne faner slettede Idas egne tekster og kladder ved næste Gem): probe-mailvaern.js
+# Opdigtet række i hukommelsen: netfejl ved hentning og så Gem, to faner der retter hver sin mail, slet i den ene og gem i den anden. Faldt på 4064 (6 fund), består rettet (11 tjek).
+KMVN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mailvaern.js")
+for MVNB in "390 844" "1200 900" "1440 940"; do
+  set -- $MVNB
+  RAAMVN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMVN" 2>&1)
+  UDMVN=$(echo "$RAAMVN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILVAERN' | grep -av 'INFO')
+  echo "${UDMVN:-SELE MAILVAERN FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDMVN" | grep -q "SELE MAILVAERN OK [0-9]* $1:" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).
