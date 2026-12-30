@@ -226,6 +226,11 @@ if (i > 0) { var forr = vis[i - 1], bund = Math.max.apply(null, [].map.call(forr
 var ga = Math.round(h - forr.getBoundingClientRect().bottom); T(Math.abs(ga - 28) <= 2, W + ": " + ga + " px fra »" + rf[i - 1] + "« ned til »" + nav + "« (skal 28)"); }
 });
 }
+/* DATOFLISENS STØRRELSE PÅ TELEFONEN MED KALFLISER TÆNDT (Chef 30/12, skærpelse): linjen ovenfor måler kun .hf-dato/.hf-sym (64×64, slukket som i dag). Tændt skal datoFlise() kalfl-df
+   i Kommende opslag og Kommende aftaler være 56×56 (±1) som på de godkendte billeder 3 og 5 — og mindst én skal være fundet, ellers måler prøven ikke størrelsen. */
+if (tlf && KF) { var dfT = [].filter.call(rod.querySelectorAll(".hf-kop .hf-rk > .dato-flise.kalfl-df, .hf-kaf .hf-rk > .dato-flise.kalfl-df"), synlig);
+T(dfT.length >= 1, W + ": KALFLISER tændt: ingen datoflise (kalfl-df) fundet i Kommende opslag eller Kommende aftaler på telefonen — størrelsen er ikke målt");
+dfT.forEach(function (d) { var q = d.getBoundingClientRect(); T(Math.abs(q.width - 56) <= 1 && Math.abs(q.height - 56) <= 1, W + ": KALFLISER tændt: datoflisen i »" + (d.closest(".hf-kop") ? "Kommende opslag" : "Kommende aftaler") + "« er " + Math.round(q.width) + "×" + Math.round(q.height) + " (skal 56×56 som på de godkendte billeder)"); }); }
 
 var kopR = [].filter.call(rod.querySelectorAll(".hf-kop .hf-rk"), synlig), kopT = kopR.map(function (r) { return ren((r.querySelector(".hf-rt b") || {}).textContent); });
 T(kopR.length >= 2, W + ": »Kommende opslag« viser ikke prøvens opslag (" + kopT.join(", ") + ")");
