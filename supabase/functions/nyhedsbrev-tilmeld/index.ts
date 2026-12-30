@@ -5,7 +5,7 @@
 //
 // To trin:
 //   { trin: "tilmeld", email, navn?, ja: true }  → sender ÉN bekræftelsesmail med et underskrevet link. Intet gemmes som tilmeldt.
-//   { trin: "bekraeft", k }                      → linket fra mailen (kaldt af knappen på b2b.energida.dk/bekraeft.html).
+//   { trin: "bekraeft", k }                      → linket fra mailen (kaldt af siden succesfulddetaildrift.dk/?side=tilmeldt, når den åbnes; Ida 30/12).
 //                                                   Først her bliver personen skrevet op.
 //
 // Deploy: Claude via Supabase Management API (aldrig CLI). Verify JWT: FRA — se linje 1.
@@ -28,8 +28,6 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-// FEJLET SIKKERHEDSLØFTE 18 (27/12): den nye hjemmeside www.succesfulddetaildrift.dk må tilmelde til nyhedsbrevet (CORS). Lagt op af Codex 26/12 kl. 20.02, v14;
-// repoet følger nu serveren. Kun CORS-svaret er ændret: hvem der må kalde, hvad der skrives, afsender og lofter er som før.
 const OPRINDELSER = ["https://energida.dk", "https://www.energida.dk", "https://b2b.energida.dk", "https://www.succesfulddetaildrift.dk"];
 function cors(req: Request) {
   const o = req.headers.get("Origin") || "";
@@ -41,7 +39,7 @@ function svar(req: Request, x: unknown, status: number) { return new Response(JS
 const SAMTYKKE = "Ja tak, send mig »Hvad skal jeg poste?« én gang om måneden.";
 const KILDE = "energida.dk";
 const KONTAKT_KILDE = "Hvad skal jeg poste?";
-const BEKRAEFT_SIDE = "https://b2b.energida.dk/bekraeft.html";
+const BEKRAEFT_SIDE = "https://www.succesfulddetaildrift.dk/?side=tilmeldt";
 const MAIL_ID = "nyhedsbrev-bekraeft-";
 const GYLDIG_MS = 7 * 864e5;
 const MAKS_BEKRAEFT_DOEGN = 60, MAKS_DOEGN = 280;
@@ -131,7 +129,7 @@ Deno.serve(async (req) => {
 
   const noegle = Deno.env.get("BREVO_API_KEY"); if (!noegle) return svar(req, { fejl: "Prøv igen om lidt." }, 503);
   const last = b64url(JSON.stringify({ e: email, n: navn, i: Date.now() }));
-  const link = BEKRAEFT_SIDE + "?k=" + last + "." + await underskrift(last);
+  const link = BEKRAEFT_SIDE + "&k=" + last + "." + await underskrift(last);
   const mailId = MAIL_ID + new Date().toISOString().slice(0, 10), emne = "Bekræft nyhedsbrev";
   let status = "fejl", brevoId: string | null = null, besked: string | null = null;
   try {
@@ -139,8 +137,8 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: { "api-key": noegle, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
-        sender: { name: "Energida", email: "Kontakt@energida.dk" },
-        replyTo: { email: "Kontakt@energida.dk", name: "Energida" },
+        sender: { name: "Succesfuld Detaildrift by Energida", email: "Kontakt@energida.dk" },
+        replyTo: { email: "Kontakt@energida.dk", name: "Succesfuld Detaildrift by Energida" },
         to: [{ email }],
         subject: emne,
         htmlContent: mailHtml(link),
