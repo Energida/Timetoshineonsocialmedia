@@ -17,7 +17,7 @@
 //      mail_outlook (skrive én række pr. mail), mail_spor (skrive/opdatere én række pr. modtager), mail_signatur (læse de fem signaturbilleder). Microsoft Graph med GRAPH_TENANT_ID/GRAPH_CLIENT_ID/
 //      GRAPH_CLIENT_SECRET (sat af Ida; Claude ser dem aldrig) og KUN Exchange-rollerne »Application Mail.Send« og »Application Mail.ReadBasic« afgrænset til
 //      kontakt@energida.dk: sendMail, og læsning af afsender/tid/samtale-id i Sendt og Indbakke — aldrig mailenes indhold.
-//   6. Direkte omkostning: nej — Graph er med i Microsoft 365. Lofter: 250 modtagere pr. kald, 280 pr. døgn (målt i mail_spor), én mail ad gangen (Exchange tillader 30/min).
+//   6. Direkte omkostning: nej — Graph er med i Microsoft 365. Lofter: 40 rigtige modtagere pr. tryk (MAKS40), 250 kontakt-id'er pr. kald, 280 pr. døgn (målt i mail_spor), én mail ad gangen (Exchange tillader 30/min).
 //
 // Tilstande:  { emne, tekst, til, kontakter: [uuid] }  → sender, svarer { ok, mail_id, sendt, sprunget, fejl }
 //             { proev: true, til, kontakter }         → sender intet, svarer med hvor mange der får den, og hvor mange der spores
@@ -40,7 +40,7 @@ function svar(x: unknown, status: number) { return new Response(JSON.stringify(x
 const POSTKASSE = "kontakt@energida.dk", AFSENDER = "Ida Jessen - Energida";   /* som i Idas egne mails (Le Chef 19/12) */
 /* LEADREGEL (Chef 30/12, MÅLT: Ida omdøbte »Lead« til »Ikke kontaktet«, og så krævede serveren ikke længere ja): reglen er vendt om. Kun de kendte kundestatusser slipper for ja-kravet; alt andet, også tomt og fremtidige navne, er lead. */
 const KUNDE_STATUS = ["kunde", "aktiv", "passiv", "afsluttet"];
-const MAKS_KALD = 250, MAKS_DOEGN = 280;
+const MAKS_KALD = 250, MAKS_DOEGN = 280, MAKS_NU = 40;   /* MAKS_NU: højst pr. tryk, indtil portionerne er lagt op */
 const UUID = /^[0-9a-f-]{36}$/i;
 
 async function hmac(tekst: string) {
@@ -165,6 +165,9 @@ Deno.serve(async (req) => {
     }
   }
   if (krop.proev) return svar({ ok: true, proev: true, faar: ud.length, spores: ud.filter((m) => m.spores).length, sprunget }, 200);
+  /* MAKS40 (Chef 30/12, MÅLT: én mail tog 2,3 sek.; Supabase afbryder efter 150 sek., altså ved ca. 65 modtagere — så står der »kunne ikke sendes«, selv om mange har fået den,
+     og et nyt tryk sender dobbelt). Indtil udsendelse i portioner er lagt op: over 40 rigtige modtagere afvises, FØR noget gemmes eller sendes. 40 × 2,3 sek. ≈ 92 sek. */
+  if (ud.length > MAKS_NU) return svar({ fejl: "Højst " + MAKS_NU + " modtagere ad gangen lige nu. Intet er sendt." }, 400);
   if (!ud.length) return svar({ ok: true, sendt: 0, sprunget, fejl: 0 }, 200);
 
   const doegn = new Date(Date.now() - 864e5).toISOString();
