@@ -102171,7 +102171,7 @@ function modalBaggrundKlik() {
   closeModal();
 }
 function closeModal() {
-  try { if (typeof noteGemAlle === "function") noteGemAlle(); } catch(e) {}   /* NOTEGEM: en note, der venter, gemmes med det samme, når kortet lukkes */
+  try { if (typeof crmNoteGemAlle === "function") crmNoteGemAlle(); } catch(e) {}   /* NOTEGEM: en note, der venter, gemmes med det samme, når kortet lukkes */
   /* Gem altid briefen, uanset hvordan modalen lukkes — klik, Escape eller kryds. */
   try { if (briefErAaben()) kbGemNu(true); } catch(e) {}
   document.getElementById("modalBack").classList.remove("on");
@@ -102227,27 +102227,34 @@ async function kontaktGem(btn) {
 /* NOTEGEM (REN FEJL, Chef 30/12, CRM-gennemgangen nr. 7): saveNote så aldrig på svaret fra basen, og alle kontakter delte ÉN noteTimer — skiftede Ida hurtigt til en anden kontakt, blev den første note aldrig gemt.
    Nu: én ventende tekst og én timer PR. KONTAKT; svaret tælles (§5: .select() og 0 rækker = ikke gemt); afvist → »Det blev ikke gemt. Prøv igen.«, teksten bliver stående og prøves igen ved næste tastetryk eller lukning.
    Lukkes kortet eller siden, gemmes med det samme. */
-const NOTE_VENT = {}, NOTE_T = {};
+/* NOTEGEM runde 2 (Chef 30/12): (a) gem pr. kontakt går i rækkefølge — er et gem i luften, venter det næste, og den NYESTE tekst sendes, når svaret er kommet, så en gammel tekst på et langsomt net aldrig lander sidst;
+   (b) navnene er crmNote… — »noteGemNu« findes i forvejen til kundernes lektionsnoter (lekNote…), og en ny global af samme navn overskrev den. Spærre NOTEGEM. */
+const CRM_NOTE_VENT = {}, CRM_NOTE_T = {}, CRM_NOTE_GANG = {};
 function saveNote(id, val) {
   id = String(id); const c = CUSTOMERS.find(x => String(x.id) === id);
   if (c) c.noter = val;                        // opdatér cachen med det samme
-  NOTE_VENT[id] = val;
-  clearTimeout(NOTE_T[id]); NOTE_T[id] = setTimeout(function () { noteGemNu(id); }, 500);
+  CRM_NOTE_VENT[id] = val;
+  clearTimeout(CRM_NOTE_T[id]); CRM_NOTE_T[id] = setTimeout(function () { crmNoteGemNu(id); }, 500);
 }
-async function noteGemNu(id) {
-  id = String(id); clearTimeout(NOTE_T[id]); delete NOTE_T[id];
-  if (!(id in NOTE_VENT)) return true;
-  const val = NOTE_VENT[id]; let ok = false;
-  try {
-    if (sb) { const r = await sb.from("contacts").update({ noter: val }).eq("id", id).select("id"); ok = !!(r && !r.error && (r.data || []).length); }
-    else { const list = loadLocal(); const lc = list.find(x => String(x.id) === id); if (lc) { lc.noter = val; saveLocal(list); } ok = true; }
-  } catch (e) { ok = false; }
-  if (ok) { if (NOTE_VENT[id] === val) delete NOTE_VENT[id]; return true; }
+async function crmNoteGemNu(id) {
+  id = String(id); clearTimeout(CRM_NOTE_T[id]); delete CRM_NOTE_T[id];
+  while (CRM_NOTE_GANG[id]) { try { await CRM_NOTE_GANG[id]; } catch (e) {} }   /* et gem er i luften: vent på svaret */
+  if (!(id in CRM_NOTE_VENT)) return true;
+  const val = CRM_NOTE_VENT[id];
+  const gem = (async function () {
+    try {
+      if (sb) { const r = await sb.from("contacts").update({ noter: val }).eq("id", id).select("id"); return !!(r && !r.error && (r.data || []).length); }
+      const list = loadLocal(); const lc = list.find(x => String(x.id) === id); if (lc) { lc.noter = val; saveLocal(list); } return true;
+    } catch (e) { return false; } finally { delete CRM_NOTE_GANG[id]; }
+  })();
+  CRM_NOTE_GANG[id] = gem;
+  const ok = await gem;
+  if (ok) { if (CRM_NOTE_VENT[id] === val) { delete CRM_NOTE_VENT[id]; return true; } return crmNoteGemNu(id); }   /* der blev skrevet videre imens: send den nyeste */
   try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {}
   return false;
 }
-function noteGemAlle() { return Promise.all(Object.keys(NOTE_VENT).map(noteGemNu)); }
-try { document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") noteGemAlle(); }); window.addEventListener("pagehide", function () { noteGemAlle(); }); } catch (e) {}
+function crmNoteGemAlle() { return Promise.all(Object.keys(CRM_NOTE_VENT).map(crmNoteGemNu)); }
+try { document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") crmNoteGemAlle(); }); window.addEventListener("pagehide", function () { crmNoteGemAlle(); }); } catch (e) {}
 
 function exportCsv() {
   const list = CUSTOMERS;

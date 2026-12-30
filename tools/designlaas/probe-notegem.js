@@ -26,6 +26,12 @@ setTimeout(async function () {
     saveNote("prv-note-1", "Sidste tekst"); window.dispatchEvent(new Event("pagehide")); await V(120);
     if (db["prv-note-1"] !== "Sidste tekst") fejl.push("4: siden blev lukket, og noten blev ikke gemt");
     await V(700); var k = kald; await V(700); if (kald !== k) fejl.push("5: der blev ved med at blive skrevet efter gem");
+    /* 6 · RÆKKEFØLGE (Chef 30/12): første svar tager 3 s, der skrives videre imens, kortet lukkes — basen skal ende med den SIDSTE tekst */
+    var langsom = 1; sb = { from: function (t) { return { update: function (row) { var id; var o = { eq: function (k, v) { id = String(v); return o; }, select: function () { kald++; var vent = langsom-- > 0 ? 3000 : 50; return new Promise(function (r) { setTimeout(function () { db[id] = row.noter; r({ data: [{ id: id }], error: null }); }, vent); }); } }; return o; } }; } };
+    saveNote("prv-note-2", "Ring"); await V(700); saveNote("prv-note-2", "Ring efter"); await V(700); saveNote("prv-note-2", "Ring efter nytår"); try { closeModal(); } catch (e) {} await V(4500);
+    if (db["prv-note-2"] !== "Ring efter nytår") fejl.push("6: et langsomt gem landede sidst og overskrev den nyeste tekst (basen har " + JSON.stringify(db["prv-note-2"]) + ")");
+    /* 7 · kundernes lektionsnoter har stadig deres egen noteGemNu (en ny global af samme navn overskrev den) */
+    if (typeof noteGemNu !== "function" || String(noteGemNu).indexOf("LEK_NOTE_T") < 0) fejl.push("7: lektionsnoternes noteGemNu er overskrevet af CRM-noterne");
   } catch (e) { fejl.push("scriptfejl: " + (e && e.message)); }
   sb = orgSb; CUSTOMERS = orgC; husBesked = orgB;
   fejl.forEach(function (t, i) { console.log("SELE NOTEGEM FUND " + B + " " + (i + 1) + ": " + t); });
