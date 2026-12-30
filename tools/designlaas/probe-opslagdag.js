@@ -1,5 +1,5 @@
 /* OPSLAGDAG (REN FEJL 30/12, Ny kunde-tråden via Chef — set i Måle-Chrome, ikke på en rigtig iPhone): ét tryk på datofeltet flyttede opslaget til en forkert dag,
-   fordi datoarket åbner på pointerdown og samme tryks klik ramte dagen under fingeren. Hele trykket (pointerdown, touchstart, hold 0/90/250 ms, pointerup, touchend, klik der, hvor fingeren er)
+   fordi datoarket åbner på pointerdown og samme tryks klik ramte dagen under fingeren. Hele trykket (pointerdown, touchstart, hold 0/90/250/1200 ms, pointerup, touchend, klik der, hvor fingeren er)
    på et datofelt tre steder på skærmen: datoen er uændret og arket står åbent. Så et rigtigt tryk på en dag: den dag gemmes. Felter: briefens (bf-dato, telefon), Backstages (alle datofelter), klipperens deadline (inline). */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0, info = [];
@@ -24,7 +24,7 @@ setTimeout(async function () {
     typer.push({ navn: 'klipperens deadline', lav: function (i) { var w = document.createElement('div'); w.innerHTML = '<input type="date" data-ryd="Ingen deadline" onpointerdown="event.preventDefault();this.blur();datoArkVis(this)">'; return w.firstChild; } });
     var steder = [0.18, 0.45, 0.72];
     for (var ti = 0; ti < typer.length; ti++) { var T = typer[ti];
-      for (var si = 0; si < steder.length; si++) { for (var hi = 0, H = [0, 90, 250]; hi < H.length; hi++) {
+      for (var si = 0; si < steder.length; si++) { for (var hi = 0, H = [0, 90, 250, 1200]; hi < H.length; hi++) {
         var tag = T.navn + ' (' + Math.round(steder[si] * 100) + ' % nede, ' + H[hi] + ' ms)';
         var inp = T.lav(si); inp.value = '2026-12-30'; inp.style.cssText = 'position:fixed;left:20px;right:20px;width:' + (B - 40) + 'px;height:44px;top:' + Math.round(innerHeight * steder[si]) + 'px;z-index:2147483000;font-size:16px;';
         document.body.appendChild(inp); var q = inp.getBoundingClientRect(); var x = q.left + q.width / 2, y = q.top + q.height / 2;

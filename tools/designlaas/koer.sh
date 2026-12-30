@@ -2922,7 +2922,7 @@ for CLDB in "1200 900" "1440 940" "390 844"; do
   echo "$UDCLD" | grep -q "SELE CRMLEAD OK" || HERO_OK=0
 done
 # OPSLAGDAG ét tryk på datofeltet flytter ikke opslaget (REN FEJL 30/12, Ny kunde-tråden via Chef — set i Måle-Chrome, ikke på en rigtig iPhone: »Postes« 30.12 → 10.12): probe-opslagdag.js
-# Hele trykket (down, touch, hold 0/90/250 ms, up, klik) på datofelter tre steder på skærmen: datoen står, arket står åbent, og et tryk på en dag gemmer den dag. Briefens felt, Backstage og klipperens deadline. Faldt på 4063.
+# Hele trykket (down, touch, hold 0/90/250/1200 ms, up, klik) på datofelter tre steder på skærmen: datoen står, arket står åbent, og et tryk på en dag gemmer den dag. Briefens felt, Backstage og klipperens deadline. Faldt på 4063.
 KOPD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opslagdag.js")
 for OPDB in "390 844 kunde" "390 844 dash" "1200 900 dash"; do
   set -- $OPDB
