@@ -115420,7 +115420,16 @@ async function mailsRetGem() {
     if (R.egen) { const eg = Array.isArray(ny.egne) ? ny.egne : []; if (!eg.some(function (e) { return e.id === R.id; })) { vaek = true; throw new Error("væk"); } ny.egne = eg.map(function (e) { return e.id === R.id ? Object.assign({}, e, felles, { til: R.til || e.til, udv: (R.udv || []).slice() }) : e; }); }
     else { ny[R.id] = Object.assign({}, ny[R.id] || {}, felles); const nv = String(R.navn || "").trim(); if (nv) ny[R.id].navn = nv; }   /* bevarer aktiv og tid; et tomt navn sletter aldrig det gemte */
   });
-  if (vaek) { husBesked("Kladden er slettet et andet sted, så den blev ikke gemt."); MAILS_RET = null; MAILS_SE = false; await mailsTegn(); return; }
+  if (vaek) {   /* Chef 30/12: tekst, Ida har skrevet, forsvinder aldrig — redigeringen bliver stående, og hun bliver spurgt */
+    arkSpoerg({ titel: "Kladden er slettet et andet sted", tekst: "Vil du gemme den som en ny?", jaTekst: "Gem som ny", nejTekst: "Nej", ja: async function () {
+      const nid = "e" + Date.now().toString(36);
+      const ok2 = await mailsGemRet(function (ny) { ny.egne = ((Array.isArray(ny.egne) ? ny.egne : []).slice()).concat([Object.assign({ id: nid, oprettet: new Date().toISOString(), til: R.til || "alle", udv: (R.udv || []).slice() }, felles)]); });
+      if (!ok2) { husBesked("Kladden kunne ikke gemmes. Prøv igen."); return; }
+      if (MAILS_RET === R) { MAILS_RET = null; MAILS_SE = false; }
+      await mailsAabn(nid); try { husKvit("Gemt som en ny kladde."); } catch (e) {}
+    } });
+    return;
+  }
   if (!ok) { husBesked("Teksten kunne ikke gemmes. Prøv igen."); return; }
   MAILS_RET = null; MAILS_SE = false;
   await mailsAabn(R.id);
