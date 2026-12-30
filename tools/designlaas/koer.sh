@@ -2949,6 +2949,16 @@ for CLDB in "1200 900" "1440 940" "390 844"; do
   echo "${UDCLD:-SELE CRMLEAD FEJL $1: ingen maaling}" | sed "s/^/[dash $1] /" | cut -c1-900
   echo "$UDCLD" | grep -q "SELE CRMLEAD OK" || HERO_OK=0
 done
+# MOEDEBOOKET »Møde booket« er et lead (Ida 30/12 via Chef): statussen ligger i »I gang« lige efter »Kontaktet«.
+# probe-moedebooket.js: valgene som i Idas række (»Ikke kontaktet«, »YGT sendt«, ingen nøgler) + »Møde booket«; standardlistens rækkefølge, nøglerne og Mails' grupper. Faldt på 4066.
+KMBK=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-moedebooket.js")
+for MBKB in "1200 900" "390 844"; do
+  set -- $MBKB
+  RAAMBK=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMBK" 2>&1)
+  UDMBK=$(echo "$RAAMBK" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MOEDEBOOKET' | grep -av 'INFO')
+  echo "${UDMBK:-SELE MOEDEBOOKET FEJL $1: ingen maaling}" | sed "s/^/[dash $1] /" | cut -c1-900
+  echo "$UDMBK" | grep -q "SELE MOEDEBOOKET OK" || HERO_OK=0
+done
 # OPSLAGDAG ét tryk på datofeltet flytter ikke opslaget (REN FEJL 30/12, Ny kunde-tråden via Chef — set i Måle-Chrome, ikke på en rigtig iPhone: »Postes« 30.12 → 10.12): probe-opslagdag.js
 # Hele trykket (down, touch, hold 0/90/250/1200 ms, up, klik) på datofelter tre steder på skærmen: datoen står, arket står åbent, og et tryk på en dag gemmer den dag. Briefens felt, Backstage og klipperens deadline. Faldt på 4063.
 KOPD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-opslagdag.js")

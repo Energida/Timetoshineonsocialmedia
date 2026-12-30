@@ -106480,8 +106480,9 @@ function bf3SortAabn() {
    - ÉN kilde i hukommelsen: CUSTOMERS (contacts), KUNDE_INFO (kunde_info), CRM_ADR (crm_adresse), KUNDE_PINS (kunde_pins). Tabel, kontaktkort, kundeside, Hjem og Salg læser dem; efter hver skrivning kalder vi crmSynk().
    - Hver skrivning: .select() og rækketælling (§5). Ved fejl rulles cellen tilbage og en besked vises. */
 const CRM_FARVER = { gra: ["#DEDEDE", "#5F5B56", "Grå"], brun: ["#EADFD7", "#7A5642", "Brun"], orange: ["#F6E0D0", "#9A5420", "Orange"], gul: ["#F5E8C6", "#8A6414", "Gul"], gron: ["#DDEBDF", "#2F6B45", "Grøn"], bla: ["#DAE7F4", "#2A5C93", "Blå"], lilla: ["#E7DFF1", "#634390", "Lilla"], rod: ["#FC2404", "#FFFFFF", "Rød"] };
-const CRM_ST_GRP = [["Før start", ["Ikke sendt", "Ikke igang", "Kontaktet", "Lead"]], ["I gang", ["Passiv", "DIY sendt", "DIY igang", "Aktiv"]], ["Færdig", ["Afsluttet"]]];
-const CRM_ST_FARVE = { "Ikke sendt": "gra", "Ikke igang": "gra", "Kontaktet": "brun", "Lead": "lilla", "Passiv": "gul", "DIY sendt": "gul", "DIY igang": "orange", "Aktiv": "gron", "Afsluttet": "bla", "Kunde": "gron", "Blev kunde": "gron" };
+/* MOEDEBOOKET (Ida 30/12 via Chef): rækkefølgen som i Idas egen række crm_valg — »Kontaktet« ligger i »I gang«, og »Møde booket« lige efter den */
+const CRM_ST_GRP = [["Før start", ["Ikke sendt", "Lead", "Ikke igang"]], ["I gang", ["Kontaktet", "Møde booket", "Passiv", "DIY sendt", "DIY igang", "Aktiv"]], ["Færdig", ["Afsluttet"]]];
+const CRM_ST_FARVE = { "Ikke sendt": "gra", "Ikke igang": "gra", "Kontaktet": "brun", "Møde booket": "orange", "Lead": "lilla", "Passiv": "gul", "DIY sendt": "gul", "DIY igang": "orange", "Aktiv": "gron", "Afsluttet": "bla", "Kunde": "gron", "Blev kunde": "gron" };
 const CRM_PR_FARVE = { "succesfuld detaildrift": "lilla", "you got this": "lilla", "i got you": "lilla", "we got this": "lilla", "content studio": "lilla", "content-planner": "lilla", "content planner": "lilla", "succesfuld detail 2026": "lilla", "you got this · detail": "lilla", "virksomhedsforløb": "lilla", "medarbejderforløb": "lilla", "reset din energi": "orange", "reset testperson": "orange", "time to shine": "gul", "klient": "brun", "klienter": "brun" };
 const CRM_PR_LISTE = ["YOU GOT THIS", "Reset din energi", "Time to Shine", "Klient", "GRATIS", "UGC/Influencer", "Content HUB", "Content Planner", "Virksomhedsforløb", "Foredrag"];   /* valgene i produkt-dropdownen (trin 1: faste; trin 2 gør dem redigerbare) */
 const CRM_FANER_SYNLIGE = 6;   /* computeren viser de seks første; resten ligger under »Flere …« (som i buddet) */
@@ -107388,12 +107389,16 @@ function crmStStandard() { const s = crmValg().status.std; return s && crmStAlle
    nøglen sættes én gang ud fra standardnavnet (»Lead«, »Kontaktet« …); er »Lead« allerede omdøbt (fx »Ikke kontaktet«), får standardvalget for nye kontakter nøglen »lead« — omdøbningen flyttede standarden med.
    Nøglen gemmes med valgene, næste gang Ida selv gemmer dem; intet skrives i basen her. Fanen Leads, Mails' grupper, koblingen fra lead til køb, optællingerne og nye leads bruger alle crmStNoegle.
    »Alle kunder« i Mails rummer aldrig et lead, og en kontakt med tom eller ukendt status tælles ikke som kunde. Spærre: CRMLEAD. */
-const CRM_ST_LEADNOEGLER = ["lead", "ikke sendt", "kontaktet", "ikke igang"];   /* de fire »før start«-valg, Mails altid har regnet som leads */
+const CRM_ST_LEADNOEGLER = ["lead", "ikke sendt", "kontaktet", "ikke igang", "møde booket"];   /* de valg, Mails altid har regnet som leads, + »Møde booket« (MOEDEBOOKET 30/12) */
+/* MOEDEBOOKET: Ida omdøbte »DIY sendt« til »YGT sendt« (forløbet hedder YOU GOT THIS) — den beholder sin nøgle, så den ikke regnes som hendes egen status */
+const CRM_ST_ALIAS = { "ygt sendt": "diy sendt" };
+/* Kundenøglerne — samme ord og rækkefølge som serverens fælles leadmodul (Mails-tråden 30/12); en status med en af dem slipper for kravet om ja */
+const CRM_ST_KUNDENOEGLER = ["kunde", "passiv", "diy sendt", "diy igang", "aktiv", "afsluttet"];
 function crmStNoegler() {
   try {
     const alle = crmStAlle(); const std = {}; CRM_ST_GRP.forEach(function (g) { g[1].forEach(function (n) { std[n.toLowerCase()] = 1; }); });
     const brugt = {}; alle.forEach(function (v) { if (v && v.k) brugt[v.k] = 1; });
-    alle.forEach(function (v) { if (!v || v.k) return; const l = String(v.n || "").trim().toLowerCase(); if (std[l] && !brugt[l]) { v.k = l; brugt[l] = 1; } });
+    alle.forEach(function (v) { if (!v || v.k) return; let l = String(v.n || "").trim().toLowerCase(); if (!std[l] && CRM_ST_ALIAS[l]) l = CRM_ST_ALIAS[l]; if (std[l] && !brugt[l]) { v.k = l; brugt[l] = 1; } });
     if (!brugt.lead) {
       const sn = crmValg().status.std; let v = alle.find(function (x) { return x && !x.k && x.n === sn; });
       if (!v) { const g = crmValg().status.grupper.find(function (gr) { return gr.valg.some(function (x) { return x && CRM_ST_LEADNOEGLER.indexOf(x.k) > -1; }); }); const uden = g ? g.valg.filter(function (x) { return x && !x.k && !x.arkiv; }) : []; if (uden.length === 1) v = uden[0]; }
@@ -114570,7 +114575,7 @@ async function mailsProeve(id) {
 /* UDSENDELSEN (Idas klik 23/10 »Sendes + står på kortet«): mailen sendes til de valgte gennem mail-udsend og står på hver modtagers kort.
    Modtagerne er kontakt-id'er; funktionen slår adresserne op selv og springer afmeldte, leads uden ja og dem, der har fået mailen, over.
    Gamle kunder (kilden »Gamle kunder«) står som Lead, men har købt før — de får mailen. Samme regel står i funktionen. */
-const MAILS_LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang"];
+const MAILS_LEAD_STATUS = ["lead", "ikke sendt", "kontaktet", "ikke igang", "møde booket"];
 function mailsErLead(c) { return CRM_ST_LEADNOEGLER.indexOf(crmStNoegle(c.status)) >= 0 && String(c.source || "").trim() !== "Gamle kunder"; }   /* CRMLEAD: nøglen, ikke navnet — et omdøbt »Lead« er stadig et lead */
 function mailsErKunde(c) { return !mailsErLead(c) && String(c.source || "").trim() !== "Gamle kunder" && crmStKendt(c.status); }   /* CRMLEAD: tom eller ukendt status er aldrig »Alle kunder« */
 function mailsKanSende(m) { return !!(m && m.egen && m.til && m.til !== "mig" && String(m.emne || "").trim() && mailsHarTekst(m)); }
