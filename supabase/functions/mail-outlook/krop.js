@@ -19,8 +19,9 @@ const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 export function flet(t, n) { n = String(n || "").trim(); return String(t || "").replace(/( ?)\{(fornavn|navn)\}/g, (_m, mel) => (n ? mel + n : "")); }
 /* MAILLINK (Ida 30/12 via Chef: »hvad gør jeg for at kunne tracke på aktiviteten i de mails jeg sender ud? hvis jeg fx gerne vil sende en mail på www.succesfulddetaildrift.dk/intro«):
    et link er 1) http(s)://… eller 2) www.… eller 3) en ren adresse på vores egne domæner (succesfulddetaildrift.dk, energida.dk og deres underdomæner) med eller uden sti.
-   Aldrig en del af en mailadresse eller af et andet ord (intet @, bogstav, punktum, skråstreg eller bindestreg lige foran). Punktum, komma m.m. sidst hører ikke med. */
-export const LINK_RE = /https?:\/\/[^\s<]+|(?<![@\w.\/-])(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)*(?:succesfulddetaildrift|energida)\.dk)(?![\w@-])(?:[\/?#][^\s<]*)?/gi;
+   Aldrig en del af en mailadresse eller af et andet ord (intet @, bogstav, punktum, skråstreg eller bindestreg lige foran). Punktum, komma m.m. sidst hører ikke med.
+   Linkene findes i den RÅ tekst (Chef 30/12, MÅLT: på esc'et tekst blev "…" til &quot; i adressen); hvert stykke esc'es bagefter. Et link stopper ved mellemrum, " < > og danske/typografiske anførselstegn. */
+export const LINK_RE = /https?:\/\/[^\s<>"»«“”„]+|(?<![@\w.\/-])(?:www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+|(?:[a-z0-9-]+\.)*(?:succesfulddetaildrift|energida)\.dk)(?![\w@-])(?:[\/?#][^\s<>"»«“”„]*)?/gi;
 export function sporLink(sid, t, i) { return EGET + "/l/k/" + sid + "/" + t + "/" + i; }
 export function sporPixel(sid, t) { return EGET + "/l/o/" + sid + "/" + t + ".gif"; }
 
@@ -30,12 +31,15 @@ export function bygMail(o) {
   const linje = (l) => {
     if (!l.trim()) return '<div style="' + FONT + '"><br /></div>';
     let i = 0;   /* klik pr. link: links[i] gemmes på modtagerens række; mail-spor skriver { i, at } i mail_spor.klik */
-    const ind = esc(l).replace(LINK_RE, (u) => {
-      const rigtig = u.replace(/&amp;/g, "&").replace(/[.,;:!?)»]+$/, ""), hale = u.slice(esc(rigtig).length);
+    let ind = "", fra = 0;
+    for (const m of l.matchAll(LINK_RE)) {
+      const rigtig = m[0].replace(/[.,;:!?')]+$/, ""), slut = m.index + rigtig.length;   /* punktum, komma, apostrof og slutparentes sidst hører ikke med */
+      if (!rigtig || /^https?:\/\/$/i.test(rigtig)) continue;
       let href = /^https?:\/\//i.test(rigtig) ? rigtig : "https://" + rigtig;   /* MAILLINK: »www.…« og vores egne domæner uden https bliver et https-link; teksten står, som Ida skrev den */
       if (o.spor && /^https:\/\//.test(href)) { links.push(href); href = sporLink(o.spor.sid, o.spor.t, links.length - 1); }
-      i++; return '<a href="' + esc(href) + '">' + esc(rigtig) + '</a>' + hale;
-    });
+      i++; ind += esc(l.slice(fra, m.index)) + '<a href="' + esc(href) + '">' + esc(rigtig) + '</a>'; fra = slut;
+    }
+    ind += esc(l.slice(fra));
     return '<div style="' + FONT + '">' + ind + '</div>';
   };
   const tekst = flet(String(o.tekst || "").replace(/\r\n?/g, "\n"), o.navn);
@@ -59,6 +63,12 @@ export function erSvar(l, o) {
     const t = Date.parse(m.receivedDateTime || ""); if (!Number.isFinite(t) || !Number.isFinite(efter) || t <= efter) return false;
     return !AUTOSVAR_RE.test(String(m.subject || ""));
   }).sort((a, b) => Date.parse(a.receivedDateTime) - Date.parse(b.receivedDateTime))[0] || null;
+}
+
+/* D1 (Chef 30/12): kun et https-link på Outlooks egne domæner sendes videre til appen; alt andet bliver "". */
+export const OUTLOOK_VAERTER = ["outlook.office.com", "outlook.office365.com", "outlook.live.com"];
+export function outlookLink(u) {
+  try { const x = new URL(String(u || "")); return x.protocol === "https:" && !x.username && !x.password && OUTLOOK_VAERTER.includes(x.hostname.toLowerCase()) ? x.href : ""; } catch (_e) { return ""; }
 }
 
 /* Alle værter i href/src, så prøven kan se, at der ingen fremmede domæner er */

@@ -23,6 +23,8 @@
 //             { proev: true, til, kontakter }         → sender intet, svarer med hvor mange der får den, og hvor mange der spores
 //             { art: "proeve", emne, tekst, kontakter: [uuid?] } → sender KUN til kalderens egen login-mail, flettet med den første kontakts fornavn; intet gemmes (MAILOUT2, Ida 21/12)
 //             { art: "svar", mail_id }                → læser Idas indbakke via Graph og sætter svaret_at (kun afsender + tid)
+//             { art: "aabn", spor_id }                → D1 (Chef 30/12): giver KUN webLink til modtagerens svar (samme erSvar), og kun en https-adresse på Outlooks egne domæner.
+//                                                        Læser, skriver intet; emne, indhold og afsender sendes ikke med. Række uden svar → 404.
 // UKENDELIG FRA OUTLOOK (Ida 19/12: »kunden må på ingen måde kunne se det ikke er en outlook mail og signaturen skal være ens«): mailen bygges i krop.js som Outlook selv
 //   (Aptos 12 pt, én <div> pr. linje), Idas signatur 1:1 med inline cid-billeder, klik og pixel over b2b.energida.dk/l/… (Cloudflare-proxy), ingen List-Unsubscribe,
 //   ingen afmeldingslink og ingen stop-sætning (Ida 21/12: »intet sted skal man kunne se, at den er sendt ud til flere, eller den er automatisk«). Graph sendMail sætter ingen X-Mailer; afsender er postkassens eget navn.
@@ -31,7 +33,7 @@
 // ============================================================================
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { bygMail, erSvar, SIGNATUR, SIGNATUR_CID } from "./krop.js";
+import { bygMail, erSvar, outlookLink, SIGNATUR, SIGNATUR_CID } from "./krop.js";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 function svar(x: unknown, status: number) { return new Response(JSON.stringify(x), { status, headers: { ...cors, "Content-Type": "application/json" } }); }
@@ -84,6 +86,22 @@ Deno.serve(async (req) => {
   if (erAdmin !== true) return svar({ fejl: "Kun administratorer kan sende mails." }, 403);
 
   let krop: any = {}; try { krop = await req.json(); } catch (_e) { return svar({ fejl: "Mailen manglede." }, 400); }
+
+  /* ÅBN (plan for Mails punkt D1, Chefs afgørelse 30/12: ingen ny kolonne, ingen SQL): linket hentes, når Ida trykker. Kun læsning; intet skrives. */
+  if (krop.art === "aabn") {
+    const sporId = String(krop.spor_id || ""); if (!UUID.test(sporId)) return svar({ fejl: "Ukendt modtager." }, 400);
+    const { data: r } = await db.from("mail_spor").select("id,email,graph_samtale_id,graph_besked_id,svaret_at,sendt_at").eq("id", sporId).maybeSingle();
+    if (!r) return svar({ fejl: "Ukendt modtager." }, 404);
+    if (!r.svaret_at || !r.graph_samtale_id) return svar({ fejl: "Der er intet svar at åbne." }, 404);
+    const tok = await graphToken(); if (!tok) return svar({ fejl: "ikke-klar" }, 503);
+    const q = G + "/messages?$select=from,receivedDateTime,internetMessageId,parentFolderId,subject,webLink&$top=25&$filter=" + encodeURIComponent("conversationId eq '" + String(r.graph_samtale_id).replace(/'/g, "''") + "'");
+    const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } }); if (!g.ok) return svar({ fejl: "Outlook svarede ikke." }, 502);
+    let sendtMappe = ""; const sm = await fetch(G + "/mailFolders/sentitems?$select=id", { headers: { Authorization: "Bearer " + tok } }); if (sm.ok) sendtMappe = String((await sm.json()).id || "");
+    const fra = erSvar((await g.json()).value || [], { email: r.email, beskedId: r.graph_besked_id, sendtAt: r.sendt_at, sendtMappe });
+    const link = fra ? outlookLink(fra.webLink) : "";
+    if (!link) return svar({ fejl: "Svaret kunne ikke findes i Outlook." }, 404);
+    return svar({ ok: true, link }, 200);
+  }
 
   /* SVAR: læs Idas indbakke (kun afsender, tid og samtale) — Mail.ReadBasic */
   if (krop.art === "svar") {
