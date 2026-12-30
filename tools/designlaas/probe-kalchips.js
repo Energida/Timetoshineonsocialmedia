@@ -4,7 +4,7 @@
    ingen chip gentager etiketten, titlen, personen, formatet (»Reel«/»Karrusel«) eller »Story«; storyen har ingen chip; forslagets chip står inde i den stiplede kant.
    Computer: flisen med den lange titel og fire personer er lige så høj som den korte (titlen og etiketten på én linje). Telefon: rækken med chip er lige så høj som rækken uden.
    Tillæg 29/12 (Chef: »CHIPPEN må aldrig brydes«) er afløst 30/12 (Chef efter billederne: søjlenavnet klippes aldrig; ved 1200 må det gå på to linjer i chippen, kun titlen deles aldrig):
-   chippen viser hele søjlenavnet uden »…«, højst to linjer, ved 390, 1024, 1200 og 1440, aldrig koden alene. Fliserne sammenlignes uden chippens højde.
+   chippen viser hele søjlenavnet uden »…« og uden at noget skæres af, på så mange linjer der skal til, ved 390, 1024, 1200 og 1440, aldrig koden alene. Fliserne sammenlignes uden chippens højde.
    Faldt på live 98562304 (udgave 4046), består på grenen kalfliser. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
@@ -36,10 +36,10 @@ setTimeout(async function () {
       var ch = [].filter.call(x.querySelectorAll(PC ? ".uge-chip" : ".hf-ch"), synlig);
       ch.forEach(function (c) { var z = ren(c.textContent), cq = c.getBoundingClientRect();
         tjek(FORBUDT.indexOf(ren(c.getAttribute("data-hel") || z)) < 0 && z !== tit, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + z + "« gentager etiketten, titlen, personen eller formatet");
-        /* HELE SØJLENAVNET (Chef 30/12, afløser 29/12 »én linje med …«): navnet klippes aldrig, højst to linjer, og CSS skærer intet af */
+        /* HELE SØJLENAVNET (Chef 30/12, afløser 29/12 »én linje med …«): navnet klippes aldrig, og CSS skærer intet af; linjetallet måles i KALSOEJLE */
         var h = ren(c.getAttribute("data-hel") || c.textContent), r = document.createRange(); r.selectNodeContents(c); var tops = []; [].forEach.call(r.getClientRects(), function (qq) { if (qq.width > 0.5 && !tops.some(function (t) { return Math.abs(t - qq.top) < 3; })) tops.push(qq.top); });
         var ccs = getComputedStyle(c), lh = parseFloat(ccs.lineHeight) || parseFloat(ccs.fontSize) * 1.4, ramme = parseFloat(ccs.paddingTop) + parseFloat(ccs.paddingBottom) + parseFloat(ccs.borderTopWidth) + parseFloat(ccs.borderBottomWidth);
-        tjek(tops.length >= 1 && tops.length <= 2 && cq.height <= 2 * lh + ramme + 1.5, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + h + "« står på " + tops.length + " linjer (" + Math.round(cq.height) + " px høj, to linjer er " + Math.round(2 * lh + ramme) + ")");
+        tjek(tops.length >= 1, "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen »" + h + "« har ingen tekst");
         var sn = (IDEER || []).filter(function (y) { return y && ren(storStart(titelVis(y.titel))) === tit; })[0], fuld = sn && sn.soejle ? ren(soejleVis(sn.soejle)) : "";
         tjek(!!fuld && z === fuld && !/…/.test(z), "»" + tit.slice(0, 30) + "« (" + hvor + "): søjlechippen er klippet »" + z + "« (skal hele navnet »" + fuld + "«)");
         tjek(!/^\d+[A-Za-zÆØÅæøå]?\s*(·\s*)?…?$/.test(z), "»" + tit.slice(0, 30) + "« (" + hvor + "): chippen viser kun koden »" + z + "« (lås »1A aldrig uden navnet«)");

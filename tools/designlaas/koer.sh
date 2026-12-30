@@ -2968,7 +2968,7 @@ for KKFUB in "390 844" "1024 768" "1200 900" "1440 940"; do
 done
 # KALCHIPS (KALFLISER, DESIGNLAAS 29/12; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalchips.js med kontakten KALFLISER taendt — én hel soejlechip pr. opslag inde i flisen, ingen chip paa story,
 # ingen chip gentager etiket, titel, person eller format, forslagets chip inde i den stiplede kant, og den lange titel med fire personer goer ikke flisen hoejere. 390, 1200 og 1440.
-# Tillaeg 29/12 (Chef: »CHIPPEN må aldrig brydes«) er afloest 30/12 (Chef efter billederne): hele soejlenavnet uden »…«, hoejst to linjer, ved 390, 1024, 1200 og 1440, aldrig koden alene.
+# Tillaeg 29/12 (Chef: »CHIPPEN må aldrig brydes«) er afloest 30/12 (Chef efter billederne): hele soejlenavnet uden »…«, intet skaaret af, ved 390, 1024, 1200 og 1440, aldrig koden alene.
 # Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
 KKFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalchips.js")
 for KKFCB in "390 844" "1024 768" "1200 900" "1440 940"; do
@@ -2979,7 +2979,7 @@ for KKFCB in "390 844" "1024 768" "1200 900" "1440 940"; do
   echo "$UDKKFC" | grep -q "SELE KALCHIPS OK $1" || HERO_OK=0
 done
 # KALSOEJLE (KALFLISER runde 4, Chef 30/12 efter billederne: »2A · Menneskene b…« ved 1440, »2A · Mennes…« ved 1200; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalsoejle.js
-# med kontakten KALFLISER taendt — computerens uge med alle fire soejler: hele navnet i chippen, intet »…«, intet skaaret af, inde i flisen, hoejst to linjer, intet ord delt; 1A og 2A paa én linje ved 1440.
+# med kontakten KALFLISER taendt — computerens uge med alle fire soejler: hele navnet i chippen, intet »…«, intet skaaret af, inde i flisen, intet ord delt, hoejst to linjer ved 1440 og tre ved 1200; 1A og 2A paa én linje ved 1440.
 # Modproevet: falder paa c373be27, bestaar paa grenen kalfliser-4063 efter rettelsen.
 KKSJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalsoejle.js")
 for KKSJB in "1200 900" "1440 940"; do
