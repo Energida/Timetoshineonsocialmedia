@@ -102171,6 +102171,7 @@ function modalBaggrundKlik() {
   closeModal();
 }
 function closeModal() {
+  try { if (typeof noteGemAlle === "function") noteGemAlle(); } catch(e) {}   /* NOTEGEM: en note, der venter, gemmes med det samme, når kortet lukkes */
   /* Gem altid briefen, uanset hvordan modalen lukkes — klik, Escape eller kryds. */
   try { if (briefErAaben()) kbGemNu(true); } catch(e) {}
   document.getElementById("modalBack").classList.remove("on");
@@ -102223,15 +102224,30 @@ async function kontaktGem(btn) {
   await kontaktFlush();
   closeModal();
 }
+/* NOTEGEM (REN FEJL, Chef 30/12, CRM-gennemgangen nr. 7): saveNote så aldrig på svaret fra basen, og alle kontakter delte ÉN noteTimer — skiftede Ida hurtigt til en anden kontakt, blev den første note aldrig gemt.
+   Nu: én ventende tekst og én timer PR. KONTAKT; svaret tælles (§5: .select() og 0 rækker = ikke gemt); afvist → »Det blev ikke gemt. Prøv igen.«, teksten bliver stående og prøves igen ved næste tastetryk eller lukning.
+   Lukkes kortet eller siden, gemmes med det samme. */
+const NOTE_VENT = {}, NOTE_T = {};
 function saveNote(id, val) {
-  const c = CUSTOMERS.find(x => String(x.id) === String(id));
+  id = String(id); const c = CUSTOMERS.find(x => String(x.id) === id);
   if (c) c.noter = val;                        // opdatér cachen med det samme
-  clearTimeout(noteTimer);                     // gem til databasen lidt efter brugeren holder pause
-  noteTimer = setTimeout(async () => {
-    if (sb) { await sb.from("contacts").update({ noter: val }).eq("id", id); }
-    else { const list = loadLocal(); const lc = list.find(x => x.id === id); if (lc) { lc.noter = val; saveLocal(list); } }
-  }, 500);
+  NOTE_VENT[id] = val;
+  clearTimeout(NOTE_T[id]); NOTE_T[id] = setTimeout(function () { noteGemNu(id); }, 500);
 }
+async function noteGemNu(id) {
+  id = String(id); clearTimeout(NOTE_T[id]); delete NOTE_T[id];
+  if (!(id in NOTE_VENT)) return true;
+  const val = NOTE_VENT[id]; let ok = false;
+  try {
+    if (sb) { const r = await sb.from("contacts").update({ noter: val }).eq("id", id).select("id"); ok = !!(r && !r.error && (r.data || []).length); }
+    else { const list = loadLocal(); const lc = list.find(x => String(x.id) === id); if (lc) { lc.noter = val; saveLocal(list); } ok = true; }
+  } catch (e) { ok = false; }
+  if (ok) { if (NOTE_VENT[id] === val) delete NOTE_VENT[id]; return true; }
+  try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {}
+  return false;
+}
+function noteGemAlle() { return Promise.all(Object.keys(NOTE_VENT).map(noteGemNu)); }
+try { document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") noteGemAlle(); }); window.addEventListener("pagehide", function () { noteGemAlle(); }); } catch (e) {}
 
 function exportCsv() {
   const list = CUSTOMERS;
