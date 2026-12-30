@@ -11,7 +11,7 @@ setTimeout(async function () {
   var ok = function (b, t) { tjek++; if (!b) fejl.push(t); };
   var ren = function (t) { return String(t || "").replace(/\s+/g, " ").trim(); };
   var synlig = function (e) { return e && e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; };
-  var glGemt = MAILS_GEMT, glHentet = MAILS_HENTET, glNy = MAILS_NY_TIL, glO = MAILS_OUTLOOK_TIL, glVG = window.vaneGemRow, glK = window.husKvit;
+  var glGemt = MAILS_GEMT, glHentet = MAILS_HENTET, glNy = MAILS_NY_TIL, glO = MAILS_OUTLOOK_TIL, glVG = window.vaneGemRow, glVR = window.vaneRow, glK = window.husKvit;
   var raekke = function (navn) { var r = [].find.call(document.querySelectorAll("#mailsHost .mailsny-auto .mailout-r"), function (x) { return synlig(x) && ren((x.querySelector(".mailout-r-n") || {}).textContent) === navn; });
     return r ? { s: ren((r.querySelector(".mailsny-st") || {}).textContent), k: r.querySelector(".mails-kontakt") } : null; };
   try {
@@ -30,6 +30,8 @@ setTimeout(async function () {
     ok(/næste hele time/.test(mailsStatus(mailsFind("7d")).s), "1 · status for den tændte forløbsmail siger ikke, hvornår den sendes");
     /* 3 · tænd og sluk */
     var gemt = []; window.vaneGemRow = async function (k, v) { gemt.push(JSON.parse(JSON.stringify(v))); return true; };
+    /* MAILVAERN: appen læser rækken frisk fra basen lige før hvert gem — basen er her prøvens MAILS_GEMT */
+    window.vaneRow = async function (k) { return k === "mail_tekster" ? JSON.parse(JSON.stringify(MAILS_GEMT || {})) : glVR.apply(this, arguments); };
     var t0 = Date.now(); await mailsAktivGem("7d", true);
     var g1 = gemt[0] && gemt[0]["7d"];
     ok(g1 && g1.aktiv === true && Date.parse(g1.taendt) >= t0 - 1000 && Date.parse(g1.taendt) <= Date.now() + 1000, "3 · tænd gemmer ikke tidspunktet (" + JSON.stringify(g1) + ")");
@@ -49,7 +51,7 @@ setTimeout(async function () {
     ok(liste.filter(mailsSenderNu).length === forv && forv >= 2, "4 · tallet for mails, der kører, følger ikke afsenderne");
     MAILS_SIDE = "";
   } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
-  finally { MAILS_GEMT = glGemt; MAILS_HENTET = glHentet; MAILS_NY_TIL = glNy; MAILS_OUTLOOK_TIL = glO; window.vaneGemRow = glVG; window.husKvit = glK; window.__MAILOUT_TEST = null; try { arkLuk(true); } catch (e) {} }
+  finally { MAILS_GEMT = glGemt; MAILS_HENTET = glHentet; MAILS_NY_TIL = glNy; MAILS_OUTLOOK_TIL = glO; window.vaneGemRow = glVG; window.vaneRow = glVR; window.husKvit = glK; window.__MAILOUT_TEST = null; try { arkLuk(true); } catch (e) {} }
   fejl.forEach(function (f) { console.log("SELE AUTOMAIL1 FEJL " + W + ": " + f); });
   console.log(fejl.length ? "SELE AUTOMAIL1 FEJLET " + fejl.length + " " + W : "SELE AUTOMAIL1 OK " + W + ": " + tjek + " tjek — forløbsmailene kan tændes, tidspunktet gemmes, 48 timer er låst, samme regel på begge sider");
 }, 4000);

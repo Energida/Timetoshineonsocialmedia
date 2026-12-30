@@ -113963,10 +113963,11 @@ async function mailsHent() {
   const f = await mailsLaesFrisk();
   if (f.ok) { MAILS_GEMT = f.v; MAILS_HENTET = true; } else { MAILS_GEMT = MAILS_GEMT || {}; }   /* ikke hentet: intet gem, før basen har svaret */
 }
-async function mailsGemRet(ret) {
+async function mailsGemRet(ret, bevist) {
   const f = await mailsLaesFrisk(); if (!f.ok) return false;
   const ny = JSON.parse(JSON.stringify(f.v)); try { ret(ny); } catch (e) { return false; }
-  const ok = await vaneGemBevist("mail_tekster", ny); if (ok) { MAILS_GEMT = ny; MAILS_HENTET = true; } return ok;   /* KVITBEVIS: rækken læses tilbage, før der kvitteres */
+  /* gemmes som før hver funktion: bevist = KVITBEVIS (rækken læses tilbage, før der kvitteres), ellers vaneGemRow som hidtil */
+  const ok = bevist ? await vaneGemBevist("mail_tekster", ny) : await vaneGemRow("mail_tekster", ny); if (ok) { MAILS_GEMT = ny; MAILS_HENTET = true; } return ok;
 }
 function mailsKopi(x) { return JSON.parse(JSON.stringify(x)); }
 /* TIDSPUNKT PR. MAIL (bud A trin 1): udloeser = mailens hvornaar (fast tekst), dage efter udloeseren (0-30), klokkeslaet. TRIN 2 (IKKE BYGGET): en planlagt funktion i Supabase, der hver time finder dem, hvis tid er gaaet, og sender via Brevo — foer den findes, sendes INTET automatisk. */
@@ -114174,7 +114175,7 @@ function mailsSkjult(m) { return !!(MAILSSLET_TIL && m && ((MAILS_GEMT || {})[m.
 function mailsKanSlettes(m) { return !!(MAILSSLET_TIL && m && !m.egen && m.kilde !== "supabase"); }
 function mailsSletKl() { return MAILSSLET_TIL ? " mailsslet" : ""; }
 async function mailsAutoSkjul(id, skjul) {
-  return await mailsGemRet(function (ny) { ny[id] = Object.assign({}, ny[id] || {}, { skjult: !!skjul }, skjul ? { aktiv: false } : {}); });   /* MAILVAERN */
+  return await mailsGemRet(function (ny) { ny[id] = Object.assign({}, ny[id] || {}, { skjult: !!skjul }, skjul ? { aktiv: false } : {}); }, true);   /* MAILVAERN */
 }
 function mailsAutoSlet(id, direkte) {
   const m = mailsFind(id); if (!mailsKanSlettes(m)) return;
