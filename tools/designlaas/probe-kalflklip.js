@@ -98,11 +98,13 @@ setTimeout(async function () {
       var bredder = [360, 390, 759, 760, 761, 762, 768, 898, 899, 900, 901, 1024, 1200, W];
       for (var bi = 0; bi < bredder.length; bi++) { fe.style.width = bredder[bi] + "px"; await V(150); var iw = innerWidth;
         T(iw === bredder[bi], W + ": HUVIS · vinduet blev " + iw + " px bredt, ikke " + bredder[bi]);
+        pcE = document.getElementById("hjemUge"); tE = document.getElementById("hjemUgeTlf");   /* hentes på ny: en ændret bredde kan tegne Forsiden om, og et løst element har ingen stil */
+        T(!!pcE && pcE.isConnected && !!tE && tE.isConnected, W + ": HUVIS · #hjemUge eller #hjemUgeTlf findes ikke ved " + iw + " px");
         [[false, false], [true, false], [false, true]].forEach(function (st) { B.toggle("dash-mode", st[0]); B.toggle("tur-foerst", st[1]);
-          [pcE, tE].forEach(function (el) { if (!el) return; [true, false].forEach(function (fyldt) { var gem = el.innerHTML; if (el === pcE && !fyldt) el.innerHTML = ""; else if (el === pcE && !gem) el.innerHTML = "<div>x</div>";
+          [pcE, tE].forEach(function (el) { if (!el || !el.isConnected) return; [true, false].forEach(function (fyldt) { var gem = el.innerHTML; if (el === pcE && !fyldt) el.innerHTML = ""; else if (el === pcE && !gem) el.innerHTML = "<div>x</div>";
             var a = huForSynlig(el), b = getComputedStyle(el).display !== "none"; hv++; if (a !== b) hvF.push("#" + el.id + " ved " + iw + " px" + (st[0] ? " dash-mode" : "") + (st[1] ? " tur-foerst" : "") + (fyldt ? "" : " tom") + ": huForSynlig " + a + ", getComputedStyle " + b);
             el.innerHTML = gem; }); }); }); }
-      B.toggle("dash-mode", dm0); B.toggle("tur-foerst", tf0); if (pcE && pcH !== null) pcE.innerHTML = pcH; fe.style.width = fw0; await V(300);
+      B.toggle("dash-mode", dm0); B.toggle("tur-foerst", tf0); pcE = document.getElementById("hjemUge"); if (pcE && pcH !== null && !pcE.innerHTML) pcE.innerHTML = pcH; fe.style.width = fw0; await V(300);
       T(innerWidth === W, W + ": HUVIS · vinduet kom ikke tilbage til " + W + " px (" + innerWidth + ")");
       T(!hvF.length, W + ": HUVIS · huForSynlig og getComputedStyle er uenige " + hvF.length + " af " + hv + " gange: " + hvF.slice(0, 4).join(" · "));
       tal.push("HUVIS " + (hv - hvF.length) + "/" + hv + " ens med getComputedStyle (" + bredder.length + " bredder)"); }
