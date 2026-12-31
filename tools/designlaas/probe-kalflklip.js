@@ -90,7 +90,7 @@ setTimeout(async function () {
     showTab(8); await V(300); try { for (var u6 = 0; u6 < 5; u6++) huUge(-1); } catch (e) {} await V(600);
     /* HUVIS (Chef 31/12): huForSynlig (uden stilberegning) giver samme svar som getComputedStyle for #hjemUge og #hjemUgeTlf — ved 360, 390, 768, 1024 og 1200,
        1 px på hver side af brydepunkterne 760/761 og 899/900, efter en ændring af vinduets bredde (rammen gøres smallere og bredere), tom og fyldt, med og uden .dash-mode og .tur-foerst */
-    var fe = window.frameElement, hv = 0, hvF = [];
+    var fe = window.frameElement, hv = 0, hvF = [], hvN = 0;
     if (!T(typeof huForSynlig === "function", W + ": huForSynlig findes ikke (HUVIS)")) throw new Error("HUVIS");
     if (T(!!fe, W + ": prøven kan ikke ændre vinduets bredde (ingen ramme)")) {
       var fw0 = fe.style.width, B = document.body.classList, dm0 = B.contains("dash-mode"), tf0 = B.contains("tur-foerst");
@@ -99,7 +99,7 @@ setTimeout(async function () {
       for (var bi = 0; bi < bredder.length; bi++) { fe.style.width = bredder[bi] + "px"; await V(150); var iw = innerWidth;
         T(iw === bredder[bi], W + ": HUVIS · vinduet blev " + iw + " px bredt, ikke " + bredder[bi]);
         pcE = document.getElementById("hjemUge"); tE = document.getElementById("hjemUgeTlf");   /* hentes på ny: en ændret bredde kan tegne Forsiden om, og et løst element har ingen stil */
-        T(!!pcE && pcE.isConnected && !!tE && tE.isConnected, W + ": HUVIS · #hjemUge eller #hjemUgeTlf findes ikke ved " + iw + " px");
+        T(!!(pcE || tE), W + ": HUVIS · hverken #hjemUge eller #hjemUgeTlf findes ved " + iw + " px"); hvN = (hvN || 0) + (pcE ? 1 : 0) + (tE ? 1 : 0);   /* Forsiden tegner kun den uge, bredden bruger; den anden findes ikke altid */
         [[false, false], [true, false], [false, true]].forEach(function (st) { B.toggle("dash-mode", st[0]); B.toggle("tur-foerst", st[1]);
           [pcE, tE].forEach(function (el) { if (!el || !el.isConnected) return; [true, false].forEach(function (fyldt) { var gem = el.innerHTML; if (el === pcE && !fyldt) el.innerHTML = ""; else if (el === pcE && !gem) el.innerHTML = "<div>x</div>";
             var a = huForSynlig(el), b = getComputedStyle(el).display !== "none"; hv++; if (a !== b) hvF.push("#" + el.id + " ved " + iw + " px" + (st[0] ? " dash-mode" : "") + (st[1] ? " tur-foerst" : "") + (fyldt ? "" : " tom") + ": huForSynlig " + a + ", getComputedStyle " + b);
@@ -107,7 +107,7 @@ setTimeout(async function () {
       B.toggle("dash-mode", dm0); B.toggle("tur-foerst", tf0); pcE = document.getElementById("hjemUge"); if (pcE && pcH !== null && !pcE.innerHTML) pcE.innerHTML = pcH; fe.style.width = fw0; await V(300);
       T(innerWidth === W, W + ": HUVIS · vinduet kom ikke tilbage til " + W + " px (" + innerWidth + ")");
       T(!hvF.length, W + ": HUVIS · huForSynlig og getComputedStyle er uenige " + hvF.length + " af " + hv + " gange: " + hvF.slice(0, 4).join(" · "));
-      tal.push("HUVIS " + (hv - hvF.length) + "/" + hv + " ens med getComputedStyle (" + bredder.length + " bredder)"); }
+      T(hv >= 6 * bredder.length, W + ": HUVIS · kun " + hv + " sammenligninger (for få elementer målt)"); tal.push("HUVIS " + (hv - hvF.length) + "/" + hv + " ens med getComputedStyle (" + bredder.length + " bredder)"); }
   } catch (e) { T(false, W + ": prøven fejlede — " + (e && e.message)); }
   try { for (var k = IDEER.length - 1; k >= 0; k--) if (String(IDEER[k].id || "").indexOf("kfk-") === 0) IDEER.splice(k, 1); } catch (e) {}
   try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {}
