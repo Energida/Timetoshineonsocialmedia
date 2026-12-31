@@ -57,19 +57,31 @@ setTimeout(async function () {
     var s3tom = function () { var u = [document.getElementById("hjemUge"), document.getElementById("hjemUgeTlf")].filter(function (e) { return e && e.getClientRects().length; }); return !u.length || u.every(function (e) { return !e.children.length; }); };
     var nyTitel = "Rettet i kalenderen lige før Forsiden " + Date.now() + " med en lang titel, der skal klippes";
     var kfkIdag = IDEER.filter(function (x) { return String(x.id || "").indexOf("kfk-") === 0 && x.dato === idagIso; });
-    if (kfkIdag.length) { kfkIdag.forEach(function (x) { x.titel = nyTitel; }); try { renderCalendar(); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
+    if (kfkIdag.length) { kfkIdag.forEach(function (x) { x.titel = nyTitel; }); try { renderCalendar(); } catch (e) {} try { hjemUgeTegn(); } catch (e) {} await V(60);   /* Chef 31/12: 60 ms — hurtigere kan ingen trykke */
       showTab(3); var hv1 = await foersteBillede(); var tx1 = s3tekst(), ny1 = tx1.filter(function (t) { return t.indexOf("Rettet i kalenderen") === 0; }).length, gl1 = tx1.filter(function (t) { return t.indexOf("Ændret mens Forsiden") === 0; }).length;
       var ukl1 = [].filter.call(document.querySelectorAll("#screen3 " + KALFL_KLIP_SEL.split(",").join(", #screen3 ")), function (e) { return e.getClientRects().length && e.scrollWidth > e.clientWidth + 1; }).length;
       tal.push("ret og gå til Forsiden: " + ny1 + " nye, " + gl1 + " gamle (" + hv1 + ")");
+      await V(1200); var tx1b = s3tekst(), forsk1 = tx1.length !== tx1b.length || tx1.some(function (t, i) { return t !== tx1b[i]; });
+      T(!forsk1, W + ": ret en titel i kalenderen, og gå til Forsiden efter 60 ms: første billede (" + tx1.length + " titler) er ikke det samme som 1,2 s senere (" + tx1b.length + ") — Forsiden blev tegnet om efter billedet");
       T(ny1 > 0 && gl1 === 0, W + ": ret en titel i kalenderen, og gå straks til Forsiden: første billede viser " + ny1 + " rettede og " + gl1 + " gamle titler — Forsiden står med en gammel tegning");
       T(!ukl1, W + ": ret en titel i kalenderen, og gå straks til Forsiden: " + ukl1 + " titler står uklippede i første billede");
       T(!s3tom(), W + ": ret en titel i kalenderen, og gå straks til Forsiden: Forsiden står tom i første billede");
       showTab(8); await V(600); }
     else T(false, W + ": ingen prøveopslag i dag — »ret og gå til Forsiden« har intet at tjekke");
-    try { for (var u5 = 0; u5 < 5; u5++) huUge(1); } catch (e) {}
+    /* HUFORAELDET (Chef 31/12): Kalenderen → Forsiden uden ændringer kalder højst hjemUgeHtml så mange gange som med kontakten slukket (som live) */
+    var hkN = 0, hkOrg = window.hjemUgeHtml; window.hjemUgeHtml = function () { hkN++; return hkOrg.apply(this, arguments); };
+    var hkTael = async function () { showTab(8); await V(1500); hkN = 0; showTab(3); await foersteBillede(); var n = hkN; await V(600); return n; };
+    try { var nTil = await hkTael(); try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {} var nFra = await hkTael();
+      try { KALFLISER_TAENDT = true; } catch (e) { window.KALFLISER_TAENDT = true; } try { localStorage.setItem("kalfliser", "1"); } catch (e) {}
+      tal.push("Kalenderen → Forsiden uden ændringer: " + nTil + " kald med KALFLISER, " + nFra + " uden");
+      T(nTil <= nFra, W + ": Kalenderen → Forsiden uden ændringer: " + nTil + " kald af hjemUgeHtml før første billede med KALFLISER mod " + nFra + " uden (som live) — skal være højst lige så mange");
+    } finally { window.hjemUgeHtml = hkOrg; }
+    showTab(8); await V(800);
+    try { for (var u5 = 0; u5 < 5; u5++) huUge(1); } catch (e) {} await V(60);   /* Chef 31/12: 60 ms — hurtigere kan ingen trykke */
     showTab(3); var hv2 = await foersteBillede(); var tx2 = s3tekst(), kfk2 = tx2.filter(function (t) { return t.indexOf("Prøveopslag nummer") === 0 || t.indexOf("Rettet i kalenderen") === 0 || t.indexOf("Ændret mens Forsiden") === 0; }).length;
-    tal.push("fem ugeskift og Forsiden: " + kfk2 + " fra den gamle uge (" + hv2 + ")");
-    T(kfk2 === 0, W + ": skift uge fem gange hurtigt, og gå straks til Forsiden: første billede viser " + kfk2 + " opslag fra den gamle uge");
+    await V(1200); var tx2b = s3tekst(), forsk2 = tx2.length !== tx2b.length || tx2.some(function (t, i) { return t !== tx2b[i]; });
+    tal.push("fem ugeskift og Forsiden efter 60 ms: " + tx2.length + " titler i første billede, " + tx2b.length + " efter 1,2 s" + (forsk2 ? " — FORSKELLIGE" : " — ens") + " (" + hv2 + ")");
+    T(!forsk2, W + ": skift uge fem gange hurtigt, og gå til Forsiden efter 60 ms: første billede viser " + tx2.length + " titler (fx »" + String(tx2[0] || "").slice(0, 40) + "«), 1,2 s senere " + tx2b.length + " (fx »" + String(tx2b[0] || "").slice(0, 40) + "«) — Forsiden stod med den gamle uge");
     T(!s3tom(), W + ": skift uge fem gange hurtigt, og gå straks til Forsiden: Forsiden står tom i første billede");
     showTab(8); await V(300); try { for (var u6 = 0; u6 < 5; u6++) huUge(-1); } catch (e) {} await V(600);
   } catch (e) { T(false, W + ": prøven fejlede — " + (e && e.message)); }
