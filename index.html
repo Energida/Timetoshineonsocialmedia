@@ -67486,7 +67486,10 @@ function kalflKlipForskriv() { try { if (!kalflTil() || !KALFL_KLIP_SIST.size) r
 function kalflKlipPlan() { try { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO);
   /* KALFLKLIPN (Chef 30/12; målt i KALDIAG3: et planlagt rAF kørte ikke på 2100 ms i virtuel tid, og titlen stod uklippet): rAF og en reserve på 50 ms — den første kører klippet og aflyser den anden, så der er præcis ét klip pr. ændring */
   const koer = function () { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO); KALFL_KLIP_RAF = 0; KALFL_KLIP_TO = 0; kalflKlip(); };
-  KALFL_KLIP_RAF = requestAnimationFrame(koer); KALFL_KLIP_TO = setTimeout(koer, 50); } catch (e) {} }
+  /* KALFL-SKIFT (31/12, målt i KFASE): efter et langt skift (over 50 ms på en langsom telefon) var reserven udløbet, før billedet kom, og klippet kørte i reserven — med en ekstra layout af hele siden.
+     Reserven venter derfor på billedet, så længe rAF stadig er planlagt, højst 3 gange (200 ms i alt, KALFLKLIPN kræver 300 ms i virtuel tid uden rAF). */
+  let gange = 0; const reserve = function () { if (KALFL_KLIP_RAF && gange++ < 3) { KALFL_KLIP_TO = setTimeout(reserve, 50); return; } koer(); };
+  KALFL_KLIP_RAF = requestAnimationFrame(koer); KALFL_KLIP_TO = setTimeout(reserve, 50); } catch (e) {} }
 try { window.addEventListener("resize", function () { try { [].forEach.call(document.querySelectorAll("[data-hel]"), function (el) { if (el.matches(KALFL_KLIP_SEL)) el.textContent = el.getAttribute("data-hel"); }); } catch (e) {} kalflKlipPlan(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(kalflKlipPlan); } catch (e) {}
 (function kalflKlipVagt() { try { const sider = ["screen3", "screen8"].map(function (id) { return document.getElementById(id); }).filter(Boolean); if (sider.length < 2) { setTimeout(kalflKlipVagt, 300); return; }
   KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipForskriv(); kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); }); kalflKlipPlan(); } catch (e) {} })();
