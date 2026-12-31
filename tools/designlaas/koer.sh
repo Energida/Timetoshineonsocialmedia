@@ -2959,6 +2959,16 @@ for FOBB in "390 844" "1440 940"; do
   echo "${UDFOB:-SELE FOTOBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
   echo "$UDFOB" | grep -q "SELE FOTOBRIEF OK" || HERO_OK=0
 done
+# GEMLEVENDE det, kunden retter, mens et gem er på vej, står efter næste gem (REN FEJL 31/12, Ny kunde: et slettet cover kom igen): probe-gemlevende.js
+# Opdigtet base (læs 300 ms, skriv 1500 ms): tekst, cover, format og slide rettet under gemmet; en andens rettelse bevares; to gem oven i hinanden. Faldt på 4077 med 5 fund ved 390 og 1440.
+KGLV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-gemlevende.js")
+for GLVB in "390 844" "1440 940"; do
+  set -- $GLVB
+  RAAGLV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KGLV" 2>&1)
+  UDGLV=$(echo "$RAAGLV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE GEMLEVENDE' | grep -av 'INFO')
+  echo "${UDGLV:-SELE GEMLEVENDE FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDGLV" | grep -q "SELE GEMLEVENDE OK" || HERO_OK=0
+done
 # MEDIEBRIEF en fil ender i sin egen brief, også når kunden går midt i oplægget (REN FEJL 31/12, Ny kunde + Chef efter FOTOBRIEF): coverets tomme felt, opslagets medier og video, storyens tomme billede og video, fritlægning: probe-mediebrief.js
 # Samme opdigtede base og lager som FOTOBRIEF: hver vej til Forsiden og til en anden brief, storyens gem-vindue, skift på et slettet cover, fejl. Faldt på 4073 (7 fund ved 390, 4 ved 1440).
 # Tid (Chef 31/12, 4078 rød hos GitHub »ingen maaling« ved 390 og 1440): vejene køres i to halvdele pr. bredde (window.__DEL: 1 uden video, 2 kun videovejene), hver med 900000 i virtuelt budget og samme
