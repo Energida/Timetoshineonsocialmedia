@@ -52,14 +52,14 @@ setTimeout(async function () {
     var A = 'fb' + o.navn + 'A', Bb = 'fb' + o.navn + 'B'; ny(A, briefFor(o.format, o.slides), o.format); ny(Bb, briefFor(o.format), o.format);
     try { if (document.getElementById('briefSide') || BRIEF_ID) { await tilForsiden(); } } catch (e) {}
     await aabn(A); beskeder = []; oploadet = [];
-    var ind = await forbered(o); var t0 = Date.now(), p = start(o, ind); await V(o.forlad || (o.heic ? 400 : 300));
+    var ind = await forbered(o); var up0 = upTid; if (o.up) upTid = o.up; var t0 = Date.now(), p = start(o, ind); await V(o.forlad || (o.heic ? 400 : 300));
     var nav = await tilForsiden();
     if (o.vej === 'anden') await aabn(Bb);
     if (o.genaab) { var rest = o.genaab - (Date.now() - t0); if (rest > 0) await V(rest); await aabn(A); }   /* briefen åbnes igen midt i skrivningen */
     if (o.imens) { try { o.imens(A); } catch (e) { info.push('imens: ' + e.message); } }
     try { await p; } catch (e) { info.push(o.navn + ': valget kastede ' + e.message); }
-    await vent(o.antal * (upTid + (o.heic ? 1500 : 0)) + 3500);
-    info.push('spor ' + o.navn + ' (ms): ' + SP.join(' → ')); window.__fbT0 = null;
+    await vent(o.antal * (upTid + (o.heic ? 1500 : 0)) + 3500); upTid = up0;
+    for (var si = 0; si < SP.length; si += 4) info.push('spor ' + o.navn + ' ' + (si / 4 + 1) + ' (ms): ' + SP.slice(si, si + 4).join(' → ')); window.__fbT0 = null;   /* højst 4 trin pr. linje: en-proeve skærer ved 300 tegn */
     if (o.genaab) { var skaerm = Object.keys((BRIEF_STATE || {}).cvFotos || {}).filter(function (k) { return BRIEF_STATE.cvFotos[k]; }).length; info.push(o.navn + ': skærmen har ' + skaerm + ' billeder, mens briefen er åben igen');
       if (!(String(BRIEF_ID) === A && skaerm === o.antal)) info.push(o.navn + ': UDEN FOR FOTOBRIEF (også live 4073) — ');
       if (0) tjek(String(BRIEF_ID) === A && skaerm === o.antal, o.navn + ': briefen åbnet igen midt i skrivningen — skærmen har ' + skaerm + ' af ' + o.antal + ' billeder (næste gem kan ligne en sletning)');
@@ -83,7 +83,10 @@ setTimeout(async function () {
       { navn: 'S1JF', format: 'Story', antal: 1, vej: 'forside' }, { navn: 'S2JA', format: 'Story', antal: 2, vej: 'anden' },
       { navn: 'K3HF', format: 'Karrusel', antal: 3, heic: true, vej: 'forside' }, { navn: 'K3H1', format: 'Karrusel', antal: 3, heic: true, slides: 1, vej: 'forside' },
       { navn: 'GENAAB', format: 'Karrusel', antal: 3, vej: 'forside', genaab: 1650 }, { navn: 'SEN', format: 'Karrusel', antal: 1, vej: 'forside', forlad: 1700 },
-      { navn: 'S3JF', format: 'Story', antal: 3, vej: 'forside' }
+      { navn: 'S3JF', format: 'Story', antal: 3, vej: 'forside' },
+      /* GEMVINDUE (MÅLT 31/12 ved 1440): billedet er lagt op, før den anden brief åbnes, men gemmet (900 ms) kører først bagefter. To tider, så det rammes både ved 390 og ved 1440 */
+      { navn: 'GEMV4', format: 'Karrusel', antal: 1, vej: 'anden', up: 400 }, { navn: 'GEMV10', format: 'Karrusel', antal: 1, vej: 'anden', up: 1000 },
+      { navn: 'GEMVS', format: 'Story', antal: 1, vej: 'anden', up: 400 }, { navn: 'GEMVS10', format: 'Story', antal: 1, vej: 'anden', up: 1000 }
     ];
     for (var w of (window.__KUN ? veje.filter(function (x) { return window.__KUN.indexOf(x.navn) > -1; }) : veje)) {
       var r = await sc(w); if (w.genaab) { info.push(w.navn + ': briefen peger på ' + r.rA.length + ' af ' + w.antal + ' (genåbning midt i skrivningen er en egen fejl, også på live 4073)'); continue; } var skal = w.format === 'Coverbillede' ? 1 : Math.min(w.antal, w.slides || 99);

@@ -30177,10 +30177,13 @@ async function cvFotoOpload(k, url, maal) {
   if (up && up.error) { console.log("LAGER " + (up.error.message || up.error)); try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
   if (String(BRIEF_ID) === String(briefId) && BRIEF_STATE) {
     BRIEF_STATE.cvFotos = Object.assign({}, BRIEF_STATE.cvFotos || {}); BRIEF_STATE.cvFotos[k] = sti;
-    cvGemSnart(); return;
+    cvGemSnart(); briefEfterGem(briefId, cvFotoAendr(k, sti, maal)); return;
   }
   await briefLukketSkriv(briefId, cvFotoAendr(k, sti, maal));
 }
+/* MÅLT 31/12 ved 1440 (»Tilbage«): BRIEF_ID bliver stående på briefen, også når hun er gået. Billedet lægges i den gamle briefs tilstand, og gemmet (900 ms) kører først,
+   efter hun har åbnet en anden brief — så er tilstanden den andens, og billedet tabes. Er hun i en anden brief, når gemmet skulle have kørt, skrives billedet ind i sin egen brief gennem køen. */
+function briefEfterGem(id, aendr) { setTimeout(function () { if (String(BRIEF_ID) !== String(id)) briefLukketSkriv(id, aendr); }, 1000); }
 function cvFotoAendr(k, sti, maal) {   /* det samme indgreb på den lukkede brief og på skærmen; kan køres to gange uden at gøre mere */
   return function (b) {
     if (/^\d+$/.test(String(k))) {   /* en slide: er der slettet slides imens, ved billedet ikke længere, hvor det hører til — så lægges det ikke på */
@@ -34451,7 +34454,9 @@ async function stbFilerValgt(i, inp) {
     return;
   }
   const e = ssListe()[i]; if (!e) return;
-  if (nye.length) { stbHusk(i); stbNyeLag(e, nye, byt, i, false); }
+  if (nye.length) { stbHusk(i); stbNyeLag(e, nye, byt, i, false);
+    briefEfterGem(briefId, function (b) { const l = Array.isArray(b.storyserie) ? b.storyserie : []; if (l.length < n0 || !l[i]) return false;   /* samme vej som ovenfor; et billede, der allerede er der, lægges ikke på igen */
+      const ny = nye.filter(function (x) { return !(l[i].bl || []).some(function (y) { return y && y.sti === x.sti; }); }); if (!ny.length) return false; return stbNyeLag(l[i], ny, byt, i, true); }); }
   if (fejl) { try { husBesked(fejl); } catch (x) {} }
   ssRerend(); ssGemSnart();
 }
