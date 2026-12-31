@@ -31484,6 +31484,7 @@ function showTab(n) {
   document.querySelectorAll(".tab-btn").forEach((b,i) => b.classList.toggle("active", i===n));
   for(let i=0;i<3;i++) document.getElementById("pd"+i).classList.toggle("active", i===n);
   document.getElementById("screen"+n).classList.add("active");
+  try { if (n === 3) huForVis(); } catch (e) {}   /* HUFORAELDET: en forældet Forside tegnes før første billede */
   try { document.body.classList.toggle("hf-hjem", n === 3); } catch (e) {}
   try { if (n === 3 && window.__hfTilpasVent) { window.__hfTilpasVent = false; const hfT = function () { hfTilpas(document.getElementById("hjemUge")); hfTilpas(document.getElementById("hjemUgeTlf")); }; if (skVilHolde) efterBillede(hfT); else requestAnimationFrame(hfT); } } catch (e) {}   /* MENUSKIFTET HAKKER IKKE (Le Chef 14/12): mens holdet står, er Hjem skjult — tilpasningen køres efter næste billede i stedet for i det (MÅLT: 14 ms i samme billede som klikket) */   /* den varme hvide forside (v3499) — et mærke i stedet for body:has(), så et sideskift ikke regner hele siden om */
   /* SIDEN SKIFTER FOERST, NAAR DEN NYE ER KLAR — OGSAA I KUNDEAPPEN (Ida 25/9 kl. 13.20, »det er næsten ved alle klik nu«). MAALT i selen: showTab viste den nye skaerm
@@ -66651,6 +66652,10 @@ let PLAN_DATO = "";
    Data: IDEER (opslag m. dato), window.__kundeAftaler, planDato(), OPGAVER, maalUge(), MAALINGER/PERF_MAAL, skema ugens_fokus. Appens egne forslag (Bliv klar m.m.) findes ikke endnu. */
 const HJEM_UGE = true;
 let HU_OFF = 0, HU_VALGT = null, HU_HELE = false, HU_FOKUS = null, HU_FOKUS_HENTET = false, HU_TIMER = null;
+/* HUFORAELDET (Chef 31/12, målt i KUGE: ved et ugeskift tegnede hjemUgeTegn Forsiden to gange — computer og telefon — på den SKJULTE Forside, +13 ms script ved 390 CPU 4×).
+   Kun med KALFLISER tændt: er Forsiden skjult, mærkes dens varianter forældede i stedet; den variant, der passer til bredden, tegnes, når siden har ro (efter billedet), og
+   flere ændringer giver én tegning. Vises Forsiden, mens noget er forældet, tegnes det i showTab før første billede (huForVis). Den anden variant tegnes ved ændret bredde. Spærre: KALFLKLIPN (Forsiden forældet). */
+const HU_FOR = { pc: false, t: false }; let HU_FOR_ID = 0;
 const HU_SYM = {
   opslag: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".6"/>',
   aftale: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -67504,7 +67509,7 @@ try { window.addEventListener("resize", function () { try { [].forEach.call(docu
 (function kalflKlipVagt() { try { const sider = ["screen3", "screen8"].map(function (id) { return document.getElementById(id); }).filter(Boolean); if (sider.length < 2) { setTimeout(kalflKlipVagt, 300); return; }
   KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipForskriv(); kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); });
   /* kalflKlipVis (Chef 31/12): klippet rører kun den viste skærm — når en skjult skærm vises (klassen »active«), klippes dens titler i næste billede (før det tegnes), også dem, der blev ændret, mens den var skjult. Spærre: KALFLKLIPN »titel ændret, mens skærmen var skjult«. */
-  const kalflKlipVis = new MutationObserver(function (rs) { if (rs.some(function (r) { return /(^|\s)active(\s|$)/.test(r.target.className) && !/(^|\s)active(\s|$)/.test(r.oldValue || ""); })) { kalflKlipForskriv(); kalflKlipPlan(); } });
+  const kalflKlipVis = new MutationObserver(function (rs) { const nyVist = rs.filter(function (r) { return /(^|\s)active(\s|$)/.test(r.target.className) && !/(^|\s)active(\s|$)/.test(r.oldValue || ""); }); if (nyVist.length) { try { if (nyVist.some(function (r) { return r.target.id === "screen3"; })) huForVis(); } catch (e) {} kalflKlipForskriv(); kalflKlipPlan(); } });
   sider.forEach(function (el) { kalflKlipVis.observe(el, { attributes: true, attributeFilter: ["class"], attributeOldValue: true }); }); kalflKlipPlan(); } catch (e) {} })();
 function hfOvkUd(h) { const m = /^<section class="hf-blok ([^"]*)"><div class="hf-top">(<h2 class="hf-dh">[\s\S]*?<\/h2>)<\/div>([\s\S]*)<\/section>$/.exec(String(h || "")); if (!m) return h; const nR = (m[3].match(/class="hf-rk[" ]/g) || []).length; return '<section class="hf-blok ' + m[1] + ' hf-ovk ' + (nR === 1 ? 'hf-ovk-en' : (nR ? 'hf-ovk-fler' : 'hf-ovk-tom')) + '">' + m[2].replace('class="hf-dh"', 'class="hf-dh hf-dh-ud"') + '<div class="hf-ovk-fl">' + m[3] + '</div></section>'; }
 /* HJOVK · »KOMMENDE AFTALER« PÅ FORSIDEN (Le Chef 23/12: Acorns' møde 29/12 stod ingen steder på forsiden; låsene 26/9 »kommende aftaler er øverst i højre side efterfulgt af to-do« og 29/9
@@ -67846,13 +67851,15 @@ function hjemUgeTegn() {
       const gemtRul = (function () { try { const v = pc && pc.querySelector(".hk-ruller"); return v ? v.scrollTop : null; } catch (e) { return null; } })();
       const t = document.getElementById("hjemUgeTlf");
       /* MOEDEHOLD (fejltråden 16/12): står holdet med Forsiden eller Kalenderen, skrives den først om, når holdet har skjult den (skEfterHold) */
+      const s3f = document.getElementById("screen3"), udsk = (function () { try { return kalflTil() && !!s3f && !s3f.classList.contains("active"); } catch (e) { return false; } })();
+      if (udsk) { HU_FOR.pc = !!pc; HU_FOR.t = !!t; window.__hfTilpasVent = true; huForPlan(); } else { HU_FOR.pc = false; HU_FOR.t = false;
       skEfterHold(pc || t, function () {
       if (pc) pc.innerHTML = hjemUgeHtml(false); try { kalflKlipForskriv(pc); } catch (e) {}
       try { huKalRul(pc, gemtRul); } catch (e) {}
       if (t) t.innerHTML = hjemUgeHtml(true); try { kalflKlipForskriv(t); } catch (e) {}
       try { if (document.querySelector("#screen3.active")) { hfTilpas(pc); hfTilpas(t); window.__hfTilpasVent = false; } else window.__hfTilpasVent = true; } catch (e) {}
       try { huSwipeBind(t); } catch (e) {}
-      });   /* forsiden måles kun, når den vises — skjult koster målingen en hel omregning af siden (nedbrud 3/12) */
+      }); }   /* forsiden måles kun, når den vises — skjult koster målingen en hel omregning af siden (nedbrud 3/12) */
       const k8 = document.getElementById("kalUgeTlf"); if (k8) skEfterHold(k8, function () { k8.innerHTML = hjemUgeHtml(true, true); try { kalflKlipForskriv(k8); } catch (e) {} try { if (kalNyTlf()) hfTilpas(k8); } catch (e) {} try { huSwipeBind(k8); } catch (e) {} });
       window.__huRetning = "";
     } catch (e) { try { console.log("hjemUge", e); } catch (e2) {} }
@@ -67863,6 +67870,26 @@ function hjemUgeTegn() {
      (kun det sidste kald tegner). Andre sider venter som før. Spærre: KALUGENU. */
   try { const kU = document.getElementById("kalUgeTlf"); if (kU && kU.getClientRects().length) { const id = HU_TIMER; queueMicrotask(function () { if (HU_TIMER !== id) return; clearTimeout(id); HU_TIMER = null; krop(); }); } } catch (e) {}
 }
+/* HUFORAELDET: tegn de forældede varianter af Forsiden (samme tegning som hjemUgeTegn: forskriv straks efter innerHTML, rulning, tilpasning kun når Forsiden vises, swipe) */
+function huForTegn(alle) {
+  try { const pc = document.getElementById("hjemUge"), t = document.getElementById("hjemUgeTlf"), synlig = document.querySelector("#screen3.active");
+    const vis = function (el) { try { return !!el && getComputedStyle(el).display !== "none"; } catch (e) { return true; } };
+    const gorPc = HU_FOR.pc && pc && (alle || vis(pc)), gorT = HU_FOR.t && t && (alle || vis(t)); if (!gorPc && !gorT) return;
+    huFokusHent(); document.body.classList.add("hjem-uge");
+    if (gorPc) { const gemtRul = (function () { try { const v = pc.querySelector(".hk-ruller"); return v ? v.scrollTop : null; } catch (e) { return null; } })(); pc.innerHTML = hjemUgeHtml(false); try { kalflKlipForskriv(pc); } catch (e) {} try { huKalRul(pc, gemtRul); } catch (e) {} HU_FOR.pc = false; }
+    if (gorT) { t.innerHTML = hjemUgeHtml(true); try { kalflKlipForskriv(t); } catch (e) {} try { huSwipeBind(t); } catch (e) {} HU_FOR.t = false; }
+    if (synlig) { try { if (gorPc) hfTilpas(pc); if (gorT) hfTilpas(t); window.__hfTilpasVent = false; } catch (e) {} } else window.__hfTilpasVent = true;
+  } catch (e) { try { console.log("huForTegn", e); } catch (e2) {} }
+}
+function huForPlan() {   /* én tegning, når siden har ro — flere ugeskift i træk samles */
+  if (HU_FOR_ID) return;
+  const kor = function () { HU_FOR_ID = 0; if (window.__TUR_FL_SLUTTER) return; huForTegn(false); };
+  try { HU_FOR_ID = window.requestIdleCallback ? requestIdleCallback(kor, { timeout: 400 }) : setTimeout(kor, 200); } catch (e) { HU_FOR_ID = setTimeout(kor, 200); }
+}
+function huForVis() {   /* showTab(3): Forsiden vises — er noget forældet, tegnes det nu, før første billede */
+  try { if (!HU_FOR.pc && !HU_FOR.t) return; if (HU_FOR_ID) { try { (window.cancelIdleCallback || clearTimeout)(HU_FOR_ID); } catch (e) {} clearTimeout(HU_FOR_ID); HU_FOR_ID = 0; } huForTegn(false); if (HU_FOR.pc || HU_FOR.t) huForPlan(); } catch (e) {}
+}
+try { window.addEventListener("resize", function () { if (HU_FOR.pc || HU_FOR.t) huForPlan(); }); } catch (e) {}
 
 function planDato() {
   if (PLAN_DATO) return PLAN_DATO;
