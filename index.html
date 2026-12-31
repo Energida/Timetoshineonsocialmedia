@@ -34432,7 +34432,8 @@ async function stbFilerValgt(i, inp) {
   const byt = inp.getAttribute("data-byt") || ""; inp.removeAttribute("data-byt");
   if (!filer.length) { if (inp && inp.files && inp.files.length) { try { husBesked("Vælg et billede."); } catch (x) {} } return; }
   if (!sb || !BRIEF_ID) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
-  const briefId = BRIEF_ID, n0 = ssListe().length; const vid = await bsVirksomhedId(currentKode); if (!vid) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
+  const briefId = BRIEF_ID, n0 = ssListe().length; try { ssLaes(); ssGemSnart(); } catch (x) {}   /* MEDIEBRIEF r3: samme for storyens billedvalg */
+  const vid = await bsVirksomhedId(currentKode); if (!vid) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
   ssLaes(); STB.arb["up" + i] = true; ssRerend();
   const nye = []; let fejl = "";
   for (let k = 0; k < (byt ? 1 : filer.length); k++) {
@@ -34789,7 +34790,8 @@ async function ssVideoVaelg(i, inp) {
   if (!/^(video|image)\//i.test(f.type || "")) { fejl("Vælg et billede eller en video. Filen er " + (f.type || "ukendt type") + "."); return; }
   if (f.size > SS_VIDEO_MAKS) { fejl("Filen er for stor (" + upMB(f.size) + "). Maks 100 MB."); return; }
   if (!sb || !BRIEF_ID) { fejl("Filen kan ikke gemmes lige nu."); return; }
-  const briefId = BRIEF_ID, n0 = ssListe().length; const vid = await bsVirksomhedId(currentKode); if (!vid) { fejl("Filen kan ikke gemmes lige nu."); return; }
+  const briefId = BRIEF_ID, n0 = ssListe().length; try { ssLaes(); ssGemSnart(); } catch (x) {}   /* MEDIEBRIEF r3 (Ny kunde + Chef): en helt ny scene findes kun i hukommelsen — den gemmes, når filen vælges, så den findes, hvis hun går imens */
+  const vid = await bsVirksomhedId(currentKode); if (!vid) { fejl("Filen kan ikke gemmes lige nu."); return; }
   ssLaes(); UP.ss[i] = { akt: true, pct: null, fejl: "" }; ssRerend();
   const ext = (String(f.name).match(/\.[A-Za-z0-9]{2,5}$/) || [".mp4"])[0].toLowerCase();
   const sti = vid + "/" + briefId + "/story-" + (i + 1) + "-" + Date.now() + ext;
@@ -36588,8 +36590,15 @@ function briefRestNu() { const f = window.__BRIEF_REST; if (!f) return; window._
    der bliver lagt op imens, sættes i briefens tilstand og gemmes 900 ms senere (cvGemSnart/ssGemSnart). Åbnede hun en anden brief inden da, gemte det den anden — billedet var tabt.
    Nu gemmes det ventende med det samme, FØR BRIEF_ID skifter. saveBrief tager id og data, før den venter (ideUpdate(BRIEF_ID, …) er dens første await). Et frit billede springes over (cvGemNu). */
 function briefGemVentendeNu() {
-  try { if (CV_GEM_T) cvGemNu(); } catch (e) {}
-  try { if (SS_GEM_T) { clearTimeout(SS_GEM_T); SS_GEM_T = null; ssLaes(); if (BRIEF_ID) saveBrief(true); } } catch (e) {}
+  /* MEDIEBRIEF r3 (Chef): ét gem, og det lægges i briefens kø — så læser en skrivning til den lukkede brief (briefLukketSkriv) først, når gemmet er skrevet */
+  try {
+    const cv = !!CV_GEM_T, ss = !!SS_GEM_T; if (!cv && !ss) return;
+    clearTimeout(CV_GEM_T); CV_GEM_T = null; clearTimeout(SS_GEM_T); SS_GEM_T = null;
+    if (ss) { try { ssLaes(); } catch (e) {} }
+    const id0 = BRIEF_ID; if (!id0 || (!ss && BRIEF_STATE && BRIEF_STATE.__fri)) return;
+    const p = Promise.resolve(saveBrief(true)).catch(function () {});
+    BRIEF_LUKKET_KOE[id0] = (BRIEF_LUKKET_KOE[id0] || Promise.resolve()).then(function () { return p; });
+  } catch (e) {}
 }
 function openBriefSide(id) {
   if (BRIEF_ID != null && String(id) !== String(BRIEF_ID)) briefGemVentendeNu();

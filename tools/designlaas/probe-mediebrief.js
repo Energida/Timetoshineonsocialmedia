@@ -41,27 +41,28 @@ setTimeout(async function () {
   var mp4 = function () { return new File([new Uint8Array(300000)], 'klip.mp4', { type: 'video/mp4' }); };
   var friBillede = async function () { var c = document.createElement('canvas'); c.width = 600; c.height = 800; var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#c0392b'; g.fillRect(180, 240, 240, 320);
     var u = c.toDataURL('image/png'); var im = new Image(); im.src = u; try { await im.decode(); } catch (e) {} return im; };
-  var briefM = function (format, o) { if (format === 'Story') return { format: 'Story', storyserie: [{ t: '', q: '', s: ['', ''], m: '', bl: o && o.bl ? o.bl : [] }] };
+  var briefM = function (format, o) { if (format === 'Story' && o && o.ny) return { format: 'Story' }; if (format === 'Story') return { format: 'Story', storyserie: [{ t: '', q: '', s: ['', ''], m: '', bl: o && o.bl ? o.bl : [] }] };
     var b = { format: format, slides: S(3), cvFotos: {} }; if (o && o.cover1) b.medier = { cover: [{ sti: 'gammel/cover-1.jpg', navn: 'cover-1.jpg', type: 'image/jpeg', bytes: 10, titel: 'Mit cover' }].concat(o.tre ? [2, 3].map(function (k) { return { sti: 'gammel/cover-' + k + '.jpg', navn: 'cover-' + k + '.jpg', type: 'image/jpeg', bytes: 10, titel: 'Cover ' + k }; }) : []) }; return b; };
-  var laes = function (vej, id) { var b = (DB[id] || {}).brief || {};
+  var laes = function (vej, id, si) { var b = (DB[id] || {}).brief || {}; si = si || 0;
     if (vej === 'cover') return ((b.medier || {}).cover || []).filter(function (x) { return x && x.sti && x.sti.indexOf('gammel/') < 0; }).length;
     if (vej === 'medievideo') return ((b.medier || {}).video || []).length;
     if (vej === 'video') return b.faerdigVideo && b.faerdigVideo.sti ? 1 : 0;
-    if (vej === 'story' || vej === 'storyvideo') { var e = (b.storyserie || [])[0] || {}; return e.v && e.v.sti ? 1 : 0; }
+    if (vej === 'story' || vej === 'storyvideo') { var e = (b.storyserie || [])[si] || {}; return e.v && e.v.sti ? 1 : 0; }
     if (vej === 'fri') { var e2 = (b.storyserie || [])[0] || {}; return ((e2.bl || [])[0] || {}).fri ? 1 : 0; }
     return -1; };
   var start = async function (o) {
     if (o.vej === 'cover') { window.__OP_IX = o.ix != null ? o.ix : -1; return opMedieVaelg(inp([await billede(1)]), 'cover'); }
     if (o.vej === 'medievideo') { window.__OP_IX = -1; return opMedieVaelg(inp([mp4()]), 'video'); }
     if (o.vej === 'video') return opVideoVaelg(inp([mp4()]));
-    if (o.vej === 'story') return ssVideoVaelg(0, inp([await billede(1)]));
-    if (o.vej === 'storyvideo') return ssVideoVaelg(0, inp([mp4()]));
+    if (o.scene2) { try { ssListe().push({ t: '', q: '', s: ['', ''], m: '', bl: [] }); } catch (e) {} }   /* scene 2 lige tilføjet, ikke gemt */
+    if (o.vej === 'story') return ssVideoVaelg(o.i || 0, inp([await billede(1)]));
+    if (o.vej === 'storyvideo') return ssVideoVaelg(o.i || 0, inp([mp4()]));
     if (o.vej === 'fri') { var sti0 = 'x/' + BRIEF_ID + '/story-1-original.png'; STB.img[sti0] = await friBillede(); STB.valgt[0] = 0; return stbFri(0); }
   };
   var sc = async function (o) {
     var A = 'mb' + o.navn + 'A', Bb = 'mb' + o.navn + 'B', fmt = (o.vej === 'story' || o.vej === 'storyvideo' || o.vej === 'fri') ? 'Story' : (o.vej === 'cover' ? 'Karrusel' : 'Reel');
     var bl = o.vej === 'fri' ? [{ id: 'L1', sti: 'x/' + A + '/story-1-original.png', x: 50, y: 50, w: 60, ar: 800 / 600 }] : null;
-    ny(A, briefM(fmt, { bl: bl, cover1: o.ix != null, tre: o.tre }), fmt); ny(Bb, briefM(fmt, null), fmt);
+    ny(A, briefM(fmt, { bl: bl, cover1: o.ix != null, tre: o.tre, ny: o.ny }), fmt); ny(Bb, briefM(fmt, null), fmt);
     try { if (BRIEF_ID) await tilForsiden(); } catch (e) {}
     await aabn(A); beskeder = []; oploadet = []; var up0 = upTid; if (o.up) upTid = o.up;
     SP = []; window.__fbT0 = performance.now(); sp('valgt, BRIEF_ID ' + BRIEF_ID);
@@ -70,7 +71,7 @@ setTimeout(async function () {
     try { await p; } catch (e) { info.push(o.navn + ': valget kastede ' + (e && e.message)); }
     await V(upTid + 4000); upTid = up0;
     for (var si = 0; si < SP.length; si += 4) info.push('spor ' + o.navn + ' ' + (si / 4 + 1) + ' (ms): ' + SP.slice(si, si + 4).join(' → ')); window.__fbT0 = null;
-    var rA = laes(o.vej, A), rB = laes(o.vej, Bb), iB = oploadet.filter(function (s) { return s.indexOf('/' + Bb + '/') > -1; }).length, iA = oploadet.filter(function (s) { return s.indexOf('/' + A + '/') > -1; }).length;
+    var rA = laes(o.vej, A, o.i), rB = laes(o.vej, Bb, o.i), iB = oploadet.filter(function (s) { return s.indexOf('/' + Bb + '/') > -1; }).length, iA = oploadet.filter(function (s) { return s.indexOf('/' + A + '/') > -1; }).length;
     info.push(o.navn + ' (' + o.vej + ', ' + (o.til === 'anden' ? 'til en anden brief' : 'til Forsiden') + (nav ? ' via bundmenuen' : ' via Tilbage') + '): briefen har ' + rA + ' · den anden ' + rB + ' · lageret ' + iA + ' under briefen, ' + iB + ' under den anden · beskeder: ' + (beskeder.join(' / ') || 'ingen'));
     return { rA: rA, rB: rB, iA: iA, iB: iB };
   };
@@ -82,7 +83,10 @@ setTimeout(async function () {
     try { var su0 = ssBlobUrl; ssBlobUrl = function () { return Promise.resolve(''); }; } catch (e) {}
     var veje = [];
     ['cover', 'medievideo', 'video', 'story', 'storyvideo', 'fri'].forEach(function (vej) { ['forside', 'anden'].forEach(function (til) { veje.push({ navn: vej.toUpperCase() + (til === 'anden' ? 'A' : 'F'), vej: vej, til: til }); }); });
-    veje.push({ navn: 'STORYGEMV', vej: 'story', til: 'anden', up: 400 });   /* storyens vej gemmer selv; gemmet, der venter, kører før den anden brief åbnes */
+    veje.push({ navn: 'STORYGEMV', vej: 'story', til: 'anden', up: 400 });
+    /* MEDIEBRIEF r3 (Ny kunde + Chef): en helt ny story uden gemte scener, billede i det tomme felt, straks til en anden brief — hurtigt og langsomt net; og scene 2 lige tilføjet */
+    veje.push({ navn: 'NYSTORYH', vej: 'story', til: 'anden', ny: true, up: 400 }, { navn: 'NYSTORYL', vej: 'story', til: 'anden', ny: true, up: 3000 },
+      { navn: 'NYSTORYV', vej: 'storyvideo', til: 'anden', ny: true, up: 1500 }, { navn: 'SCENE2H', vej: 'story', til: 'anden', scene2: true, i: 1, up: 400 }, { navn: 'SCENE2L', vej: 'story', til: 'anden', scene2: true, i: 1, up: 3000 });   /* storyens vej gemmer selv; gemmet, der venter, kører før den anden brief åbnes */
     for (var w of (window.__KUN ? veje.filter(function (x) { return window.__KUN.indexOf(x.navn) > -1; }) : veje)) {
       var r = await sc(w);
       if (w.vej === 'fri' && r.iA === 0) { info.push(w.navn + ': IKKE MÅLT — fritlægningen nåede ikke at lægge noget op i prøven (' + (beskeder.join(' / ') || 'ingen besked') + ')'); continue; }
