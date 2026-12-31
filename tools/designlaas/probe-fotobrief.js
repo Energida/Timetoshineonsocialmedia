@@ -1,0 +1,102 @@
+/* FOTOBRIEF (REN FEJL 31/12, fundet af Fejltråden under SLIDEFLERE, læst af Chef på live): et billede, der lægges op, mens kunden går fra briefen, skal ende i SIN brief.
+   Før: billedet læste BRIEF_ID, når det var klar — skiftede hun brief, endte det i den nye; gik hun fra briefen, blev det opgivet stille (filen lå i lageret, briefen pegede ikke på den).
+   Opdigtet base og lager i siden (sb byttet ud; intet når den rigtige base eller lageret). Gemningen tager 1,5 sek. pr. billede. HEIC: omformningen forsinkes 1,5 sek. i prøven
+   (en rigtig HEIC-fil kan ikke laves uden at hente noget), så kunden når at gå, mens billedet omformes.
+   Veje: karrusel (1 og 3 billeder, JPG og HEIC), coverbillede og story — hver gang til Forsiden (bundmenuen) og til en anden brief.
+   Flet: Annette retter teksten i samme brief i et andet vindue, mens billedet er på vej → hendes tekst bliver stående. Briefen slettes / en slide slettes → intet genopstår.
+   Gemningen fejler → appens egen besked, aldrig stilhed. */
+setTimeout(async function () {
+  var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0, info = [];
+  var tjek = function (ok, t) { n++; if (!ok && fejl.indexOf(t) < 0) fejl.push(t); };
+  var S = function (k) { var a = []; for (var i = 0; i < k; i++) a.push(''); return a; };
+  var kopi = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var DB = {}, sb0 = sb, I0 = IDEER, beskeder = [], hb0 = window.husBesked, bv0 = window.bsVirksomhedId, hk0 = window.heicKlar, upTid = 1500, upFejl = false, oploadet = [];
+  var bygger = function (tab) { var q = { op: 'select', id: null, patch: null };
+    var svar = function () { if (tab !== 'content_ideer') return { data: [], error: null };
+      if (q.op === 'update') { var r = DB[q.id]; if (!r) return { data: [], error: null }; Object.keys(q.patch || {}).forEach(function (k) { r[k] = kopi(q.patch[k]); }); return { data: [kopi(r)], error: null }; }
+      if (q.op === 'insert' || q.op === 'upsert') return { data: [], error: null };
+      if (q.id) { var x = DB[q.id]; return q.en ? { data: x ? kopi(x) : null, error: null } : { data: x ? [kopi(x)] : [], error: null }; }
+      return { data: Object.keys(DB).map(function (k) { return kopi(DB[k]); }), error: null }; };
+    var o = { select: function () { return o; }, eq: function (k, v) { if (k === 'id') q.id = v; return o; }, neq: function () { return o; }, in: function () { return o; }, is: function () { return o; }, gte: function () { return o; }, lte: function () { return o; },
+      order: function () { return o; }, limit: function () { return o; }, range: function () { return o; }, not: function () { return o; }, or: function () { return o; }, filter: function () { return o; }, match: function () { return o; }, ilike: function () { return o; }, contains: function () { return o; },
+      update: function (p) { q.op = 'update'; q.patch = p; return o; }, insert: function () { q.op = 'insert'; return o; }, upsert: function () { q.op = 'upsert'; return o; }, delete: function () { q.op = 'delete'; return o; },
+      maybeSingle: function () { q.en = 1; return o; }, single: function () { q.en = 1; return o; }, then: function (a, b) { return Promise.resolve(svar()).then(a, b); } };
+    return o; };
+  var falsk = { from: bygger, rpc: function () { return Promise.resolve({ data: null, error: null }); },
+    storage: { from: function () { return { upload: function (sti) { return V(upTid).then(function () { if (upFejl) return { data: null, error: { message: 'Netværksfejl' } }; oploadet.push(sti); return { data: { path: sti }, error: null }; }); },
+      download: function () { return Promise.resolve({ data: null, error: { message: 'ingen' } }); }, remove: function () { return Promise.resolve({ data: [], error: null }); },
+      createSignedUrl: function () { return Promise.resolve({ data: null, error: { message: 'ingen' } }); }, getPublicUrl: function () { return { data: { publicUrl: '' } }; } }; } },
+    auth: sb0 && sb0.auth, channel: function () { var c = { on: function () { return c; }, subscribe: function () { return c; }, unsubscribe: function () {} }; return c; }, removeChannel: function () {} };
+  var ny = function (id, brief, type) { DB[id] = { id: id, kode: currentKode, titel: 'Fotobrief ' + id, type: type || 'Karrusel', status: 'Brief i gang', soejle: 'Produkt', dato: null, brief: brief }; };
+  var aabn = async function (id) { IDEER = IDEER.filter(function (x) { return x.id !== id; }).concat([kopi(DB[id])]); try { window.IDE_BASE[id] = kopi(DB[id].brief); } catch (e) {} try { delete CV_FOTO[id]; } catch (e) {}
+    openBriefSide(id); await V(900); };
+  var billede = async function (nr, heic) { var c = document.createElement('canvas'); c.width = 1200; c.height = 1500; var g = c.getContext('2d'); g.fillStyle = 'hsl(' + (nr * 47 % 360) + ',60%,60%)'; g.fillRect(0, 0, c.width, c.height);
+    var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); }); return heic ? new File([b], 'telefon-' + nr + '.heic', { type: 'image/heic' }) : new File([b], 'canva-' + nr + '.jpg', { type: 'image/jpeg' }); };
+  var inp = function (filer) { var i = document.createElement('input'); i.type = 'file'; i.multiple = true; var dt = new DataTransfer(); filer.forEach(function (f) { dt.items.add(f); }); i.files = dt.files; return i; };
+  var tilForsiden = async function () { var k = [].slice.call(document.querySelectorAll('#bottomNav button, #bottomNav a, #bottomNav [onclick]')).filter(function (x) { return /Forsiden/.test(x.textContent || '') && x.getClientRects().length; })[0];
+    if (k) k.click(); else { try { await briefTilbage(); } catch (e) {} try { showTab(3); } catch (e) {} } await V(900); return !!k; };
+  var fotos = function (id) { var b = (DB[id] || {}).brief || {}, f = b.cvFotos || {}; return Object.keys(f).filter(function (k) { return f[k]; }).sort(); };
+  var storyBl = function (id) { var b = (DB[id] || {}).brief || {}, s = (b.storyserie || [])[0] || {}; return (s.bl || []).map(function (x) { return x.sti; }); };
+  var vent = async function (ms) { await V(ms); };
+  var briefFor = function (format) { if (format === 'Coverbillede') return { format: 'Coverbillede', cvFotos: {} }; if (format === 'Story') return { format: 'Story', storyserie: [{ t: '', q: '', s: ['', ''], m: '', bl: [] }] }; return { format: 'Karrusel', slides: S(3), cvFotos: {} }; };
+  var start = async function (o) {   /* åbner briefen, vælger billederne (venter ikke), og returnerer løftet */
+    if (o.format === 'Coverbillede') { try { cvAabn('cover'); } catch (e) { info.push('cvAabn: ' + e.message); } await V(400); var filer = []; for (var i = 1; i <= o.antal; i++) filer.push(await billede(i, o.heic)); return cvFotoValgt(inp(filer)); }
+    if (o.format === 'Story') { var fs = []; for (var j = 1; j <= o.antal; j++) fs.push(await billede(j, false)); return stbFilerValgt(0, inp(fs)); }
+    var rod = document.getElementById('kvRod'); if (rod) { try { kvInit(rod); } catch (e) {} await V(300); } else info.push(o.navn + ': ingen #kvRod');
+    var ff = []; for (var k = 1; k <= o.antal; k++) ff.push(await billede(k, o.heic)); return cvFotoValgt(inp(ff)); };
+  var sc = async function (o) {
+    var A = 'fb' + o.navn + 'A', Bb = 'fb' + o.navn + 'B'; ny(A, briefFor(o.format), o.format); ny(Bb, briefFor(o.format), o.format);
+    try { if (document.getElementById('briefSide') || BRIEF_ID) { await tilForsiden(); } } catch (e) {}
+    await aabn(A); beskeder = []; oploadet = [];
+    var p = start(o); await V(o.heic ? 400 : 300);
+    var nav = await tilForsiden();
+    if (o.vej === 'anden') await aabn(Bb);
+    if (o.imens) { try { o.imens(A); } catch (e) { info.push('imens: ' + e.message); } }
+    try { await p; } catch (e) { info.push(o.navn + ': valget kastede ' + e.message); }
+    await vent(o.antal * (upTid + (o.heic ? 1500 : 0)) + 3500);
+    var rA = o.format === 'Story' ? storyBl(A) : fotos(A), rB = o.format === 'Story' ? storyBl(Bb) : fotos(Bb);
+    var iA = oploadet.filter(function (s) { return s.indexOf('/' + A + '/') > -1; }).length, iB = oploadet.filter(function (s) { return s.indexOf('/' + Bb + '/') > -1; }).length;
+    info.push(o.navn + ' (' + o.format + ', ' + o.antal + (o.heic ? ' HEIC' : ' JPG') + ', ' + (o.vej === 'anden' ? 'til en anden brief' : 'til Forsiden') + (nav ? ' via bundmenuen' : ' via Tilbage') + '): briefen har ' + rA.length + ' · den anden ' + rB.length + ' · lageret ' + iA + ' under briefen, ' + iB + ' under den anden · beskeder: ' + (beskeder.join(' / ') || 'ingen'));
+    return { A: A, B: Bb, rA: rA, rB: rB, iA: iA, iB: iB };
+  };
+  try {
+    for (var v = 0; v < 60 && !document.body.classList.contains('app-klar'); v++) await V(150);
+    await V(1200); try { if (document.getElementById('dagensKort')) { dagensKortLuk(); await V(300); } } catch (e) {} try { turLuk(); } catch (e) {}
+    sb = falsk; window.husBesked = function (t) { beskeder.push(String(t)); }; try { husBesked = window.husBesked; } catch (e) {}
+    window.bsVirksomhedId = async function () { return 'v-proeve'; }; try { bsVirksomhedId = window.bsVirksomhedId; } catch (e) {}
+    window.heicKlar = async function (f) { if (f && /heic/i.test(f.type || f.name || '')) { await V(1500); return new File([f], String(f.name).replace(/\.heic$/i, '.jpg'), { type: 'image/jpeg' }); } return f; }; try { heicKlar = window.heicKlar; } catch (e) {}
+    var veje = [
+      { navn: 'K1JF', format: 'Karrusel', antal: 1, vej: 'forside' }, { navn: 'K1JA', format: 'Karrusel', antal: 1, vej: 'anden' },
+      { navn: 'K3JF', format: 'Karrusel', antal: 3, vej: 'forside' }, { navn: 'K3JA', format: 'Karrusel', antal: 3, vej: 'anden' },
+      { navn: 'K1HF', format: 'Karrusel', antal: 1, heic: true, vej: 'forside' }, { navn: 'K2HA', format: 'Karrusel', antal: 2, heic: true, vej: 'anden' },
+      { navn: 'C1JF', format: 'Coverbillede', antal: 1, vej: 'forside' }, { navn: 'C1HA', format: 'Coverbillede', antal: 1, heic: true, vej: 'anden' },
+      { navn: 'S1JF', format: 'Story', antal: 1, vej: 'forside' }, { navn: 'S2JA', format: 'Story', antal: 2, vej: 'anden' }
+    ];
+    for (var w of (window.__KUN ? veje.filter(function (x) { return window.__KUN.indexOf(x.navn) > -1; }) : veje)) {
+      var r = await sc(w), skal = w.format === 'Coverbillede' ? 1 : w.antal;
+      tjek(r.rA.length === skal, w.navn + ': ' + (w.vej === 'anden' ? 'til en anden brief' : 'til Forsiden') + ' midt i ' + w.antal + (w.heic ? ' HEIC' : ' JPG') + ' (' + w.format + '): briefen peger på ' + r.rA.length + ' af ' + skal + ' billeder');
+      tjek(!r.rB.length && !r.iB, w.navn + ': billedet endte i den anden brief (' + r.rB.length + ' i briefen, ' + r.iB + ' i lageret)');
+    }
+    /* flet: Annette retter teksten i samme brief, mens billedet er på vej; den lukkede brief får billedet, og hendes tekst bliver stående */
+    var rF = await sc({ navn: 'FLET', format: 'Karrusel', antal: 1, vej: 'forside', imens: function (id) { var b = DB[id].brief; b.slides = ['Annettes hook', 'Annettes slide 2', '']; b.hook = 'Annette skrev'; } });
+    tjek(rF.rA.length === 1, 'flet: briefen fik ikke billedet, da Annette havde rettet imens (' + rF.rA.length + ')');
+    tjek((DB[rF.A].brief.slides || [])[1] === 'Annettes slide 2' && DB[rF.A].brief.hook === 'Annette skrev', 'flet: Annettes tekst blev skrevet over (' + JSON.stringify((DB[rF.A].brief.slides || []).slice(0, 2)) + ', ' + DB[rF.A].brief.hook + ')');
+    /* en slettet brief genopstår ikke */
+    var rD = await sc({ navn: 'SLET', format: 'Karrusel', antal: 1, vej: 'forside', imens: function (id) { delete DB[id]; } });
+    tjek(!DB[rD.A], 'slettet brief: den genopstod, da billedet var gemt');
+    /* en slettet slide genopstår ikke: billedet skal på slide 3, og Annette sletter slide 3 imens */
+    ny('fbSLIDEA', { format: 'Karrusel', slides: ['', '', ''], cvFotos: {} }); ny('fbSLIDEB', briefFor('Karrusel'));
+    await aabn('fbSLIDEA'); var rod2 = document.getElementById('kvRod'); if (rod2) { try { kvInit(rod2); } catch (e) {} await V(300); }
+    try { if (CV && CV.inline) cvSlide('2'); else if (CV) CV.noegle = '2'; } catch (e) {} await V(200);
+    var p2 = cvFotoValgt(inp([await billede(9)])); await V(300); await tilForsiden(); DB.fbSLIDEA.brief.slides = ['', '']; try { await p2; } catch (e) {} await V(upTid + 3500);
+    var sS = DB.fbSLIDEA.brief; info.push('slettet slide: slides ' + (sS.slides || []).length + ', billeder ' + JSON.stringify(Object.keys(sS.cvFotos || {})));
+    tjek((sS.slides || []).length === 2 && !(sS.cvFotos || {})['2'], 'slettet slide: slide 3 genopstod, eller billedet pegede på den (' + (sS.slides || []).length + ' slides, ' + JSON.stringify(Object.keys(sS.cvFotos || {})) + ')');
+    /* gemningen fejler, mens hun er gået: appens egen besked */
+    upFejl = true; var rE = await sc({ navn: 'FEJL', format: 'Karrusel', antal: 1, vej: 'forside' }); upFejl = false;
+    tjek(beskeder.some(function (b) { return /kunne ikke gemmes|ikke gemt/i.test(b); }), 'gemningen fejlede: ingen besked (' + (beskeder.join(' / ') || 'stilhed') + ')');
+  } catch (e) { tjek(false, 'scriptfejl: ' + (e && e.message)); }
+  try { sb = sb0; IDEER = I0; window.husBesked = hb0; husBesked = hb0; window.bsVirksomhedId = bv0; bsVirksomhedId = bv0; window.heicKlar = hk0; heicKlar = hk0; } catch (e) {}
+  info.forEach(function (t) { console.log('SELE FOTOBRIEF INFO ' + B + ': ' + t); });
+  fejl.forEach(function (t, i) { console.log('SELE FOTOBRIEF FUND ' + B + ' ' + (i + 1) + ': ' + t); });
+  console.log('SELE FOTOBRIEF ' + (fejl.length ? 'FEJL ' + B + ': ' + fejl.length + ' fund' : 'OK ' + n + ' ' + B + ': et billede ender i sin egen brief, også når kunden går til Forsiden eller en anden brief midt i det — karrusel, cover og story, JPG og HEIC; Annettes tekst og slettede briefs og slides holder; fejl siges'));
+}, 600);

@@ -30115,6 +30115,7 @@ async function cvFilTilUrl(f) {
 }
 async function cvFotoValgt(inp) {
   const filer = [].slice.call(inp.files || []).filter(function (f) { return /^image\//.test(f.type) || cvErHeic(f); }); if (!filer.length || !CV) return;
+  const maal = cvFotoMaal();   /* FOTOBRIEF: briefen, billederne er valgt til — også hvis kunden går, mens de omformes og lægges op */
   const m = CV_FOTO[BRIEF_ID] || (CV_FOTO[BRIEF_ID] = {});
   let start = CV.nogler.indexOf(CV.noegle); if (start < 0) start = 0;
   const fo = cvEl("cvFotoOrd"); if (fo) fo.textContent = "Henter fotoet …";
@@ -30126,7 +30127,7 @@ async function cvFotoValgt(inp) {
     if (!url) { fejl++; continue; }
     if (m[k] && !Object.keys(CV_STI_URL).some(function (st) { return CV_STI_URL[st] === m[k]; })) { try { URL.revokeObjectURL(m[k]); } catch (e) {} }   /* en delt adresse (kopi af et opslag) lukkes aldrig — originalen bruger den stadig */
     m[k] = url;
-    try { cvFotoOpload(k, url); } catch (e) {}
+    try { cvFotoOpload(k, url, maal); } catch (e) {}
   }
   if (fejl) { try { husBesked("Fotoet kan ikke åbnes her. Vælg et JPG- eller PNG-billede."); } catch (e) {} }
   if (CV) cvUI();
@@ -30136,22 +30137,49 @@ async function cvFotoValgt(inp) {
    billede tegnes altid frisk af fotoet + teksterne, saa det, teamet henter, er det nyeste. Mangler lageret endnu, bliver fotoet i fanen som foer. */
 const CV_LAGER = "brief-filer";
 const CV_STI_URL = {};   /* sti i lageret → adresse i fanen; deles af alle briefs, der peger paa samme fil */
-async function cvFotoOpload(k, url) {
-  if (!sb || !BRIEF_ID || (BRIEF_STATE && BRIEF_STATE.__fri)) return;   /* et frit billede lægger intet på en brief */
-  const briefId = BRIEF_ID;
-  const vid = await bsVirksomhedId(currentKode); if (!vid) return;
+/* FOTOBRIEF (REN FEJL 31/12, fundet under SLIDEFLERE, læst af Chef på live): et billede læste BRIEF_ID, når det var klar. Skiftede kunden brief, mens det blev omformet
+   eller lagt op, endte det i den nye brief; gik hun fra briefen, blev det opgivet stille — filen lå i lageret, men briefen pegede ikke på den.
+   Nu bærer hvert billede sin egen brief (cvFotoMaal, taget da det blev valgt). Er briefen stadig åben, gemmes det som før; er den lukket, skrives det ind i netop den brief
+   med den eksisterende flet-gemning (briefLukketSkriv): kun billedet lægges til, alt andet i briefen — også det, Annette har skrevet imens — bliver stående.
+   En slettet brief eller slide genopstår aldrig. Fejler gemningen, siges appens egen »Billedet kunne ikke gemmes. Prøv igen.« Spærre: FOTOBRIEF. */
+function cvFotoMaal() { try { if (!BRIEF_ID || (BRIEF_STATE && BRIEF_STATE.__fri)) return null; const B = BRIEF_STATE || {}; return { id: BRIEF_ID, kode: currentKode, n: Array.isArray(B.slides) ? B.slides.length : 0 }; } catch (e) { return null; } }
+async function briefLukketSkriv(id, aendr) {
+  try {
+    const rr = await sb.from("content_ideer").select("brief").eq("id", id).maybeSingle();
+    if (rr && rr.error) throw rr.error;
+    const b = rr && rr.data && rr.data.brief;
+    if (!rr || !rr.data || !b || typeof b !== "object") return true;   /* briefen er slettet imens: intet genopstår */
+    if (aendr(b) === false) return true;                               /* det, billedet skulle på, er slettet imens */
+    const ok = await ideUpdate(id, { brief: b });
+    if (ok === false) throw new Error("ikke gemt");
+    return true;
+  } catch (e) { try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (x) {} return false; }
+}
+async function cvFotoOpload(k, url, maal) {
+  maal = maal || cvFotoMaal(); if (!sb || !maal || !maal.id) return;   /* et frit billede lægger intet på en brief */
+  const briefId = maal.id;
+  const vid = await bsVirksomhedId(maal.kode); if (!vid) { try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
   const im = await new Promise(function (ok) { const i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = url; }); if (!im) return;
   const maks = 2160, sk = Math.min(1, maks / Math.max(im.naturalWidth, im.naturalHeight));
   const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * sk); c.height = Math.round(im.naturalHeight * sk);
   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-  const blob = await new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.9); }); if (!blob) return;
+  const blob = await new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.9); }); if (!blob) { try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
   /* EGET FILNAVN PR. SLIDE-FOTO (14/11): slides kan flyttes, saa noeglen (k) og filnavnet foelges ikke ad — et nyt foto til slide 3 maa aldrig overskrive den fil, slide 2 nu peger paa. Coveret beholder sit navn. */
   const sti = vid + "/" + briefId + "/" + k + (k === "cover" ? "-foto.jpg" : "-foto-" + Date.now() + ".jpg");
   const up = await sb.storage.from(CV_LAGER).upload(sti, blob, { contentType: "image/jpeg", upsert: true });
-  if (up && up.error) { console.log("LAGER " + (up.error.message || up.error)); return; }
-  if (String(BRIEF_ID) !== String(briefId)) return;
-  BRIEF_STATE.cvFotos = Object.assign({}, BRIEF_STATE.cvFotos || {}); BRIEF_STATE.cvFotos[k] = sti;
-  cvGemSnart();
+  if (up && up.error) { console.log("LAGER " + (up.error.message || up.error)); try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
+  if (String(BRIEF_ID) === String(briefId) && BRIEF_STATE) {
+    BRIEF_STATE.cvFotos = Object.assign({}, BRIEF_STATE.cvFotos || {}); BRIEF_STATE.cvFotos[k] = sti;
+    cvGemSnart(); return;
+  }
+  await briefLukketSkriv(briefId, function (b) {
+    if (/^\d+$/.test(String(k))) {   /* en slide: er der slettet slides imens, ved billedet ikke længere, hvor det hører til — så lægges det ikke på */
+      const sl = Array.isArray(b.slides) ? b.slides : [];
+      if (sl.length <= +k && sl.length < (maal.n || 0)) return false;
+      while (sl.length <= +k) sl.push(""); b.slides = sl;
+    }
+    b.cvFotos = Object.assign({}, b.cvFotos || {}); b.cvFotos[k] = sti;
+  });
 }
 async function cvFotoHent() {
   const B = BRIEF_STATE || {}, stier = B.cvFotos || {}; if (!sb || !BRIEF_ID) return;
@@ -34394,7 +34422,7 @@ async function stbFilerValgt(i, inp) {
   const byt = inp.getAttribute("data-byt") || ""; inp.removeAttribute("data-byt");
   if (!filer.length) { if (inp && inp.files && inp.files.length) { try { husBesked("Vælg et billede."); } catch (x) {} } return; }
   if (!sb || !BRIEF_ID) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
-  const briefId = BRIEF_ID; const vid = await bsVirksomhedId(currentKode); if (!vid) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
+  const briefId = BRIEF_ID, n0 = ssListe().length; const vid = await bsVirksomhedId(currentKode); if (!vid) { try { husBesked("Billedet kan ikke gemmes lige nu."); } catch (x) {} return; }
   ssLaes(); STB.arb["up" + i] = true; ssRerend();
   const nye = []; let fejl = "";
   for (let k = 0; k < (byt ? 1 : filer.length); k++) {
@@ -34407,19 +34435,27 @@ async function stbFilerValgt(i, inp) {
     SS_BLOB[sti] = u; STB.img[sti] = im; nye.push({ sti: sti, ar: im.naturalHeight / im.naturalWidth });
   }
   delete STB.arb["up" + i];
-  if (String(BRIEF_ID) !== String(briefId)) return;
+  if (String(BRIEF_ID) !== String(briefId)) {   /* FOTOBRIEF: kunden er gået fra briefen — billederne skrives ind i netop den story; en slettet scene eller et slettet billede genopstår ikke */
+    if (nye.length) await briefLukketSkriv(briefId, function (b) { const l = Array.isArray(b.storyserie) ? b.storyserie : []; if (l.length < n0 || !l[i]) return false; return stbNyeLag(l[i], nye, byt, i, true); });
+    if (fejl) { try { husBesked(fejl); } catch (x) {} }
+    return;
+  }
   const e = ssListe()[i]; if (!e) return;
-  if (nye.length) {
-    stbHusk(i); if (!Array.isArray(e.bl)) e.bl = [];
-    if (byt) { const l = e.bl.find(function (x) { return x.id === byt; }); if (l) { l.sti = nye[0].sti; l.fri = ""; l.vf = false; l.k = null; l.ar0 = null; l.ar = nye[0].ar;  } }
+  if (nye.length) { stbHusk(i); stbNyeLag(e, nye, byt, i, false); }
+  if (fejl) { try { husBesked(fejl); } catch (x) {} }
+  ssRerend(); ssGemSnart();
+}
+function stbNyeLag(e, nye, byt, i, lukket) {
+  {
+    if (!Array.isArray(e.bl)) e.bl = [];
+    if (byt) { const l = e.bl.find(function (x) { return x.id === byt; }); if (!l) return false; l.sti = nye[0].sti; l.fri = ""; l.vf = false; l.k = null; l.ar0 = null; l.ar = nye[0].ar; }
     else { const n = nye.length, foerste = !e.bl.length; nye.forEach(function (x, k) {
       let w = n > 2 ? 40 : 52; const y = n === 1 ? 50 : 26 + k * (48 / (n - 1)), xx = n === 1 ? 50 : (k % 2 ? 62 : 38);
       if (foerste && n === 1) w = Math.min(400, Math.max(100, 100 * (16 / 9) / (x.ar || 1)));   /* det foerste billede fylder rammen som standard (Ida 2/12) */
       e.bl.push({ id: stbId(), sti: x.sti, fri: "", vf: false, x: xx, y: y, w: w, ar: x.ar }); });
-      STB.valgt[i] = e.bl.length - 1; SS_TX.ingen[i] = true; }
+      if (!lukket) { STB.valgt[i] = e.bl.length - 1; SS_TX.ingen[i] = true; } }
   }
-  if (fejl) { try { husBesked(fejl); } catch (x) {} }
-  ssRerend(); ssGemSnart();
+  return true;
 }
 function stbSlet(i) {
   const e = ssListe()[i], v = STB.valgt[i]; if (!e || !stbLag(i)) return;
