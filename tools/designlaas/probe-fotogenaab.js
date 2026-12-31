@@ -88,6 +88,25 @@ setTimeout(async function () {
       tjek(r.rA.length === skal, w.navn + ': ' + 'til Forsiden og samme brief igen ved ' + w.genaab + ' ms midt i ' + w.antal + (w.heic ? ' HEIC' : ' JPG') + ' (' + w.format + '): briefen peger på ' + r.rA.length + ' af ' + skal + ' billeder');
       tjek(!r.rB.length && !r.iB, w.navn + ': billedet endte i den anden brief (' + r.rB.length + ' i briefen, ' + r.iB + ' i lageret)');
     }
+    /* ANDRE GEM (Chef 31/12): et gem af briefen, der ikke går gennem BRIEF_STATE (refleksionen, »postet« …) eller teksten lige før Forsiden — er på vej, listen hentes forfra, og hun åbner samme brief igen */
+    var andre = async function (navn, start, felt, vaerdi) {
+      var A = 'fg' + navn + 'A'; ny(A, briefFor('Karrusel'), 'Karrusel'); try { if (BRIEF_ID) await tilForsiden(); } catch (e) {}
+      await aabn(A); if (navn !== 'GENTEKST') { try { await tilForsiden(); } catch (e) {} } var lat0 = lat; lat = 1500; var p;
+      try { p = start(A); } catch (e) { info.push(navn + ': start ' + e.message); }
+      if (navn === 'GENTEKST') { try { await tilForsiden(); } catch (e) {} } else await V(100);
+      try { await refreshIdeer(); } catch (e) { info.push(navn + ': hentet forfra ' + e.message); }
+      openBriefSide(A); await V(300);
+      var paa = (BRIEF_STATE || {})[felt]; info.push(navn + ': åbnet igen, mens gemmet var på vej — skærmen har ' + felt + ' = ' + JSON.stringify(paa));
+      tjek(String(BRIEF_ID) === A && paa === vaerdi, navn + ': åbnet igen, mens gemmet var på vej — ' + felt + ' mangler på skærmen (' + JSON.stringify(paa) + ')');
+      try { await p; } catch (e) {} lat = lat0; await V(600);
+      try { await saveBrief(true); } catch (e) {} await V(1500);
+      var db = ((DB[A] || {}).brief || {})[felt]; info.push(navn + ': efter næste gem har basen ' + felt + ' = ' + JSON.stringify(db));
+      tjek(db === vaerdi, navn + ': efter næste gem mangler ' + felt + ' i basen (' + JSON.stringify(db) + ') — taget som hendes sletning');
+      try { await tilForsiden(); } catch (e) {} await V(1500); };
+    var egen = function (felt, v, ekstra) { return function (A) { var it = IDEER.find(function (x) { return x.id === A; }); var b = kopi((it || {}).brief || {}); b[felt] = v; return ideUpdate(A, Object.assign({ brief: b }, ekstra || {})); }; };
+    await andre('GENREFL', egen('refleksion', 'Annettes refleksion'), 'refleksion', 'Annettes refleksion');
+    await andre('GENPOST', egen('postetLink', 'https://instagram.com/p/annette'), 'postetLink', 'https://instagram.com/p/annette');
+    await andre('GENTEKST', function (A) { var v = 'Skrevet lige før Forsiden', el = document.getElementById('bf_beskrivelse'); info.push('GENTEKST: feltet ' + (el ? 'findes' : 'findes ikke')); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } BRIEF_STATE.beskrivelse = v; return saveBrief(true); }, 'beskrivelse', 'Skrevet lige før Forsiden');
   } catch (e) { tjek(false, 'scriptfejl: ' + (e && e.message)); }
   try { sb = sb0; IDEER = I0; window.husBesked = hb0; husBesked = hb0; window.bsVirksomhedId = bv0; bsVirksomhedId = bv0; window.heicKlar = hk0; heicKlar = hk0; } catch (e) {}
   info.forEach(function (t) { console.log('SELE FOTOGENAABN INFO ' + B + ': ' + t); });

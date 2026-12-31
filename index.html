@@ -36603,7 +36603,7 @@ function briefGemVentendeNu() {
 function openBriefSide(id) {
   /* FOTOGENAABN (REN FEJL 31/12, MÅLT i FOTOBRIEF-vejen GENAAB): på Forsiden står BRIEF_ID og BRIEF_STATE stadig, så billeder, der bliver klar dér, lægges i den åbne brief og gemmes 900 ms senere.
      Åbnede hun SAMME brief igen inden da, blev BRIEF_STATE lavet på ny ud fra det gemte (uden billederne), og gemmet skrev den nye uden dem: lageret havde 3, briefen 0.
-     Nu gemmes det ventende også, når samme brief åbnes udefra — før den læses igen. Og er et gem af netop den brief på vej, læses briefen fra det, der gemmes (BRIEF_STATE), ikke fra listen:
+     Nu gemmes det ventende også, når samme brief åbnes udefra — før den læses igen. Og er et gem af netop den brief på vej, læses briefen fra det, der gemmes (IDE_SENDES — ideUpdate husker objektet, uanset hvem der gemmer), ikke fra listen:
      listen kan være hentet forfra imens (refreshIdeer) uden billedet, og så troede næste gem, at hun havde slettet det (coveret, MÅLT ved 390). Inde i briefen (gentegning) er alt som før. Spærre: FOTOGENAABN. */
   if (BRIEF_ID != null && (String(id) !== String(BRIEF_ID) || (typeof current !== "undefined" && current !== 7))) briefGemVentendeNu();
   briefRestNu();
@@ -36648,9 +36648,9 @@ function openBriefSide(id) {
   if (komUdefra) BRIEF_FRA = current;
   if (komUdefra) { try { briefKlikVagtStart(); } catch (e) {} }
   if (komUdefra || id !== BRIEF_ID) BRIEF_REDIG = null;   /* ny åbning = læsetilstand (afgøres på forsiden) */
-  const fraGemmet = komUdefra && String(BRIEF_ID) === String(id) && BRIEF_STATE && !BRIEF_STATE.__fri && (window.IDE_UNDERVEJS || {})[id] > 0;   /* FOTOGENAABN */
+  const sendes = (komUdefra && (window.IDE_UNDERVEJS || {})[id] > 0) ? (window.IDE_SENDES || {})[id] : null;   /* FOTOGENAABN */
   BRIEF_ID = id;
-  BRIEF_STATE = JSON.parse(JSON.stringify((fraGemmet ? BRIEF_STATE : it.brief) || {}));
+  BRIEF_STATE = JSON.parse(JSON.stringify((sendes || it.brief) || {}));
   /* v3430 (Ida 22/11: »tekst på skærm … skal aldrig være standard men som mulighed for tilføjelse«): mærket »åbnet« blev gemt med briefen, så et TOMT tilvalgsfelt stod fremme for altid. Ved åbning ryddes mærket; et skrevet felt står stadig af sig selv. */
   try { if (Array.isArray(BRIEF_STATE.klip)) BRIEF_STATE.klip.forEach(function (k) { if (k) { delete k.tekstAaben; delete k.sigerAaben; } }); } catch (e) {}
   try { ideBaseSaet(it.id, it.brief); } catch (e) {}   /* det, der staar paa skaermen ved aabning = udgangspunktet for fletningen ved gem (ideBriefFlet) */
@@ -74667,6 +74667,7 @@ async function ideAdd(rec, opt) {
 window.IDE_BASE = window.IDE_BASE || {};
 /* UDGANGSPUNKTET FLYTTES IKKE, MENS ET GEM ER UNDERVEJS (Ida 9/10: »jeg har rettet fra kort reel til reel 100 gange« — formatet hoppede tilbage): en gentegning midt i gemningen satte udgangspunktet til den NYE brief, og fletningen troede saa, at formatet var uroert, og beholdt det gamle fra basen. */
 window.IDE_UNDERVEJS = window.IDE_UNDERVEJS || {};
+window.IDE_SENDES = window.IDE_SENDES || {};   /* FOTOGENAABN r2: det seneste brief-objekt, et gem er på vej med (saveBrief, »postet«, refleksionen, Idébankens rækkefølge, briefLukketSkriv …) */
 function ideBaseSaet(id, brief, tving) { try { if (!tving && window.IDE_UNDERVEJS[id] > 0) return; window.IDE_BASE[id] = JSON.parse(JSON.stringify(brief || {})); } catch (e) {} }
 function ideBriefFlet(id, lokal, remote) {
   const base = window.IDE_BASE[id] || null;
@@ -74772,8 +74773,8 @@ async function ideUpdate(id, patch) {
   /* SVARET SIGES VIDERE (Ida 4/8): funktionen returnerer nu, OM det lykkedes, saa en
      Gem-knap kan sige "Gemt" om noget, der FAKTISK er gemt. Alle aeldre kaldere
      ignorerer returvaerdien og er uroerte. */
-  let gemt = true; const t0 = Date.now(); let tael = false; try { if (patch && patch.brief) { window.IDE_UNDERVEJS[id] = (window.IDE_UNDERVEJS[id] || 0) + 1; tael = true; } } catch (e) {}
-  const talNed = function () { if (tael) { tael = false; try { window.IDE_UNDERVEJS[id] = Math.max(0, (window.IDE_UNDERVEJS[id] || 1) - 1); } catch (e) {} } };   /* kladden i koeen ryddes kun, hvis den ikke er skrevet EFTER dette gem startede (29/9) */
+  let gemt = true; const t0 = Date.now(); let tael = false; try { if (patch && patch.brief) { window.IDE_UNDERVEJS[id] = (window.IDE_UNDERVEJS[id] || 0) + 1; tael = true; if (typeof patch.brief === "object") window.IDE_SENDES[id] = patch.brief; } } catch (e) {}   /* FOTOGENAABN r2: briefen, der er på vej */
+  const talNed = function () { if (tael) { tael = false; try { window.IDE_UNDERVEJS[id] = Math.max(0, (window.IDE_UNDERVEJS[id] || 1) - 1); if (!window.IDE_UNDERVEJS[id]) delete window.IDE_SENDES[id]; } catch (e) {} } };   /* kladden i koeen ryddes kun, hvis den ikke er skrevet EFTER dette gem startede (29/9) */
   if (ideerShared()) {
     try {
       /* KVITTERING (Ida 4/8: "naar jeg aendre status fra brief igang til ide gemmer den
