@@ -107,6 +107,23 @@ setTimeout(async function () {
     await andre('GENREFL', egen('refleksion', 'Annettes refleksion'), 'refleksion', 'Annettes refleksion');
     await andre('GENPOST', egen('postetLink', 'https://instagram.com/p/annette'), 'postetLink', 'https://instagram.com/p/annette');
     await andre('GENTEKST', function (A) { var v = 'Skrevet lige før Forsiden', el = document.getElementById('bf_beskrivelse'); info.push('GENTEKST: feltet ' + (el ? 'findes' : 'findes ikke')); if (el) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } BRIEF_STATE.beskrivelse = v; return saveBrief(true); }, 'beskrivelse', 'Skrevet lige før Forsiden');
+    /* BRIEF-AUTOGEM-TAB-VED-SKIFT (Byggetråden + Chef 31/12): hun skriver i A, og inden autogemmet (1200 ms) åbner hun B — eller A igen */
+    var auto = async function (navn, ms, vej) {
+      var A = 'fa' + navn + 'A', Bb = 'fa' + navn + 'B', v = 'Skrevet i ' + navn; ny(A, briefFor('Karrusel'), 'Karrusel'); ny(Bb, briefFor('Karrusel'), 'Karrusel');
+      try { if (BRIEF_ID) await tilForsiden(); } catch (e) {} await aabn(A);
+      var sendt = false, iu1 = ideUpdate; ideUpdate = function (id, pt) { try { if (String(id) === A && pt && pt.brief && pt.brief.beskrivelse === v) sendt = true; } catch (e) {} return iu1.apply(this, arguments); };
+      var el = document.getElementById('bf_beskrivelse'); if (!el) { info.push(navn + ': intet felt bf_beskrivelse'); ideUpdate = iu1; return; }
+      el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); await V(ms);
+      if (vej === 'B') { IDEER = IDEER.filter(function (x) { return x.id !== Bb; }).concat([kopi(DB[Bb])]); openBriefSide(Bb); info.push(navn + ': B åbnet (BRIEF_ID ' + BRIEF_ID + ')'); } else { try { await tilForsiden(); } catch (e) {} openBriefSide(A); }
+      await V(300); var skaerm = vej === 'A' ? (BRIEF_STATE || {}).beskrivelse : null;
+      await V(3000); ideUpdate = iu1;
+      var db = ((DB[A] || {}).brief || {}).beskrivelse, kl = ((ideKoeLaes()[A] || {}).brief || {}).beskrivelse;
+      if (vej === 'B') { IDEER = IDEER.filter(function (x) { return x.id !== A; }).concat([kopi(DB[A])]); try { await tilForsiden(); } catch (e) {} openBriefSide(A); await V(300); skaerm = (BRIEF_STATE || {}).beskrivelse; }
+      info.push(navn + ': skrevet i A, ' + (vej === 'B' ? 'B åbnet' : 'A åbnet igen') + ' efter ' + ms + ' ms — sendt til basen ' + sendt + ' · basen ' + JSON.stringify(db) + ' · skærmen ved A igen ' + JSON.stringify(skaerm) + ' · kladden i telefonen ' + JSON.stringify(kl));
+      tjek(db === v, navn + ': teksten i A kom ikke i basen (' + JSON.stringify(db) + '), da ' + (vej === 'B' ? 'B' : 'A igen') + ' blev åbnet efter ' + ms + ' ms');
+      tjek(skaerm === v, navn + ': teksten i A står ikke på skærmen, når A åbnes igen (' + JSON.stringify(skaerm) + ')');
+      try { await tilForsiden(); } catch (e) {} await V(1500); };
+    await auto('AUTOB200', 200, 'B'); await auto('AUTOB800', 800, 'B'); await auto('AUTOA200', 200, 'A');
   } catch (e) { tjek(false, 'scriptfejl: ' + (e && e.message)); }
   try { sb = sb0; IDEER = I0; window.husBesked = hb0; husBesked = hb0; window.bsVirksomhedId = bv0; bsVirksomhedId = bv0; window.heicKlar = hk0; heicKlar = hk0; } catch (e) {}
   info.forEach(function (t) { console.log('SELE FOTOGENAABN INFO ' + B + ': ' + t); });
