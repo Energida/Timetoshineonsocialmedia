@@ -26,8 +26,13 @@ setTimeout(async function () {
     sb = lavSb(ms, fejler);
     IDEER = []; OPGAVER = []; window.__kundeAftaler = []; window.__kundeAftalerAlle = [];
     try { localStorage.removeItem(nsKey("ideer_cache")); } catch (e) {}
-    window.__HENT = { ideer: 0, aft: 0, opg: 0 };   /* som applyCustomerView ved login (på live findes den ikke og gør ingen forskel) */
-    try { refreshIdeer(); } catch (e) {} try { renderAftaler(); } catch (e) {} try { refreshOpgaver(); } catch (e) {}
+    /* samme start som applyCustomerView ved login (på live findes den ikke og gør ingen forskel). Ur, appen sætter i starten, spoles frem:
+       et ur på 20 sek. eller mere kører efter 0,2 sek., så »svaret kom aldrig« ses, mens svaret stadig er på vej (Ny kunde 31/12: 37 sek. på langsomt net) */
+    var st0 = window.setTimeout;
+    window.setTimeout = function (f, ms) { var a = [].slice.call(arguments); if (+ms >= 20000) a[1] = 200; return st0.apply(window, a); };
+    try { if (typeof hentLoginStart === "function") hentLoginStart(); else window.__HENT = { ideer: 0, aft: 0, opg: 0 };
+      try { refreshIdeer(); } catch (e) {} try { renderAftaler(); } catch (e) {} try { refreshOpgaver(); } catch (e) {}
+    } finally { window.setTimeout = st0; }
     try { showTab(3); } catch (e) {} try { renderHome(); } catch (e) {} try { hjemUgeTegn(); } catch (e) {}
   };
   try {
@@ -38,6 +43,7 @@ setTimeout(async function () {
     var t1 = forsideTekst();
     TOMME.forEach(function (o) { tjek(t1.indexOf(o) < 0, "3 sek. svartid, 0,9 sek. inde: forsiden siger »" + o + "«, før svaret er hentet"); });
     tjek(/Henter …/.test(t1), "3 sek. svartid: forsiden siger ikke »Henter …«, mens svaret er på vej");
+    tjek(!/Kunne ikke hentes/.test(t1), "3 sek. svartid, uret spolet forbi 30 sek.: forsiden siger »Kunne ikke hentes«, mens svaret stadig er på vej");
     await V(3400); try { hjemUgeTegn(); } catch (e) {} await V(700);
     var t2 = forsideTekst();
     tjek(t2.indexOf("FORSIDETOM aftalen") > -1, "svaret er hentet: dagens aftale står ikke på forsiden");
