@@ -67383,11 +67383,25 @@ let KALFL_KLIP_MO = null, KALFL_KLIP_RAF = 0, KALFL_KLIP_TO = 0;
    skjulte sider springes over uden at blive målt, og alle titler søges SAMTIDIG: én skrivning af alle, én læsning af alle pr. trin (ca. 7 layouts i alt i stedet for 7 pr. titel).
    Målingen er browserens egen (scrollWidth mod clientWidth), så bogstavafstand, store bogstaver, emoji og æøå regnes rigtigt, og resultatet er det samme som før, tegn for tegn.
    Den hele tekst: data-hel, men har appen skrevet en ny tekst i elementet (indholdet er hverken den hele eller den klippede, data-klip), er det den nye, der er hel. */
+/* KALFL-SKIFT (Chef 31/12, 4074 taget ud med 4075: hvert sideskift var 2–3 gange langsommere end live). Målt i kdel: Forsidens omtegninger kostede under 1 ms hver, men hver af dem udløste
+   et fuldt klip af alle titler (hel tekst tilbage + binær søgning med layout i hvert trin, ca. 60 målinger pr. titel, 100–125 ms pr. kørsel, 3–5 kørsler pr. skift). Nu:
+   · kun synlige titler (skjult side har ingen bokse og springes over; den klippes, når den vises),
+   · pladsens bredde og skriften læses samlet og én gang (én layout),
+   · hvert klip huskes pr. (hel tekst, bredde, skrift, bogstavafstand, versaler) i KALFL_KLIP_GEM — en kendt titel får kun værdien skrevet; gemmet ryddes, når en skrift er indlæst,
+   · nye titler halveres med canvas measureText i samme skrift (versaler og bogstavafstand regnet med) — ingen layout i løkken — og hvert canvas-klip kontrolleres derefter i siden
+     samlet: det valgte klip skal passe, og ét tegn mere må ikke. Giver canvas et andet klip end siden, falder netop den titel tilbage til sidens egen binære søgning, så klippet er det samme tegn for tegn.
+   Spærrer: KALFL-SKIFT (hvert skift mod live), KALFLKLIPN, KALUDGAVE1, TITELNY. */
+const KALFL_KLIP_GEM = new Map();
+let KALFL_KLIP_CTX = null;
+try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { KALFL_KLIP_GEM.clear(); }); } catch (e) {}
+function kalflKlipBredde(c, t) { try { if (!KALFL_KLIP_CTX) KALFL_KLIP_CTX = document.createElement("canvas").getContext("2d"); const x = KALFL_KLIP_CTX; x.font = c.font; const ls = parseFloat(c.letterSpacing) || 0;
+  if ("letterSpacing" in x) { x.letterSpacing = ls ? ls + "px" : "0px"; } const tt = c.textTransform === "uppercase" ? t.toUpperCase() : (c.textTransform === "lowercase" ? t.toLowerCase() : t);
+  return x.measureText(tt).width + (("letterSpacing" in x) ? 0 : ls * [...tt].length); } catch (e) { return NaN; } }
 function kalflKlip() {
   try { if (!kalflTil()) return;
     window.__KALFL_KLIP_N = (window.__KALFL_KLIP_N || 0) + 1;
     const alle = [].slice.call(document.querySelectorAll(KALFL_KLIP_SEL));
-    /* 1 · skriv: den hele tekst tilbage i alle synlige (ingen læsning af mål her) */
+    /* 1 · den hele tekst (kun attributter) */
     const job = [];
     alle.forEach(function (el) {
       const nu = el.textContent, gHel = el.getAttribute("data-hel"), gKlip = el.getAttribute("data-klip");
@@ -67395,22 +67409,44 @@ function kalflKlip() {
       if (gHel !== hel) el.setAttribute("data-hel", hel); if (el.title !== hel) el.title = hel;
       job.push({ el: el, hel: hel });
     });
-    const synlige = [];
-    /* 2 · læs: én læsning af alle (skjulte sider har ingen bokse og springes over) */
-    job.forEach(function (j) { if (!j.el.getClientRects().length) return; if (j.el.textContent !== j.hel) j.skriv = true; synlige.push(j); });
-    synlige.forEach(function (j) { if (j.skriv) j.el.textContent = j.hel; });
+    /* 2 · læs samlet: synlig, pladsens bredde og skriften (én layout) */
+    const syn = [];
+    job.forEach(function (j) { if (!j.el.getClientRects().length) return; j.cw = j.el.clientWidth; if (!j.cw) return; const c = getComputedStyle(j.el); j.c = c;
+      j.plads = j.cw - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0);
+      j.n = j.hel + "\u0001" + j.cw + "\u0001" + c.font + "\u0001" + c.letterSpacing + "\u0001" + c.textTransform + "\u0001" + c.wordSpacing; j.g = KALFL_KLIP_GEM.get(j.n); syn.push(j); });
+    /* 3 · de kendte: kun værdien; de nye: canvas finder klippet uden layout */
+    const nye = [];
+    syn.forEach(function (j) { if (j.g !== undefined) { j.ud = j.g; return; }
+      const m = /^(\d+[A-Za-zÆØÅæøå]?\s*·\s*)\S/.exec(j.hel); j.min = m ? m[1].length + 1 : 1;
+      const bh = kalflKlipBredde(j.c, j.hel); if (isNaN(bh)) { j.dom = true; nye.push(j); return; }
+      if (bh <= j.plads + 0.5) { j.ud = j.hel; j.k = -1; nye.push(j); return; }
+      let lo = j.min, hi = j.hel.length - 1, k = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (kalflKlipBredde(j.c, kalflSkaar(j.hel, md)) <= j.plads + 0.5) { k = md; lo = md + 1; } else hi = md - 1; }
+      j.k = k; j.ud = kalflSkaar(j.hel, k < 0 ? j.min : k); nye.push(j); });
+    /* 4 · skriv alle værdier, og kontrollér de nye i siden samlet: klippet passer, og ét tegn mere passer ikke */
+    syn.forEach(function (j) { if (j.ud !== undefined && j.el.textContent !== j.ud) j.el.textContent = j.ud; });
+    const tjek = nye.filter(function (j) { return !j.dom; });
+    tjek.forEach(function (j) { const passer = j.el.scrollWidth <= j.el.clientWidth + 0.5; if (j.k === -1 && j.ud === j.hel) { if (!passer) j.dom = true; } else if (j.k < 0) { if (passer) j.dom = true; } else if (!passer) j.dom = true; else j.mere = j.k + 1 <= j.hel.length - 1; });
+    const mere = tjek.filter(function (j) { return !j.dom && j.mere; });
+    mere.forEach(function (j) { j.el.textContent = kalflSkaar(j.hel, j.k + 1); });
+    mere.forEach(function (j) { if (j.el.scrollWidth <= j.el.clientWidth + 0.5) j.dom = true; });
+    mere.forEach(function (j) { if (!j.dom) j.el.textContent = j.ud; });
+    /* 5 · reserven: sidens egen binære søgning for de titler, hvor canvas gav et andet klip */
+    const dom = nye.filter(function (j) { return j.dom; });
+    dom.forEach(function (j) { j.el.textContent = j.hel; });
     const lange = [];
-    synlige.forEach(function (j) { const cw = j.el.clientWidth; if (!cw || j.el.scrollWidth <= cw + 0.5) { if (j.el.hasAttribute("data-klip")) j.ryd = true; return; }
-      const m = /^(\d+[A-Za-zÆØÅæøå]?\s*·\s*)\S/.exec(j.hel); j.min = m ? m[1].length + 1 : 1; j.lo = j.min; j.hi = j.hel.length - 1; j.bedst = kalflSkaar(j.hel, j.min); lange.push(j); });
-    synlige.forEach(function (j) { if (j.ryd) j.el.removeAttribute("data-klip"); });
-    /* 3 · den binære søgning for alle de for lange på én gang: skriv alles midte, læs alle */
+    dom.forEach(function (j) { if (j.el.scrollWidth <= j.el.clientWidth + 0.5) { j.ud = j.hel; return; } j.lo = j.min; j.hi = j.hel.length - 1; j.bedst = kalflSkaar(j.hel, j.min); lange.push(j); });
     let aktive = lange.filter(function (j) { return j.lo <= j.hi; });
     for (let runde = 0; aktive.length && runde < 40; runde++) {
-      aktive.forEach(function (j) { j.k = (j.lo + j.hi) >> 1; j.t = kalflSkaar(j.hel, j.k); j.el.textContent = j.t; });
-      aktive.forEach(function (j) { if (j.el.scrollWidth <= j.el.clientWidth + 0.5) { j.bedst = j.t; j.lo = j.k + 1; } else j.hi = j.k - 1; });
+      aktive.forEach(function (j) { j.kk = (j.lo + j.hi) >> 1; j.t = kalflSkaar(j.hel, j.kk); j.el.textContent = j.t; });
+      aktive.forEach(function (j) { if (j.el.scrollWidth <= j.el.clientWidth + 0.5) { j.bedst = j.t; j.lo = j.kk + 1; } else j.hi = j.kk - 1; });
       aktive = aktive.filter(function (j) { return j.lo <= j.hi; });
     }
-    lange.forEach(function (j) { if (j.el.textContent !== j.bedst) j.el.textContent = j.bedst; j.el.setAttribute("data-klip", j.bedst); });
+    lange.forEach(function (j) { j.ud = j.bedst; if (j.el.textContent !== j.bedst) j.el.textContent = j.bedst; });
+    window.__KALFL_KLIP_DOM = (window.__KALFL_KLIP_DOM || 0) + dom.length;
+    /* 6 · data-klip og gemmet */
+    syn.forEach(function (j) { if (j.ud === undefined) return; if (j.ud === j.hel) { if (j.el.hasAttribute("data-klip")) j.el.removeAttribute("data-klip"); } else if (j.el.getAttribute("data-klip") !== j.ud) j.el.setAttribute("data-klip", j.ud);
+      if (j.g === undefined) KALFL_KLIP_GEM.set(j.n, j.ud); });
+    if (KALFL_KLIP_GEM.size > 6000) KALFL_KLIP_GEM.clear();
   } catch (e) {}
   kalflSjTekst();
   try { if (KALFL_KLIP_MO) KALFL_KLIP_MO.takeRecords(); } catch (e) {}   /* klippet selv tæller ikke som en ny tegning */
