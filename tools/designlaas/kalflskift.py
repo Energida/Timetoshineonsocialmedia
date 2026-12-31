@@ -83,6 +83,26 @@ def main():
             s = socket.socket(); s.bind(("127.0.0.1", 0)); porte[hvem] = s.getsockname()[1]; s.close()
             srv.append(subprocess.Popen([sys.executable, "-m", "http.server", str(porte[hvem]), "--bind", "127.0.0.1"], cwd=d, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         time.sleep(1.0)
+        fejl, linjer, ugyldig = koer_alle(chrome, porte, rod)
+        if fejl and not ugyldig and os.environ.get("GITHUB_ACTIONS") == "true":
+            # Chef 31/12: GitHubs maskiner er delte — falder spærren der, køres den én gang til automatisk, og den falder kun, hvis den er over grænsen begge gange
+            print("KALFLSKIFT over grænsen i 1. kørsel (%s) — kører igen" % " | ".join(fejl))
+            fejl2, linjer, ugyldig = koer_alle(chrome, porte, rod)
+            fejl = fejl2
+        for l in linjer:
+            print("KALFLSKIFT " + l)
+        if ugyldig:
+            print("SELE KALFLSKIFT FEJL: ingen måling for %s" % ", ".join(ugyldig)); return 2
+        if fejl:
+            print("SELE KALFLSKIFT FEJL %d: %s" % (len(fejl), " | ".join(fejl))); return 1
+        print("SELE KALFLSKIFT OK %d: hvert skift inden for +10 %% eller +15 ms af live (%s)" % (len(linjer), ref)); return 0
+    finally:
+        for p in srv:
+            p.kill()
+        shutil.rmtree(mappe, ignore_errors=True)
+
+
+def koer_alle(chrome, porte, rod):
         fejl, linjer, ugyldig = [], [], []
         for b, h, strup in KOERSLER:
             r = {}
@@ -100,18 +120,7 @@ def main():
                 linjer.append("%s %s: ny %d ms mod live %d (grænse %d)" % (navn, sk, mn, ml, graense))
                 if mn > graense:
                     fejl.append("%s · %s: ny %d ms mod live %d ms (+%d) — grænsen er %d (+10 %% eller +15 ms)" % (navn, sk, mn, ml, mn - ml, graense))
-        for l in linjer:
-            print("KALFLSKIFT " + l)
-        if ugyldig:
-            print("SELE KALFLSKIFT FEJL: ingen måling for %s" % ", ".join(ugyldig)); return 2
-        if fejl:
-            print("SELE KALFLSKIFT FEJL %d: %s" % (len(fejl), " | ".join(fejl))); return 1
-        print("SELE KALFLSKIFT OK %d: hvert skift inden for +10 %% eller +15 ms af live (%s)" % (len(linjer), ref)); return 0
-    finally:
-        for p in srv:
-            p.kill()
-        shutil.rmtree(mappe, ignore_errors=True)
-
+        return fejl, linjer, ugyldig
 
 if __name__ == "__main__":
     sys.exit(main())
