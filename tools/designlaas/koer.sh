@@ -2656,6 +2656,16 @@ for KPB in "390 844" "1440 940"; do
   echo "${UDKP:-SELE KLOKKEPRIK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDKP" | grep -q "SELE KLOKKEPRIK OK $1" || HERO_OK=0
 done
+# FORSIDETOM (REN FEJL 31/12, Ny kunde via Chef: på et langsomt net sagde kundens forside »Intet planlagt i dag« og »Hvad skal der ske de næste dage?«, før dagens aftale og opslag var hentet).
+# probe-forsidetom.js hos Hinges Studio: 3 sek. svartid med en aftale, et opslag og en opgave i dag — »Henter …« og ingen tom tekst, mens svaret er på vej, aftalen og opslaget bagefter; et kald, der fejler, siger heller ikke, at der intet er. Faldt på 4070 (10 fund).
+KFTM=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-forsidetom.js")
+for FTMB in "390 844" "1200 900"; do
+  set -- $FTMB
+  RAAFTM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFTM" 2>&1)
+  UDFTM=$(echo "$RAAFTM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FORSIDETOM')
+  echo "${UDFTM:-SELE FORSIDETOM FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDFTM" | grep -q "SELE FORSIDETOM OK [0-9]* $1:" || HERO_OK=0
+done
 # EN BESKED FRA IDA FORSVINDER IKKE VED KLIK (Ida 15/12: »jeg klikkede på den - og så forsvandt den bare!«): et klik paa flisen skjulte beskeden for altid (ibSetMark + filter).
 # probe-ibbeskedlaest.js: klik = Laest, beskeden bliver staaende under »Besked fra Ida«, menuens tal falder til 0
 # (16/12) Proeven slukker kundens indbakke A under maalingen; samme krav med A taendt (listen → tryk → aaben, laest, tallet falder, Slet) maales i probe-ibk.js »laest-kravet«, Slet fjerner den stadig. Modproevet: faldt paa 3727 (3 fund x 2), bestaar.
