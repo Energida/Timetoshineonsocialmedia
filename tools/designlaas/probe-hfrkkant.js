@@ -21,7 +21,29 @@
     T(!!lang && !!kort, "prøvens to opslag står ikke i »I dag«");
     /* HJOVK (Ida 25/12 via Le Chef: »Ja, følg billedet«): titlen står på én linje med »…« (Ida 23/12) — her måles vandret klipning: prøvens lange titel skal faktisk være klippet, og den står på præcis én linje (20 px). Slukket måles som før. */
     var HJO = typeof hjovkTil === "function" && hjovkTil();
-    if (lang && HJO) { var lh = lang.querySelector(".hf-rt b"); T(lh && lh.scrollWidth > lh.clientWidth + 4, W + ": HJOVK: prøvens lange titel er ikke klippet vandret (" + (lh ? lh.scrollWidth + "/" + lh.clientWidth : 0) + ") — prøven måler ikke det, den skal"); T(lh && Math.round(lh.getBoundingClientRect().height) <= 21 && getComputedStyle(lh).textOverflow === "ellipsis", W + ": HJOVK: den lange titel står ikke på én linje med »…« (" + (lh ? Math.round(lh.getBoundingClientRect().height) + " px, " + getComputedStyle(lh).textOverflow : "") + ")"); }
+    var KF = typeof kalflTil === "function" && kalflTil();
+    /* KALFLISER-AFLØSER (Chef 30/12; gælder KUN, når kontakten KALFLISER er tændt — slukket måles alt som før): titlen står på præcis én linje og løber ikke ud over flisen.
+       Er den for lang, slutter den med »…« lige efter sidste tegn (aldrig mellemrum før), viser titlens begyndelse, og ét tegn mere kunne ikke have stået (Ida 22/12: »titlen må ikke blive delt op i 2 linjer! ALDRIG«). */
+    var KFKLIP = function (b, hel, hvor) {
+      var e = [], ren = function (s) { return String(s || "").replace(/\s+/g, " ").trim(); }; if (!b) return [hvor + ": titlen mangler"];
+      var cs = getComputedStyle(b), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35, vis = ren(b.textContent), H = ren(hel), rb = b.getBoundingClientRect();
+      if (!(rb.height <= lh + 1) || cs.whiteSpace !== "nowrap") e.push(hvor + ": titlen står ikke på én linje (" + Math.round(rb.height) + " px, " + cs.whiteSpace + ")");
+      if (b.scrollWidth > b.clientWidth + 1) e.push(hvor + ": titlen løber ud over flisen (" + b.scrollWidth + "/" + b.clientWidth + ")");
+      var fl = b.closest(".hf-rk, .uge-op"); if (fl && rb.right > fl.getBoundingClientRect().right + 0.5) e.push(hvor + ": titlen står uden for flisen");
+      if (vis !== H) {
+        if (!/…$/.test(vis)) e.push(hvor + ": titlen er klippet uden »…« (»" + vis.slice(0, 40) + "«)");
+        else { var pre = vis.slice(0, -1);
+          if (/\s$/.test(pre)) e.push(hvor + ": mellemrum før »…«");
+          if (H.indexOf(pre) !== 0 || !pre.length) e.push(hvor + ": titlen viser ikke titlens begyndelse (»" + vis.slice(0, 40) + "«)");
+          else { var k = pre.length; while (k < H.length && /\s/.test(H[k])) k++; var cand = H.slice(0, k + 1) + "…", m = document.createElement("span");
+            m.style.cssText = "position:absolute;left:-99999px;top:0;white-space:nowrap;visibility:hidden;padding:0;border:0"; ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "wordSpacing", "textTransform", "fontFeatureSettings", "fontKerning", "fontStretch"].forEach(function (p) { m.style[p] = cs[p]; });
+            document.body.appendChild(m); m.textContent = cand; var wc = m.getBoundingClientRect().width; m.remove();
+            var plads = b.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+            if (wc <= plads - 0.5) e.push(hvor + ": ét tegn mere kunne have stået (»…" + cand.slice(-12) + "« " + wc.toFixed(1) + " px ≤ " + plads.toFixed(1) + " px)"); } } }
+      return e;
+    };
+    if (lang && KF) { var lk = lang.querySelector(".hf-rt b"); T(!!lk && lk.scrollWidth <= lk.clientWidth + 1 && /…$/.test(lk.textContent.trim()), W + ": KALFLISER: prøvens lange titel er ikke klippet med »…« — prøven måler ikke det, den skal"); var kfe = KFKLIP(lk, storStart(titelVis(PR[0].titel)), W + " KALFLISER"); T(!kfe.length, kfe.join(" · ")); }
+    if (lang && HJO && !KF) { var lh = lang.querySelector(".hf-rt b"); T(lh && lh.scrollWidth > lh.clientWidth + 4, W + ": HJOVK: prøvens lange titel er ikke klippet vandret (" + (lh ? lh.scrollWidth + "/" + lh.clientWidth : 0) + ") — prøven måler ikke det, den skal"); T(lh && Math.round(lh.getBoundingClientRect().height) <= 21 && getComputedStyle(lh).textOverflow === "ellipsis", W + ": HJOVK: den lange titel står ikke på én linje med »…« (" + (lh ? Math.round(lh.getBoundingClientRect().height) + " px, " + getComputedStyle(lh).textOverflow : "") + ")"); }
     if (lang && !HJO) { var lb = lang.querySelector(".hf-rt b"); T(lb && lb.scrollHeight > lb.clientHeight + 4, W + ": prøvens lange titel er ikke længere end rækken viser (" + (lb ? lb.scrollHeight + "/" + lb.clientHeight : 0) + ") — prøven måler ikke det, den skal"); T(lb && lb.getBoundingClientRect().height <= 41, W + ": den lange titel står på mere end to linjer (" + (lb ? Math.round(lb.getBoundingClientRect().height) : 0) + " px; låsen 2/12: højst to linjer)"); }
     rk.forEach(function (r) {
       var R = r.getBoundingClientRect(), navn = (r.querySelector(".hf-rt b") || r).textContent.trim().slice(0, 30);
