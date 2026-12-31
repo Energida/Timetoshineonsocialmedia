@@ -30117,11 +30117,12 @@ async function cvFotoValgt(inp) {
   const filer = [].slice.call(inp.files || []).filter(function (f) { return /^image\//.test(f.type) || cvErHeic(f); }); if (!filer.length || !CV) return;
   const maal = cvFotoMaal();   /* FOTOBRIEF: briefen, billederne er valgt til — også hvis kunden går, mens de omformes og lægges op */
   const m = CV_FOTO[BRIEF_ID] || (CV_FOTO[BRIEF_ID] = {});
-  let start = CV.nogler.indexOf(CV.noegle); if (start < 0) start = 0;
+  const nogler0 = CV.nogler.slice();   /* FOTOBRIEF: en kopi — går hun til Forsiden, er CV væk, og åbner hun en anden brief, er det dens nøgler */
+  let start = nogler0.indexOf(CV.noegle); if (start < 0) start = 0;
   const fo = cvEl("cvFotoOrd"); if (fo) fo.textContent = "Henter fotoet …";
   let fejl = 0;
   for (let n = 0; n < filer.length; n++) {
-    const k = CV.nogler[start + n]; if (k == null) break;
+    const k = nogler0[start + n]; if (k == null) break;
     if (filer.length > 1) { const fo2 = cvEl("cvFotoOrd"); if (fo2) fo2.textContent = "Henter foto " + (n + 1) + " af " + filer.length + " …"; }   /* aldrig en knap, der bare staar stille (Ida 13/11) */
     let url = ""; try { url = await cvFilTilUrl(filer[n]); } catch (e) { url = ""; }
     if (!url) { fejl++; continue; }
@@ -30143,7 +30144,14 @@ const CV_STI_URL = {};   /* sti i lageret → adresse i fanen; deles af alle bri
    med den eksisterende flet-gemning (briefLukketSkriv): kun billedet lægges til, alt andet i briefen — også det, Annette har skrevet imens — bliver stående.
    En slettet brief eller slide genopstår aldrig. Fejler gemningen, siges appens egen »Billedet kunne ikke gemmes. Prøv igen.« Spærre: FOTOBRIEF. */
 function cvFotoMaal() { try { if (!BRIEF_ID || (BRIEF_STATE && BRIEF_STATE.__fri)) return null; const B = BRIEF_STATE || {}; return { id: BRIEF_ID, kode: currentKode, n: Array.isArray(B.slides) ? B.slides.length : 0 }; } catch (e) { return null; } }
-async function briefLukketSkriv(id, aendr) {
+const BRIEF_LUKKET_KOE = {};
+function briefLukketSkriv(id, aendr) {   /* én skrivning ad gangen pr. brief: næste læsning sker først, når den forrige er skrevet (ellers skriver den sidste den første væk) */
+  const p = (BRIEF_LUKKET_KOE[id] || Promise.resolve()).then(function () { return briefLukketSkrivNu(id, aendr); });
+  BRIEF_LUKKET_KOE[id] = p.catch(function () {});
+  return p;
+}
+async function briefLukketSkrivNu(id, aendr) {
+  if (String(BRIEF_ID) === String(id) && BRIEF_STATE && !BRIEF_STATE.__fri) { try { if (aendr(BRIEF_STATE) !== false) { cvGemSnart(); briefLukketGentegn(); } } catch (e) {} return true; }   /* briefen er åben igen: skærmen får billedet, og dens eget gem tager det med */
   try {
     const rr = await sb.from("content_ideer").select("brief").eq("id", id).maybeSingle();
     if (rr && rr.error) throw rr.error;
@@ -30152,9 +30160,11 @@ async function briefLukketSkriv(id, aendr) {
     if (aendr(b) === false) return true;                               /* det, billedet skulle på, er slettet imens */
     const ok = await ideUpdate(id, { brief: b });
     if (ok === false) throw new Error("ikke gemt");
+    if (String(BRIEF_ID) === String(id) && BRIEF_STATE && BRIEF_STATE !== b) { try { if (aendr(BRIEF_STATE) !== false) briefLukketGentegn(); } catch (e) {} }   /* åbnet igen mens der blev skrevet: skærmen får det også, så næste gem ikke ligner en sletning */
     return true;
   } catch (e) { try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (x) {} return false; }
 }
+function briefLukketGentegn() { try { if (CV) cvUI(); } catch (e) {} try { if (typeof ssRerend === "function" && document.querySelector(".ss-side, #ssRod, .ss-raekke")) ssRerend(); } catch (e) {} }
 async function cvFotoOpload(k, url, maal) {
   maal = maal || cvFotoMaal(); if (!sb || !maal || !maal.id) return;   /* et frit billede lægger intet på en brief */
   const briefId = maal.id;
@@ -30170,16 +30180,22 @@ async function cvFotoOpload(k, url, maal) {
   if (up && up.error) { console.log("LAGER " + (up.error.message || up.error)); try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
   if (String(BRIEF_ID) === String(briefId) && BRIEF_STATE) {
     BRIEF_STATE.cvFotos = Object.assign({}, BRIEF_STATE.cvFotos || {}); BRIEF_STATE.cvFotos[k] = sti;
-    cvGemSnart(); return;
+    cvGemSnart();
+    /* går hun, før gemmet har kørt (900 ms), eller tager vejen ud det ikke med, skrives billedet ind i netop denne brief alligevel (kan køres to gange uden at gøre mere) */
+    setTimeout(function () { if (String(BRIEF_ID) !== String(briefId)) briefLukketSkriv(briefId, cvFotoAendr(k, sti, maal)); }, 1500);
+    return;
   }
-  await briefLukketSkriv(briefId, function (b) {
+  await briefLukketSkriv(briefId, cvFotoAendr(k, sti, maal));
+}
+function cvFotoAendr(k, sti, maal) {   /* det samme indgreb på den lukkede brief og på skærmen; kan køres to gange uden at gøre mere */
+  return function (b) {
     if (/^\d+$/.test(String(k))) {   /* en slide: er der slettet slides imens, ved billedet ikke længere, hvor det hører til — så lægges det ikke på */
       const sl = Array.isArray(b.slides) ? b.slides : [];
       if (sl.length <= +k && sl.length < (maal.n || 0)) return false;
       while (sl.length <= +k) sl.push(""); b.slides = sl;
     }
     b.cvFotos = Object.assign({}, b.cvFotos || {}); b.cvFotos[k] = sti;
-  });
+  };
 }
 async function cvFotoHent() {
   const B = BRIEF_STATE || {}, stier = B.cvFotos || {}; if (!sb || !BRIEF_ID) return;
@@ -34449,7 +34465,8 @@ function stbNyeLag(e, nye, byt, i, lukket) {
   {
     if (!Array.isArray(e.bl)) e.bl = [];
     if (byt) { const l = e.bl.find(function (x) { return x.id === byt; }); if (!l) return false; l.sti = nye[0].sti; l.fri = ""; l.vf = false; l.k = null; l.ar0 = null; l.ar = nye[0].ar; }
-    else { const n = nye.length, foerste = !e.bl.length; nye.forEach(function (x, k) {
+    else { nye = nye.filter(function (x) { return !e.bl.some(function (y) { return y && y.sti === x.sti; }); }); if (!nye.length) return true;
+      const n = nye.length, foerste = !e.bl.length; nye.forEach(function (x, k) {
       let w = n > 2 ? 40 : 52; const y = n === 1 ? 50 : 26 + k * (48 / (n - 1)), xx = n === 1 ? 50 : (k % 2 ? 62 : 38);
       if (foerste && n === 1) w = Math.min(400, Math.max(100, 100 * (16 / 9) / (x.ar || 1)));   /* det foerste billede fylder rammen som standard (Ida 2/12) */
       e.bl.push({ id: stbId(), sti: x.sti, fri: "", vf: false, x: xx, y: y, w: w, ar: x.ar }); });
