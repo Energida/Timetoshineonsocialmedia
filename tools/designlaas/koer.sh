@@ -2961,13 +2961,23 @@ for FOBB in "390 844" "1440 940"; do
 done
 # MEDIEBRIEF en fil ender i sin egen brief, også når kunden går midt i oplægget (REN FEJL 31/12, Ny kunde + Chef efter FOTOBRIEF): coverets tomme felt, opslagets medier og video, storyens tomme billede og video, fritlægning: probe-mediebrief.js
 # Samme opdigtede base og lager som FOTOBRIEF: hver vej til Forsiden og til en anden brief, storyens gem-vindue, skift på et slettet cover, fejl. Faldt på 4073 (7 fund ved 390, 4 ved 1440).
-KMEB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mediebrief.js")
+# Tid (Chef 31/12, 4078 rød hos GitHub »ingen maaling« ved 390 og 1440): vejene køres i to halvdele pr. bredde (window.__DEL: 1 uden video, 2 kun videovejene), hver med 900000 i virtuelt budget og samme
+# rigtige tidsgrænse som IBTALSKIFT (240 s på Macen, 420 s på GitHub). Begge halvdele skal være OK, og tjekkene skal tilsammen være 40; ellers falder porten. Hver vej skriver »nået …«,
+# og mangler resultatet, vises den sidste »nået«-linje, så man kan se, hvor langt prøven kom.
+MEBTO="${TO/90/240}"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && MEBTO="${TO% *} 420"
 for MEBB in "390 844" "1440 940"; do
-  set -- $MEBB
-  RAAMEB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMEB" 2>&1)
-  UDMEB=$(echo "$RAAMEB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEDIEBRIEF' | grep -av 'INFO')
-  echo "${UDMEB:-SELE MEDIEBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
-  echo "$UDMEB" | grep -q "SELE MEDIEBRIEF OK" || HERO_OK=0
+  set -- $MEBB; MEBSUM=0; MEBOK=1
+  for MEBD in 1 2; do
+    KMEB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote('window.__DEL=' + sys.argv[2] + ';' + open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mediebrief.js" "$MEBD")
+    RAAMEB=$($MEBTO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=900000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMEB" 2>&1); MEBRC=$?
+    UDALLE=$(echo "$RAAMEB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEDIEBRIEF')
+    UDMEB=$(echo "$UDALLE" | grep -av 'INFO')
+    [ -z "$UDMEB" ] && UDMEB="SELE MEDIEBRIEF FEJL $1: ingen maaling i del $MEBD (Chrome sluttede med kode $MEBRC · $(echo "$UDALLE" | grep -a 'nået' | tail -1 | sed 's/^.*: nået/sidst nået/') · $(echo "$UDALLE" | grep -a 'forlades' | tail -1 | sed 's/^.*: siden/siden/') · Chrome: $(echo "$RAAMEB" | grep -aiE 'crash|oom|out of memory|uncaught|renderer' | tail -2 | tr '\n' ' ' | cut -c1-300))"
+    echo "$UDMEB" | sed "s/^/[kunde $1] /" | cut -c1-900
+    MEBN=$(echo "$UDMEB" | grep -ao "SELE MEDIEBRIEF OK [0-9]* $1:" | grep -o "OK [0-9]*" | grep -o "[0-9]*")
+    if [ -n "$MEBN" ]; then MEBSUM=$((MEBSUM + MEBN)); else MEBOK=0; fi
+  done
+  if [ "$MEBOK" = 1 ] && [ "$MEBSUM" = 40 ]; then echo "SELE MEDIEBRIEF OK $MEBSUM $1: begge halvdele, 40 tjek"; else echo "SELE MEDIEBRIEF FEJL $1: $MEBSUM af 40 tjek"; HERO_OK=0; fi
 done
 # CRMLEAD et omdøbt »Lead« er stadig et lead (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte »Lead« til »Ikke kontaktet«; fanen Leads blev tom, og Mails' »Alle kunder« rummede leads.
 # probe-crmlead.js: opdigtet liste som hendes (235 leads fra én kilde, 5 koblet til et køb, kunder, gamle kunder, tom status, gammelt »Lead«); Mails åbnet før CRM; to omdøbninger og genindlæsning — samme kontakter i Leads og Mails' grupper. Faldt på 4063.
