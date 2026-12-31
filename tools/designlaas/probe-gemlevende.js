@@ -2,6 +2,7 @@
    BRIEF_STATE efter await — rettede kunden noget, mens gemmet var på vej, blev det rettede udgangspunkt, selv om basen havde det gamle; næste gem troede, feltet var urørt,
    og hentede basens gamle tilbage. Prøven: opdigtet base (læs 300 ms, skriv 1500 ms), ret UNDER gemmet, vent på næste gem — det rettede skal stå i base og på skærm.
    (a) tekst i Idéen, (b) slet et cover, (c) skift format, (d) slet en slide, (e) en anden persons rettelse i et andet felt bevares, (f) to gem oven i hinanden. */
+try { window.addEventListener('pagehide', function () { console.log('SELE GEMLEVENDE INFO ' + innerWidth + ': siden forlades (' + String(location.href).slice(0, 160) + ') ved ' + Math.round(performance.now() / 1000) + ' sek.'); }); } catch (e) {}   /* forlades siden midt i prøven, siger den det */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0, info = [];
   var tjek = function (ok, t) { n++; if (!ok && fejl.indexOf(t) < 0) fejl.push(t); };
@@ -32,6 +33,7 @@ setTimeout(async function () {
   var sc = async function (navn, foer, under, mellem) {
     var id = 'gl' + navn; ny(id); try { if (BRIEF_ID) { await briefTilbage(); await V(400); } } catch (e) {} await aabn(id); beskeder = [];
     if (foer) foer(id); var p1 = gem(); await V(latL + Math.round(latS / 3)); if (under) under(id); await p1; if (mellem) mellem(id); await V(200); var p2 = gem(); await p2; await V(400);
+    console.log('SELE GEMLEVENDE INFO ' + B + ': nået ' + navn + ' ved ' + Math.round(performance.now() / 1000) + ' sek. virtuel tid');
     var b = DB[id].brief, s = BRIEF_STATE; info.push(navn + ': basen ' + JSON.stringify({ besk: b.beskrivelse, fmt: b.format, cover: (b.medier && b.medier.cover || []).length, slides: (b.slides || []).length, ht: b.hashtags }) + ' · skærmen ' + JSON.stringify({ besk: s.beskrivelse, fmt: s.format, cover: (s.medier && s.medier.cover || []).length, slides: (s.slides || []).length }));
     return { b: b, s: s };
   };
