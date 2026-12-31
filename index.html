@@ -30145,12 +30145,12 @@ const CV_STI_URL = {};   /* sti i lageret → adresse i fanen; deles af alle bri
    En slettet brief eller slide genopstår aldrig. Fejler gemningen, siges appens egen »Billedet kunne ikke gemmes. Prøv igen.« Spærre: FOTOBRIEF. */
 function cvFotoMaal() { try { if (!BRIEF_ID || (BRIEF_STATE && BRIEF_STATE.__fri)) return null; const B = BRIEF_STATE || {}; return { id: BRIEF_ID, kode: currentKode, n: Array.isArray(B.slides) ? B.slides.length : 0 }; } catch (e) { return null; } }
 const BRIEF_LUKKET_KOE = {};
-function briefLukketSkriv(id, aendr) {   /* én skrivning ad gangen pr. brief: næste læsning sker først, når den forrige er skrevet (ellers skriver den sidste den første væk) */
-  const p = (BRIEF_LUKKET_KOE[id] || Promise.resolve()).then(function () { return briefLukketSkrivNu(id, aendr); });
+function briefLukketSkriv(id, aendr, tekst) {   /* én skrivning ad gangen pr. brief: næste læsning sker først, når den forrige er skrevet (ellers skriver den sidste den første væk) */
+  const p = (BRIEF_LUKKET_KOE[id] || Promise.resolve()).then(function () { return briefLukketSkrivNu(id, aendr, tekst); });
   BRIEF_LUKKET_KOE[id] = p.catch(function () {});
   return p;
 }
-async function briefLukketSkrivNu(id, aendr) {
+async function briefLukketSkrivNu(id, aendr, tekst) {
   try {
     const rr = await sb.from("content_ideer").select("brief").eq("id", id).maybeSingle();
     if (rr && rr.error) throw rr.error;
@@ -30160,7 +30160,7 @@ async function briefLukketSkrivNu(id, aendr) {
     const ok = await ideUpdate(id, { brief: b });
     if (ok === false) throw new Error("ikke gemt");
     return true;
-  } catch (e) { try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (x) {} return false; }
+  } catch (e) { try { husBesked(tekst || "Billedet kunne ikke gemmes. Prøv igen."); } catch (x) {} return false; }
 }
 async function cvFotoOpload(k, url, maal) {
   maal = maal || cvFotoMaal(); if (!sb || !maal || !maal.id) return;   /* et frit billede lægger intet på en brief */
@@ -34520,7 +34520,7 @@ async function stbFri(i) {
   const e = ssListe()[i], l = stbLag(i); if (!e || !l || STB.arb["fri" + i]) return;
   if (l.fri) { stbHusk(i); l.vf = !l.vf; stbGeoFri(l, l.vf); stbAendret(i, true); return; }
   const im = stbBillede(l.sti); if (!im) { try { husBesked("Billedet er ikke hentet endnu. Prøv igen om lidt."); } catch (x) {} return; }
-  if (!sb || !BRIEF_ID) return; const briefId = BRIEF_ID, lagId = l.id;
+  if (!sb || !BRIEF_ID) return; const briefId = BRIEF_ID, lagId = l.id, n0 = ssListe().length;
   STB.arb["fri" + i] = true; ssLaes(); ssRerend();
   await new Promise(function (ok) { setTimeout(ok, 40); });   /* knappen naar at vise, at der arbejdes */
   let res = null; try { res = stbFriLaeg(im); } catch (x) { res = null; }
@@ -34533,9 +34533,11 @@ async function stbFri(i) {
   let up = null; try { up = await sb.storage.from(CV_LAGER).upload(sti, blob, { contentType: "image/png", upsert: false }); } catch (x) { up = { error: x }; }
   if (up && up.error) { faerdig(upFejlTekst(up.error, { name: "billede.png", size: blob.size, type: "image/png" }, "Billedet")); return; }
   SS_BLOB[sti] = URL.createObjectURL(blob); const fi = new Image(); fi.src = SS_BLOB[sti]; STB.img[sti] = fi; try { await fi.decode(); } catch (x) {}
-  if (String(BRIEF_ID) !== String(briefId)) { delete STB.arb["fri" + i]; return; }
+  const friLaeg = function (l2) { l2.fri = sti; l2.k = res.k; l2.ar0 = res.ar0; l2.vf = true; stbGeoFri(l2, true); };
+  /* MEDIEBRIEF: er hun gået til en anden brief, skrives det fritlagte billede ind i sin egen story gennem køen (før: »return«). Slettet scene eller billede genopstår ikke. */
+  if (String(BRIEF_ID) !== String(briefId)) { delete STB.arb["fri" + i]; await briefLukketSkriv(briefId, function (b) { const ls = Array.isArray(b.storyserie) ? b.storyserie : []; if (ls.length < n0 || !ls[i]) return false; const l3 = (ls[i].bl || []).find(function (x) { return x && x.id === lagId; }); if (!l3 || l3.fri) return false; friLaeg(l3); }); return; }
   const l2 = (ssListe()[i].bl || []).find(function (x) { return x.id === lagId; });
-  if (l2) { stbHusk(i); l2.fri = sti; l2.k = res.k; l2.ar0 = res.ar0; l2.vf = true; stbGeoFri(l2, true); ssGemSnart(); }
+  if (l2) { stbHusk(i); friLaeg(l2); ssGemSnart(); }
   faerdig("");
 }
 /* ---- FINGER OG MUS: flyt, hjoerner (computer), knib (telefon), midten og de andre billeder klikker paa plads ---- */
@@ -34787,16 +34789,19 @@ async function ssVideoVaelg(i, inp) {
   if (!/^(video|image)\//i.test(f.type || "")) { fejl("Vælg et billede eller en video. Filen er " + (f.type || "ukendt type") + "."); return; }
   if (f.size > SS_VIDEO_MAKS) { fejl("Filen er for stor (" + upMB(f.size) + "). Maks 100 MB."); return; }
   if (!sb || !BRIEF_ID) { fejl("Filen kan ikke gemmes lige nu."); return; }
-  const briefId = BRIEF_ID; const vid = await bsVirksomhedId(currentKode); if (!vid) { fejl("Filen kan ikke gemmes lige nu."); return; }
+  const briefId = BRIEF_ID, n0 = ssListe().length; const vid = await bsVirksomhedId(currentKode); if (!vid) { fejl("Filen kan ikke gemmes lige nu."); return; }
   ssLaes(); UP.ss[i] = { akt: true, pct: null, fejl: "" }; ssRerend();
   const ext = (String(f.name).match(/\.[A-Za-z0-9]{2,5}$/) || [".mp4"])[0].toLowerCase();
   const sti = vid + "/" + briefId + "/story-" + (i + 1) + "-" + Date.now() + ext;
   let up = null; try { up = await sb.storage.from(CV_LAGER).upload(sti, f, { contentType: f.type, upsert: false }); } catch (x) { up = { error: x }; }
   if (up && up.error) { fejl(upFejlTekst(up.error, f, "Filen")); return; }
   UP.ss[i] = { akt: false, pct: null, fejl: "" };
-  if (String(BRIEF_ID) !== String(briefId)) return;
-  const e = ssListe()[i]; if (!e) return; e.v = { sti: sti, navn: f.name, type: f.type, bytes: f.size };
-  ssRerend();
+  const v = { sti: sti, navn: f.name, type: f.type, bytes: f.size };
+  /* MEDIEBRIEF (REN FEJL 31/12, Ny kunde + Chef): storyens tomme billede og Baggrund › Upload (fotos og video). Er hun gået til en anden brief, skrives filen ind i sin egen
+     story gennem køen (før: »return« — filen lå i lageret, men storyen pegede aldrig på den). En slettet scene genopstår ikke. Åben brief: gemmes nu også selv (før kun ssRerend). */
+  if (String(BRIEF_ID) !== String(briefId)) { await briefLukketSkriv(briefId, function (b) { const l = Array.isArray(b.storyserie) ? b.storyserie : []; if (l.length < n0 || !l[i]) return false; l[i].v = v; }, "Filen kan ikke gemmes lige nu."); return; }
+  const e = ssListe()[i]; if (!e) return; e.v = v;
+  ssRerend(); ssGemSnart();
 }
 async function ssHentVideoer() {
   if (!sb) return;
@@ -34906,8 +34911,9 @@ async function opVideoVaelg(inp) {
   let up = null; try { up = await sb.storage.from(CV_LAGER).upload(sti, f, { contentType: f.type, upsert: false }); } catch (x) { up = { error: x }; }
   if (up && up.error) { fejl(upFejlTekst(up.error, f, "Videoen")); return; }
   UP.op = { akt: false, pct: null, fejl: "" };
-  if (String(BRIEF_ID) !== String(briefId)) return;
-  BRIEF_STATE.faerdigVideo = { sti: sti, navn: f.name, type: f.type, bytes: f.size };
+  const fv = { sti: sti, navn: f.name, type: f.type, bytes: f.size };
+  if (String(BRIEF_ID) !== String(briefId)) { await briefLukketSkriv(briefId, function (b) { b.faerdigVideo = fv; }, "Videoen kan ikke gemmes lige nu."); return; }   /* MEDIEBRIEF: ind i sin egen brief gennem køen */
+  BRIEF_STATE.faerdigVideo = fv;
   try { await saveBrief(true); } catch (x) {}
   opVideoRerend();
 }
@@ -34922,8 +34928,8 @@ function opVideoFjern() { if (!arkOk("opVideoFjern", arguments, { titel: "Fjern 
 /* ===== FLERE BILLEDER OG VIDEOER PÅ OPSLAGET (Ida 7/11: »så jeg altid kan lægge originalt billede ind uden tekst og original video uden tekst og så den færdige med tekst«) =====
    DATA: BRIEF_STATE.medier = { video: [..], cover: [..] } — hver {sti, navn, type, bytes, titel}. Den ene færdige video fra før (BRIEF_STATE.faerdigVideo) står uændret, hvor den stod,
    og vises som den første video — den røres aldrig. Hver fil har sin egen titel (kunden skriver den selv). Kun på Reel og Kort reel, kun på briefoversigten. */
-function opMedieListe(type) {
-  const B = BRIEF_STATE || {}, ud = [];
+function opMedieListe(type, B0) {
+  const B = B0 || BRIEF_STATE || {}, ud = [];
   if (type === "video" && B.faerdigVideo && B.faerdigVideo.sti) ud.push({ it: B.faerdigVideo, gl: true });
   const ek = (B.medier && Array.isArray(B.medier[type])) ? B.medier[type] : [];
   ek.forEach(function (x, i) { if (x && x.sti) ud.push({ it: x, gl: false, i: i }); });
@@ -34969,13 +34975,17 @@ async function opMedieVaelg(inp, type) {
   let up = null; try { up = await sb.storage.from(CV_LAGER).upload(sti, f, { contentType: f.type || undefined, upsert: false }); } catch (x) { up = { error: x }; }
   if (up && up.error) { fejl(upFejlTekst(up.error, f, video ? "Videoen" : "Billedet")); return; }
   UP["m_" + type] = { akt: false, pct: null, fejl: "" };
-  if (String(BRIEF_ID) !== String(briefId)) return;
   const ny = { sti: sti, navn: f.name, type: f.type, bytes: f.size };
-  const liste = opMedieListe(type);
-  if (ix > -1 && liste[ix]) {
-    const e = liste[ix], opd = Object.assign({}, e.it, ny);   /* titlen følger med ved Skift */
-    if (e.gl) BRIEF_STATE.faerdigVideo = opd; else BRIEF_STATE.medier[type][e.i] = opd;
-  } else { BRIEF_STATE.medier = BRIEF_STATE.medier || {}; (BRIEF_STATE.medier[type] = BRIEF_STATE.medier[type] || []).push(ny); }
+  const laeg = function (B) {   /* samme indgreb på den åbne og på en lukket brief */
+    const liste = opMedieListe(type, B);
+    if (ix > -1) { if (!liste[ix]) return false;   /* den fil, hun skiftede, er slettet imens: intet genopstår */
+      const e = liste[ix], opd = Object.assign({}, e.it, ny);   /* titlen følger med ved Skift */
+      if (e.gl) B.faerdigVideo = opd; else B.medier[type][e.i] = opd;
+    } else { B.medier = B.medier || {}; (B.medier[type] = B.medier[type] || []).push(ny); }
+  };
+  /* MEDIEBRIEF (REN FEJL 31/12, Ny kunde + Chef): coverbilledets tomme felt og opslagets medier. Er hun gået til en anden brief, skrives filen ind i sin egen brief gennem køen (før: »return«). */
+  if (String(BRIEF_ID) !== String(briefId)) { window.__OP_IX = -1; if (inp) inp.value = ""; await briefLukketSkriv(briefId, laeg, (video ? "Videoen" : "Billedet") + " kan ikke gemmes lige nu."); return; }
+  if (laeg(BRIEF_STATE) === false) { window.__OP_IX = -1; if (inp) inp.value = ""; opMedieRerend(type); return; }
   window.__OP_IX = -1; if (inp) inp.value = "";
   try { await saveBrief(true); } catch (x) {}
   opMedieRerend(type);
