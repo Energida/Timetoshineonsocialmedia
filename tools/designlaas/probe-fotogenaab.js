@@ -110,10 +110,10 @@ setTimeout(async function () {
     /* BRIEF-AUTOGEM-TAB-VED-SKIFT (Byggetråden + Chef 31/12): hun skriver i A, og inden autogemmet (1200 ms) åbner hun B — eller A igen */
     var auto = async function (navn, ms, vej) {
       var A = 'fa' + navn + 'A', Bb = 'fa' + navn + 'B', v = 'Skrevet i ' + navn; ny(A, briefFor('Karrusel'), 'Karrusel'); ny(Bb, briefFor('Karrusel'), 'Karrusel');
-      try { if (BRIEF_ID) await tilForsiden(); } catch (e) {} await aabn(A);
+      try { if (BRIEF_ID) await tilForsiden(); } catch (e) {} await aabn(A); await V(1500);   /* den friske hentning (briefFriskTjek) har tegnet briefen igen, før hun skriver */
       var sendt = false, iu1 = ideUpdate; ideUpdate = function (id, pt) { try { if (String(id) === A && pt && pt.brief && pt.brief.beskrivelse === v) sendt = true; } catch (e) {} return iu1.apply(this, arguments); };
       var el = document.getElementById('bf_beskrivelse'); if (!el) { info.push(navn + ': intet felt bf_beskrivelse'); ideUpdate = iu1; return; }
-      el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); await V(ms);
+      el.focus(); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); var vent0 = typeof BRIEF_AUTOTIMER !== 'undefined' && !!BRIEF_AUTOTIMER; if (!vent0) info.push(navn + ': autogemmet ventede ikke efter skrivningen'); await V(ms);
       if (vej === 'B') { IDEER = IDEER.filter(function (x) { return x.id !== Bb; }).concat([kopi(DB[Bb])]); openBriefSide(Bb); info.push(navn + ': B åbnet (BRIEF_ID ' + BRIEF_ID + ')'); } else { try { await tilForsiden(); } catch (e) {} openBriefSide(A); }
       await V(300); var skaerm = vej === 'A' ? (BRIEF_STATE || {}).beskrivelse : null;
       await V(3000); ideUpdate = iu1;
