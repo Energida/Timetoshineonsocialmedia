@@ -67391,7 +67391,7 @@ let KALFL_KLIP_MO = null, KALFL_KLIP_RAF = 0, KALFL_KLIP_TO = 0;
    · nye titler halveres med canvas measureText i samme skrift (versaler og bogstavafstand regnet med) — ingen layout i løkken — og hvert canvas-klip kontrolleres derefter i siden
      samlet: det valgte klip skal passe, og ét tegn mere må ikke. Giver canvas et andet klip end siden, falder netop den titel tilbage til sidens egen binære søgning, så klippet er det samme tegn for tegn.
    Spærrer: KALFL-SKIFT (hvert skift mod live), KALFLKLIPN, KALUDGAVE1, TITELNY. */
-const KALFL_KLIP_GEM = new Map();
+const KALFL_KLIP_GEM = new Map(); const KALFL_KLIP_SIST = new Map();
 let KALFL_KLIP_CTX = null;
 try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { KALFL_KLIP_GEM.clear(); }); } catch (e) {}
 function kalflKlipBredde(c, t) { try { if (!KALFL_KLIP_CTX) KALFL_KLIP_CTX = document.createElement("canvas").getContext("2d"); const x = KALFL_KLIP_CTX; x.font = c.font; const ls = parseFloat(c.letterSpacing) || 0;
@@ -67445,7 +67445,8 @@ function kalflKlip() {
     window.__KALFL_KLIP_DOM = (window.__KALFL_KLIP_DOM || 0) + dom.length;
     /* 6 · data-klip og gemmet */
     syn.forEach(function (j) { if (j.ud === undefined) return; if (j.ud === j.hel) { if (j.el.hasAttribute("data-klip")) j.el.removeAttribute("data-klip"); } else if (j.el.getAttribute("data-klip") !== j.ud) j.el.setAttribute("data-klip", j.ud);
-      if (j.g === undefined) KALFL_KLIP_GEM.set(j.n, j.ud); });
+      if (j.g === undefined) KALFL_KLIP_GEM.set(j.n, j.ud); KALFL_KLIP_SIST.set(j.hel + "\u0001" + kalflKlipSted(j.el), j.ud); });
+    if (KALFL_KLIP_SIST.size > 6000) KALFL_KLIP_SIST.clear();
     if (KALFL_KLIP_GEM.size > 6000) KALFL_KLIP_GEM.clear();
   } catch (e) {}
   kalflSjTekst();
@@ -67469,13 +67470,20 @@ function kalflSjTekst() {
     });
   } catch (e) {}
 }
+/* KALFL-SKIFT: en ny tegning får straks (før layout, uden at måle) det klip, titlen sidst fik samme sted — så finder klippet i næste billede værdien allerede skrevet og skriver intet,
+   og siden lægges kun ud én gang. Klippet i rAF kontrollerer stadig hver titel mod bredden og retter den i samme billede, hvis pladsen er en anden. */
+function kalflKlipSted(el) { const s = el.closest("#screen3,#screen8"); return (s ? s.id : "") + "\u0001" + el.className + "\u0001" + (el.parentNode ? el.parentNode.className : ""); }
+function kalflKlipForskriv() { try { if (!kalflTil() || !KALFL_KLIP_SIST.size) return;
+  [].forEach.call(document.querySelectorAll(KALFL_KLIP_SEL), function (el) { if (el.hasAttribute("data-hel")) return; const hel = el.textContent, u = KALFL_KLIP_SIST.get(hel + "\u0001" + kalflKlipSted(el));
+    if (u === undefined || u === hel) return; el.setAttribute("data-hel", hel); el.setAttribute("data-klip", u); el.title = hel; el.textContent = u; });
+  if (KALFL_KLIP_MO) KALFL_KLIP_MO.takeRecords(); } catch (e) {} }
 function kalflKlipPlan() { try { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO);
   /* KALFLKLIPN (Chef 30/12; målt i KALDIAG3: et planlagt rAF kørte ikke på 2100 ms i virtuel tid, og titlen stod uklippet): rAF og en reserve på 50 ms — den første kører klippet og aflyser den anden, så der er præcis ét klip pr. ændring */
   const koer = function () { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO); KALFL_KLIP_RAF = 0; KALFL_KLIP_TO = 0; kalflKlip(); };
   KALFL_KLIP_RAF = requestAnimationFrame(koer); KALFL_KLIP_TO = setTimeout(koer, 50); } catch (e) {} }
 try { window.addEventListener("resize", function () { try { [].forEach.call(document.querySelectorAll("[data-hel]"), function (el) { if (el.matches(KALFL_KLIP_SEL)) el.textContent = el.getAttribute("data-hel"); }); } catch (e) {} kalflKlipPlan(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(kalflKlipPlan); } catch (e) {}
 (function kalflKlipVagt() { try { const sider = ["screen3", "screen8"].map(function (id) { return document.getElementById(id); }).filter(Boolean); if (sider.length < 2) { setTimeout(kalflKlipVagt, 300); return; }
-  KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); }); kalflKlipPlan(); } catch (e) {} })();
+  KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipForskriv(); kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); }); kalflKlipPlan(); } catch (e) {} })();
 function hfOvkUd(h) { const m = /^<section class="hf-blok ([^"]*)"><div class="hf-top">(<h2 class="hf-dh">[\s\S]*?<\/h2>)<\/div>([\s\S]*)<\/section>$/.exec(String(h || "")); if (!m) return h; const nR = (m[3].match(/class="hf-rk[" ]/g) || []).length; return '<section class="hf-blok ' + m[1] + ' hf-ovk ' + (nR === 1 ? 'hf-ovk-en' : (nR ? 'hf-ovk-fler' : 'hf-ovk-tom')) + '">' + m[2].replace('class="hf-dh"', 'class="hf-dh hf-dh-ud"') + '<div class="hf-ovk-fl">' + m[3] + '</div></section>'; }
 /* HJOVK · »KOMMENDE AFTALER« PÅ FORSIDEN (Le Chef 23/12: Acorns' møde 29/12 stod ingen steder på forsiden; låsene 26/9 »kommende aftaler er øverst i højre side efterfulgt af to-do« og 29/9
    »ugens contentplanlægning skal altid fremgå i kommende aktiviteter … dagens møde står der, til det er slut«). Samme form som »Kommende opslag«: forsidens datobrik (hfDatoKasse), titel og fx »Tirsdag kl. 10.00–11.00«.
