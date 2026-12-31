@@ -422,6 +422,15 @@ done
 RAAG=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=1480,940 --virtual-time-budget=400000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/genstart.html" 2>&1)
 UDG=$(echo "$RAAG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE GENSTART')
 echo "${UDG:-SELE GENSTART FEJL: ingen maaling}"
+# CRMAABNING aabningsbilledet venter paa sidens indhold, ikke paa sikkerhedsnettet (REN FEJL 30/12, Ny kunde via Chef: CRM laa bag billedet i ca. 8,5 sek. ved hver genindlaesning)
+# aabning.html genstarter appen RIGTIGT paa 14 Backstage-sider (1200 og 390) og kundeappens Hjem (390) med 600 opdigtede kontakter, 40 rum og 250 ms svartid. Faldt paa 4068 (crm 9050 ms).
+for ABB in "dash 1200 900" "dash 390 844" "kunde 390 844"; do
+  set -- $ABB
+  RAAAB=$(${TO/90/240} "$C" $HL --no-sandbox --disable-gpu --window-size=$(($2+40)),$(($3+60)) --virtual-time-budget=600000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/aabning.html?hvem=$1&bred=$2&hoej=$3&selelat=250" 2>&1)
+  UDAB=$(echo "$RAAAB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMAABNING' | grep -av 'INFO')
+  echo "${UDAB:-SELE CRMAABNING FEJL $2: ingen maaling ($1)}" | sed "s/^/[$1 $2] /" | cut -c1-900
+  echo "$UDAB" | grep -q "SELE CRMAABNING OK" || HERO_OK=0
+done
 # ENS-PORTEN FOR BRIEFEN (17/9, Idas ord: »inden der bygges noget, kontrolleres systemet for hvordan de andre funktioner omkring ser ud«):
 # briefen paa 1440 — forsiden + alle skrivetrin — piller, chips, versaler, fliser, felter og bjaelker skal vaere ens, og intet maa vaere rosa.
 K3=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-brief.js")
