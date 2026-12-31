@@ -67393,7 +67393,7 @@ let KALFL_KLIP_MO = null, KALFL_KLIP_RAF = 0, KALFL_KLIP_TO = 0;
    Spærrer: KALFL-SKIFT (hvert skift mod live), KALFLKLIPN, KALUDGAVE1, TITELNY. */
 const KALFL_KLIP_GEM = new Map(); const KALFL_KLIP_SIST = new Map();
 let KALFL_KLIP_CTX = null;
-try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { KALFL_KLIP_GEM.clear(); }); } catch (e) {}
+try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function () { KALFL_KLIP_GEM.clear(); try { KALFL_KLIP_SIST.clear(); KALFL_SJ_GEM.clear(); } catch (e) {} }); } catch (e) {}
 function kalflKlipBredde(c, t) { try { if (!KALFL_KLIP_CTX) KALFL_KLIP_CTX = document.createElement("canvas").getContext("2d"); const x = KALFL_KLIP_CTX; x.font = c.font; const ls = parseFloat(c.letterSpacing) || 0;
   if ("letterSpacing" in x) { x.letterSpacing = ls ? ls + "px" : "0px"; } const tt = c.textTransform === "uppercase" ? t.toUpperCase() : (c.textTransform === "lowercase" ? t.toLowerCase() : t);
   return x.measureText(tt).width + (("letterSpacing" in x) ? 0 : ls * [...tt].length); } catch (e) { return NaN; } }
@@ -67458,16 +67458,21 @@ function kalflSkaar(hel, k) { return hel.slice(0, k).replace(/[\s·,.:;–-]+$/,
    står alle ugens søjlenavne som almindelig grå tekst uden ramme (samme skrift og farve som »Planlagt«, ingen ekstra bogstavafstand), højst to linjer; ellers står mærket som chip. Alle mærker i ugen ens.
    Klassen kalfl-sjtekst sættes på kalendersiden; kun med kontakten. Spærre: KALSOEJLE (1200, 1280, 1366, 1440, 1920). */
 function kalflSjLinjer(el) { const r = document.createRange(); r.selectNodeContents(el); const tops = []; [].forEach.call(r.getClientRects(), function (q) { if (q.width > 0.5 && !tops.some(function (t) { return Math.abs(t - q.top) < 3; })) tops.push(q.top); }); return tops.length; }
+const KALFL_SJ_GEM = new Map();
 function kalflSjTekst() {
   try {
     const til = kalflTil(), chips = [].slice.call(document.querySelectorAll(".uge-op.kalfl .uge-chip")), rod = [];
     if (!til) { [].forEach.call(document.querySelectorAll(".kalfl-sjtekst"), function (r) { r.classList.remove("kalfl-sjtekst"); }); return; }
     chips.forEach(function (c) { const r = c.closest('[id^="screen"]') || document.body; if (rod.indexOf(r) < 0) rod.push(r); });
     rod.forEach(function (r) {
-      const syn = chips.filter(function (c) { return r.contains(c) && c.getClientRects().length && c.getBoundingClientRect().width > 0; });
+      /* KALFL-SKIFT (31/12): svaret huskes pr. side, vinduesbredde, visning og chippernes tekster — så tages klassen ikke af og på (to ekstra layouts af hele siden) ved hver tegning, når svaret kendes */
+      const egne = chips.filter(function (c) { return r.contains(c); }), n = r.id + "\u0001" + window.innerWidth + "\u0001" + (typeof CAL_VISNING !== "undefined" ? CAL_VISNING : "") + "\u0001" + egne.map(function (c) { return c.textContent; }).join("\u0002");
+      const kendt = KALFL_SJ_GEM.get(n); if (kendt !== undefined) { if (r.classList.contains("kalfl-sjtekst") !== kendt) r.classList.toggle("kalfl-sjtekst", kendt); return; }
+      const syn = egne.filter(function (c) { return c.getClientRects().length && c.getBoundingClientRect().width > 0; });
       if (!syn.length) return;   /* skjult side: behold, til den ses */
       r.classList.remove("kalfl-sjtekst");
-      if (syn.some(function (c) { return kalflSjLinjer(c) > 1; })) r.classList.add("kalfl-sjtekst");
+      const to = syn.some(function (c) { return kalflSjLinjer(c) > 1; }); if (to) r.classList.add("kalfl-sjtekst");
+      KALFL_SJ_GEM.set(n, to); if (KALFL_SJ_GEM.size > 500) KALFL_SJ_GEM.clear();
     });
   } catch (e) {}
 }
