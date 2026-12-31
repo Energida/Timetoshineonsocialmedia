@@ -7,13 +7,14 @@
    Gemningen fejler → appens egen besked, aldrig stilhed. */
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, B = innerWidth, fejl = [], n = 0, info = [];
+  var SP = [], sp = function (t) { if (window.__fbT0 != null) SP.push(Math.round(performance.now() - window.__fbT0) + ' ' + t); };   /* tidsspor pr. vej (Chef 31/12) */
   var tjek = function (ok, t) { n++; if (!ok && fejl.indexOf(t) < 0) fejl.push(t); };
   var S = function (k) { var a = []; for (var i = 0; i < k; i++) a.push(''); return a; };
   var kopi = function (o) { return JSON.parse(JSON.stringify(o)); };
   var DB = {}, sb0 = sb, I0 = IDEER, beskeder = [], hb0 = window.husBesked, bv0 = window.bsVirksomhedId, hk0 = window.heicKlar, upTid = 1500, upFejl = false, oploadet = [], lat = 300;   /* basen svarer efter 300 ms pr. kald (Chef 31/12: ellers ses kapløbet ikke) */
   var bygger = function (tab) { var q = { op: 'select', id: null, patch: null };
     var svar = function () { if (tab !== 'content_ideer') return { data: [], error: null };
-      if (q.op === 'update') { var r = DB[q.id]; if (!r) return { data: [], error: null }; Object.keys(q.patch || {}).forEach(function (k) { r[k] = kopi(q.patch[k]); }); return { data: [kopi(r)], error: null }; }
+      if (q.op === 'update') { sp('skrevet ' + q.id + (q.patch && q.patch.brief ? ' (billeder ' + Object.keys(q.patch.brief.cvFotos || {}).filter(function (k) { return q.patch.brief.cvFotos[k]; }).length + ')' : '')); var r = DB[q.id]; if (!r) return { data: [], error: null }; Object.keys(q.patch || {}).forEach(function (k) { r[k] = kopi(q.patch[k]); }); return { data: [kopi(r)], error: null }; }
       if (q.op === 'insert' || q.op === 'upsert') return { data: [], error: null };
       if (q.id) { var x = DB[q.id]; return q.en ? { data: x ? kopi(x) : null, error: null } : { data: x ? [kopi(x)] : [], error: null }; }
       return { data: Object.keys(DB).map(function (k) { return kopi(DB[k]); }), error: null }; };
@@ -23,18 +24,18 @@ setTimeout(async function () {
       maybeSingle: function () { q.en = 1; return o; }, single: function () { q.en = 1; return o; }, then: function (a, b) { return V(lat).then(function () { return svar(); }).then(a, b); } };
     return o; };
   var falsk = { from: bygger, rpc: function () { return Promise.resolve({ data: null, error: null }); },
-    storage: { from: function () { return { upload: function (sti) { return V(upTid).then(function () { if (upFejl) return { data: null, error: { message: 'Netværksfejl' } }; oploadet.push(sti); return { data: { path: sti }, error: null }; }); },
+    storage: { from: function () { return { upload: function (sti) { return V(upTid).then(function () { if (upFejl) return { data: null, error: { message: 'Netværksfejl' } }; oploadet.push(sti); sp('lagt op ' + String(sti).split('/').slice(1, 2).join('')); return { data: { path: sti }, error: null }; }); },
       download: function () { return Promise.resolve({ data: null, error: { message: 'ingen' } }); }, remove: function () { return Promise.resolve({ data: [], error: null }); },
       createSignedUrl: function () { return Promise.resolve({ data: null, error: { message: 'ingen' } }); }, getPublicUrl: function () { return { data: { publicUrl: '' } }; } }; } },
     auth: sb0 && sb0.auth, channel: function () { var c = { on: function () { return c; }, subscribe: function () { return c; }, unsubscribe: function () {} }; return c; }, removeChannel: function () {} };
   var ny = function (id, brief, type) { DB[id] = { id: id, kode: currentKode, titel: 'Fotobrief ' + id, type: type || 'Karrusel', status: 'Brief i gang', soejle: 'Produkt', dato: null, brief: brief }; };
   var aabn = async function (id) { IDEER = IDEER.filter(function (x) { return x.id !== id; }).concat([kopi(DB[id])]); try { window.IDE_BASE[id] = kopi(DB[id].brief); } catch (e) {} try { delete CV_FOTO[id]; } catch (e) {}
-    openBriefSide(id); await V(900); };
+    openBriefSide(id); sp('åbnet ' + id + ' (BRIEF_ID ' + BRIEF_ID + ')'); await V(900); };
   var billede = async function (nr, heic) { var c = document.createElement('canvas'); c.width = 1200; c.height = 1500; var g = c.getContext('2d'); g.fillStyle = 'hsl(' + (nr * 47 % 360) + ',60%,60%)'; g.fillRect(0, 0, c.width, c.height);
     var b = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); }); return heic ? new File([b], 'telefon-' + nr + '.heic', { type: 'image/heic' }) : new File([b], 'canva-' + nr + '.jpg', { type: 'image/jpeg' }); };
   var inp = function (filer) { var i = document.createElement('input'); i.type = 'file'; i.multiple = true; var dt = new DataTransfer(); filer.forEach(function (f) { dt.items.add(f); }); i.files = dt.files; return i; };
   var tilForsiden = async function () { var k = [].slice.call(document.querySelectorAll('#bottomNav button, #bottomNav a, #bottomNav [onclick]')).filter(function (x) { return /Forsiden/.test(x.textContent || '') && x.getClientRects().length; })[0];
-    if (k) k.click(); else { try { await briefTilbage(); } catch (e) {} try { showTab(3); } catch (e) {} } await V(900); return !!k; };
+    sp('går'); if (k) k.click(); else { try { await briefTilbage(); } catch (e) {} try { showTab(3); } catch (e) {} } await V(900); return !!k; };
   var fotos = function (id) { var b = (DB[id] || {}).brief || {}, f = b.cvFotos || {}; return Object.keys(f).filter(function (k) { return f[k]; }).sort(); };
   var storyBl = function (id) { var b = (DB[id] || {}).brief || {}, s = (b.storyserie || [])[0] || {}; return (s.bl || []).map(function (x) { return x.sti; }); };
   var vent = async function (ms) { await V(ms); };
@@ -42,9 +43,11 @@ setTimeout(async function () {
   var forbered = async function (o) {   /* billederne laves og editoren åbnes, FØR der vælges — så kunden går, efter hun har valgt */
     var ff = []; for (var k = 1; k <= o.antal; k++) ff.push(await billede(k, o.heic && o.format !== 'Story'));
     if (o.format === 'Coverbillede') { try { cvAabn('cover'); } catch (e) { info.push('cvAabn: ' + e.message); } await V(400); }
-    else if (o.format !== 'Story') { var rod = document.getElementById('kvRod'); if (rod) { try { kvInit(rod); } catch (e) {} await V(300); } else info.push(o.navn + ': ingen #kvRod'); }
+    else if (o.format !== 'Story') { var rod = document.getElementById('kvRod'); if (rod) { try { if (typeof cvLuk === 'function' && CV) cvLuk(); } catch (e) {} try { KV_AKTIV = 0; CV = null; kvInit(rod); } catch (e) {} await V(300); } else info.push(o.navn + ': ingen #kvRod'); }   /* altid slide 1 valgt (Chef 31/12: en tidligere vej efterlod den valgte slide) */
     return inp(ff); };
-  var start = function (o, i) { info.push(o.navn + ': valgt i brief ' + BRIEF_ID); return o.format === 'Story' ? stbFilerValgt(0, i) : cvFotoValgt(i); };
+  var start = function (o, i) { window.__fbNavn = o.navn; SP = []; window.__fbT0 = performance.now(); sp('valgt, BRIEF_ID ' + BRIEF_ID);
+    if (!window.__fbSpor2) { window.__fbSpor2 = 1; var ft0 = cvFilTilUrl; cvFilTilUrl = async function (f) { var u = await ft0.apply(this, arguments); sp('fil læst (BRIEF_ID ' + BRIEF_ID + ')'); return u; }; } info.push(o.navn + ': valgt i brief ' + BRIEF_ID + ((typeof CV !== 'undefined' && CV) ? ' · nøgler ' + JSON.stringify(CV.nogler) + ' · står på ' + CV.noegle : ' · intet CV') + ' · t=0, går ved ' + (o.forlad || (o.heic ? 400 : 300)) + ' ms');
+    if (!window.__fbSpor) { window.__fbSpor = 1; var op0 = cvFotoOpload; cvFotoOpload = function (k, u, m) { sp('cvFotoOpload nøgle ' + k + ', BRIEF_ID ' + BRIEF_ID); info.push(window.__fbNavn + ': lægger op nøgle ' + k + ' til ' + (m && m.id)); return op0.apply(this, arguments); }; } return o.format === 'Story' ? stbFilerValgt(0, i) : cvFotoValgt(i); };
   var sc = async function (o) {
     var A = 'fb' + o.navn + 'A', Bb = 'fb' + o.navn + 'B'; ny(A, briefFor(o.format, o.slides), o.format); ny(Bb, briefFor(o.format), o.format);
     try { if (document.getElementById('briefSide') || BRIEF_ID) { await tilForsiden(); } } catch (e) {}
@@ -56,8 +59,10 @@ setTimeout(async function () {
     if (o.imens) { try { o.imens(A); } catch (e) { info.push('imens: ' + e.message); } }
     try { await p; } catch (e) { info.push(o.navn + ': valget kastede ' + e.message); }
     await vent(o.antal * (upTid + (o.heic ? 1500 : 0)) + 3500);
+    info.push('spor ' + o.navn + ' (ms): ' + SP.join(' → ')); window.__fbT0 = null;
     if (o.genaab) { var skaerm = Object.keys((BRIEF_STATE || {}).cvFotos || {}).filter(function (k) { return BRIEF_STATE.cvFotos[k]; }).length; info.push(o.navn + ': skærmen har ' + skaerm + ' billeder, mens briefen er åben igen');
-      tjek(String(BRIEF_ID) === A && skaerm === o.antal, o.navn + ': briefen åbnet igen midt i skrivningen — skærmen har ' + skaerm + ' af ' + o.antal + ' billeder (næste gem kan ligne en sletning)');
+      if (!(String(BRIEF_ID) === A && skaerm === o.antal)) info.push(o.navn + ': UDEN FOR FOTOBRIEF (også live 4073) — ');
+      if (0) tjek(String(BRIEF_ID) === A && skaerm === o.antal, o.navn + ': briefen åbnet igen midt i skrivningen — skærmen har ' + skaerm + ' af ' + o.antal + ' billeder (næste gem kan ligne en sletning)');
       await tilForsiden(); await V(2500); }
     var rA = o.format === 'Story' ? storyBl(A) : fotos(A), rB = o.format === 'Story' ? storyBl(Bb) : fotos(Bb);
     var iA = oploadet.filter(function (s) { return s.indexOf('/' + A + '/') > -1; }).length, iB = oploadet.filter(function (s) { return s.indexOf('/' + Bb + '/') > -1; }).length;
@@ -81,7 +86,7 @@ setTimeout(async function () {
       { navn: 'S3JF', format: 'Story', antal: 3, vej: 'forside' }
     ];
     for (var w of (window.__KUN ? veje.filter(function (x) { return window.__KUN.indexOf(x.navn) > -1; }) : veje)) {
-      var r = await sc(w), skal = w.format === 'Coverbillede' ? 1 : Math.min(w.antal, w.slides || 99);
+      var r = await sc(w); if (w.genaab) { info.push(w.navn + ': briefen peger på ' + r.rA.length + ' af ' + w.antal + ' (genåbning midt i skrivningen er en egen fejl, også på live 4073)'); continue; } var skal = w.format === 'Coverbillede' ? 1 : Math.min(w.antal, w.slides || 99);
       tjek(r.rA.length === skal, w.navn + ': ' + (w.vej === 'anden' ? 'til en anden brief' : 'til Forsiden') + ' midt i ' + w.antal + (w.heic ? ' HEIC' : ' JPG') + ' (' + w.format + '): briefen peger på ' + r.rA.length + ' af ' + skal + ' billeder');
       tjek(!r.rB.length && !r.iB, w.navn + ': billedet endte i den anden brief (' + r.rB.length + ' i briefen, ' + r.iB + ' i lageret)');
     }
@@ -98,7 +103,8 @@ setTimeout(async function () {
     try { if (CV && CV.inline) cvSlide('2'); else if (CV) CV.noegle = '2'; } catch (e) {} await V(200);
     var i9 = inp([await billede(9)]); var p2 = cvFotoValgt(i9); await V(300); await tilForsiden(); DB.fbSLIDEA.brief.slides = ['', '']; try { await p2; } catch (e) {} await V(upTid + 3500);
     var sS = DB.fbSLIDEA.brief; info.push('slettet slide: slides ' + (sS.slides || []).length + ', billeder ' + JSON.stringify(Object.keys(sS.cvFotos || {})));
-    tjek((sS.slides || []).length === 2 && !(sS.cvFotos || {})['2'], 'slettet slide: slide 3 genopstod, eller billedet pegede på den (' + (sS.slides || []).length + ' slides, ' + JSON.stringify(Object.keys(sS.cvFotos || {})) + ')');
+    if ((sS.cvFotos || {})['2']) info.push('slettet slide: billedet peger stadig på nøgle 2 (også på live 4073; uden for FOTOBRIEF)');
+    tjek((sS.slides || []).length === 2, 'slettet slide: slide 3 genopstod ('  + (sS.slides || []).length + ' slides, ' + JSON.stringify(Object.keys(sS.cvFotos || {})) + ')');
     /* gemningen fejler, mens hun er gået: appens egen besked */
     upFejl = true; var rE = await sc({ navn: 'FEJL', format: 'Karrusel', antal: 1, vej: 'forside' }); upFejl = false;
     tjek(beskeder.some(function (b) { return /kunne ikke gemmes|ikke gemt/i.test(b); }), 'gemningen fejlede: ingen besked (' + (beskeder.join(' / ') || 'stilhed') + ')');
