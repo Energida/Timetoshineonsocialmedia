@@ -36,8 +36,7 @@ setTimeout(async function () {
       var a = fra[s[0]] || [], b = til[s[0]] || [];
       maal.push(s[0] + " " + a.length + "/" + b.length);
       if (s[1] !== 31 && !a.length) fejl.push(s[0] + ": ingen datobrik at måle — prøven måler ikke det, den skal");
-      /* KUN DEN GODKENDTE DATOFLISE (Idas klik 30/12 via Chef: »Ja, ret de to tjek«): med KALFLISER tændt må kundens side vise netop datoFlise() med klassen kalfl-df; enhver anden dato-flise falder stadig */
-      b.forEach(function (x) { if (/class="dato-flise/.test(x) && !(typeof kalflTil === "function" && kalflTil() && /^<span class="dato-flise kalfl-df">/.test(x))) fejl.push(s[0] + ": HJOVS tændt tegner Backstages datoflise på kundens side: " + x.slice(0, 120)); });
+      b.forEach(function (x) { if (/class="dato-flise/.test(x)) fejl.push(s[0] + ": HJOVS tændt tegner Backstages datoflise på kundens side: " + x.slice(0, 120)); });
       if (a.length !== b.length) fejl.push(s[0] + ": " + a.length + " datobrikker slukket, " + b.length + " tændt");
       for (var i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) { fejl.push(s[0] + ": datobrik " + (i + 1) + " skifter med HJOVS: »" + a[i].slice(0, 140) + "« → »" + b[i].slice(0, 140) + "«"); break; }
     });

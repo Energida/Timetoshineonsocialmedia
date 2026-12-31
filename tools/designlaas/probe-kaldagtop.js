@@ -36,9 +36,7 @@ setTimeout(async function () {
       /* HJOVK PÅ COMPUTEREN (Le Chef 24/12): ugens hoved skriver måneden på dansk (»dec.«, Idas datoflise-regel 24/12); storyens flise har ingen chip med storyens titel
          (Ida 22/12: »chippen her opbygning til deling skal fjernes når det skal være titlen«), etiketten er »STORY · navn« (typen i versaler, navnet almindeligt) og status står under titlen */
       var sid = "kdt-story-" + Date.now(), iso0 = huIso(new Date());
-      /* KALFLISER-AFLØSER (Chef 30/12; KUN med kontakten tændt — slukket måles alt som før): storyen hører til prøvens opslag, og flisen viser »3 stories · <opslagets titel>« og ingen status (Ida 22/12: »der skal ikke status på story...«) */
-      var KF = typeof kalflTil === "function" && kalflTil();
-      try { IDEER.push({ id: sid, type: "Story", titel: "Opbygning til deling", dato: iso0, status: "Ikke startet", brief: Object.assign({ hvemPerson: "Ida", storytype: "opbygning", storyserie: [{ t: "a" }, { t: "b" }, { t: "c" }] }, KF && op ? { forOpslag: op.id } : {}) }); } catch (e) {}
+      try { IDEER.push({ id: sid, type: "Story", titel: "Opbygning til deling", dato: iso0, status: "Ikke startet", brief: { hvemPerson: "Ida", storytype: "opbygning", storyserie: [{ t: "a" }, { t: "b" }, { t: "c" }] } }); } catch (e) {}
       try { HJOVK_TAENDT = true; } catch (e) {} try { localStorage.setItem("hjovk", "1"); } catch (e) {}
       showTab(8); await V(1500);
       var um = [].filter.call(document.querySelectorAll("#screen8 .uge-dag .uge-mdr"), function (x) { return x.getBoundingClientRect().width > 0; }).map(function (x) { return (x.textContent || "").trim(); });
@@ -51,11 +49,7 @@ setTimeout(async function () {
         tjek(dob.length === 0, "HJOVK 1440: storyens flise har chippen »" + tt + "« under titlen »" + tt + "« (dobbelt indhold)");
         var et = sk.querySelector(".uge-et"), ei = et ? (et.innerText || "").replace(/\s+/g, " ").trim() : "";
         tjek(/^STORY · [A-ZÆØÅ][a-zæøå]/.test(ei), "HJOVK 1440: etiketten er ikke »STORY · navn« (" + ei + ")");
-        if (!KF) tjek(/Ikke startet · 3 stories/.test(sk.innerText || ""), "HJOVK 1440: status »Ikke startet · 3 stories« står ikke på storyens flise (" + (sk.innerText || "").replace(/\s+/g, " ").trim() + ")");
-        else { var an = sk.querySelector(".kalfl-antal"), at = an ? ((an.getAttribute("data-hel") || an.textContent) || "").replace(/\s+/g, " ").trim() : "", av = an ? (an.textContent || "").replace(/\s+/g, " ").trim() : "", forv = "3 stories · " + (op ? String(storStart(titelVis(op.titel))).trim() : "?");
-          tjek(!!op, "KALFLISER 1440: prøvens opslag findes ikke, så storyen kan ikke høre til det");
-          tjek(at === forv && (av === forv || (/…$/.test(av) && forv.indexOf(av.slice(0, -1)) === 0 && !/\s…$/.test(av))), "KALFLISER 1440: storyens linje er »" + av + "« (skal »" + forv + "«)");
-          tjek(!/Ikke startet|Planlagt|Klar til post|Postet|Målt/.test(sk.innerText || ""), "KALFLISER 1440: der står status på storyens flise (" + (sk.innerText || "").replace(/\s+/g, " ").trim() + ")"); }
+        tjek(/Ikke startet · 3 stories/.test(sk.innerText || ""), "HJOVK 1440: status »Ikke startet · 3 stories« står ikke på storyens flise (" + (sk.innerText || "").replace(/\s+/g, " ").trim() + ")");
       }
       try { IDEER = IDEER.filter(function (x) { return x.id !== sid; }); } catch (e) {}
       try { HJOVK_TAENDT = false; } catch (e) {} try { localStorage.removeItem("hjovk"); } catch (e) {}
