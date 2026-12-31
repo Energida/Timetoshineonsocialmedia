@@ -594,6 +594,15 @@ for BVB in "390 844" "1440 940"; do
   echo "${UDBV:-SELE BRIEFVAGT FEJL $1: ingen maaling}"
   echo "$UDBV" | grep -q "SELE BRIEFVAGT OK $1" || HERO_OK=0
 done; fi
+# KALFL-SKIFT (Chef 31/12; fejlen KALFLISER-SKIFT: 4074 blev taget ud med 4075, fordi hvert sideskift var 2–3 gange langsommere end live — titelklippet maalte alle titler forfra med layout i hver
+# halvering, 3–5 gange pr. skift, og KALFL-FART maalte kun hele ruten): tools/designlaas/kalflskift.py koerer probe-kalflskift.js i RIGTIG tid (WebSocket) paa den nye udgave og paa origin/produktion
+# skiftevis, 244 opslag, 7 skift af hver, fra trykket til billedet er tegnet: Kalenderen → Forsiden, Forsiden → Kalenderen, uge → måned, næste og forrige uge, ved 1200 og ved 390 med CPU 4 gange ned.
+# Hvert skift højst +10 % eller +15 ms over live (det største). Modproevet: falder paa 594353e0 (4074), bestaar paa kalfl-live-4075.
+if ! node -e "if(typeof WebSocket==='undefined')process.exit(1)" 2>/dev/null; then echo "SELE KALFLSKIFT IKKE MAALT: Node $(node -v 2>/dev/null) har ingen WebSocket"; else
+UDKFS=$(CHROME="$C" python3 "$ROD/tools/designlaas/kalflskift.py" "$ROD" ${KALFLSKIFT_REF:+--ref "$KALFLSKIFT_REF"} 2>&1)
+echo "$UDKFS" | grep -a "^KALFLSKIFT \|SELE KALFLSKIFT" | cut -c1-900
+echo "$UDKFS" | grep -q "SELE KALFLSKIFT OK" || HERO_OK=0
+fi
 # KALENDERENS RINGE TEGNES FÆRDIGE (Hurtigsporet 16/12 for Le Chef — SELE MELLEMTILSTANDE 1440 rød på 3752: »Kalenderen: plusset → Nyt opslag« UFÆRDIGT INDHOLD div.kfs-ringe.mb-flise,
 # 447 ms med CPU'en 4 gange ned): fordelingsflisens ringe-afsnit blev tegnet uden .mb-flise, og ensretteren satte den på bagefter. probe-kfsringe.js åbner kalenderen på 1440,
 # tegner ringene om og tjekker i samme øjeblik, at hvert afsnit allerede har .mb-flise. Modprøvet: faldt på 3753 (6389947d), består med rettelsen.
