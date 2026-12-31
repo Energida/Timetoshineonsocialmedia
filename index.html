@@ -67483,10 +67483,10 @@ function kalflSjTekst() {
 /* KALFL-SKIFT: en ny tegning får straks (før layout, uden at måle) det klip, titlen sidst fik samme sted — så finder klippet i næste billede værdien allerede skrevet og skriver intet,
    og siden lægges kun ud én gang. Klippet i rAF kontrollerer stadig hver titel mod bredden og retter den i samme billede, hvis pladsen er en anden. */
 function kalflKlipSted(el) { const s = el.closest("#screen3,#screen8"); return (s ? s.id : "") + "\u0001" + el.className + "\u0001" + (el.parentNode ? el.parentNode.className : "") + "\u0001" + window.innerWidth; }   /* nøglen: titlen (hel tekst) + stedet + vinduets bredde (Chef 31/12: aldrig et gemt klip for en ændret titel eller en anden bredde) */
-function kalflKlipForskriv() { try { if (!kalflTil() || !KALFL_KLIP_SIST.size) return;
-  [].forEach.call(document.querySelectorAll(KALFL_KLIP_SEL), function (el) { if (el.hasAttribute("data-hel")) return; const hel = el.textContent, u = KALFL_KLIP_SIST.get(hel + "\u0001" + kalflKlipSted(el));
+function kalflKlipForskriv(rod) { try { if (!kalflTil() || !KALFL_KLIP_SIST.size) return;   /* rod: kaldt straks efter en tegning (hfTilpas), før siden måles — så står klippet der allerede i den første layout */
+  [].forEach.call((rod && rod.querySelectorAll ? rod : document).querySelectorAll(KALFL_KLIP_SEL), function (el) { if (el.hasAttribute("data-hel")) return; const hel = el.textContent, u = KALFL_KLIP_SIST.get(hel + "\u0001" + kalflKlipSted(el));
     if (u === undefined || u === hel) return; el.setAttribute("data-hel", hel); el.setAttribute("data-klip", u); el.title = hel; el.textContent = u; });
-  if (KALFL_KLIP_MO) KALFL_KLIP_MO.takeRecords(); } catch (e) {} }
+  if (KALFL_KLIP_MO && KALFL_KLIP_MO.takeRecords().length && rod) kalflKlipPlan(); } catch (e) {} }   /* kaldt fra en tegning: tegningens egne ændringer må ikke tabes — klippet planlægges stadig præcis én gang */
 function kalflKlipPlan() { try { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO);
   /* KALFLKLIPN (Chef 30/12; målt i KALDIAG3: et planlagt rAF kørte ikke på 2100 ms i virtuel tid, og titlen stod uklippet): rAF og en reserve på 50 ms — den første kører klippet og aflyser den anden, så der er præcis ét klip pr. ændring */
   const koer = function () { cancelAnimationFrame(KALFL_KLIP_RAF); clearTimeout(KALFL_KLIP_TO); KALFL_KLIP_RAF = 0; KALFL_KLIP_TO = 0; kalflKlip(); };
@@ -67703,7 +67703,10 @@ function kalNySwipeBind() {
   el.addEventListener("touchcancel", function () { if (sEl) { sEl.style.transform = ""; } sx = null; sEl = null; }, { passive: true });
 }
 /* står en titel på to linjer, forsvinder chipsene (status og klokkeslæt bliver) — Idas klik 2/12 */
-function hfTilpas(rod) { try { [].forEach.call((rod || document).querySelectorAll(".hf-rk:not(.hf-opg)"), function (r) { const b = r.querySelector(".hf-rt b"), to = !!(b && b.getBoundingClientRect().height > 21); [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { c.style.display = to ? "none" : ""; }); }); } catch (e) {} }   /* 6/12 (DESIGNLÅS 2/12 »linjen under titlen«): titel på to linjer = ingen chips; ellers står alle chips og klippes ved kanten (telefon: swipe) — ingen chip skjules, fordi den ikke kan stå hel */
+function hfTilpas(rod) { try { kalflKlipForskriv(rod); } catch (e) {} try { [].forEach.call((rod || document).querySelectorAll(".hf-rk:not(.hf-opg)"), function (r) {
+    /* KALFL-SKIFT (31/12): en KALFLISER-række har titlen på én linje (nowrap og »…«), så den er aldrig to linjer — chipsene står altid; ingen måling (og ingen layout pr. række) */
+    if (r.classList.contains("kalfl")) { [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { if (c.style.display) c.style.display = ""; }); return; }
+    const b = r.querySelector(".hf-rt b"), to = !!(b && b.getBoundingClientRect().height > 21); [].forEach.call(r.querySelectorAll(".hf-ch"), function (c) { c.style.display = to ? "none" : ""; }); }); } catch (e) {} }   /* 6/12 (DESIGNLÅS 2/12 »linjen under titlen«): titel på to linjer = ingen chips; ellers står alle chips og klippes ved kanten (telefon: swipe) — ingen chip skjules, fordi den ikke kan stå hel */
 function hjemUgeHtml(tlf, kunKal) {
   if (kunKal && kalNyTlf()) { try { return kalNyTlfHtml(); } catch (e) { try { console.log("kalNy", e); } catch (e2) {} } }   /* telefonens kalender i ny form (Idas ord/klik 9/12); fejler den, står den gamle */
   if (!kunKal && hfAktiv()) { try { return hfHtml(!!tlf); } catch (e) { try { console.log("hf", e); } catch (e2) {} } }   /* v3497: den nye b2b-forside; fejler den, står den gamle */
