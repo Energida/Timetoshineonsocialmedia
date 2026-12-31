@@ -2949,6 +2949,16 @@ for SLTB in "390 844" "1440 940"; do
   echo "${UDSLT:-SELE SLIDETABT FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
   echo "$UDSLT" | grep -q "SELE SLIDETABT OK" || HERO_OK=0
 done
+# FOTOBRIEF et billede ender i sin egen brief, også når kunden går midt i det (REN FEJL 31/12, fundet af Fejltråden, MÅLT på live 4073 med tidsspor i rigtig og virtuel tid: JPG tabes, HEIC lander i den anden brief, fejl i stilhed): probe-fotobrief.js
+# Opdigtet base (300 ms pr. kald) og lager (1,5 sek. pr. billede): karrusel, cover og story, JPG og HEIC, til Forsiden og til en anden brief, tre billeder på én gang (kapløbet), gemmet der venter, tekst lige før skiftet, flet, slettet brief og slide, fejl. Faldt på 4073.
+KFOB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-fotobrief.js")
+for FOBB in "390 844" "1440 940"; do
+  set -- $FOBB
+  RAAFOB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=450000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFOB" 2>&1)
+  UDFOB=$(echo "$RAAFOB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FOTOBRIEF' | grep -av 'INFO')
+  echo "${UDFOB:-SELE FOTOBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDFOB" | grep -q "SELE FOTOBRIEF OK" || HERO_OK=0
+done
 # CRMLEAD et omdøbt »Lead« er stadig et lead (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte »Lead« til »Ikke kontaktet«; fanen Leads blev tom, og Mails' »Alle kunder« rummede leads.
 # probe-crmlead.js: opdigtet liste som hendes (235 leads fra én kilde, 5 koblet til et køb, kunder, gamle kunder, tom status, gammelt »Lead«); Mails åbnet før CRM; to omdøbninger og genindlæsning — samme kontakter i Leads og Mails' grupper. Faldt på 4063.
 KCLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmlead.js")
