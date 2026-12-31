@@ -38,6 +38,20 @@ setTimeout(async function () {
     var oRaf = window.requestAnimationFrame; window.requestAnimationFrame = function () { return 0; };
     try { tal.push("uden rAF " + await aendring("tegn igen, mens rAF aldrig kører", function () { renderCalendar(); })); } finally { window.requestAnimationFrame = oRaf; }
     var nRo2 = N(); await V(800); T(N() === nRo2, W + ": " + (N() - nRo2) + " klip i ro efter ændringerne — skal være 0");
+    /* TITEL ÆNDRET, MENS SKÆRMEN VAR SKJULT (Chef 31/12): klippet rører kun den viste skærm. Ændres titler på Forsiden, mens Kalenderen står fremme, skal de stå klippet i det FØRSTE billede, når Forsiden vises. */
+    showTab(8); await V(800);
+    var idagIso = iso(new Date()), nyT = 0;
+    IDEER.forEach(function (x) { if (String(x.id || "").indexOf("kfk-") === 0 && x.dato === idagIso) { x.titel = "Ændret mens Forsiden var skjult nr. " + (++nyT) + ": en helt ny og meget lang titel, som aldrig kan stå på én linje"; } });
+    try { hjemUgeTegn(); } catch (e) {} await V(400);
+    var s3 = document.getElementById("screen3"); T(!!s3 && !s3.getClientRects().length, W + ": Forsiden er ikke skjult, mens titlerne ændres — prøven tester ikke det, den skal");
+    var foersteBillede = function () { return new Promise(function (x) { var f = false, slut = function (h) { if (!f) { f = true; x(h); } }; requestAnimationFrame(function () { var mc = new MessageChannel(); mc.port1.onmessage = function () { slut("billede"); }; mc.port2.postMessage(0); }); setTimeout(function () { slut("300 ms"); }, 300); }); };
+    showTab(3); var hvor = await foersteBillede();
+    var aendrede = [], ukl3 = [];
+    [].forEach.call(document.querySelectorAll("#screen3 " + KALFL_KLIP_SEL.split(",").join(", #screen3 ")), function (e) { if (!e.getClientRects().length) return; var hel = e.getAttribute("data-hel") || e.textContent; if (hel.indexOf("Ændret mens Forsiden") !== 0) return; aendrede.push(e); if (e.scrollWidth > e.clientWidth + 1) ukl3.push("»" + hel.slice(0, 40) + "« " + e.scrollWidth + "/" + e.clientWidth); });
+    tal.push("skjult ændret " + aendrede.length + " (" + hvor + ")");
+    T(nyT > 0 && aendrede.length > 0, W + ": titel ændret, mens skærmen var skjult: ingen af de " + nyT + " ændrede titler står på Forsiden — prøven har intet at tjekke");
+    T(!ukl3.length, W + ": titel ændret, mens skærmen var skjult: " + ukl3.length + " af " + aendrede.length + " står uklippede i første billede efter visningen (" + ukl3.slice(0, 3).join(" · ") + ")");
+    showTab(8); await V(300);
   } catch (e) { T(false, W + ": prøven fejlede — " + (e && e.message)); }
   try { for (var k = IDEER.length - 1; k >= 0; k--) if (String(IDEER[k].id || "").indexOf("kfk-") === 0) IDEER.splice(k, 1); } catch (e) {}
   try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {}

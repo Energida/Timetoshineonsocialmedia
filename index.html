@@ -67404,7 +67404,8 @@ function kalflKlipBredde(c, t) { try { if (!KALFL_KLIP_CTX) KALFL_KLIP_CTX = doc
 function kalflKlip() {
   try { if (!kalflTil()) return;
     window.__KALFL_KLIP_N = (window.__KALFL_KLIP_N || 0) + 1;
-    const alle = [].slice.call(document.querySelectorAll(KALFL_KLIP_SEL));
+    /* KALFL-SKIFT (Chef 31/12, målt i KTAEL): kun den viste skærm søges — titlerne på den skjulte skærm røres slet ikke (ingen tekst, ingen måling). Vises den skjulte skærm senere, klippes den før første billede (kalflKlipVis). */
+    const alle = []; ["screen3", "screen8"].forEach(function (id) { const s = document.getElementById(id); if (s && s.getClientRects().length) alle.push.apply(alle, s.querySelectorAll(KALFL_KLIP_SEL)); });
     /* 1 · den hele tekst (kun attributter) */
     const job = [];
     alle.forEach(function (el) {
@@ -67414,9 +67415,13 @@ function kalflKlip() {
       job.push({ el: el, hel: hel });
     });
     /* 2 · læs samlet: synlig, pladsens bredde og skriften (én layout) */
-    const syn = [], stilGem = {};   /* skriften er den samme for alle titler med samme klasse og forælder: læses én gang pr. slags (ikke én gang pr. titel) */
-    job.forEach(function (j) { if (!j.el.getClientRects().length) return; j.cw = j.el.clientWidth; if (!j.cw) return; const pa = j.el.parentNode, bed = pa && pa.parentNode, side = j.el.closest("#screen3,#screen8"), vis = (typeof CAL_VISNING !== "undefined" ? CAL_VISNING : ""); const sk = j.el.className + "\u0001" + (pa ? pa.className : "") + "\u0001" + (bed && bed.className || "") + "\u0001" + (side ? side.id : "") + "\u0001" + vis + "\u0001" + (j.el.getAttribute("style") || "");
-      let c = stilGem[sk]; if (!c) { const cs = getComputedStyle(j.el); c = stilGem[sk] = { font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, wordSpacing: cs.wordSpacing, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight }; } j.c = c;
+    const syn = [], stilGem = {}, pladsGem = new Map();   /* skriften er den samme for alle titler med samme klasse og forælder: læses én gang pr. slags (ikke én gang pr. titel) */
+    job.forEach(function (j) { const pa = j.el.parentNode, bed = pa && pa.parentNode, side = j.el.closest("#screen3,#screen8"), vis = (typeof CAL_VISNING !== "undefined" ? CAL_VISNING : ""); const sk = j.el.className + "\u0001" + (pa ? pa.className : "") + "\u0001" + (bed && bed.className || "") + "\u0001" + (side ? side.id : "") + "\u0001" + vis + "\u0001" + (j.el.getAttribute("style") || "") + "\u0001" + (pa && pa.getAttribute ? pa.getAttribute("style") || "" : "");
+      let c = stilGem[sk]; if (!c) { const cs = getComputedStyle(j.el); c = stilGem[sk] = { font: cs.font, letterSpacing: cs.letterSpacing, textTransform: cs.textTransform, wordSpacing: cs.wordSpacing, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight };
+        /* bredden læses én gang pr. plads: en blok-titel i en blok-forælder fylder forælderens indholdsbredde, og forældre af samme slags i samme kolonne (bed) er lige brede */
+        let blok = cs.display === "block" && cs.cssFloat === "none" && cs.position === "static" || false; if (blok && pa) { const pcs = getComputedStyle(pa); blok = pcs.display === "block" && pcs.cssFloat === "none"; } c.blok = blok; } j.c = c;
+      if (c.blok && bed) { let pg = pladsGem.get(bed); if (!pg) pladsGem.set(bed, pg = {}); j.cw = pg[sk]; if (!j.cw) { j.cw = j.el.clientWidth; if (j.cw) pg[sk] = j.cw; } } else j.cw = j.el.clientWidth;
+      if (!j.cw) return;
       j.plads = j.cw - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0);
       j.n = j.hel + "\u0001" + j.cw + "\u0001" + sk + "\u0001" + c.font + "\u0001" + c.letterSpacing + "\u0001" + c.textTransform + "\u0001" + c.wordSpacing; j.g = KALFL_KLIP_GEM.get(j.n); syn.push(j); });
     /* 3 · de kendte: kun værdien; de nye: canvas finder klippet uden layout */
@@ -67465,7 +67470,8 @@ function kalflSjLinjer(el) { const r = document.createRange(); r.selectNodeConte
 const KALFL_SJ_GEM = new Map();
 function kalflSjTekst() {
   try {
-    const til = kalflTil(), chips = [].slice.call(document.querySelectorAll(".uge-op.kalfl .uge-chip")), rod = [];
+    const til = kalflTil(), chips = [], rod = [];
+    if (til) ["screen3", "screen8"].forEach(function (id) { const s = document.getElementById(id); if (s && s.getClientRects().length) chips.push.apply(chips, s.querySelectorAll(".uge-op.kalfl .uge-chip")); });   /* kun den viste skærm (Chef 31/12); en skjult side beholder sit svar, til den ses */
     if (!til) { [].forEach.call(document.querySelectorAll(".kalfl-sjtekst"), function (r) { r.classList.remove("kalfl-sjtekst"); }); return; }
     chips.forEach(function (c) { const r = c.closest('[id^="screen"]') || document.body; if (rod.indexOf(r) < 0) rod.push(r); });
     rod.forEach(function (r) {
@@ -67496,7 +67502,10 @@ function kalflKlipPlan() { try { cancelAnimationFrame(KALFL_KLIP_RAF); clearTime
   KALFL_KLIP_RAF = requestAnimationFrame(koer); KALFL_KLIP_TO = setTimeout(reserve, 50); } catch (e) {} }
 try { window.addEventListener("resize", function () { try { [].forEach.call(document.querySelectorAll("[data-hel]"), function (el) { if (el.matches(KALFL_KLIP_SEL)) el.textContent = el.getAttribute("data-hel"); }); } catch (e) {} kalflKlipPlan(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(kalflKlipPlan); } catch (e) {}
 (function kalflKlipVagt() { try { const sider = ["screen3", "screen8"].map(function (id) { return document.getElementById(id); }).filter(Boolean); if (sider.length < 2) { setTimeout(kalflKlipVagt, 300); return; }
-  KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipForskriv(); kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); }); kalflKlipPlan(); } catch (e) {} })();
+  KALFL_KLIP_MO = new MutationObserver(function () { kalflKlipForskriv(); kalflKlipPlan(); });   /* KALFL-FART: planlægger, kører ikke synkront ved hver tegning */ sider.forEach(function (el) { KALFL_KLIP_MO.observe(el, { childList: true, subtree: true }); });
+  /* kalflKlipVis (Chef 31/12): klippet rører kun den viste skærm — når en skjult skærm vises (klassen »active«), klippes dens titler i næste billede (før det tegnes), også dem, der blev ændret, mens den var skjult. Spærre: KALFLKLIPN »titel ændret, mens skærmen var skjult«. */
+  const kalflKlipVis = new MutationObserver(function (rs) { if (rs.some(function (r) { return /(^|\s)active(\s|$)/.test(r.target.className) && !/(^|\s)active(\s|$)/.test(r.oldValue || ""); })) { kalflKlipForskriv(); kalflKlipPlan(); } });
+  sider.forEach(function (el) { kalflKlipVis.observe(el, { attributes: true, attributeFilter: ["class"], attributeOldValue: true }); }); kalflKlipPlan(); } catch (e) {} })();
 function hfOvkUd(h) { const m = /^<section class="hf-blok ([^"]*)"><div class="hf-top">(<h2 class="hf-dh">[\s\S]*?<\/h2>)<\/div>([\s\S]*)<\/section>$/.exec(String(h || "")); if (!m) return h; const nR = (m[3].match(/class="hf-rk[" ]/g) || []).length; return '<section class="hf-blok ' + m[1] + ' hf-ovk ' + (nR === 1 ? 'hf-ovk-en' : (nR ? 'hf-ovk-fler' : 'hf-ovk-tom')) + '">' + m[2].replace('class="hf-dh"', 'class="hf-dh hf-dh-ud"') + '<div class="hf-ovk-fl">' + m[3] + '</div></section>'; }
 /* HJOVK · »KOMMENDE AFTALER« PÅ FORSIDEN (Le Chef 23/12: Acorns' møde 29/12 stod ingen steder på forsiden; låsene 26/9 »kommende aftaler er øverst i højre side efterfulgt af to-do« og 29/9
    »ugens contentplanlægning skal altid fremgå i kommende aktiviteter … dagens møde står der, til det er slut«). Samme form som »Kommende opslag«: forsidens datobrik (hfDatoKasse), titel og fx »Tirsdag kl. 10.00–11.00«.
