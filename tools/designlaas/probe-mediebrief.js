@@ -42,7 +42,7 @@ setTimeout(async function () {
   var friBillede = async function () { var c = document.createElement('canvas'); c.width = 600; c.height = 800; var g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#c0392b'; g.fillRect(180, 240, 240, 320);
     var u = c.toDataURL('image/png'); var im = new Image(); im.src = u; try { await im.decode(); } catch (e) {} return im; };
   var briefM = function (format, o) { if (format === 'Story') return { format: 'Story', storyserie: [{ t: '', q: '', s: ['', ''], m: '', bl: o && o.bl ? o.bl : [] }] };
-    var b = { format: format, slides: S(3), cvFotos: {} }; if (o && o.cover1) b.medier = { cover: [{ sti: 'gammel/cover-1.jpg', navn: 'cover-1.jpg', type: 'image/jpeg', bytes: 10, titel: 'Mit cover' }] }; return b; };
+    var b = { format: format, slides: S(3), cvFotos: {} }; if (o && o.cover1) b.medier = { cover: [{ sti: 'gammel/cover-1.jpg', navn: 'cover-1.jpg', type: 'image/jpeg', bytes: 10, titel: 'Mit cover' }].concat(o.tre ? [2, 3].map(function (k) { return { sti: 'gammel/cover-' + k + '.jpg', navn: 'cover-' + k + '.jpg', type: 'image/jpeg', bytes: 10, titel: 'Cover ' + k }; }) : []) }; return b; };
   var laes = function (vej, id) { var b = (DB[id] || {}).brief || {};
     if (vej === 'cover') return ((b.medier || {}).cover || []).filter(function (x) { return x && x.sti && x.sti.indexOf('gammel/') < 0; }).length;
     if (vej === 'medievideo') return ((b.medier || {}).video || []).length;
@@ -61,7 +61,7 @@ setTimeout(async function () {
   var sc = async function (o) {
     var A = 'mb' + o.navn + 'A', Bb = 'mb' + o.navn + 'B', fmt = (o.vej === 'story' || o.vej === 'storyvideo' || o.vej === 'fri') ? 'Story' : (o.vej === 'cover' ? 'Karrusel' : 'Reel');
     var bl = o.vej === 'fri' ? [{ id: 'L1', sti: 'x/' + A + '/story-1-original.png', x: 50, y: 50, w: 60, ar: 800 / 600 }] : null;
-    ny(A, briefM(fmt, { bl: bl, cover1: o.ix != null }), fmt); ny(Bb, briefM(fmt, null), fmt);
+    ny(A, briefM(fmt, { bl: bl, cover1: o.ix != null, tre: o.tre }), fmt); ny(Bb, briefM(fmt, null), fmt);
     try { if (BRIEF_ID) await tilForsiden(); } catch (e) {}
     await aabn(A); beskeder = []; oploadet = []; var up0 = upTid; if (o.up) upTid = o.up;
     SP = []; window.__fbT0 = performance.now(); sp('valgt, BRIEF_ID ' + BRIEF_ID);
@@ -93,6 +93,13 @@ setTimeout(async function () {
     var rS = await sc({ navn: 'SKIFTSLET', vej: 'cover', til: 'anden', ix: 0, imens: function (id) { DB[id].brief.medier.cover = []; } });
     var cS = ((DB.mbSKIFTSLETA.brief.medier || {}).cover || []).length; info.push('skift på slettet cover: ' + cS + ' cover tilbage');
     tjek(cS === 0, 'et cover, hun skiftede, men som blev slettet imens, genopstod (' + cS + ')');
+    /* tre covere, Skift på nr. 1, nr. 1 slettes imens: nr. 2 og 3 står urørt (Chef 31/12) — både åben brief og til en anden brief */
+    for (var tt of ['forside', 'anden']) {
+      var nv = 'SKIFT3' + (tt === 'anden' ? 'A' : 'F');
+      var r3 = await sc({ navn: nv, vej: 'cover', til: tt, ix: 0, tre: true, imens: function (id) { DB[id].brief.medier.cover.splice(0, 1); try { if (String(BRIEF_ID) === id) BRIEF_STATE.medier.cover.splice(0, 1); } catch (e) {} } });
+      var c3 = ((DB['mb' + nv + 'A'].brief.medier || {}).cover || []).map(function (x) { return x.navn; }); info.push(nv + ': covere bagefter ' + JSON.stringify(c3));
+      tjek(c3.length === 2 && c3[0] === 'cover-2.jpg' && c3[1] === 'cover-3.jpg', nv + ': Skift på nr. 1, der blev slettet imens, overskrev en anden fil (' + JSON.stringify(c3) + ')');
+    }
     /* gemningen fejler, mens hun er gået: appens egen besked */
     upFejl = true; await sc({ navn: 'FEJL', vej: 'cover', til: 'anden' }); upFejl = false;
     tjek(beskeder.length > 0, 'gemningen fejlede: ingen besked (stilhed)');
