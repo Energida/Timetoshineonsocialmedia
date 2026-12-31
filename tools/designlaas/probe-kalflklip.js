@@ -1,0 +1,48 @@
+/* KALFLKLIPN (Chef 30/12; fejlen: fart-rettelsen planlagde klippet i requestAnimationFrame alene, og i virtuel tid kørte det planlagte rAF ikke på 2100 ms — KALDIAG3 —
+   så nye titler i #screen8 stod uklippede: KALUDGAVE1 rød på 0b50779a, set i virtuel tid som på GitHub; kf0a/kf0b1 målte farten i rigtig tid, hvor rAF kører).
+   Prøven tænder KALFLISER, lægger 200 opslag med lange titler i ugen (kun i hukommelsen) og tæller kalflKlip (__KALFL_KLIP_N):
+   · i ro: intet klip, når intet ændres (ingen vagt, der kører ved hver tegning)
+   · hver ændring (tegn kalenderen igen; på computeren også skift til fjorten dage og tilbage til uge): PRÆCIS ét klip, og inden 300 ms står hver synlig titel klippet ved et helt tegn
+   Køres i virtuel tid (koer.sh, som GitHub) og i rigtig tid (realtid.mjs). Falder på 0b50779a (rAF alene), består med reserven (rAF + 50 ms, den første aflyser den anden). */
+setTimeout(async function () {
+  var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, fejl = [], n = 0, W = innerWidth, PC = W > 900;
+  var T = function (b, t) { n++; if (!b) fejl.push(t); return !!b; };
+  var N = function () { return window.__KALFL_KLIP_N || 0; };
+  var uklippede = function () { var ud = []; try { [].forEach.call(document.querySelectorAll("#screen8 " + KALFL_KLIP_SEL.split(",").join(", #screen8 ")), function (e) { if (!e.getClientRects().length) return; if (e.scrollWidth > e.clientWidth + 1) ud.push("»" + String(e.getAttribute("data-hel") || e.textContent).slice(0, 24) + "« " + e.scrollWidth + "/" + e.clientWidth); }); } catch (x) { ud.push("kunne ikke læse titlerne: " + x.message); } return ud; };
+  var antalSynlige = function () { try { return [].filter.call(document.querySelectorAll("#screen8 " + KALFL_KLIP_SEL.split(",").join(", #screen8 ")), function (e) { return e.getClientRects().length; }).length; } catch (x) { return 0; } };
+  var aendring = async function (navn, gor) { var n0 = N(); gor(); await V(300); var d = N() - n0, uk = uklippede();
+    T(d === 1, W + " · " + navn + ": " + d + " klip — skal være præcis ét pr. ændring");
+    T(!uk.length, W + " · " + navn + ": " + uk.length + " titler står uklippede efter 300 ms (" + uk.slice(0, 3).join(" · ") + ")"); return d; };
+  var tal = [];
+  try {
+    try { dagensKortLuk(); } catch (e) {} try { turLuk(); window.turStart = function () {}; } catch (e) {} try { ftSlut(); } catch (e) {}
+    try { KALFLISER_TAENDT = true; } catch (e) { window.KALFLISER_TAENDT = true; } try { localStorage.setItem("kalfliser", "1"); } catch (e) {}
+    T(typeof kalflTil === "function" && kalflTil() === true, W + ": kontakten KALFLISER tænder ikke");
+    T(typeof KALFL_KLIP_SEL === "string" && KALFL_KLIP_SEL.length > 0, W + ": KALFL_KLIP_SEL findes ikke");
+    var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    var man = new Date(); man.setHours(12, 0, 0, 0); man.setDate(man.getDate() - ((man.getDay() + 6) % 7));
+    for (var i = 0; i < 200; i++) { var d = new Date(man); d.setDate(man.getDate() + (i % 7));
+      IDEER.push({ id: "kfk-" + i, titel: "Prøveopslag nummer " + (i + 1) + " med en meget lang titel, der aldrig kan stå på én linje i en flise", type: "Reel", format: "Reel", status: "Planlagt", soejle: "1A", dato: iso(d), brief: { format: "Reel", hvemPerson: "Annette" } }); }
+    showTab(8); await V(1500);
+    if (PC) { try { calUgeStart = new Date(man); calUgeStart.setHours(0, 0, 0, 0); calVisning("uge"); } catch (e) {} await V(1200); }
+    else { try { renderCalendar(); } catch (e) {} await V(1200); }
+    var syn = antalSynlige(); tal.push(syn + " synlige titler");
+    T(syn >= (PC ? 7 : 3), W + ": kun " + syn + " synlige titler i kalenderen — prøven har intet at tælle");
+    var nRo = N(); await V(800); T(N() === nRo, W + ": " + (N() - nRo) + " klip i ro uden ændring — skal være 0");
+    tal.push("tegn igen " + await aendring("tegn kalenderen igen", function () { renderCalendar(); }));
+    if (PC) {
+      tal.push("fjorten dage " + await aendring("skift til fjorten dage", function () { calVisning("fjorten"); }));
+      tal.push("uge " + await aendring("skift tilbage til uge", function () { calVisning("uge"); }));
+    }
+    /* FEJLINDGREB (Chef 30/12): requestAnimationFrame kører aldrig (baggrundsfane, udsultet billede, virtuel tid som i KALDIAG3) — klippet skal stadig komme præcis én gang inden 300 ms */
+    var oRaf = window.requestAnimationFrame; window.requestAnimationFrame = function () { return 0; };
+    try { tal.push("uden rAF " + await aendring("tegn igen, mens rAF aldrig kører", function () { renderCalendar(); })); } finally { window.requestAnimationFrame = oRaf; }
+    var nRo2 = N(); await V(800); T(N() === nRo2, W + ": " + (N() - nRo2) + " klip i ro efter ændringerne — skal være 0");
+  } catch (e) { T(false, W + ": prøven fejlede — " + (e && e.message)); }
+  try { for (var k = IDEER.length - 1; k >= 0; k--) if (String(IDEER[k].id || "").indexOf("kfk-") === 0) IDEER.splice(k, 1); } catch (e) {}
+  try { localStorage.removeItem("kalfliser"); } catch (e) {} try { KALFLISER_TAENDT = false; } catch (e) {}
+  fejl.forEach(function (f) { console.log("SELE KALFLKLIPN FEJL " + W + ": " + f); });
+  var slut = fejl.length ? "SELE KALFLKLIPN FEJLET " + fejl.length + " " + W + " (" + tal.join(" · ") + ") | " + fejl.slice(0, 4).join(" | ") : "SELE KALFLKLIPN OK " + W + " (" + tal.join(" · ") + ")";
+  console.log("@@" + slut);   /* rigtig tid: realtid.mjs giver kun linjer med @@ videre og slutter på den */
+  console.log(fejl.length ? "SELE KALFLKLIPN FEJLET " + fejl.length + " " + W + " (" + tal.join(" · ") + ")" : "SELE KALFLKLIPN OK " + W + ": " + n + " tjek — præcis ét klip pr. ændring, intet i ro, alle titler klippet inden 300 ms (" + tal.join(" · ") + ")");
+}, 3000);

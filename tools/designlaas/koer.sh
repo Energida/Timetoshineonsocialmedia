@@ -1500,6 +1500,15 @@ for STRAKSB in "390 844" "1440 940"; do
   echo "${UDSTRAKS:-SELE STRAKS FEJL $1: ingen maaling}"
   echo "$UDSTRAKS" | grep -q "SELE STRAKS OK $1" || HERO_OK=0
 done
+# KALFLKLIPN (Chef 30/12; fejlen KALKLIP-RAF: fart-rettelsen planlagde titelklippet i rAF alene, og i virtuel tid kørte det ikke på 2100 ms, så nye titler stod uklippede): probe-kalflklip.js lægger 200 lange opslag i ugen og kræver præcis ét klip pr. ændring, også når rAF aldrig kører, intet klip i ro, og alle titler klippet inden 300 ms. Falder på 0b50779a, består med reserven (rAF + 50 ms).
+KKALFLKLIPN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalflklip.js")
+for KALFLKLIPNB in "390 844" "1440 940"; do
+  set -- $KALFLKLIPNB
+  RAAKALFLKLIPN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKALFLKLIPN" 2>&1)
+  UDKALFLKLIPN=$(echo "$RAAKALFLKLIPN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALFLKLIPN')
+  echo "${UDKALFLKLIPN:-SELE KALFLKLIPN FEJL $1: ingen maaling}"
+  echo "$UDKALFLKLIPN" | grep -q "SELE KALFLKLIPN OK $1" || HERO_OK=0
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
@@ -2271,10 +2280,10 @@ done
 # Tillaeg 23/12 (Ida: »Opbygning til deling skal IKKE med … datosymbolet«; Le Chef: »Kommende aftaler« med ugens contentmøde): kun opslag i Kommende opslag med datobrik og titel paa én linje,
 # »Kommende aftaler« med højst 3 rækker, mødet om 6 dage altid med, samme datobrik, »Tirsdag kl. 10.00–11.00«, og en dag uden data. Kunde ACORNS2026, 390 · 1024 · 1440.
 # Faldt paa live 3944 med kontakten tændt (koden uroert), bestaar med rettelsen.
-KHOV=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjovk.js")
+cp "$ROD/tools/designlaas/probe-hjovk.js" "$MAAL/probe-hjovk.js"   # som fil (kodefil), ikke i adressen: med KALFLISER-afløseren (Chef 30/12) blev prøven over ca. 64 KB i adressen, og Chrome lukkede uden et ord (som HJOVS 23/12)
 for HOVB in "390 844" "1024 800" "1440 940"; do
   set -- $HOVB
-  RAAHOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kode=$KHOV" 2>&1)
+  RAAHOV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DACORNS2026&bred=$1&hoej=$2&kodefil=probe-hjovk.js" 2>&1)
   UDHOV=$(echo "$RAAHOV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJOVK')
   echo "${UDHOV:-SELE HJOVK FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDHOV" | grep -q "SELE HJOVK OK $1" || HERO_OK=0
@@ -3011,6 +3020,84 @@ for IBGB in "390 844" "1440 940"; do
   UDIBG=$(echo "$RAAIBG" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE IBGODK')
   echo "${UDIBG:-SELE IBGODK FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /"
   echo "$UDIBG" | grep -q "SELE IBGODK OK $1" || HERO_OK=0
+done
+# KALUDGAVE1 (KALFLISER, DESIGNLAAS 29/12; Idas ord 22/12 samlet af Chef 29/12): probe-kaludgave1.js taender kontakten KALFLISER og kraever i Contentkalenderen paa 390, 1200 og 1440 med store data
+# (lang titel, fire personer, forslag, stories med 1/3/8 slides, anden skabelon, tom story, uge 53 -> uge 1, forslag -> opslag): »OPSLAG · person« over titlen (ikke formatet), titel og etiket paa én linje med »…«,
+# storyens titel = skabelonens navn, ingen status paa story, kun antallet, appens eget story-symbol, story #F4F7FA med graa kant og kontrast >= 4,5, forslag stiplet 1,5 px #686868 uden fyld og skygge.
+# Tillaeg 29/12 (Chef efter billederne): titelklip uden mellemrum foer »…« paa opslag, forslag og story, fjorten dage og dagsvisningen, og 1024.
+# Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
+KKFU=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kaludgave1.js")
+for KKFUB in "390 844" "1024 768" "1200 900" "1440 940"; do
+  set -- $KKFUB
+  RAAKKFU=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFU" 2>&1)
+  UDKKFU=$(echo "$RAAKKFU" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALUDGAVE1')
+  echo "${UDKKFU:-SELE KALUDGAVE1 FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFU" | grep -q "SELE KALUDGAVE1 OK $1" || HERO_OK=0
+done
+# KALCHIPS (KALFLISER, DESIGNLAAS 29/12; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalchips.js med kontakten KALFLISER taendt — én hel soejlechip pr. opslag inde i flisen, ingen chip paa story,
+# ingen chip gentager etiket, titel, person eller format, forslagets chip inde i den stiplede kant, og den lange titel med fire personer goer ikke flisen hoejere. 390, 1200 og 1440.
+# Tillaeg 29/12 (Chef: »CHIPPEN må aldrig brydes«) er afloest 30/12 (Chef efter billederne): hele soejlenavnet uden »…«, intet skaaret af, ved 390, 1024, 1200 og 1440, aldrig koden alene.
+# Modproevet: falder paa live 98562304 (4046), bestaar paa grenen kalfliser.
+KKFC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalchips.js")
+for KKFCB in "390 844" "1024 768" "1200 900" "1440 940"; do
+  set -- $KKFCB
+  RAAKKFC=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFC" 2>&1)
+  UDKKFC=$(echo "$RAAKKFC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALCHIPS')
+  echo "${UDKKFC:-SELE KALCHIPS FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFC" | grep -q "SELE KALCHIPS OK $1" || HERO_OK=0
+done
+# KALSOEJLE (KALFLISER runde 4, Chef 30/12 efter billederne: »2A · Menneskene b…« ved 1440, »2A · Mennes…« ved 1200; Idas laas »aldrig forkortelser, 1A aldrig uden navnet«): probe-kalsoejle.js
+# med kontakten KALFLISER taendt — computerens uge med alle fire soejler: hele navnet i chippen, intet »…«, intet skaaret af, inde i flisen, intet ord delt, HOEJST TO LINJER ved 1200, 1280, 1366, 1440 og 1920, og ugen ens (Chef 30/12: kan et navn ikke staa paa én linje i chippen, staar alle som graa tekst som »Planlagt«); 1A og 2A paa én linje ved 1440.
+# Modproevet: falder paa c373be27 (klippet) og a48935e4 (tre linjer ved 1200), bestaar paa grenen kalfliser-4063 efter rettelsen.
+KKSJ=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalsoejle.js")
+for KKSJB in "1200 900" "1280 900" "1366 900" "1440 940" "1920 1000"; do
+  set -- $KKSJB
+  RAAKKSJ=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKSJ" 2>&1)
+  UDKKSJ=$(echo "$RAAKKSJ" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALSOEJLE')
+  echo "${UDKKSJ:-SELE KALSOEJLE FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKSJ" | grep -q "SELE KALSOEJLE OK $1" || HERO_OK=0
+done
+# KALFLDATO (KALFLISER runde 4, Chef 30/12): probe-kalfldato.js — kundens Forside, »Kommende opslag«: slukket den gamle datobrik som i dag; taendt datoFlise() 56 x 56 midt i kolonnen paa 64,
+# teksten paa linje med »I dag«, datostriben og Backstages datoFliseTil uroert. 390 og 1440. Modproevet: falder paa a48935e4, bestaar paa grenen kalfliser-4063 efter rettelsen.
+KKFD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalfldato.js")
+for KKFDB in "390 844" "1440 940"; do
+  set -- $KKFDB
+  RAAKKFD=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFD" 2>&1)
+  UDKKFD=$(echo "$RAAKKFD" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALFLDATO')
+  echo "${UDKKFD:-SELE KALFLDATO FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFD" | grep -q "SELE KALFLDATO OK $1" || HERO_OK=0
+done
+# KALSTORYOP (KALFLISER runde 3, Chef 29/12 punkt A): probe-kalstoryop.js med kontakten taendt — en story bundet til et opslag viser »3 stories · <opslagets titel>« paa én linje,
+# klippet med »…« uden mellemrum, i dagens graa og uden ny linje, i Kalenderen og paa Forsiden; uden opslag praecis »3 stories«. 390, 1024, 1200 og 1440.
+# Modproevet: falder paa grenens forrige commit c219881c, bestaar paa grenen kalfliser.
+KKSO=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalstoryop.js")
+for KKSOB in "390 844" "1024 768" "1200 900" "1440 940"; do
+  set -- $KKSOB
+  RAAKKSO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKSO" 2>&1)
+  UDKKSO=$(echo "$RAAKKSO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALSTORYOP')
+  echo "${UDKKSO:-SELE KALSTORYOP FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKSO" | grep -q "SELE KALSTORYOP OK $1" || HERO_OK=0
+done
+# KALFORSLAGSORT (KALFLISER runde 3, Chef 29/12 punkt D): probe-kalforslagsort.js med kontakten taendt — forslagets titel er sort #1A1A1A som opslagets i Kalenderen (uge og fjorten dage) og paa Forsiden;
+# stiplet #686868 og ordet »Forslag« baerer forskellen. 390, 1024, 1200 og 1440.
+# Modproevet: falder paa grenens forrige commit c219881c (computeren graa), bestaar paa grenen kalfliser.
+KKFS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-kalforslagsort.js")
+for KKFSB in "390 844" "1024 768" "1200 900" "1440 940"; do
+  set -- $KKFSB
+  RAAKKFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFS" 2>&1)
+  UDKKFS=$(echo "$RAAKKFS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALFORSLAGSORT')
+  echo "${UDKKFS:-SELE KALFORSLAGSORT FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFS" | grep -q "SELE KALFORSLAGSORT OK $1" || HERO_OK=0
+done
+# HJEMSTORY (KALFLISER, Chef 29/12: »Med kontakten slukket skal kunden se præcis det samme som i dag« og »HJEM FØLGER MED«): probe-hjemstory.js — kontakten KALFLISER findes og er slukket, Kalenderen og Forsiden slukket er som i dag
+# (storyen med egen titel og »Ikke startet · 3 stories«, ingen .kalfl), og taendt er Forsidens raekke og Kalenderens flise ens for opslag, forslag og story. 390 og 1440. Modproevet: falder paa live 98562304 (kontakten findes ikke), bestaar paa grenen.
+KKFH=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-hjemstory.js")
+for KKFHB in "390 844" "1440 940"; do
+  set -- $KKFHB
+  RAAKKFH=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKFH" 2>&1)
+  UDKKFH=$(echo "$RAAKKFH" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE HJEMSTORY')
+  echo "${UDKKFH:-SELE HJEMSTORY FEJL $1: ingen maaling (kunde)}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDKKFH" | grep -q "SELE HJEMSTORY OK $1" || HERO_OK=0
 done
 # OVERKANT · »TILFOEJ DAG« I KONTOUDTOGET STAAR ALTID PAA SKAERMEN (fejltraaden 16/12, ekstern test af Modul 2, QA16: paa 390 laa knappen inde i den rullende dagraekke og saas foerst ved at rulle sidelaens).
 # probe-m2tildag.js: telefonen (360, 390): fire dage, hver valgt — knappen staar paa skaermen, i kalenderen og uden for den rullende dagraekke, og et tryk rammer den. Computeren (1440, 1920): syv dage, ogsaa rullet halvvejs og til sidste dag (Le Chef 16/12: med 7 dage paa 1440 stod knappen uden for kalenderen) — knappens kolonne staar fast i hoejre side. Modproevet: faldt paa 3752 paa alle fire bredder, bestaar efter.

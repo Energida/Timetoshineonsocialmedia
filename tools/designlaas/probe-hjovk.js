@@ -17,6 +17,30 @@
 (async function () {
 var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }, W = innerWidth, fejl = [], n = 0;
 var T = function (ok, d) { n++; if (!ok) fejl.push(d); };
+var KF = false;   /* KALFLISER-AFLØSER (Chef 30/12): sættes, når appen er tegnet; kun med kontakten tændt — slukket måles alt som før */
+/* DATOFLISEN I KOMMENDE OPSLAG OG KOMMENDE AFTALER (Idas klik 30/12 via Chef: »Ja, ret de to tjek«): med KALFLISER tændt er brikken datoFlise() med klassen kalfl-df — og KUN den;
+   dato, tre linjer, ens element og ens størrelse i de to lister måles som før. Slukket gælder det gamle krav (.hf-dato) uændret. */
+var DF = function () { return KF ? ".dato-flise.kalfl-df" : ".hf-dato"; };
+/* KALFLISER-AFLØSER (Chef 30/12; gælder KUN, når kontakten KALFLISER er tændt — slukket måles alt som før): titlen står på præcis én linje og løber ikke ud over flisen.
+   Er den for lang, slutter den med »…« lige efter sidste tegn (aldrig mellemrum før), viser titlens begyndelse, og ét tegn mere kunne ikke have stået (Ida 22/12: »titlen må ikke blive delt op i 2 linjer! ALDRIG«). */
+var KFKLIP = function (b, hel, hvor) {
+  var e = [], ren = function (s) { return String(s || "").replace(/\s+/g, " ").trim(); }; if (!b) return [hvor + ": titlen mangler"];
+  var cs = getComputedStyle(b), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.35, vis = ren(b.textContent), H = ren(hel), rb = b.getBoundingClientRect();
+  if (!(rb.height <= lh + 1) || cs.whiteSpace !== "nowrap") e.push(hvor + ": titlen står ikke på én linje (" + Math.round(rb.height) + " px, " + cs.whiteSpace + ")");
+  if (b.scrollWidth > b.clientWidth + 1) e.push(hvor + ": titlen løber ud over flisen (" + b.scrollWidth + "/" + b.clientWidth + ")");
+  var fl = b.closest(".hf-rk, .uge-op"); if (fl && rb.right > fl.getBoundingClientRect().right + 0.5) e.push(hvor + ": titlen står uden for flisen");
+  if (vis !== H) {
+if (!/…$/.test(vis)) e.push(hvor + ": titlen er klippet uden »…« (»" + vis.slice(0, 40) + "«)");
+else { var pre = vis.slice(0, -1);
+  if (/\s$/.test(pre)) e.push(hvor + ": mellemrum før »…«");
+  if (H.indexOf(pre) !== 0 || !pre.length) e.push(hvor + ": titlen viser ikke titlens begyndelse (»" + vis.slice(0, 40) + "«)");
+  else { var k = pre.length; while (k < H.length && /\s/.test(H[k])) k++; var cand = H.slice(0, k + 1) + "…", m = document.createElement("span");
+m.style.cssText = "position:absolute;left:-99999px;top:0;white-space:nowrap;visibility:hidden;padding:0;border:0"; ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "wordSpacing", "textTransform", "fontFeatureSettings", "fontKerning", "fontStretch"].forEach(function (p) { m.style[p] = cs[p]; });
+document.body.appendChild(m); m.textContent = cand; var wc = m.getBoundingClientRect().width; m.remove();
+var plads = b.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+if (wc <= plads - 0.5) e.push(hvor + ": ét tegn mere kunne have stået (»…" + cand.slice(-12) + "« " + wc.toFixed(1) + " px ≤ " + plads.toFixed(1) + " px)"); } } }
+  return e;
+};
 var ren = function (t) { return String(t || "").replace(/\s+/g, " ").trim(); };
 var synlig = function (e) { var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; var cs = getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false; return !e.closest("[hidden]"); };
 var alfa = function (c) { var m = (c || "").match(/rgba?\(([^)]+)\)/); if (!m) return 0; var p = m[1].split(","); return p.length > 3 ? parseFloat(p[3]) : 1; };
@@ -130,7 +154,9 @@ T(fl.length >= 10 && !u.length, W + ": " + u.length + " flisesider uden 1 px gr�
 
 (function () {
 var rIdag = [].filter.call(rod.querySelectorAll(".hf-idag .hf-rk"), synlig), rKop = [].filter.call(rod.querySelectorAll(".hf-kop .hf-rk"), synlig);
-var rk = function (l, id) { var x = (IDEER || []).filter(function (i) { return i.id === id; })[0]; var t = x ? (storStart(titelVis(x.titel))) : "?"; return l.filter(function (r) { return ren((r.querySelector(".hf-rt b") || {}).textContent) === ren(t); })[0]; };
+KF = typeof kalflTil === "function" && kalflTil();
+var kfT = function (x) { return ssEr(x) && typeof kalflStoryTitel === "function" ? kalflStoryTitel(x) : storStart(titelVis(x.titel)); };
+var rk = function (l, id) { var x = (IDEER || []).filter(function (i) { return i.id === id; })[0]; var t = x ? (KF ? kfT(x) : storStart(titelVis(x.titel))) : "?"; return l.filter(function (r) { var b = r.querySelector(".hf-rt b") || {}; return ren(KF ? ((b.getAttribute && b.getAttribute("data-hel")) || b.textContent) : b.textContent) === ren(t); })[0]; };
 var chs = function (r) { return r ? [].map.call(r.querySelectorAll(".hf-ch"), function (c) { return ren(c.textContent); }) : []; };
 
 var FORMAT = /\b(Reel|Kort reel|Kort-reel|Karrusel|Billede|Video)\b/;
@@ -141,8 +167,10 @@ var f = forv(id), et = r.querySelector(".hf-et"), ev = r.querySelector(".hf-et-v
 T(!!ev && ren(ev.textContent) === f.typ && getComputedStyle(ev).textTransform === "uppercase", W + ": typen i etiketten i »" + nav + "« er ikke »" + f.typ.toUpperCase() + "« i versaler");
 T(!!et && ren(et.innerText) === f.typ.toUpperCase() + (f.hv ? " · " + f.hv : ""), W + ": etiketten i »" + nav + "« er »" + (et ? ren(et.innerText) : "") + "« (skal »" + f.typ.toUpperCase() + (f.hv ? " · " + f.hv : "") + "«)");
 T(!!et && getComputedStyle(et).textTransform === "none", W + ": personens navn står med versaler i »" + nav + "«");
-T(ren(b.textContent) === f.t && b.getBoundingClientRect().height <= 21 && getComputedStyle(b).whiteSpace === "nowrap", W + ": titlen i »" + nav + "« står ikke på én linje");
-T(!!sl && ren(sl.textContent).indexOf(f.st) === 0, W + ": status under titlen i »" + nav + "« er »" + (sl ? ren(sl.textContent) : "") + "« (skal begynde med »" + f.st + "«)");
+if (KF) { var xk = (IDEER || []).filter(function (i) { return i.id === id; })[0]; var kfe = KFKLIP(b, kfT(xk), W + " KALFLISER »" + nav + "«"); T(!kfe.length, kfe.join(" · ")); if (f.story) T(ren((b.getAttribute("data-hel")) || b.textContent) === ren(kfT(xk)) && ren(kfT(xk)) !== f.t, W + ": KALFLISER: storyens titel i »" + nav + "« er ikke skabelonens navn (»" + ren(b.textContent) + "«)"); }
+else T(ren(b.textContent) === f.t && b.getBoundingClientRect().height <= 21 && getComputedStyle(b).whiteSpace === "nowrap", W + ": titlen i »" + nav + "« står ikke på én linje");
+if (KF && f.story) T(!!sl && ren(sl.textContent).indexOf(f.st) === -1 && !/Ikke startet|Planlagt|Klar til post|Postet|Målt/.test(sl.textContent), W + ": KALFLISER: der står status på storyen i »" + nav + "« (" + (sl ? ren(sl.textContent) : "ingen linje") + ")");
+else T(!!sl && ren(sl.textContent).indexOf(f.st) === 0, W + ": status under titlen i »" + nav + "« er »" + (sl ? ren(sl.textContent) : "") + "« (skal begynde med »" + f.st + "«)");
 T(!sl || !f.hv || ren(sl.textContent).indexOf(f.hv) === -1, W + ": personens navn står to gange i »" + nav + "«");
 if (f.story) T(f.n ? (!!sl && ren(sl.textContent).indexOf(f.n + (f.n === 1 ? " story" : " stories")) > -1) : !/\d+ stor/.test(sl ? sl.textContent : ""), W + ": antallet i den udfyldte story i »" + nav + "« mangler (" + (sl ? ren(sl.textContent) : "") + ")");
 T(chs(r).join("|") === (f.sj ? f.sj : ""), W + ": chips i »" + nav + "« er »" + chs(r).join(", ") + "« (skal »" + f.sj + "«)");
@@ -158,7 +186,8 @@ var iS = rIdag.indexOf(rk(rIdag, "hjovk-sidag")), iO = rIdag.indexOf(rk(rIdag, "
 
 var hI0 = [].filter.call(rod.querySelectorAll(".hf-idag .hf-dh"), synlig)[0], dB = Math.max.apply(null, [].filter.call(rod.querySelectorAll(".hf-strib .hf-dag"), synlig).map(function (d) { return d.getBoundingClientRect().bottom; }));
 if (hI0) { var gI = Math.round(hI0.getBoundingClientRect().top - dB); T(Math.abs(gI - 20) <= 1, W + ": " + gI + " px fra datofliserne til »I dag« (skal 20)"); }
-var st = rk(rIdag, "hjovk-sidag"); if (st) T(!!st.querySelector(".hf-sym circle[stroke-dasharray]"), W + ": dagens story har ikke Kalenderens stiplede story-symbol");
+var st = rk(rIdag, "hjovk-sidag"); if (st && !KF) T(!!st.querySelector(".hf-sym circle[stroke-dasharray]"), W + ": dagens story har ikke Kalenderens stiplede story-symbol");
+if (st && KF) { var sgS = function (el) { return el ? [].map.call(el.children, function (c) { return c.tagName.toLowerCase() + "(" + [].map.call(c.attributes, function (a) { return a.name + "=" + a.value; }).sort().join(",") + ")"; }).join("|") : ""; }, ny = document.createElementNS("http://www.w3.org/2000/svg", "svg"); ny.innerHTML = (typeof TOEM_IK !== "undefined" && TOEM_IK.story) || "x"; var sv = st.querySelector(".hf-sym svg"); T(!!sv && sgS(sv) === sgS(ny) && sgS(ny) !== "", W + ": KALFLISER: dagens story har ikke appens eget story-symbol (TOEM_IK.story)"); }
 T(!rKop.some(function (r) { return /story|Opbygning til deling/i.test(r.textContent); }), W + ": en story står under »Kommende opslag«");
 var lin = rod.querySelector(".hf-dsg .hf-dsg-lin"), dd = rod.querySelector(".hf-dsg .hf-dd"), pc = [].filter.call(rod.querySelectorAll(".hf-dsg .hf-pchip"), synlig);
 T(!!lin && !!dd && lin.contains(dd), W + ": rullemenuen i »Det skal gøres« står ikke på chipslinjen");
@@ -171,11 +200,11 @@ var under = rod.querySelector(".hf-dsg .hf-dsg-lin + .hf-liste, .hf-dsg .hf-dsg-
 
 var sig1 = stribSig(rod), dagB1 = dagB(rod); if (dagB0.every(function (w) { return w >= 44; })) T(dagB1.join(",") === dagB0.join(","), W + ": datofliserne har skiftet bredde (" + dagB0.join(",") + " → " + dagB1.join(",") + ")"); T(sig1 === dagSig0, W + ": datofliserne har ændret design (" + dagSig0.slice(0, 160) + " → " + sig1.slice(0, 160) + ")");
 var dg = [].filter.call(rod.querySelectorAll(".hf-strib .hf-dag"), synlig);
-T(![].some.call(rod.querySelectorAll(".hf-dato i"), function (x) { return synlig(x) && /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }), W + ": en datobrik skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
+T(![].some.call(rod.querySelectorAll(DF() + " i"), function (x) { return synlig(x) && /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }), W + ": en datobrik skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
 var DAG3 = ["Søn", "Man", "Tir", "Ons", "Tor", "Fre", "Lør"], MDK = /^(jan\.|feb\.|mar\.|apr\.|maj|jun\.|jul\.|aug\.|sep\.|okt\.|nov\.|dec\.)$/;
 var dbS = function (x) { var k = [].slice.call(x.children), c = function (e) { var g = getComputedStyle(e); return e.tagName + "/" + g.fontSize + "/" + g.lineHeight + "/" + g.color + "/" + g.fontWeight; }, q = x.getBoundingClientRect(), g = getComputedStyle(x); return k.map(c).join(" ") + " | " + Math.round(q.width) + "x" + Math.round(q.height) + " " + g.borderTopColor + " " + g.borderRadius + " " + (g.boxShadow !== "none"); };
-var dbE = [].filter.call(rod.querySelectorAll(".hf-kop .hf-dato, .hf-kaf .hf-dato"), synlig);
-T(dbE.length >= 2 && rod.querySelector(".hf-kaf .hf-dato") && rod.querySelector(".hf-kop .hf-dato"), W + ": datofliserne i Kommende opslag og Kommende aftaler mangler (" + dbE.length + ")");
+var dbE = [].filter.call(rod.querySelectorAll(".hf-kop " + DF() + ", .hf-kaf " + DF()), synlig);
+T(dbE.length >= 2 && rod.querySelector(".hf-kaf " + DF()) && rod.querySelector(".hf-kop " + DF()), W + ": datofliserne i Kommende opslag og Kommende aftaler mangler (" + dbE.length + ")");
 dbE.forEach(function (x) { var k = x.children, t = [].map.call(k, function (e) { return ren(e.textContent); }); T(k.length === 3 && DAG3.indexOf(t[0]) > -1 && /^\d{1,2}$/.test(t[1]) && MDK.test(t[2]) && k[0].getBoundingClientRect().top < k[1].getBoundingClientRect().top && k[1].getBoundingClientRect().top < k[2].getBoundingClientRect().top, W + ": datoflisen er ikke ugedag · dato · måned på dansk (" + t.join(" ") + ")"); });
 T(dbE.every(function (x) { return dbS(x) === dbS(dbE[0]); }), W + ": datofliserne i Kommende opslag og Kommende aftaler er ikke samme element (" + dbE.map(dbS).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" ≠ ") + ")");
 T(!dg.some(function (d) { return [].some.call(d.querySelectorAll("span"), function (x) { return /^(Jan|Feb|Mar|Apr|Maj|Jun|Jul|Aug|Sep|Okt|Nov|Dec)$/.test(ren(x.textContent)); }); }), W + ": datofliserne skriver måneden som »Dec« (skal være dansk, fx »dec.«)");
@@ -197,14 +226,26 @@ if (i > 0) { var forr = vis[i - 1], bund = Math.max.apply(null, [].map.call(forr
 var ga = Math.round(h - forr.getBoundingClientRect().bottom); T(Math.abs(ga - 28) <= 2, W + ": " + ga + " px fra »" + rf[i - 1] + "« ned til »" + nav + "« (skal 28)"); }
 });
 }
+/* DATOFLISENS STØRRELSE PÅ TELEFONEN MED KALFLISER TÆNDT (Chef 30/12, skærpelse): linjen ovenfor måler kun .hf-dato/.hf-sym (64×64, slukket som i dag). Tændt skal datoFlise() kalfl-df
+   i Kommende opslag og Kommende aftaler være 56×56 (±1) som på de godkendte billeder 3 og 5 — og mindst én skal være fundet, ellers måler prøven ikke størrelsen. */
+if (tlf && KF) { var dfT = [].filter.call(rod.querySelectorAll(".hf-kop .hf-rk > .dato-flise.kalfl-df, .hf-kaf .hf-rk > .dato-flise.kalfl-df"), synlig);
+T(dfT.length >= 1, W + ": KALFLISER tændt: ingen datoflise (kalfl-df) fundet i Kommende opslag eller Kommende aftaler på telefonen — størrelsen er ikke målt");
+dfT.forEach(function (d) { var q = d.getBoundingClientRect(); T(Math.abs(q.width - 56) <= 1 && Math.abs(q.height - 56) <= 1, W + ": KALFLISER tændt: datoflisen i »" + (d.closest(".hf-kop") ? "Kommende opslag" : "Kommende aftaler") + "« er " + Math.round(q.width) + "×" + Math.round(q.height) + " (skal 56×56 som på de godkendte billeder)"); }); }
 
 var kopR = [].filter.call(rod.querySelectorAll(".hf-kop .hf-rk"), synlig), kopT = kopR.map(function (r) { return ren((r.querySelector(".hf-rt b") || {}).textContent); });
 T(kopR.length >= 2, W + ": »Kommende opslag« viser ikke prøvens opslag (" + kopT.join(", ") + ")");
 T(!kopT.some(function (t) { return /Opbygning til deling|story/i.test(t); }), W + ": en story står i »Kommende opslag« (" + kopT.join(", ") + ")");
 T(kopT.indexOf("PRØVE karrusel") > -1, W + ": karrusellen om 4 dage står ikke i »Kommende opslag«");
 var enLinje = function (r, hvor) { var b = r.querySelector(".hf-rt b"), cs = b ? getComputedStyle(b) : null; if (!b) return; var lh = parseFloat(cs.lineHeight) || 20; T(b.getBoundingClientRect().height <= lh + 1, W + ": titlen »" + ren(b.textContent).slice(0, 24) + "« i " + hvor + " står på mere end én linje"); if (b.scrollWidth > b.clientWidth + 1) T(cs.textOverflow === "ellipsis", W + ": den lange titel i " + hvor + " slutter ikke med »…«"); };
-kopR.forEach(function (r) { T(!!r.querySelector(":scope > .hf-dato"), W + ": en række i »Kommende opslag« har ikke datobrikken"); T(!r.querySelector(".hf-sym"), W + ": symbol i »Kommende opslag«"); enLinje(r, "Kommende opslag"); });
-var lang = kopR.filter(function (r) { return r.textContent.indexOf("PRØVE Sådan") > -1; })[0]; if (lang) { var lb = lang.querySelector(".hf-rt b"); T(lb.scrollWidth > lb.clientWidth, W + ": den lange titel er ikke længere end rækken — prøven måler ikke »…«"); }
+/* DATOEN I OPSLAGETS DATOFLISE (Chef 30/12, skærpelse): med KALFLISER tændt viser hver datoflise i »Kommende opslag« opslagets egen dag (prøven skal falde ved +1 dag) */
+if (KF) kopR.forEach(function (r) { var tb = r.querySelector(".hf-rt b"), df = r.querySelector(":scope > " + DF()); if (!tb || !df) return; var tt = ren(tb.getAttribute("data-hel") || tb.textContent).replace(/…$/, "");
+  var x = (IDEER || []).filter(function (i) { var v = ren(titelVis ? titelVis(i.titel) : i.titel); return tt && (v === tt || v.indexOf(tt) === 0 || storStart(v).indexOf(tt) === 0); })[0];
+  T(!!x, W + ": KALFLISER: opslaget »" + tt.slice(0, 24) + "« i »Kommende opslag« findes ikke i prøvens data — datoen er ikke målt");
+  if (x) { var dd0 = new Date(String(x.dato).slice(0, 10) + "T12:00:00"); T(ren((df.querySelector("b") || {}).textContent) === String(dd0.getDate()), W + ": KALFLISER: datoflisen for »" + tt.slice(0, 24) + "« viser " + ren((df.querySelector("b") || {}).textContent) + ", ikke opslagets dag " + dd0.getDate()); } });
+kopR.forEach(function (r) { T(!!r.querySelector(":scope > " + DF()), W + ": en række i »Kommende opslag« har ikke datobrikken"); T(!r.querySelector(".hf-sym"), W + ": symbol i »Kommende opslag«"); enLinje(r, "Kommende opslag"); });
+var lang = kopR.filter(function (r) { return r.textContent.indexOf("PRØVE Sådan") > -1; })[0]; if (lang && !KF) { var lb = lang.querySelector(".hf-rt b"); T(lb.scrollWidth > lb.clientWidth, W + ": den lange titel er ikke længere end rækken — prøven måler ikke »…«"); }
+if (KF) T(!!lang && /…$/.test(ren(lang.querySelector(".hf-rt b").textContent)), W + ": KALFLISER: den lange titel i »Kommende opslag« er ikke klippet med »…« — prøven måler ikke det, den skal");
+if (KF && lang) { var xl = (IDEER || []).filter(function (i) { return i.id === "hjovk-lang"; })[0]; var kle = KFKLIP(lang.querySelector(".hf-rt b"), xl ? storStart(titelVis(xl.titel)) : "?", W + " KALFLISER »Kommende opslag (lang titel)«"); T(!kle.length, kle.join(" · ")); }
 
 var kafR = [].filter.call(rod.querySelectorAll(".hf-kaf .hf-rk"), synlig), kafT = kafR.map(function (r) { return ren((r.querySelector(".hf-rt b") || {}).textContent); });
 kafR.forEach(function (r) { var u = ren((r.querySelector(".hf-dato .hf-ugd") || {}).textContent), t = ren((r.querySelector(".hf-sttl") || {}).textContent); T(!u || !/(man|tirs|ons|tors|fre|lør|søn)dag/i.test(t), W + ": ugedagen står to gange i aftalerækken (" + u + " · " + t + ")"); });
@@ -212,9 +253,9 @@ T(kafR.length >= 1 && kafR.length <= 3, W + ": »Kommende aftaler« har " + kafR
 T(kafT.indexOf("Ugens contentmøde") > -1 && kafT.indexOf("Ugentlig contentplanlægning") === -1 && kafT.indexOf("Det ugentlige contentmøde") === -1, W + ": ugens contentmøde om 6 dage står ikke i »Kommende aftaler« (" + kafT.join(", ") + ")");
 var m6 = kafR.filter(function (r) { return r.textContent.indexOf("Ugens contentmøde") > -1; })[0];
 if (m6) { var dd = new Date(isoOm(6) + "T12:00:00"); var naar = ren((m6.querySelector(".hf-sttl, .hf-hoe") || {}).textContent); var mb = m6.querySelector(".hf-rt b"); T(mb && mb.scrollWidth <= mb.clientWidth + 1, W + ": mødets titel »Ugens contentmøde« er klippet (" + (mb ? mb.scrollWidth + "/" + mb.clientWidth : "") + ")"); T(naar === "kl. 10.00–11.00", W + ": mødets linje er »" + naar + "«, ikke »kl. 10.00–11.00« (ugedagen står i datoflisen)");
-var db = m6.querySelector(":scope > .hf-dato"); T(!!db && ren((db.querySelector("b") || {}).textContent) === String(dd.getDate()), W + ": mødets datobrik viser ikke " + dd.getDate()); }
-var dA = kafR.map(function (r) { return r.querySelector(":scope > .hf-dato"); }), dO = kopR.map(function (r) { return r.querySelector(":scope > .hf-dato"); }).filter(Boolean)[0];
-T(dA.every(Boolean), W + ": en række i »Kommende aftaler« har ikke datobrikken (.hf-dato)");
+var db = m6.querySelector(":scope > " + DF()); T(!!db && ren((db.querySelector("b") || {}).textContent) === String(dd.getDate()), W + ": mødets datobrik viser ikke " + dd.getDate()); }
+var dA = kafR.map(function (r) { return r.querySelector(":scope > " + DF()); }), dO = kopR.map(function (r) { return r.querySelector(":scope > " + DF()); }).filter(Boolean)[0];
+T(dA.every(Boolean), W + ": en række i »Kommende aftaler« har ikke datobrikken (" + DF() + ")");
 if (dO) dA.filter(Boolean).forEach(function (d) { var a = d.getBoundingClientRect(), b = dO.getBoundingClientRect(); T(d.className === dO.className && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5, W + ": datobrikken i aftalerne (" + d.className + " " + Math.round(a.width) + "×" + Math.round(a.height) + ") er ikke som i »Kommende opslag« (" + dO.className + " " + Math.round(b.width) + "×" + Math.round(b.height) + ")"); });
 kafR.forEach(function (r) { enLinje(r, "Kommende aftaler"); });
 
