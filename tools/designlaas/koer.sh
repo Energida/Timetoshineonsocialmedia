@@ -2959,6 +2959,16 @@ for FOBB in "390 844" "1440 940"; do
   echo "${UDFOB:-SELE FOTOBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
   echo "$UDFOB" | grep -q "SELE FOTOBRIEF OK" || HERO_OK=0
 done
+# MEDIEBRIEF en fil ender i sin egen brief, også når kunden går midt i oplægget (REN FEJL 31/12, Ny kunde + Chef efter FOTOBRIEF): coverets tomme felt, opslagets medier og video, storyens tomme billede og video, fritlægning: probe-mediebrief.js
+# Samme opdigtede base og lager som FOTOBRIEF: hver vej til Forsiden og til en anden brief, storyens gem-vindue, skift på et slettet cover, fejl. Faldt på 4073 (7 fund ved 390, 4 ved 1440).
+KMEB=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mediebrief.js")
+for MEBB in "390 844" "1440 940"; do
+  set -- $MEBB
+  RAAMEB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KMEB" 2>&1)
+  UDMEB=$(echo "$RAAMEB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MEDIEBRIEF' | grep -av 'INFO')
+  echo "${UDMEB:-SELE MEDIEBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDMEB" | grep -q "SELE MEDIEBRIEF OK" || HERO_OK=0
+done
 # CRMLEAD et omdøbt »Lead« er stadig et lead (REN FEJL 30/12, Ida via Chef: »visningerne synkroniserer heller ikke«): Ida omdøbte »Lead« til »Ikke kontaktet«; fanen Leads blev tom, og Mails' »Alle kunder« rummede leads.
 # probe-crmlead.js: opdigtet liste som hendes (235 leads fra én kilde, 5 koblet til et køb, kunder, gamle kunder, tom status, gammelt »Lead«); Mails åbnet før CRM; to omdøbninger og genindlæsning — samme kontakter i Leads og Mails' grupper. Faldt på 4063.
 KCLD=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-crmlead.js")
