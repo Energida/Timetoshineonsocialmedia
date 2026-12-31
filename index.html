@@ -30177,13 +30177,10 @@ async function cvFotoOpload(k, url, maal) {
   if (up && up.error) { console.log("LAGER " + (up.error.message || up.error)); try { husBesked("Billedet kunne ikke gemmes. Prøv igen."); } catch (e) {} return; }
   if (String(BRIEF_ID) === String(briefId) && BRIEF_STATE) {
     BRIEF_STATE.cvFotos = Object.assign({}, BRIEF_STATE.cvFotos || {}); BRIEF_STATE.cvFotos[k] = sti;
-    cvGemSnart(); briefEfterGem(briefId, cvFotoAendr(k, sti, maal)); return;
+    cvGemSnart(); return;
   }
   await briefLukketSkriv(briefId, cvFotoAendr(k, sti, maal));
 }
-/* MÅLT 31/12 ved 1440 (»Tilbage«): BRIEF_ID bliver stående på briefen, også når hun er gået. Billedet lægges i den gamle briefs tilstand, og gemmet (900 ms) kører først,
-   efter hun har åbnet en anden brief — så er tilstanden den andens, og billedet tabes. Er hun i en anden brief, når gemmet skulle have kørt, skrives billedet ind i sin egen brief gennem køen. */
-function briefEfterGem(id, aendr) { setTimeout(function () { if (String(BRIEF_ID) !== String(id)) briefLukketSkriv(id, aendr); }, 1000); }
 function cvFotoAendr(k, sti, maal) {   /* det samme indgreb på den lukkede brief og på skærmen; kan køres to gange uden at gøre mere */
   return function (b) {
     if (/^\d+$/.test(String(k))) {   /* en slide: er der slettet slides imens, ved billedet ikke længere, hvor det hører til — så lægges det ikke på */
@@ -34454,9 +34451,7 @@ async function stbFilerValgt(i, inp) {
     return;
   }
   const e = ssListe()[i]; if (!e) return;
-  if (nye.length) { stbHusk(i); stbNyeLag(e, nye, byt, i, false);
-    briefEfterGem(briefId, function (b) { const l = Array.isArray(b.storyserie) ? b.storyserie : []; if (l.length < n0 || !l[i]) return false;   /* samme vej som ovenfor; et billede, der allerede er der, lægges ikke på igen */
-      const ny = nye.filter(function (x) { return !(l[i].bl || []).some(function (y) { return y && y.sti === x.sti; }); }); if (!ny.length) return false; return stbNyeLag(l[i], ny, byt, i, true); }); }
+  if (nye.length) { stbHusk(i); stbNyeLag(e, nye, byt, i, false); }
   if (fejl) { try { husBesked(fejl); } catch (x) {} }
   ssRerend(); ssGemSnart();
 }
@@ -36578,7 +36573,15 @@ function briefKlikVagtStart() {
 }
 document.addEventListener("click", function (e) { if (Date.now() < BRIEF_KLIKVAGT) { e.stopPropagation(); e.preventDefault(); } }, true);
 function briefRestNu() { const f = window.__BRIEF_REST; if (!f) return; window.__BRIEF_REST = null; try { f(); } catch (e) {} }
+/* GEMMET, DER VENTER, NÅR EN ANDEN BRIEF ÅBNES (MÅLT 31/12 ved 1440, Fejltråden; løsningen er Chefs): BRIEF_ID bliver stående, når hun går fra briefen, og et billede,
+   der bliver lagt op imens, sættes i briefens tilstand og gemmes 900 ms senere (cvGemSnart/ssGemSnart). Åbnede hun en anden brief inden da, gemte det den anden — billedet var tabt.
+   Nu gemmes det ventende med det samme, FØR BRIEF_ID skifter. saveBrief tager id og data, før den venter (ideUpdate(BRIEF_ID, …) er dens første await). Et frit billede springes over (cvGemNu). */
+function briefGemVentendeNu() {
+  try { if (CV_GEM_T) cvGemNu(); } catch (e) {}
+  try { if (SS_GEM_T) { clearTimeout(SS_GEM_T); SS_GEM_T = null; ssLaes(); if (BRIEF_ID) saveBrief(true); } } catch (e) {}
+}
 function openBriefSide(id) {
+  if (BRIEF_ID != null && String(id) !== String(BRIEF_ID)) briefGemVentendeNu();
   briefRestNu();
   if (!erIdeId(id)) { try { fejlTilIda("uden_id", "openBriefSide uden id (" + String(id) + ") på " + ((document.querySelector(".screen.active") || {}).id || "") + udenIdSpor(null)); } catch (e) {} return; }   /* aldrig en brief uden id (19/10) */
   window.__FS_AABEN = {};   /* skrivefelterne lukker igen, naar en brief aabnes (18/10) */
@@ -96599,6 +96602,7 @@ async function doLogin() {
    det, der hoerer til EEN bruger, ved hvert skifte. Hver linje har sin egen try, saa en
    variabel, der endnu ikke er defineret, ikke stopper resten. */
 function nulstilBrugerCache() {
+  try { clearTimeout(CV_GEM_T); CV_GEM_T = null; clearTimeout(SS_GEM_T); SS_GEM_T = null; } catch (e) {}   /* et ventende gem må aldrig skrive den forriges brief efter log ud */
   try { MR_RUM = []; MR_PINS = []; MR_RUM_HENTET = false; } catch (e) {}
   try { MR_KOE = []; MR_KOE_HENTET = false; } catch (e) {}
   try { MR_NOTER = []; MR_NOTER_HENTET = false; MR_NOTE_FJERN = null; } catch (e) {}

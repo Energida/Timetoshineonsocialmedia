@@ -93,6 +93,18 @@ setTimeout(async function () {
       tjek(r.rA.length === skal, w.navn + ': ' + (w.vej === 'anden' ? 'til en anden brief' : 'til Forsiden') + ' midt i ' + w.antal + (w.heic ? ' HEIC' : ' JPG') + ' (' + w.format + '): briefen peger på ' + r.rA.length + ' af ' + skal + ' billeder');
       tjek(!r.rB.length && !r.iB, w.navn + ': billedet endte i den anden brief (' + r.rB.length + ' i briefen, ' + r.iB + ' i lageret)');
     }
+    /* TEKST LIGE FØR ET SKIFT (Chef 31/12): hun skriver i en slide, går og åbner en anden brief inden for 900 ms — teksten skal være gemt i sin egen brief */
+    if (!window.__KUN || window.__KUN.indexOf('TEKST') > -1) {
+      ny('fbTEKSTA', briefFor('Karrusel'), 'Karrusel'); ny('fbTEKSTB', briefFor('Karrusel'), 'Karrusel');
+      try { if (BRIEF_ID) await tilForsiden(); } catch (e) {}
+      await aabn('fbTEKSTA'); var tf = [].slice.call(document.querySelectorAll('textarea, input[type=text]')).filter(function (x) { return x.getClientRects().length && !x.disabled && !x.readOnly && x.closest('#briefSide, .brief-side, #kvRod, .screen.active'); });
+      var felt = tf[0]; info.push('TEKST: ' + tf.length + ' felter, skriver i ' + (felt ? (felt.id || felt.className || felt.tagName) : 'intet'));
+      if (felt) { felt.focus(); felt.value = 'Skrevet lige før skiftet'; felt.dispatchEvent(new Event('input', { bubbles: true })); await V(200); try { felt.blur(); } catch (e) {} }
+      SP = []; window.__fbT0 = performance.now(); await tilForsiden(); await aabn('fbTEKSTB'); await V(2500); window.__fbT0 = null;
+      var tA = JSON.stringify((DB.fbTEKSTA || {}).brief || {}), tB = JSON.stringify((DB.fbTEKSTB || {}).brief || {});
+      info.push('TEKST: brief A har teksten: ' + (tA.indexOf('Skrevet lige før skiftet') > -1) + ' · B har den: ' + (tB.indexOf('Skrevet lige før skiftet') > -1) + ' · spor ' + SP.slice(0, 4).join(' → '));
+      if (felt) { tjek(tA.indexOf('Skrevet lige før skiftet') > -1, 'tekst skrevet lige før skiftet blev ikke gemt i sin egen brief'); tjek(tB.indexOf('Skrevet lige før skiftet') < 0, 'tekst skrevet lige før skiftet endte i den anden brief'); }
+    }
     /* flet: Annette retter teksten i samme brief, mens billedet er på vej; den lukkede brief får billedet, og hendes tekst bliver stående */
     var rF = await sc({ navn: 'FLET', format: 'Karrusel', antal: 1, vej: 'forside', imens: function (id) { var b = DB[id].brief; b.slides = ['Annettes hook', 'Annettes slide 2', '']; b.hook = 'Annette skrev'; } });
     tjek(rF.rA.length === 1, 'flet: briefen fik ikke billedet, da Annette havde rettet imens (' + rF.rA.length + ')');
