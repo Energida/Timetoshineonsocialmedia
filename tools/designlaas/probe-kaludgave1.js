@@ -10,6 +10,8 @@
    storyens lyse flade med grå kant og skygge og hvidt ikonfelt, forslaget stiplet uden fyld og skygge med hvidt ikonfelt og kant #DEDEDE, rækkerne lige høje og lige brede, titlen på én linje.
    TITELKLIP (Chef 29/12): lange titler på opslag, forslag og story klippes med »…« uden mellemrum før. Fjorten dage og dagsvisningen måles også (1024, 1200, 1440).
    Faldt på live 98562304 (udgave 4046), består på grenen kalfliser. */
+var symFra = function (sv) { var u = sv && sv.children.length === 1 && sv.querySelector(":scope > use"); if (!u) return sv; var id = String(u.getAttribute("href") || u.getAttribute("xlink:href") || "").replace(/^#/, ""), s = id && document.getElementById(id); return (s && s.tagName.toLowerCase() === "symbol" && s.getAttribute("viewBox") === sv.getAttribute("viewBox")) ? s : sv; };   /* KALFL-SKIFT 31/12: et fælles <symbol> via <use> tjekkes på symbolets egen tegning — samme krav (samme elementer og attributter som TOEM_IK.story, samme viewBox) */ 
+
 setTimeout(async function () {
   var V = function (ms) { return new Promise(function (x) { setTimeout(x, ms); }); }; var fejl = [], n = 0, tjek = function (b, t) { n++; if (!b) fejl.push(t); };
   var W = innerWidth, PC = W > 900;
@@ -124,7 +126,7 @@ setTimeout(async function () {
         tjek(st === f[1], "»" + tit.slice(0, 30) + "« (" + hvor + "): linjen under titlen er »" + (st || "ingen") + "« (skal være »" + (f[1] || "ingen") + "«)");
         if (f[2] === "story") {
           tjek(!st || !STATUSORD.test(st), "»" + tit + "« (" + hvor + "): storyen viser status (Ida 22/12: »der skal ikke status på story...«)");
-          tjek(!!sv && !sv.querySelector("[stroke-dasharray]") && !!sv.querySelector("rect[x='7'][y='3'][width='10'][height='18']"), "»" + tit + "« (" + hvor + "): storyen har ikke appens story-symbol fra »Nyt opslag« (TOEM_IK.story)");
+          tjek(!!sv && !symFra(sv).querySelector("[stroke-dasharray]") && !!symFra(sv).querySelector("rect[x='7'][y='3'][width='10'][height='18']"), "»" + tit + "« (" + hvor + "): storyen har ikke appens story-symbol fra »Nyt opslag« (TOEM_IK.story)");
           var bg = rgb(cs.backgroundColor), bv = bagved(x), tc = b ? rgb(getComputedStyle(b).color) : null;
           tjek(cs.backgroundColor === "rgb(244, 247, 250)" && cs.borderTopColor === "rgb(222, 222, 222)" && cs.borderTopWidth === "1px" && cs.boxShadow !== "none", "»" + tit + "« (" + hvor + "): storyrækken er ikke #F4F7FA med grå kant 1 px #DEDEDE og skygge (" + cs.backgroundColor + " · " + cs.borderTopColor + ")");
           tjek(!!sys && sys.backgroundColor === "rgb(255, 255, 255)", "»" + tit + "« (" + hvor + "): storyens ikonfelt er ikke hvidt");
