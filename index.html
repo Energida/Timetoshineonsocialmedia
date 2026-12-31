@@ -36601,7 +36601,11 @@ function briefGemVentendeNu() {
   } catch (e) {}
 }
 function openBriefSide(id) {
-  if (BRIEF_ID != null && String(id) !== String(BRIEF_ID)) briefGemVentendeNu();
+  /* FOTOGENAABN (REN FEJL 31/12, MÅLT i FOTOBRIEF-vejen GENAAB): på Forsiden står BRIEF_ID og BRIEF_STATE stadig, så billeder, der bliver klar dér, lægges i den åbne brief og gemmes 900 ms senere.
+     Åbnede hun SAMME brief igen inden da, blev BRIEF_STATE lavet på ny ud fra det gemte (uden billederne), og gemmet skrev den nye uden dem: lageret havde 3, briefen 0.
+     Nu gemmes det ventende også, når samme brief åbnes udefra — før den læses igen. Og er et gem af netop den brief på vej, læses briefen fra det, der gemmes (BRIEF_STATE), ikke fra listen:
+     listen kan være hentet forfra imens (refreshIdeer) uden billedet, og så troede næste gem, at hun havde slettet det (coveret, MÅLT ved 390). Inde i briefen (gentegning) er alt som før. Spærre: FOTOGENAABN. */
+  if (BRIEF_ID != null && (String(id) !== String(BRIEF_ID) || (typeof current !== "undefined" && current !== 7))) briefGemVentendeNu();
   briefRestNu();
   if (!erIdeId(id)) { try { fejlTilIda("uden_id", "openBriefSide uden id (" + String(id) + ") på " + ((document.querySelector(".screen.active") || {}).id || "") + udenIdSpor(null)); } catch (e) {} return; }   /* aldrig en brief uden id (19/10) */
   window.__FS_AABEN = {};   /* skrivefelterne lukker igen, naar en brief aabnes (18/10) */
@@ -36644,8 +36648,9 @@ function openBriefSide(id) {
   if (komUdefra) BRIEF_FRA = current;
   if (komUdefra) { try { briefKlikVagtStart(); } catch (e) {} }
   if (komUdefra || id !== BRIEF_ID) BRIEF_REDIG = null;   /* ny åbning = læsetilstand (afgøres på forsiden) */
+  const fraGemmet = komUdefra && String(BRIEF_ID) === String(id) && BRIEF_STATE && !BRIEF_STATE.__fri && (window.IDE_UNDERVEJS || {})[id] > 0;   /* FOTOGENAABN */
   BRIEF_ID = id;
-  BRIEF_STATE = JSON.parse(JSON.stringify(it.brief || {}));
+  BRIEF_STATE = JSON.parse(JSON.stringify((fraGemmet ? BRIEF_STATE : it.brief) || {}));
   /* v3430 (Ida 22/11: »tekst på skærm … skal aldrig være standard men som mulighed for tilføjelse«): mærket »åbnet« blev gemt med briefen, så et TOMT tilvalgsfelt stod fremme for altid. Ved åbning ryddes mærket; et skrevet felt står stadig af sig selv. */
   try { if (Array.isArray(BRIEF_STATE.klip)) BRIEF_STATE.klip.forEach(function (k) { if (k) { delete k.tekstAaben; delete k.sigerAaben; } }); } catch (e) {}
   try { ideBaseSaet(it.id, it.brief); } catch (e) {}   /* det, der staar paa skaermen ved aabning = udgangspunktet for fletningen ved gem (ideBriefFlet) */

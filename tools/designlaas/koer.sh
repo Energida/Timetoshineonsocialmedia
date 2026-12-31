@@ -2974,6 +2974,20 @@ for FOBB in "390 844" "1440 940"; do
   echo "${UDFOB:-SELE FOTOBRIEF FEJL $1: ingen maaling}" | sed "s/^/[kunde $1] /" | cut -c1-900
   echo "$UDFOB" | grep -q "SELE FOTOBRIEF OK" || HERO_OK=0
 done
+# FOTOGENAABN billederne står i briefen, også når hun åbner den igen, før de er gemt (REN FEJL 31/12, Fejltråden, MÅLT i FOTOBRIEF-vejen GENAAB: lageret 3, briefen 0): probe-fotogenaab.js
+# Samme opdigtede base og lager som FOTOBRIEF: til Forsiden og SAMME brief igen, mens billederne bliver klar, før gemmet, og mens gemmet er på vej — karrusel JPG og HEIC, cover, story. Faldt på 4077.
+# Tid: 900000 i virtuelt budget og 240 s på Macen / 420 s på GitHub; uden resultat siger FEJL-linjen Chromes kode.
+FGATO="${TO/90/240}"; [ "${GITHUB_ACTIONS:-}" = "true" ] && [ -n "$TO" ] && FGATO="${TO% *} 420"
+KFGA=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-fotogenaab.js")
+for FGAB in "390 844" "1440 940"; do
+  set -- $FGAB
+  RAAFGA=$($FGATO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=900000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KFGA" 2>&1); FGARC=$?
+  UDFGA=$(echo "$RAAFGA" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FOTOGENAABN' | grep -av 'INFO')
+  [ -z "$UDFGA" ] && UDFGA="SELE FOTOGENAABN FEJL $1: ingen maaling (Chrome sluttede med kode $FGARC)"
+  echo "$UDFGA" | sed "s/^/[kunde $1] /" | cut -c1-900
+  echo "$UDFGA" | grep -q "SELE FOTOGENAABN OK [0-9]* $1:" || HERO_OK=0
+done
+
 # GEMLEVENDE det, kunden retter, mens et gem er på vej, står efter næste gem (REN FEJL 31/12, Ny kunde: et slettet cover kom igen): probe-gemlevende.js
 # Opdigtet base (læs 300 ms, skriv 1500 ms): tekst, cover, format og slide rettet under gemmet; en andens rettelse bevares; to gem oven i hinanden. Faldt på 4077 med 5 fund ved 390 og 1440.
 # Tid (Chef 31/12, efter 4078 »ingen maaling« hos GitHub): 900000 i virtuelt budget og 240 s på Macen / 420 s på GitHub; uden resultat siger FEJL-linjen Chromes kode, sidst nåede vej og om siden blev forladt.
