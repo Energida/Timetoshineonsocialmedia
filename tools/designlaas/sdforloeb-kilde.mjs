@@ -5,6 +5,7 @@
 // 3 · afsenderen bruger skabelonen netop til de fire, og alle andre mails bruger mailsHtml som før
 // 4 · »som_taendt« virker kun i prøvetilstanden (proev), så et kald aldrig kan tænde en mail
 // 5 · mail 2: reels-afsnittet falder bort, når 0.4 er gennemført
+// 7 · travlt (LÅST 26/12) vælges ét sted, gennem faglig() — kun når Ida har tændt den (reglen: TRAVLT5)
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const ROD = process.argv[2] || ".";
 const fejl = []; let tjek = 0; const ok = (b, t) => { tjek++; if (!b) fejl.push(t); };
@@ -22,6 +23,7 @@ const LAAST = {
   modul0: ["Fortsæt, hvor du slap", "", "aa82ac09c5d5378a7751f559c74d890e21d918cbab9d0c4b0a8532efe8036d35"],
   til11: ["Modul 1 er nu klar til dig", "", "4713296f78a07ad7feea3e0bb8e4ddd43d61795da5c42458b885dce62c29bc08"],
   fortsaet: ["Her slap du i YOU GOT THIS", "Hvem er du?", "e45a74f83581c1d9805516bfb330378b7485c9eb0c449f372c3eace4863ef76e"],
+  travlt: ["Jeg ved godt, du har travlt.", "", "2e21b1697cfc4fea6803708125ecfbc14a2460ec1a2e5c38a8c099ee30860e04"],   // LÅST 26/12; målt mod travlt-udkast-2612.html: tekst, opbygning og links ens, stil = Idas senere låse
 };
 for (const id of Object.keys(LAAST)) {
   const [emne, lek, sha] = LAAST[id];
@@ -29,11 +31,13 @@ for (const id of Object.keys(LAAST)) {
   if (sd && STD[id]) { const h = sd(STD[id], { navn: "Heidi", knapUrl: "https://b2b.energida.dk/", lektion: lek, mangler04: true });
     ok(crypto.createHash("sha256").update(h).digest("hex") === sha, "2 · " + id + " er ikke længere byte for byte Idas låste mail"); }
 }
-ok(/const SD_FORLOEB = \["7d", "modul0", "til11", "fortsaet"\];/.test(fm), "3 · SD_FORLOEB er ikke præcis de fire faglige mails");
+ok(/const SD_FORLOEB = \["7d", "modul0", "til11", "fortsaet", "travlt"\];/.test(fm), "3 · SD_FORLOEB er ikke præcis de fire faglige mails og travlt");
+// 7 · TRAVLT: reglen (5 dage, Ida 28/12 »så lad os gå med 5. Dage.«) vælger travlt ét sted og kun gennem faglig(), så den kun sendes, når Ida har tændt den. Selve reglen holdes af TRAVLT5.
+ok((fm.match(/(faglig|valg)\("travlt"/g) || []).length === 1 && /faglig\("travlt", "ygt-travlt", tAktiv,/.test(fm), "7 · travlt vælges ikke præcis ét sted gennem faglig()");
 ok(/if \(SD_FORLOEB\.indexOf\(v\.mail\) > -1\) \{\s*\/\*[^]*?\*\/\s*html = sdMailHtml\((?:mx|Object\.assign\(\{\}, mx, \{ navnSort: [^\n]*?\}\)), \{[^}]*mangler04: v\.mangler04 === true \}\);/.test(fm), "3 · afsenderen sender ikke de fire i skabelonen");
 ok(/\} else html = mailsHtml\(mx, /.test(fm), "3 · de andre mails bruger ikke længere mailsHtml");
 const st = fm.match(/^.*som_taendt.*$/gm) || [];
-ok(st.length > 0 && st.filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l) && !/^\s+\(aktiv/.test(l)).every(l => /if \(proev && Array\.isArray\(krop\.som_taendt\)\)/.test(l)), "4 · som_taendt kan bruges uden for prøvetilstanden");
+ok(st.length > 0 && st.filter(l => !/^\s*(\/\*|\*|\/\/)/.test(l) && !/^\s+\(aktiv/.test(l)).every(l => /\bproev && [^\n]*krop\.som_taendt/.test(l)), "4 · som_taendt kan bruges uden for prøvetilstanden");   // TRAVLTUNDTAG 1/1: også som_taendt_fra, altid bag »proev &&«
 if (sd && STD.modul0) { const med = sd(STD.modul0, { navn: "Heidi", mangler04: true }), uden = sd(STD.modul0, { navn: "Heidi", mangler04: false });
   ok(/reels/i.test(med) && !/reels/i.test(uden), "5 · mail 2's reels-afsnit følger ikke 0.4"); }
 // 6 · SDNAVN (28/12): afsenderens EGNE linjer (m bygges som i udsendelsen, så skabelonkaldet) giver Idas låste mail — v5 tabte navnSort i mail 4

@@ -52,6 +52,12 @@ UDRK=$(node "$ROD/tools/designlaas/ringkobing-kilde.mjs" "$ROD" 2>&1); echo "$UD
 # Modproevet: faldt paa SDMAIL foer koblingen (7 fund), bestaar efter (15 tjek); selvkontrol med et rettet ord i mail 3 faldt. Ingen Chrome, intet net.
 # SDNAVN (28/12): tjek 6 koerer afsenderens egne linjer; faldt paa v5 (mail 4 tabte navnSort, YOU GOT THIS i roedt), bestaar med rettelsen (20 tjek).
 UDSF=$(node "$ROD/tools/designlaas/sdforloeb-kilde.mjs" "$ROD" 2>&1); echo "$UDSF"; echo "$UDSF" | grep -q "SELE SDFORLOEB OK" || { echo "SELE LAAS FEJL: forloeb-mail sender ikke Idas laaste mails, eller som_taendt virker uden for proev"; exit 1; }
+# TRAVLT5 (Chef 28/12 paa Idas ord »saa lad os gaa med 5. Dage.«): forloeb-mail vaelger »Jeg ved godt, du har travlt.« efter 5 dage vaek, en gang, aldrig til faerdige, afmeldte, dem der har faaet den eller venter paa et laast modul; en mail pr. pause.
+# Modproevet: faldt paa v7 uden regel (5 fund), bestaar efter (22 tjek). Ingen Chrome, intet net, intet sendes.
+UDT5=$(node "$ROD/tools/designlaas/travlt5-kilde.mjs" "$ROD" 2>&1); echo "$UDT5"; echo "$UDT5" | grep -q "SELE TRAVLT5 OK" || { echo "SELE LAAS FEJL: travlt-mailens regel (5 dage, en gang, en pr. pause) holder ikke"; exit 1; }
+# TRAVLTUNDTAG (Chef 1/1: nogle kunder skal ikke have travlt): mail_tekster.travlt.undtag springes over med »undtaget«, kun for travlt og kun i den nuvaerende pause; appens puls (app_puls.t) taeller KUN for travlt; som_taendt_fra kun bag proev; ingen raekker i mail_log.
+# Modproevet: faldt paa v7 (14 fund) og ved fire skader (undtag alle pauser 2, puls for alle mails 2, som_taendt_fra uden proev 1, undtag stopper andre mails 1); bestaar efter (28 tjek). Ingen Chrome, intet net.
+UDTU=$(node "$ROD/tools/designlaas/travltundtag-kilde.mjs" "$ROD" 2>&1); echo "$UDTU"; echo "$UDTU" | grep -q "SELE TRAVLTUNDTAG OK" || { echo "SELE LAAS FEJL: travlt-undtagelserne eller appens puls holder ikke"; exit 1; }
 # YGTLINJE (Chef 28/12, REN FEJL set ved 390: velkomstmailens overskrift delte »YOU / GOT THIS«; Idas regel 26/12): mail-send (velkomsten) og appens forhaandsvisning holder forloebsnavnet samlet.
 # Modproevet: faldt paa stakken foer rettelsen (4 fund), bestaar efter (6 tjek); selvkontrol med mail-send uden indpakning (2 fund) og med en af appens fire kopier uden (1 fund) faldt. Ingen Chrome, intet net.
 UDYL=$(node "$ROD/tools/designlaas/ygtlinje-kilde.mjs" "$ROD" 2>&1); echo "$UDYL"; echo "$UDYL" | grep -q "SELE YGTLINJE OK" || { echo "SELE LAAS FEJL: YOU GOT THIS kan deles over to linjer i en kundemail"; exit 1; }
