@@ -51869,11 +51869,43 @@ function pubTaelling() {
 function pubProdLektioner(pid) {
   return PROD_LEK.filter(l => PROD_KOBL.has(pid + "|" + l.id)).map(l => l.id);
 }
+/* LEKPRODUKT (K10, Chef 1/1): BACKSTAGE KAN IKKE TØMME ET FORLØB VED EN FEJL.
+   At tænde et produkt fjerner aldrig noget fra udgivelsen; at slukke fjerner kun de lektioner, som netop det produkt har, og som intet andet udgivet produkt har.
+   Er koblingerne eller udgivelsen ikke hentet, skrives intet (før blev listen regnet ud af en tom PROD_KOBL og gemt som [] — så var alt uudgivet for alle). */
 function pubProdToggle(pid) {
-  if (PUB_PRODUKTER.has(pid)) PUB_PRODUKTER.delete(pid); else PUB_PRODUKTER.add(pid);
-  const union = new Set();
-  PUB_PRODUKTER.forEach(id => pubProdLektioner(id).forEach(x => union.add(x)));
-  pubGem(Array.from(union));   // OBS: slice.call på et Set giver [] — Array.from er den rigtige
+  if (!PROD_KOBL || !PROD_KOBL.size || !Array.isArray(PROD_LEK) || !PROD_LEK.length || !PUBLICERET) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} return; }
+  const nu = new Set(PUBLICERET);
+  if (PUB_PRODUKTER.has(pid)) {
+    PUB_PRODUKTER.delete(pid);
+    const andre = new Set(); PUB_PRODUKTER.forEach(id => pubProdLektioner(id).forEach(x => andre.add(x)));
+    pubProdLektioner(pid).forEach(x => { if (!andre.has(x)) nu.delete(x); });
+  } else { PUB_PRODUKTER.add(pid); pubProdLektioner(pid).forEach(x => nu.add(x)); }
+  pubGem(Array.from(nu));   // OBS: slice.call på et Set giver [] — Array.from er den rigtige
+}
+/* LEKPRODUKT (K10 + Chef 1/1): en ny kobling lægges lige efter forgængeren i produktet (efter lektionernes egen rækkefølge) med databasefunktionen lektion_kobl,
+   der rykker de følgende og indsætter i én transaktion — aldrig plads 0, for forloeb-mail sorterer på pladsen. Kan forgængeren ikke læses, mangler funktionen, eller fejler den,
+   svares null, og der skrives intet. lekForg giver forgængerens id ('' = først) eller null. */
+async function lekForg(pid, lekId) {
+  try {
+    const [pl, lk] = await Promise.all([sb.from("produkt_lektioner").select("lektion_id,sortering").eq("produkt_id", pid), sb.from("lektioner").select("id,sortering")]);
+    if (!pl || pl.error || !Array.isArray(pl.data) || !lk || lk.error || !Array.isArray(lk.data)) return null;
+    const nr = function (id) { const d = String(id).split("-"); return (parseInt(d[0], 10) || 0) * 1000 + (parseInt(d[1], 10) || 0); };
+    const ord = {}; lk.data.forEach(function (x) { ord[String(x.id)] = Number(x.sortering) || 0; });
+    const foer = function (a, b) { const oa = ord[a] !== undefined ? ord[a] : Infinity, ob = ord[b] !== undefined ? ord[b] : Infinity; return oa !== ob ? oa < ob : nr(a) < nr(b); };
+    const id = String(lekId); if (ord[id] === undefined) return null;
+    let forg = null;
+    pl.data.forEach(function (x) { const k = String(x.lektion_id); if (k !== id && foer(k, id) && (forg === null || foer(forg, k))) forg = k; });
+    return forg === null ? "" : forg;
+  } catch (e) { return null; }
+}
+async function lekKobl(pid, lekId, efter) {
+  try {
+    if (efter === undefined) { efter = await lekForg(pid, lekId); if (efter === null) return null; }
+    const r = await sb.rpc("lektion_kobl", { p_produkt: pid, p_lektion: String(lekId), p_efter: efter || null });
+    if (!r || r.error) return null;
+    const n = Number(r.data);
+    return Number.isFinite(n) && n >= 1 ? n : true;   /* true: koblingen fandtes i forvejen — funktionen gjorde intet */
+  } catch (e) { return null; }
 }
 /* ---------- PRODUKTER & INDHOLDSBANK (Idas Lumant-model, 21/7) ----------
    produkter · lektioner (indholdsbanken) · produkt_lektioner (afkrydsningen).
@@ -51983,10 +52015,10 @@ async function prodToggle(lekId, boks) {
   const noegle = PROD_VALGT + "|" + lekId;
   const til = boks.checked;
   boks.disabled = true;
-  try {
-    if (til) { const r = await sb.from("produkt_lektioner").insert({ produkt_id: PROD_VALGT, lektion_id: lekId, sortering: 0 }); if (r.error) throw r.error; PROD_KOBL.add(noegle); }
-    else { const r = await sb.from("produkt_lektioner").delete().eq("produkt_id", PROD_VALGT).eq("lektion_id", lekId); if (r.error) throw r.error; PROD_KOBL.delete(noegle); }
-  } catch(e) { boks.checked = !til; }
+  try {   /* LEKPRODUKT (K10): plads efter forgængeren, aldrig 0; ingen luft = intet skrives; den sidste lektion i et produkt kan ikke tages ud */
+    if (til) { const plads = await lekKobl(PROD_VALGT, lekId); if (plads === null) throw new Error("plads"); PROD_KOBL.add(noegle); }
+    else { const n = await sb.from("produkt_lektioner").select("lektion_id").eq("produkt_id", PROD_VALGT); if (!n || n.error || !Array.isArray(n.data) || n.data.length <= 1) throw new Error("tom"); const r = await sb.from("produkt_lektioner").delete().eq("produkt_id", PROD_VALGT).eq("lektion_id", lekId); if (r.error) throw r.error; PROD_KOBL.delete(noegle); }
+  } catch(e) { boks.checked = !til; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} }
   boks.disabled = false;
   prodRender();
 }
@@ -51995,10 +52027,14 @@ async function prodModulToggle(cb) {
   const til = cb.checked;
   cb.disabled = true;
   const lekIds = PROD_LEK.filter(l => l.modul === modul).map(l => l.id);
-  for (const lekId of lekIds) {
+  /* LEKPRODUKT (K10): et modul-flueben tømmer aldrig produktet, og hver ny kobling får sin plads (aldrig 0); ingen luft = resten skrives ikke */
+  let ok = true;
+  if (!til) { try { const n = await sb.from("produkt_lektioner").select("lektion_id").eq("produkt_id", PROD_VALGT); const ud = new Set(lekIds.map(String));
+      if (!n || n.error || !Array.isArray(n.data) || !n.data.some(function (x) { return !ud.has(String(x.lektion_id)); })) { ok = false; cb.checked = !til; try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} } } catch (e) { ok = false; cb.checked = !til; } }
+  for (const lekId of (ok ? lekIds : [])) {
     const noegle = PROD_VALGT + "|" + lekId;
     try {
-      if (til && !PROD_KOBL.has(noegle)) { const r = await sb.from("produkt_lektioner").insert({ produkt_id: PROD_VALGT, lektion_id: lekId, sortering: 0 }); if (!r.error) PROD_KOBL.add(noegle); }
+      if (til && !PROD_KOBL.has(noegle)) { const plads = await lekKobl(PROD_VALGT, lekId); if (plads === null) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e) {} break; } PROD_KOBL.add(noegle); }
       else if (!til && PROD_KOBL.has(noegle)) { const r = await sb.from("produkt_lektioner").delete().eq("produkt_id", PROD_VALGT).eq("lektion_id", lekId); if (!r.error) PROD_KOBL.delete(noegle); }
     } catch(e) {}
   }
@@ -59299,12 +59335,28 @@ async function miKursusSkriv() {
     } catch (e) { if (!fejl) fejl = String((e && e.message) || e); }
   }
   /* 3 · YOU GOT THIS faar manuskriptets lektioner — kun det produkt, og kun de 86 */
+  /* LEKPRODUKT (K10): før blev alle koblinger slettet FØRST og sat ind igen med pladserne 1, 2, 3 … — fejlede indsættelsen, var forløbet tomt for alle kunder.
+     Nu: de lektioner, der allerede er koblet, beholder deres plads; hver ny lægges efter sin forgænger i planen med lektion_kobl (rykker de følgende, aldrig plads 0).
+     Alt læses tilbage, og først når hele planen står, fjernes de gamle, planen ikke kender. En tom plan skriver intet; mangler funktionen eller fejler den, fjernes intet. */
   try {
-    await sb.from("produkt_lektioner").delete().eq("produkt_id", "yougotthis");
-    const rk = p.skriv.map(function (x, i) { return { produkt_id: "yougotthis", lektion_id: x.id, sortering: i + 1 }; });
-    const r = await sb.from("produkt_lektioner").insert(rk).select("lektion_id");
-    if (r && !r.error && r.data) koblet = r.data.length;
-    if (r && r.error && !fejl) fejl = String(r.error.message || r.error);
+    const ids = p.skriv.map(function (x) { return String(x.id); });
+    if (!ids.length) throw new Error("Det blev ikke gemt. Prøv igen.");
+    const eks = await sb.from("produkt_lektioner").select("lektion_id").eq("produkt_id", "yougotthis");
+    if (!eks || eks.error || !Array.isArray(eks.data)) throw new Error("Det blev ikke gemt. Prøv igen.");
+    const har = {}; eks.data.forEach(function (x) { har[String(x.lektion_id)] = 1; });
+    for (let i = 0; i < ids.length; i++) {
+      if (har[ids[i]]) continue;
+      const pl = await lekKobl("yougotthis", ids[i], i ? ids[i - 1] : "");
+      if (pl === null) throw new Error("Det blev ikke gemt. Prøv igen.");
+      har[ids[i]] = 1;
+    }
+    const tb = await sb.from("produkt_lektioner").select("lektion_id,sortering").eq("produkt_id", "yougotthis");
+    if (!tb || tb.error || !Array.isArray(tb.data)) throw new Error("Det blev ikke gemt. Prøv igen.");
+    const nu = {}; tb.data.forEach(function (x) { nu[String(x.lektion_id)] = Number(x.sortering); });
+    if (!ids.every(function (x) { return nu[x] >= 1; })) throw new Error("Det blev ikke gemt. Prøv igen.");
+    koblet = ids.length;
+    const iPlan = {}; ids.forEach(function (x) { iPlan[x] = 1; });
+    for (const x of tb.data) { if (!iPlan[String(x.lektion_id)]) { try { await sb.from("produkt_lektioner").delete().eq("produkt_id", "yougotthis").eq("lektion_id", String(x.lektion_id)); } catch (e) {} } }
   } catch (e) { if (!fejl) fejl = String((e && e.message) || e); }
   MI.koerer = false;
   MI.svar = '<div><b>' + skrevet + '</b> lektioner i kurset står nu som i manuskriptet</div>'
@@ -59392,9 +59444,13 @@ async function miRydSkriv() {
     try { const r = await sb.from("video_opgaver").delete().eq("id", o.id).select("id"); if (r && !r.error && r.data && r.data.length) a++; else fejl.push(o.titel); }
     catch (e) { fejl.push(o.titel); }
   }
+  /* LEKPRODUKT (K10): en lektion, der ligger i et forløb (har en kobling til et produkt), slettes aldrig af »ryd« — den nævnes under »Kunne ikke fjernes«.
+     Kan koblingerne ikke læses, slettes ingen lektioner. */
+  let koblede = null;
+  if (fraKursus.length) { try { const rk = await sb.from("produkt_lektioner").select("lektion_id"); if (rk && !rk.error && Array.isArray(rk.data)) { koblede = {}; rk.data.forEach(function (x) { koblede[String(x.lektion_id)] = 1; }); } } catch (e) {} }
   for (const g of fraKursus) {
+    if (!koblede || koblede[String(g.id)]) { fejl.push(g.titel); continue; }
     try {
-      await sb.from("produkt_lektioner").delete().eq("lektion_id", g.id);
       const r = await sb.from("lektioner").delete().eq("id", g.id).select("id");
       if (r && !r.error && r.data && r.data.length) b++; else fejl.push(g.titel);
     } catch (e) { fejl.push(g.titel); }
@@ -60048,8 +60104,10 @@ async function kbuProdKobl(lekId) {
   const har = {}; r.data.forEach(function (x) { if (String(x.lektion_id) === lekId) har[x.produkt_id] = 1; });
   const skal = []; r.data.forEach(function (x) { if (String(x.lektion_id) !== lekId && /^\d+-\d+$/.test(String(x.lektion_id)) && !har[x.produkt_id] && skal.indexOf(x.produkt_id) < 0) skal.push(x.produkt_id); });
   if (!skal.length) return 0;
-  const n = await sb.from("produkt_lektioner").insert(skal.map(function (p) { return { produkt_id: p, lektion_id: lekId, sortering: 0 }; })).select("produkt_id");
-  if (!n || n.error) return false;
+  /* LEKPRODUKT (K10): lige efter forgængeren i hvert produkt via lektion_kobl, aldrig 0; kan forgængeren ikke læses i ét af dem, skrives intet; fejler funktionen, stopper den, og Udgiv siger »koblingen til forløbet« som i dag */
+  const forg = {}; for (const p of skal) { const f = await lekForg(p, lekId); if (f === null) return false; forg[p] = f; }
+  let nk = 0; for (const p of skal) { const pl = await lekKobl(p, lekId, forg[p]); if (pl === null) return false; nk++; }
+  if (nk !== skal.length) return false;
   const tb = await sb.from("produkt_lektioner").select("produkt_id,lektion_id").eq("lektion_id", lekId);
   if (!tb || tb.error || !Array.isArray(tb.data)) return false;
   const nu = {}; tb.data.forEach(function (x) { nu[x.produkt_id] = 1; }); if (!skal.every(function (p) { return nu[p]; })) return false;

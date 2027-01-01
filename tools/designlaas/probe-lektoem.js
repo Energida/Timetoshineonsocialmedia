@@ -1,0 +1,142 @@
+/* LEKTOEM — lektioner pr. produkt (K10; Chef 1/1): Backstage kan ikke tømme et forløb ved en fejl, og en ny kobling lægges efter forgængeren med databasefunktionen lektion_kobl
+   (rykker de følgende; aldrig plads 0). miKursusSkriv (fejl midt i, tom plan, funktionen mangler), miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
+   mangler/fejler, sidste lektion, modul), pubProdToggle (koblinger ikke hentet, sluk) og kbuProdKobl (4-1 efter 3-8 på plads 22, funktionen mangler/fejler). Basen og funktionen er attrapper. */
+(async function () {
+  var NAVN = "LEKTOEM";
+  var V = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }, fejl = [], n = 0;
+  var T = function (ok, t) { n++; if (!ok) fejl.push(t); return !!ok; };
+  /* Basen er en attrap i hukommelsen: select/insert/update/delete med eq, in og like; FEJL['tabel:op'] giver en fejl; FORSINK[tabel] forsinker svaret; en tabel sat til null findes ikke. Intet når en rigtig base. */
+  var DB = {}, FEJL = {}, FORSINK = {};
+  var lik = function (v, m) { return new RegExp("^" + String(m).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*") + "$").test(String(v)); };
+  var fra = function (tab) {
+    var q = { f: [], op: "select", data: null, single: false }, kor;
+    var b = new Proxy(function () {}, { get: function (_, nm) {
+      if (nm === "then") return function (ok, no) { var r = kor(), d = FORSINK[tab] || 0; return new Promise(function (res) { setTimeout(function () { res(r); }, d); }).then(ok, no); };
+      if (nm === "catch" || nm === "finally") return function (fn) { return Promise.resolve(kor()); };
+      return function () { var a = [].slice.call(arguments);
+        if (nm === "eq") q.f.push(function (r) { return String(r[a[0]]) === String(a[1]); });
+        else if (nm === "in") q.f.push(function (r) { return (a[1] || []).map(String).indexOf(String(r[a[0]])) >= 0; });
+        else if (nm === "like") q.f.push(function (r) { return lik(r[a[0]], a[1]); });
+        else if (nm === "insert" || nm === "upsert") { q.op = "insert"; q.data = a[0]; }
+        else if (nm === "update") { q.op = "update"; q.data = a[0]; }
+        else if (nm === "delete") q.op = "delete";
+        else if (nm === "maybeSingle" || nm === "single") q.single = true;
+        return b; }; } });
+    kor = function () {
+      if (FEJL[tab + ":" + q.op]) return { data: null, error: { message: "stubfejl", code: "X" } };
+      var Tb = DB[tab]; if (Tb === null) return { data: null, error: { message: "Could not find the table 'public." + tab + "' in the schema cache", code: "PGRST205" } };
+      if (!Tb) Tb = DB[tab] = [];
+      var m = function (r) { return q.f.every(function (f) { return f(r); }); }, ud;
+      if (q.op === "select") ud = Tb.filter(m);
+      else if (q.op === "insert") { ud = Array.isArray(q.data) ? q.data : [q.data]; ud.forEach(function (r) { Tb.push(JSON.parse(JSON.stringify(r))); }); }
+      else if (q.op === "update") { ud = Tb.filter(m); ud.forEach(function (r) { Object.assign(r, q.data); }); }
+      else { ud = Tb.filter(m); DB[tab] = Tb.filter(function (r) { return !m(r); }); }
+      ud = JSON.parse(JSON.stringify(ud));
+      return { data: q.single ? (ud[0] || null) : ud, error: null };
+    };
+    return b; };
+  var nulstil = function () {   /* kontoskift: appens egen nulstilling; på et træ uden LEKPRODUKT kun den gamle */
+    try { nulstilBrugerCache(); } catch (e) {} };
+  var hent = async function () {   /* hentningen for den aktuelle konto, som enterApp laver den */
+    if (typeof kursusLektionerKlar === "function") return await kursusLektionerKlar();
+    try { KURSUS_FRA_BASEN = false; } catch (e) {} return await kursusHentLektioner(); };
+  var ids = function () { return (KURSUS_LEKTIONER || []).map(function (l) { return String(l.id); }); };
+  var rk = function (id, modul, s, ekstra) { return Object.assign({ id: id, modul: modul, titel: "Lektion " + id, sortering: s, video_link: "https://vimeo.com/" + s }, ekstra || {}); };
+  var M1 = "Modul 1 · Studio Nord", MT = "Modul 1 · TTS";
+  var YGT = [rk("1-1", M1, 1), rk("1-2", M1, 2)], TTS = [rk("t-1", MT, 1), rk("t-2", MT, 2)];
+  var glFrom = sb.from;
+  try {
+    for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
+    await V(1500); try { dagensKortLuk(); } catch (e) {} try { turLuk(); window.turStart = function () {}; } catch (e) {}
+    sb.from = fra;
+    var TILST = ["aaben", "regler"];
+    for (var ti = 0; ti < TILST.length; ti++) { var tl = TILST[ti], nv = " (" + (tl === "aaben" ? "basen åben" : "reglerne tændt") + ")"; FEJL = {}; FORSINK = {};
+      var gl = { MI: MI, PV: PROD_VALGT, PK: PROD_KOBL, PL: PROD_LEK, PUB: PUBLICERET, PP: PUB_PRODUKTER, pg: pubGem, me: manusEksport, ph: prodHent, kh: klipHent, hb: husBesked, mt: miTegn, rpc: sb.rpc };
+      var gemt = null; pubGem = function (l) { gemt = l.slice(); }; manusEksport = function () {}; prodHent = function () {}; klipHent = function () {}; husBesked = function () {}; miTegn = function () {};
+      /* databasefunktionen lektion_kobl (Chef): RPC = 'findes' rykker de følgende og indsætter efter p_efter (null = først) i én omgang og giver pladsen; gør intet, hvis koblingen findes.
+         'mangler' svarer som PostgREST, når funktionen ikke findes; 'fejler' giver en fejl. */
+      var RPC = "findes", RPCKALD = 0;
+      sb.rpc = function (fn, a) { RPCKALD++; var svar = (function () {
+        if (fn !== "lektion_kobl") return { data: null, error: { message: "ukendt", code: "PGRST202" } };
+        if (RPC === "mangler") return { data: null, error: { message: "Could not find the function public.lektion_kobl(p_efter, p_lektion, p_produkt) in the schema cache", code: "PGRST202" } };
+        if (RPC === "fejler" || FEJL["rpc"]) return { data: null, error: { message: "stubfejl", code: "P0001" } };
+        var pl = DB.produkt_lektioner = DB.produkt_lektioner || [], mine = pl.filter(function (x) { return x.produkt_id === a.p_produkt; });
+        if (mine.some(function (x) { return String(x.lektion_id) === String(a.p_lektion); })) return { data: null, error: null };
+        var ef = a.p_efter ? mine.filter(function (x) { return String(x.lektion_id) === String(a.p_efter); })[0] : null;
+        if (a.p_efter && !ef) return { data: null, error: { message: "forgængeren findes ikke", code: "P0001" } };
+        var plads = ef ? Number(ef.sortering) + 1 : 1;
+        mine.forEach(function (x) { if (Number(x.sortering) >= plads) x.sortering = Number(x.sortering) + 1; });
+        pl.push({ produkt_id: a.p_produkt, lektion_id: String(a.p_lektion), sortering: plads }); return { data: plads, error: null }; })();
+        return Promise.resolve(JSON.parse(JSON.stringify(svar))); };
+      var yg = function () { return (DB.produkt_lektioner || []).filter(function (r) { return r.produkt_id === "yougotthis"; }); };
+      var nul = function () { return (DB.produkt_lektioner || []).filter(function (r) { return !(Number(r.sortering) >= 1); }).map(function (r) { return r.produkt_id + "|" + r.lektion_id; }); };
+      var lekt = [rk("1-1", M1, 11), rk("1-2", M1, 12), rk("1-3", M1, 13), rk("3-8", M1, 38), rk("4-1", M1, 41), rk("4-2", M1, 42), rk("9-1", M1, 91), rk("t-1", MT, 101), rk("t-2", MT, 102), rk("t-3", MT, 103)];
+      var nyDB = function (pl) { DB = { lektioner: JSON.parse(JSON.stringify(lekt)), produkt_lektioner: JSON.parse(JSON.stringify(pl)), lektion_oevelser: [], kode_produkter: tl === "aaben" ? null : [] }; };
+      var YGK = [{ produkt_id: "yougotthis", lektion_id: "1-1", sortering: 1 }, { produkt_id: "yougotthis", lektion_id: "1-2", sortering: 2 }, { produkt_id: "yougotthis", lektion_id: "4-1", sortering: 3 }, { produkt_id: "tts", lektion_id: "t-1", sortering: 1 }];
+      try {
+        /* 1 · miKursusSkriv: indsættelsen fejler midt i — forløbet må ikke blive tomt */
+        var plan = function (ids2) { return { skriv: ids2.map(function (x, i) { return { id: x, modul: M1, titel: "Lektion " + x, sortering: i + 1 }; }), flyt: [], hjemloes: [], udenfor: [] }; };
+        nyDB(YGK); FEJL["produkt_lektioner:insert"] = true; RPC = "fejler"; MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv(); FEJL = {}; RPC = "findes";
+        T(yg().length >= 3 && yg().some(function (r) { return r.lektion_id === "4-1"; }), "miKursusSkriv" + nv + ": en fejl midt i tømte forløbet (" + yg().map(function (r) { return r.lektion_id; }).join(",") + ")");
+        nyDB(YGK); MI = { kplan: plan([]), koerer: false }; await miKursusSkriv();
+        T(yg().length === 3, "miKursusSkriv" + nv + ": en tom plan fjernede koblinger (" + yg().length + " tilbage)");
+        nyDB(YGK); RPC = "mangler"; MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv(); RPC = "findes";
+        T(yg().some(function (r) { return r.lektion_id === "4-1"; }) && !yg().some(function (r) { return r.lektion_id === "1-3"; }), "miKursusSkriv" + nv + ": lektion_kobl mangler, men der blev skrevet eller fjernet (" + yg().map(function (r) { return r.lektion_id; }).join(",") + ")");
+        nyDB(YGK); MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv();
+        T(yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).sort().join(",") === "1-1:1,1-2:2,1-3:3", "miKursusSkriv" + nv + ": forløbet står ikke som planen (" + yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).join(",") + ")");
+        T(DB.produkt_lektioner.some(function (r) { return r.produkt_id === "tts" && r.lektion_id === "t-1"; }), "miKursusSkriv" + nv + ": et andet produkt mistede sin kobling");
+        /* 2 · miRydSkriv: en koblet lektion slettes aldrig; kan koblingerne ikke læses, slettes intet */
+        nyDB(YGK); MI = { plan: { uroert: [] }, kplan: { udenfor: [{ id: "4-1", titel: "Shinemanageren" }, { id: "9-1", titel: "Gammel rest" }] }, koerer: false }; await miRydSkriv();
+        T(DB.lektioner.some(function (r) { return r.id === "4-1"; }) && yg().some(function (r) { return r.lektion_id === "4-1"; }), "miRydSkriv" + nv + ": lektion 4-1, der ligger i forløbet, blev slettet");
+        T(!DB.lektioner.some(function (r) { return r.id === "9-1"; }), "miRydSkriv" + nv + ": en lektion uden forløb blev ikke fjernet");
+        nyDB(YGK); FEJL["produkt_lektioner:select"] = true; MI = { plan: { uroert: [] }, kplan: { udenfor: [{ id: "9-1", titel: "Gammel rest" }] }, koerer: false }; await miRydSkriv(); FEJL = {};
+        T(DB.lektioner.some(function (r) { return r.id === "9-1"; }), "miRydSkriv" + nv + ": koblingerne kunne ikke læses, men der blev slettet");
+        /* 3 · fluebenene: plads efter forgængeren, aldrig 0; ingen luft = intet; den sidste lektion kan ikke tages ud; et modul-flueben tømmer ikke */
+        PROD_LEK = lekt.filter(function (r) { return r.modul === MT; }).map(function (r) { return Object.assign({}, r); });
+        nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 3 }]); PROD_VALGT = "tts"; PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]);
+        var bx = { checked: true, disabled: false }; await prodToggle("t-2", bx);
+        var t2 = DB.produkt_lektioner.filter(function (r) { return r.produkt_id === "tts" && r.lektion_id === "t-2"; })[0];
+        T(!!t2 && Number(t2.sortering) === 2 && RPCKALD > 0, "flueben" + nv + ": t-2 fik ikke pladsen efter t-1 via lektion_kobl (" + (t2 ? t2.sortering : "ingen kobling") + ")");
+        var tts = function () { return DB.produkt_lektioner.filter(function (r) { return r.produkt_id === "tts"; }).sort(function (a, b) { return a.sortering - b.sortering; }).map(function (r) { return r.lektion_id + ":" + r.sortering; }).join(","); };
+        nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]);
+        bx = { checked: true, disabled: false }; await prodToggle("t-2", bx);
+        T(tts() === "t-1:1,t-2:2,t-3:3", "flueben" + nv + ": uden luft blev t-2 ikke lagt efter t-1 med lektion_kobl (" + tts() + ")");
+        for (var rm of ["mangler", "fejler"]) { nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]); RPC = rm;
+          bx = { checked: true, disabled: false }; await prodToggle("t-2", bx); RPC = "findes";
+          T(tts() === "t-1:1,t-3:2" && bx.checked === false, "flueben" + nv + ": lektion_kobl " + rm + ", men der blev skrevet, eller fluebenet står (" + tts() + ")"); }
+        nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }]); PROD_KOBL = new Set(["tts|t-1"]);
+        bx = { checked: false, disabled: false }; await prodToggle("t-1", bx);
+        T(DB.produkt_lektioner.some(function (r) { return r.lektion_id === "t-1"; }), "flueben" + nv + ": den sidste lektion i produktet blev taget ud");
+        nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-2", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-2"]);
+        var cb = { dataset: { modul: MT }, checked: false, disabled: false }; await prodModulToggle(cb);
+        T(DB.produkt_lektioner.filter(function (r) { return r.produkt_id === "tts"; }).length === 2, "modul-flueben" + nv + ": produktet blev tømt");
+        T(!nul().length, "flueben" + nv + ": en kobling står med plads 0 (" + nul().join(",") + ")");
+        /* 4 · pubProdToggle: uden hentede koblinger skrives intet; sluk fjerner kun produktets egne */
+        PUBLICERET = new Set(["1-1", "1-2", "t-1"]); PUB_PRODUKTER = new Set(["yougotthis", "tts"]); PROD_KOBL = new Set(); PROD_LEK = []; gemt = null;
+        try { pubProdToggle("tts"); } catch (e) {}
+        T(gemt === null || gemt.length === 3, "udgivelse" + nv + ": med koblingerne ikke hentet blev udgivelsen skrevet som " + JSON.stringify(gemt));
+        PUB_PRODUKTER = new Set(["yougotthis", "tts"]); PROD_KOBL = new Set(["yougotthis|1-1", "yougotthis|1-2", "tts|t-1"]); PROD_LEK = lekt.map(function (r) { return Object.assign({}, r); }); gemt = null;
+        try { pubProdToggle("tts"); } catch (e) {}
+        T(!!gemt && gemt.slice().sort().join(",") === "1-1,1-2", "udgivelse" + nv + ": at slukke TTS gav " + JSON.stringify(gemt) + ", ikke 1-1,1-2");
+        /* 5 · kbuProdKobl: 4-1 mellem 3-8 (21) og 4-2 — luft giver 22, ingen luft giver ingen kobling; aldrig 0 */
+        nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 23 }]);
+        var kb = await kbuProdKobl("4-1"); var k41 = yg().filter(function (r) { return r.lektion_id === "4-1"; })[0];
+        T(!!k41 && Number(k41.sortering) === 22, "Udgiv" + nv + ": 4-1 fik ikke plads 22 (" + (k41 ? k41.sortering : "ingen kobling") + ", svar " + kb + ")");
+        var ygs = function () { return yg().sort(function (a, b) { return a.sortering - b.sortering; }).map(function (r) { return r.lektion_id + ":" + r.sortering; }).join(","); };
+        nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 22 }]);
+        kb = await kbuProdKobl("4-1");
+        T(kb === 1 && ygs() === "3-8:21,4-1:22,4-2:23", "Udgiv" + nv + ": uden luft blev 4-1 ikke lagt på plads 22 med 4-2 rykket (svar " + kb + ", " + ygs() + ")");
+        for (var rm2 of ["mangler", "fejler"]) { nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 22 }]); RPC = rm2;
+          kb = await kbuProdKobl("4-1"); RPC = "findes";
+          T(kb === false && ygs() === "3-8:21,4-2:22", "Udgiv" + nv + ": lektion_kobl " + rm2 + ", men 4-1 blev koblet, eller Udgiv sagde ikke »koblingen til forløbet« (svar " + kb + ", " + ygs() + ")"); }
+        T(!nul().length, "alle skriveveje" + nv + ": en kobling står med plads 0 (" + nul().join(",") + ")");
+      } finally {
+        MI = gl.MI; PROD_VALGT = gl.PV; PROD_KOBL = gl.PK; PROD_LEK = gl.PL; PUBLICERET = gl.PUB; PUB_PRODUKTER = gl.PP; pubGem = gl.pg; manusEksport = gl.me; prodHent = gl.ph; klipHent = gl.kh; husBesked = gl.hb; miTegn = gl.mt; sb.rpc = gl.rpc;
+        try { bsFlytLuk(); } catch (e) {} try { const m = document.getElementById("bsFlytMenu"); if (m) m.style.display = "none"; } catch (e) {}
+      }
+    }
+  } catch (e) { fejl.push("prøven fejlede: " + (e && e.message)); }
+  try { sb.from = glFrom; } catch (e) {}
+  var ud = fejl.length ? "SELE " + NAVN + " FEJL " + innerWidth + " (" + fejl.length + " fund af " + n + " tjek) | " + fejl.slice(0, 10).join(" | ") : "SELE " + NAVN + " OK " + innerWidth + ": " + n + " tjek";
+  console.log("@@" + ud); console.log(ud);
+})();

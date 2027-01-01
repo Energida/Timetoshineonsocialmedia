@@ -3848,6 +3848,15 @@ for LRERB in "390 844" "1440 940"; do
   echo "${UDLRE:-SELE LEKREST FEJL $1: ingen maaling}"
   echo "$UDLRE" | grep -q "SELE LEKREST OK $1" || HERO_OK=0
 done
+# LEKTOEM (lektioner pr. produkt, Chef 1/1 med Idas klik; sikkerhedschefen K6/K10): miKursusSkriv, miRydSkriv, fluebenene, pubProdToggle og kbuProdKobl kan ikke toemme et forloeb; ny kobling efter forgaengeren med lektion_kobl (rykker de foelgende, aldrig plads 0); mangler eller fejler funktionen, skrives intet. Attrap-base i to tilstande (aaben / reglerne taendt). Modproevet: falder paa 760c0784, bestaar paa rettelsen.
+cp "$ROD/tools/designlaas/probe-lektoem.js" "$MAAL/probe-lektoem.js"
+for LTOEMB in "390 844" "1440 940"; do
+  set -- $LTOEMB
+  RAALTOEM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kodefil=probe-lektoem.js" 2>&1)
+  UDLTOEM=$(echo "$RAALTOEM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKTOEM' | grep -av '^@@' | tail -1)
+  echo "${UDLTOEM:-SELE LEKTOEM FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDLTOEM" | grep -q "SELE LEKTOEM OK $1" || HERO_OK=0
+done
 # UDGIVOPG (Le Chef 18/12: »Kunderne ser nu« skal være sand for ALT, Ida har rettet, også opgaven): probe-udgivopg.js paa 390 og 1440 — opgavens spørgsmål, popuppen og spørgeskemaet læses tilbage efter Udgiv (også når basen bytter om på nøglerne), kvitteringen siger præcist hvad der er ude, og et svar uden det nye indhold giver aldrig »Udgivet«. Modproevet: faldt paa 3837-graenen, bestaar.
 KUOPG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-udgivopg.js")
 for UOPGRB in "390 844" "1440 940"; do
