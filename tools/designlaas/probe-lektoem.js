@@ -1,5 +1,5 @@
 /* LEKTOEM — lektioner pr. produkt (K10; Chef 1/1): Backstage kan ikke tømme et forløb ved en fejl, og en ny kobling lægges efter forgængeren med databasefunktionen lektion_kobl
-   (rykker de følgende; aldrig plads 0). miKursusSkriv (vagten allerførst: id'er fra modulnummeret, manglende koblet lektion, anden titel — 0 skrivninger; fejl midt i, tom plan, funktionen mangler; aldrig en kobling fjernet); lekForg på basens 90 rigtige id'er med sortering pr. modul (ny 5-8, ny første i et modul, id uden tal, uden sortering); lektion_kobl som trin2b-rettet.sql (ikke admin, blandede moduler); Udgiv opretter en lektion uden video skjult og gør en skjult lektion uden video synlig, når den får video (en skjult med video røres ikke), miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
+   (rykker de følgende; aldrig plads 0). miKursusSkriv (vagten allerførst: id'er fra modulnummeret, manglende koblet lektion, anden titel — 0 skrivninger; fejl midt i, tom plan, funktionen mangler; aldrig en kobling fjernet); lekForg på basens 90 rigtige id'er med sortering pr. modul (ny 5-8, ny første i et modul, id uden tal, uden sortering); lektion_kobl som trin2b-rettet.sql (ikke admin, blandede moduler); Udgiv opretter en lektion uden video skjult og gør aldrig en skjult lektion synlig — fire veje, og kvitteringen siger aldrig »Kunderne ser nu« om en skjult, miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
    mangler/fejler, sidste lektion, modul), pubProdToggle (koblinger ikke hentet, sluk) og kbuProdKobl (4-1 efter 3-8 på plads 22, funktionen mangler/fejler). Basen og funktionen er attrapper. */
 (async function () {
   var NAVN = "LEKTOEM";
@@ -121,22 +121,25 @@
         T(oU === true && !!r46 && r46.skjult === true, "Udgiv" + nv + ": en ny lektion uden video blev oprettet synlig (" + JSON.stringify(r46) + ")");
         lokalDB(); var oV = await kbuLekOpret("4-6", "Ny med video", false), r46v = DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0];
         T(oV === true && !!r46v && r46v.skjult !== true, "Udgiv" + nv + ": en ny lektion med video blev oprettet skjult (" + JSON.stringify(r46v) + ")");
-        /* LEKUDENVIDEO via Udgiv (Chef 1/1): en skjult lektion uden video, der får video ved Udgiv, bliver synlig; en skjult lektion, der allerede havde video, røres ikke */
+        /* LEKUDENVIDEO via Udgiv (Chef 1/1, skærpet): Udgiv gør ALDRIG en skjult lektion synlig — »Skjul« i Studio er det samme felt — og kvitteringen siger aldrig »Kunderne ser nu«, når den er skjult.
+           Fire veje: ny uden video og derefter video · »Skjul« med video · TTS-kobling · koblingerne kan ikke læses. Alle forbliver skjult (status Skjul). */
         var glU = {}, glStU = sb.storage; ["kbuO", "kbuOpgAendret", "kbuSkAendret", "kbuPopAendret", "kbuKladdeGem", "kbuTegn", "lekKladdeHent", "husKvit", "visSyncFejl"].forEach(function (q) { glU[q] = window[q]; });
-        var nyVid = "https://vimeo.com/999";
+        var nyVid = "https://vimeo.com/999", KVIT = [];
         window.kbuO = function () { return { titel: "4.6 · Ny lektion", beskrivelse: "", video_link: nyVid }; };
         window.kbuOpgAendret = function () { return false; }; window.kbuSkAendret = function () { return false; }; window.kbuPopAendret = function () { return false; };
-        window.kbuKladdeGem = async function () {}; window.kbuTegn = async function () {}; window.lekKladdeHent = async function () {}; window.husKvit = function () {}; window.visSyncFejl = function () {};
+        window.kbuKladdeGem = async function () {}; window.kbuTegn = async function () {}; window.lekKladdeHent = async function () {}; window.husKvit = function (t) { KVIT.push(String(t || "")); }; window.visSyncFejl = function () {};
         sb.storage = { from: function () { return { remove: async function () { return { error: null }; }, move: async function () { return { error: null }; } }; } };
         var udg = async function (video) { lokalDB(); DB.lektioner.push({ id: "4-6", modul: "Modul 3", titel: "4.6 · Ny lektion", sortering: 6, skjult: true, video_link: video });
           KBU.lekId = "4-6"; KBU.filKladde = []; KBU.filPub = []; KBU.slet = []; try { await kbuUdgiv(); } catch (e) {} await V(30); return DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0]; };
         try {
-          var u1 = await udg(null);
-          T(!!u1 && u1.skjult === false && u1.video_link === nyVid, "Udgiv" + nv + ": en skjult lektion uden video fik video ved Udgiv, men blev ikke synlig (" + JSON.stringify(u1) + ")");
-          var u2 = await udg("https://vimeo.com/5");
-          T(!!u2 && u2.skjult === true, "Udgiv" + nv + ": en skjult lektion, der allerede havde video, blev gjort synlig ved Udgiv (" + JSON.stringify(u2) + ")");
-          nyVid = ""; var u3 = await udg(null); nyVid = "https://vimeo.com/999";
-          T(!!u3 && u3.skjult === true, "Udgiv" + nv + ": en skjult lektion uden video blev synlig ved Udgiv uden video (" + JSON.stringify(u3) + ")");
+          var vej = async function (hv, video, foer) { KVIT = []; var r = await (async function () { lokalDB(); DB.lektioner.push({ id: "4-6", modul: "Modul 3", titel: "4.6 · Ny lektion", sortering: 6, skjult: true, video_link: video }); if (foer) foer();
+              KBU.lekId = "4-6"; KBU.filKladde = []; KBU.filPub = []; KBU.slet = []; try { await kbuUdgiv(); } catch (e) {} await V(30); FEJL = {}; return DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0]; })();
+            T(!!r && r.skjult === true, "Udgiv" + nv + ": " + hv + " — lektionen blev synlig ved Udgiv (" + JSON.stringify(r) + ")");
+            T(!KVIT.some(function (t) { return /Kunderne ser nu/.test(t); }), "Udgiv" + nv + ": " + hv + " — kvitteringen siger »" + KVIT.join(" | ").slice(0, 120) + "«, men lektionen er skjult"); };
+          await vej("ny uden video, derefter video", null);
+          await vej("»Skjul« med video", "https://vimeo.com/5");
+          await vej("koblet til TTS", null, function () { DB.produkt_lektioner = DB.produkt_lektioner.filter(function (x) { return x.lektion_id !== "4-6"; }).concat([{ produkt_id: "tts", lektion_id: "4-6", sortering: 1 }]); });
+          await vej("koblingerne kan ikke læses", null, function () { FEJL["produkt_lektioner:select"] = true; });
         } finally { Object.keys(glU).forEach(function (q) { window[q] = glU[q]; }); sb.storage = glStU; }
         /* og den rigtige plan (samme id'er og titler) skriver stadig: titler, moduler og pladser som i basen, ingen kobling fjernet */
         rigtigDB(); SKRIV = {}; MI = { kplan: rigtigPlan(), koerer: false }; await miKursusSkriv();
