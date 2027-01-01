@@ -1533,6 +1533,15 @@ for KALFLKLIPNB in "390 844" "1440 940"; do
   echo "${UDKALFLKLIPN:-SELE KALFLKLIPN FEJL $1: ingen maaling}"
   echo "$UDKALFLKLIPN" | grep -q "SELE KALFLKLIPN OK $1" || HERO_OK=0
 done
+# KALFLNAVN (Chef 1/1; fejlen: ved 1024 stod »OPSLAG · …« — navnet kunne ikke læses — og »kl.« stod sidst på en linje med »17.30« under): probe-kalflnavn.js lægger opslag med »Anna« kl. 17.30 i ugen og kræver ved 1024, 1200 og 1440, at typeordet og navnet kan læses ét sted hver (under 80 px står navnet efter klokkeslættet, Chefs valg: flisen må blive 14 px højere dér), at flisen fra 1200 ikke er højere end på 4c116001, og at første navn i »Mette · Sara« kan læses; »kl.« står aldrig sidst på en linje (også telefonens rækker ved 390). Falder på 4c116001, består på rettelsen.
+KKALFLNAVN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalflnavn.js")
+for KALFLNAVNB in "390 844" "1024 900" "1200 900" "1440 940"; do
+  set -- $KALFLNAVNB
+  RAAKALFLNAVN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKALFLNAVN" 2>&1)
+  UDKALFLNAVN=$(echo "$RAAKALFLNAVN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a '^SELE KALFLNAVN')
+  echo "${UDKALFLNAVN:-SELE KALFLNAVN FEJL $1: ingen maaling}"
+  echo "$UDKALFLNAVN" | grep -q "SELE KALFLNAVN OK [0-9][0-9]* $1:" || { echo "SELE KALFLNAVN FEJL $1: ingen OK-linje"; HERO_OK=0; }
+done
 # DEN FOERSTE PROCESRING PAA YOU GOT THIS-FORSIDEN TAELLER KUN DE AABNE MODULER (Ida 10/12: »Det er en kæmpe fejl.«): probe-ygtring.js som ny kunde paa dag 0 paa 390 og 1440 —
 # Modul 2 og 3 laast, ingen lektion i dem kan aabnes, ringen taeller kun Modul 0 og 1. Faldt paa dcdd2134 (»af 23« i stedet for »af 12«), bestaar efter.
 KYR=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-ygtring.js")
