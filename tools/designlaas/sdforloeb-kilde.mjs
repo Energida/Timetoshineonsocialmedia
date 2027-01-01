@@ -6,6 +6,8 @@
 // 4 · »som_taendt« virker kun i prøvetilstanden (proev), så et kald aldrig kan tænde en mail
 // 5 · mail 2: reels-afsnittet falder bort, når 0.4 er gennemført
 // 7 · travlt (LÅST 26/12) vælges ét sted, gennem faglig() — kun når Ida har tændt den (reglen: TRAVLT5)
+// 8 · LUFT (Idas klik 1/1 kl. ca. 09.02, »Ja, ret og send i dag«): forhåndsteksten følges af mindst 300 usynlige par, så iPhone ikke viser »[https://« efter den.
+//     De fem sha-værdier er skiftet af samme grund (v9: repeat(40) → repeat(300)); teksterne er de samme.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const ROD = process.argv[2] || ".";
 const fejl = []; let tjek = 0; const ok = (b, t) => { tjek++; if (!b) fejl.push(t); };
@@ -18,12 +20,12 @@ ok(blok.includes(sdJs.replace("export function sdMailHtml", "function sdMailHtml
 let sd = null; try { sd = new Function(blok + "\nreturn sdMailHtml;")(); } catch (e) { fejl.push("1 · skabelonen kan ikke indlæses: " + e.message); }
 let STD = {};
 try { const i = fm.indexOf("const MAIL_STD"), j = fm.indexOf("{", i); let d = 0, k = j; for (; k < fm.length; k++) { if (fm[k] == "{") d++; if (fm[k] == "}") { d--; if (!d) break; } } STD = JSON.parse(fm.slice(j, k + 1)); } catch (e) { fejl.push("2 · MAIL_STD kan ikke læses"); }
-const LAAST = {
-  "7d": ["Hvad hvis det ikke er tid du mangler?", "", "65449eefac86ad2e68eb3cb103e0ea14c726185d477b0731a134bbd3928886cc"],
-  modul0: ["Fortsæt, hvor du slap", "", "aa82ac09c5d5378a7751f559c74d890e21d918cbab9d0c4b0a8532efe8036d35"],
-  til11: ["Modul 1 er nu klar til dig", "", "4713296f78a07ad7feea3e0bb8e4ddd43d61795da5c42458b885dce62c29bc08"],
-  fortsaet: ["Her slap du i YOU GOT THIS", "Hvem er du?", "e45a74f83581c1d9805516bfb330378b7485c9eb0c449f372c3eace4863ef76e"],
-  travlt: ["Jeg ved godt, du har travlt.", "", "2e21b1697cfc4fea6803708125ecfbc14a2460ec1a2e5c38a8c099ee30860e04"],   // LÅST 26/12; målt mod travlt-udkast-2612.html: tekst, opbygning og links ens, stil = Idas senere låse
+const LAAST = {   // LUFT 1/1: sha for luft 300 (v9)
+  "7d": ["Hvad hvis det ikke er tid du mangler?", "", "f12601ae1e6a693fc277e7859805fb07201a97d1e4d52ba1ad640e628bf5c582"],
+  modul0: ["Fortsæt, hvor du slap", "", "31e4bd4299f8543c811e0912a28fe7cce23cda016fa4e45a5e4f0c45d086efde"],
+  til11: ["Modul 1 er nu klar til dig", "", "597a9f79adf1a7092eb0e0a8856e03c5030dba08d8fe1a9e42b8df4783dc0e93"],
+  fortsaet: ["Her slap du i YOU GOT THIS", "Hvem er du?", "7ceb0d3bdcbc8e9085cf9929b9a8ca875b6af954e1b9a31e031d6deac6d1c47b"],
+  travlt: ["Jeg ved godt, du har travlt.", "", "0e2cae30f9b84b07c6844205cc4230498b77c9f0fdec221f1dfb459e99393474"],   // LÅST 26/12; målt mod travlt-udkast-2612.html: tekst, opbygning og links ens, stil = Idas senere låse
 };
 for (const id of Object.keys(LAAST)) {
   const [emne, lek, sha] = LAAST[id];
@@ -52,6 +54,11 @@ try {
     ok(crypto.createHash("sha256").update(h).digest("hex") === sha, "6 · " + id + " sendes ikke som Idas låste mail (afsenderens egne linjer)");
   }
 } catch (e) { fejl.push("6 · udsendelsen kunne ikke efterlignes: " + e.message); }
+// 8 · LUFT: tæl de usynlige par lige efter forhåndsteksten i hver af de fem mails, i både skabelonen og afsenderens egne linjer
+const PAR = "&#8204;&nbsp;", luft = h => { const m = h.match(/<div style="display:none;[^"]*">[^<]*?((?:&#8204;&nbsp;)+)<\/div>/); return m ? m[1].length / PAR.length : 0; };
+if (sd) for (const id of Object.keys(LAAST)) if (STD[id]) { const n = luft(sd(STD[id], { navn: "Heidi", knapUrl: "https://b2b.energida.dk/", lektion: LAAST[id][1], mangler04: true }));
+  ok(n >= 300, "8 · " + id + ": forhåndsteksten følges kun af " + n + " usynlige par (skal være mindst 300)"); }
+ok(/'&#8204;&nbsp;'\.repeat\((\d+)\)/.test(sdJs) && +sdJs.match(/'&#8204;&nbsp;'\.repeat\((\d+)\)/)[1] >= 300, "8 · profil-mail/sd.js har ikke mindst 300 usynlige par efter forhåndsteksten");
 fejl.forEach(f => console.log("SELE SDFORLOEB FEJL: " + f));
 console.log(fejl.length ? "SELE SDFORLOEB FEJL: " + fejl.length + " fund af " + tjek + " tjek" : "SELE SDFORLOEB OK: " + tjek + " tjek");
 process.exit(fejl.length ? 1 : 0);
