@@ -1,0 +1,271 @@
+// PLANOUTSERVER (Chef 1/1; buddet planlaeg-ny-mail.md › Spærrer og Brugtabel; Chefs tre huller i den gamle vej mail_planlagt + mail-ur).
+// Kører mail-outlooks RIGTIGE index.ts i Node (typerne strippes) med en falsk database (med unikt indeks på mail_spor (mail_id, email), som på live) og et falsk Microsoft Graph og Brevo.
+// Intet net, intet skrives nogen steder. Hvert punkt køres på den rigtige kode (skal bestå) og på en variant, hvor netop det punkt er fjernet (skal falde):
+//   ADGANG      kun uret: uden login, appens nøgle, kunde og admin → 401 på art "plan"; uret med nøglen eller et service_role-JWT for projektet → 200; krop med modtagere/tekst → 400
+//   PROEV       uret med proev: kun tal, intet skrevet, intet sendt
+//   ATOMISK     to kørsler samtidig: kun den ene tager planen, og ingen får mailen to gange
+//   PORTIONER   100 modtagere → 40 + 40 + 20 i tre kørsler, så »sendt«
+//   TEKST1      teksten rettes i planen efter portion 1 → portion 2 og 3 får stadig den første tekst (Chef a)
+//   HALVT       kørslen dør midt i portionen → planen står »sender«; efter 10 min tager uret den op igen (Chefs hul 1) og sender KUN til dem uden mail_spor-række; den uvisse sendes aldrig igen
+//   AFMELDT     afmeldt efter Planlæg → ikke sendt, talt som afmeldt
+//   FORNAVN     {fornavn} i teksten og kontakt uden fornavn → springes over, talt
+//   SMAA        adresser skrives med små bogstaver; samme adresse med store/små bogstaver får mailen én gang
+//   DOEGN       døgnloftet 280: sender op til loftet, holder pause (naeste_kl), status bliver »sender«
+//   MS3         intet token fra Microsoft: forsøg 1, 2, 3 → »fejl« med årsagen og præcis én intern besked til kontakt@ via Brevo
+//   GRAPH5XX    Graph svarer 503 midt i: portionen stopper, modtageren står med fejl og sendes ikke igen automatisk; de øvrige sendes i næste kørsel
+//   ANNULLER    annulleret midt i portionen: ingen nye mail_spor-rækker, det sendte bliver stående
+//   PROEVIGEN   »Prøv igen« efter delvis (admin: delvis → venter): kun modtageren med fejl får mailen igen; den usikre og de sendte får den ikke (Chef 1/1)
+//   SIGNATUR    mangler signaturen: »fejl«, før noget sendes, og den interne besked
+// Brug: node planoutserver.test.mjs [repo-rod]
+import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
+const ROD = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+const KILDE = path.join(ROD, 'supabase', 'functions', 'mail-outlook');
+const KOER = path.join(path.dirname(fileURLToPath(import.meta.url)), '.koer-planout-' + process.pid);
+const NOEGLE = 'hemmelig-til-prøven';
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const jwt = (o) => b64({ alg: 'HS256' }) + '.' + b64(o) + '.underskrift';
+const MIN = 6e4;
+
+/* ---------- falsk database ---------- */
+function nyDb() {
+  const T = { mail_outlook_plan: [], mail_outlook: [], mail_spor: [], contacts: [], mail_afmeldt: [], mail_signatur: ['foto', 'ikon-telefon', 'ikon-mail', 'ikon-web', 'logo'].map((navn) => ({ navn, type: 'image/png', data: 'A'.repeat(120) })) };
+  const log = [];
+  const felt = (r, k) => r[k];
+  const orTest = (r, s) => s.split(',').some((del) => { const [k, op, ...v] = del.split('.'); const val = v.join('.'); const x = felt(r, k);
+    if (op === 'is' && val === 'null') return x == null; if (op === 'lt') return x != null && x < val; if (op === 'lte') return x != null && x <= val; if (op === 'eq') return String(x) === val; throw new Error('or ukendt ' + del); });
+  const from = (t) => { const q = { t, op: 'select', f: [], v: null, ord: null, lim: null, enkelt: false, tael: false, hoved: false, vaelg: false };
+    const k = {};
+    k.select = (_c, o) => { if (q.op === 'select') { q.tael = !!(o && o.count); q.hoved = !!(o && o.head); } else q.vaelg = true; return k; };
+    k.insert = (v) => { q.op = 'insert'; q.v = v; return k; }; k.update = (v) => { q.op = 'update'; q.v = v; return k; }; k.delete = () => { q.op = 'delete'; return k; };
+    k.eq = (c, v) => { q.f.push((r) => String(felt(r, c)) === String(v)); return k; };
+    k.in = (c, l) => { q.f.push((r) => l.map(String).includes(String(felt(r, c)))); return k; };
+    k.lte = (c, v) => { q.f.push((r) => felt(r, c) != null && felt(r, c) <= v); return k; };
+    k.lt = (c, v) => { q.f.push((r) => felt(r, c) != null && felt(r, c) < v); return k; };
+    k.gte = (c, v) => { q.f.push((r) => felt(r, c) != null && felt(r, c) >= v); return k; };
+    k.is = (c, v) => { q.f.push((r) => (v === null ? felt(r, c) == null : felt(r, c) === v)); return k; };
+    k.not = (c, op, v) => { if (op === 'is' && v === null) q.f.push((r) => felt(r, c) != null); else throw new Error('not ukendt'); return k; };
+    k.or = (s) => { q.f.push((r) => orTest(r, s)); return k; };
+    k.order = (c) => { q.ord = c; return k; }; k.limit = (n) => { q.lim = n; return k; };
+    k.single = () => { q.enkelt = true; return k; }; k.maybeSingle = () => { q.enkelt = true; return k; };
+    const koer = () => { const tab = T[t] = T[t] || []; const m = (r) => q.f.every((f) => f(r)); let d;
+      if (q.op === 'insert') { const rk = (Array.isArray(q.v) ? q.v : [q.v]).map((x) => Object.assign({ id: crypto.randomUUID() }, JSON.parse(JSON.stringify(x))));
+        if (t === 'mail_spor') for (const r of rk) if (tab.some((y) => y.mail_id === r.mail_id && y.email === r.email)) { log.push('23505 ' + r.email); return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "mail_spor_mail_id_email_key"' } }; }
+        rk.forEach((r) => tab.push(r)); log.push(t + '.insert'); d = rk; }
+      else if (q.op === 'update') { d = tab.filter(m); d.forEach((r) => Object.assign(r, JSON.parse(JSON.stringify(q.v)))); log.push(t + '.update ' + Object.keys(q.v).join(',') + ' → ' + d.length); }
+      else if (q.op === 'delete') { d = tab.filter(m); T[t] = tab.filter((r) => !m(r)); }
+      else { d = tab.filter(m); if (q.ord) d = d.slice().sort((a, b) => (a[q.ord] < b[q.ord] ? -1 : 1)); if (q.lim != null) d = d.slice(0, q.lim); }
+      const kopi = JSON.parse(JSON.stringify(d));
+      if (q.tael) return { data: q.hoved ? null : kopi, count: kopi.length, error: null };
+      return { data: q.enkelt ? (kopi[0] || null) : kopi, error: null }; };
+    k.then = (a, b) => new Promise((x) => setImmediate(x)).then(() => koer()).then(a, b);   /* ét skridt ad gangen, så to kørsler kan flettes */
+    return k; };
+  return { T, log, from };
+}
+
+/* ---------- én kørsel af funktionen (rigtig kode eller variant) ---------- */
+let S = null;
+async function indlaes(navn, kode) {
+  const f = path.join(KOER, 'fn-' + navn + '.ts'); fs.writeFileSync(f, kode.replace('"npm:@supabase/supabase-js@2"', '"./sb.mjs"'));
+  let h = null; globalThis.Deno.serve = (x) => { h = x; }; await import(pathToFileURL(f).href); return h;
+}
+function nyS(o = {}) {
+  const db = nyDb();
+  return Object.assign({ db, graph: [], brevo: [], login: 0, tokenFejl: false, graphSvar: null, doerVed: null, foerSend: null, admin: true, bruger: true }, o);
+}
+async function kald(h, krop, tok) {
+  const r = await h(new Request('https://x.invalid/', { method: 'POST', headers: tok ? { Authorization: 'Bearer ' + tok } : {}, body: JSON.stringify(krop) }));
+  return { st: r.status, j: await r.json() };
+}
+const ur = (h, ekstra = {}) => kald(h, Object.assign({ art: 'plan' }, ekstra), NOEGLE);
+function kontakt(i, o = {}) { return Object.assign({ id: crypto.randomUUID(), email: 'p' + i + '@eksempel.invalid', status: 'Kunde', source: '', kontaktperson: 'Person' + i + ' Efternavn', kunde: 'Butik ' + i, mail_ok: true, spor_ok: false }, o); }
+function plan(db, kontakter, o = {}) {
+  const p = Object.assign({ id: crypto.randomUUID(), emne: 'Godt nytår', tekst: 'Hej {fornavn},\n\nTekst nummer ét.', til: 'udvalgte', kontakter: kontakter.map((k) => k.id), send_kl: new Date(Date.now() - MIN).toISOString(), status: 'venter',
+    mail_outlook_id: null, kontakter_laast: null, resultat: null, forsoeg: 0, laast_kl: null, naeste_kl: null, sendt_kl: null, set_kl: null }, o);
+  kontakter.forEach((k) => db.T.contacts.push(k)); db.T.mail_outlook_plan.push(p); return p;
+}
+const modtagere = () => S.graph.map((g) => g.message.toRecipients[0].emailAddress.address);
+const dobbelt = () => { const l = modtagere(); return l.filter((x, i) => l.indexOf(x) !== i); };
+
+/* ---------- punkterne ---------- */
+const PUNKTER = {
+  async ADGANG(h, ok) {
+    S = nyS(); plan(S.db, [kontakt(1)]);
+    for (const [navn, tok] of [['uden login', ''], ['appens nøgle', jwt({ role: 'anon', ref: 'eikcvvppuphnananxcvp' })], ['kunde', jwt({ role: 'authenticated', sub: 'k' })], ['admin', jwt({ role: 'authenticated', sub: 'a', app_metadata: { rolle: 'admin' } })], ['service_role for et andet projekt', jwt({ role: 'service_role', ref: 'andet' })]]) {
+      const r = await kald(h, { art: 'plan' }, tok); ok(r.st === 401, navn + ' på art plan: ' + r.st + ' (skal være 401)'); }
+    ok(!S.graph.length && !S.db.log.some((l) => /insert|update/.test(l)), 'et afvist kald skrev eller sendte noget: ' + S.db.log.join(' | '));
+    let r = await kald(h, { art: 'plan', proev: true }, jwt({ role: 'service_role', ref: 'eikcvvppuphnananxcvp' })); ok(r.st === 200, 'uret med service_role-JWT: ' + r.st);
+    r = await kald(h, { art: 'plan', kontakter: [crypto.randomUUID()], tekst: 'x' }, NOEGLE); ok(r.st === 400 && !S.graph.length, 'krop med modtagere/tekst blev ikke afvist: ' + r.st);
+  },
+  async PROEV(h, ok) {
+    S = nyS(); plan(S.db, [kontakt(1), kontakt(2)]); const r = await ur(h, { proev: true });
+    ok(r.st === 200 && r.j.proev === true && r.j.klar === 1, 'proev gav ikke tal: ' + r.st + ' ' + JSON.stringify(r.j));
+    ok(!S.graph.length && !S.login && !S.db.log.some((l) => /insert|update/.test(l)), 'proev skrev eller sendte: ' + S.graph.length + ' mails · ' + S.db.log.join(' | '));
+  },
+  async ATOMISK(h, ok) {
+    S = nyS(); const p = plan(S.db, Array.from({ length: 10 }, (_, i) => kontakt(i)));
+    const [a, b] = await Promise.all([ur(h), ur(h)]);
+    const tog = [a, b].filter((r) => (r.j.planer || []).some((x) => x.id === p.id)).length;
+    ok(tog === 1, 'to samtidige kørsler: ' + tog + ' tog planen (skal være 1)');
+    ok(!dobbelt().length && S.graph.length === 10, 'to samtidige kørsler: ' + S.graph.length + ' mails, dobbelt: ' + dobbelt().join(','));
+  },
+  async PORTIONER(h, ok) {
+    S = nyS(); const p = plan(S.db, Array.from({ length: 100 }, (_, i) => kontakt(i))); const pr = [];
+    for (let i = 0; i < 3; i++) { const f = S.graph.length; await ur(h); pr.push(S.graph.length - f); }
+    const rk = S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    ok(pr.join(',') === '40,40,20', '100 modtagere: portionerne var ' + pr.join(',') + ' (skal være 40,40,20)');
+    ok(rk.status === 'sendt' && rk.resultat && rk.resultat.sendt === 100 && rk.sendt_kl, '100 modtagere: status ' + rk.status + ' ' + JSON.stringify(rk.resultat));
+    ok(!dobbelt().length, '100 modtagere: dobbelt ' + dobbelt().length);
+    ok(S.db.T.mail_outlook.length === 1, 'kopien af mailen blev lavet ' + S.db.T.mail_outlook.length + ' gange');
+  },
+  async TEKST1(h, ok) {
+    S = nyS(); const p = plan(S.db, Array.from({ length: 60 }, (_, i) => kontakt(i)));
+    await ur(h); S.db.T.mail_outlook_plan.find((x) => x.id === p.id).tekst = 'Hej {fornavn},\n\nTEKST NUMMER TO.'; await ur(h);
+    const anden = S.graph.slice(40).filter((g) => /TEKST NUMMER TO/.test(g.message.body.content)).length;
+    ok(S.graph.length === 60 && !anden && S.graph.slice(40).every((g) => /Tekst nummer ét/.test(g.message.body.content)), 'portion 2 fik den rettede tekst (' + anden + ' af ' + (S.graph.length - 40) + ')');
+  },
+  async HALVT(h, ok) {
+    S = nyS({ doerVed: 21 }); const p = plan(S.db, Array.from({ length: 40 }, (_, i) => kontakt(i)));
+    let doede = false; try { await ur(h); } catch (_e) { doede = true; }
+    const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    ok(doede && rk().status === 'sender' && S.graph.length === 20, 'kørslen døde ikke som tænkt: ' + doede + ' ' + rk().status + ' ' + S.graph.length);
+    S.doerVed = null; await ur(h);
+    ok(S.graph.length === 20, 'planen blev taget op igen, mens den døde kørsel stadig var frisk (' + S.graph.length + ')');
+    rk().laast_kl = new Date(Date.now() - 11 * MIN).toISOString(); await ur(h);
+    ok(S.graph.length === 39, 'efter 10 min: ' + S.graph.length + ' sendt i alt (skal være 39: 20 + 19, den uvisse sendes aldrig igen)');
+    ok(!dobbelt().length, 'halvt sendt: dobbelt ' + dobbelt().join(','));
+    ok(['delvis'].includes(rk().status) && rk().resultat && rk().resultat.usikker === 1, 'halvt sendt: status ' + rk().status + ' ' + JSON.stringify(rk().resultat));
+  },
+  async AFMELDT(h, ok) {
+    S = nyS(); const k = [kontakt(1), kontakt(2)]; plan(S.db, k); S.db.T.mail_afmeldt.push({ email: 'P2@eksempel.invalid' });
+    await ur(h);
+    ok(modtagere().join(',') === 'p1@eksempel.invalid', 'afmeldt imens fik mailen: ' + modtagere().join(','));
+    const rk = S.db.T.mail_outlook_plan[0]; ok(rk.resultat && rk.resultat.sprunget.afmeldt === 1, 'afmeldt er ikke talt: ' + JSON.stringify(rk.resultat));
+  },
+  async FORNAVN(h, ok) {
+    S = nyS(); plan(S.db, [kontakt(1), kontakt(2, { kontaktperson: '' })]); await ur(h);
+    ok(modtagere().join(',') === 'p1@eksempel.invalid', 'kontakt uden fornavn fik mailen med {fornavn}: ' + modtagere().join(','));
+    const rk = S.db.T.mail_outlook_plan[0]; ok(rk.resultat && rk.resultat.sprunget.udenFornavn === 1, 'uden fornavn er ikke talt: ' + JSON.stringify(rk.resultat));
+  },
+  async SMAA(h, ok) {
+    S = nyS(); plan(S.db, [kontakt(1, { email: 'Anna.Holm@Eksempel.INVALID' }), kontakt(2, { email: 'anna.holm@eksempel.invalid' }), kontakt(3, { email: 'Bo@Eksempel.invalid' })]); await ur(h);
+    ok(S.db.T.mail_spor.every((r) => r.email === r.email.toLowerCase()), 'mail_spor fik store bogstaver: ' + S.db.T.mail_spor.map((r) => r.email).join(','));
+    ok(modtagere().every((x) => x === x.toLowerCase()) && S.graph.length === 2, 'samme adresse med store og små bogstaver: ' + modtagere().join(','));
+  },
+  async DOEGN(h, ok) {
+    S = nyS(); const gl = new Date(Date.now() - 3600e3).toISOString();
+    for (let i = 0; i < 270; i++) S.db.T.mail_spor.push({ id: crypto.randomUUID(), mail_id: 'gammel', email: 'g' + i + '@eksempel.invalid', sendt_at: gl });
+    const p = plan(S.db, Array.from({ length: 30 }, (_, i) => kontakt(i))); await ur(h);
+    const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    ok(S.graph.length === 10, 'døgnloftet: ' + S.graph.length + ' sendt (skal være 10 til loftet 280)');
+    await ur(h);
+    ok(S.graph.length === 10 && rk().status === 'sender' && rk().naeste_kl && rk().naeste_kl > new Date().toISOString(), 'døgnloftet: ingen pause — ' + S.graph.length + ' sendt, status ' + rk().status + ', naeste_kl ' + rk().naeste_kl);
+    await ur(h); ok(S.graph.length === 10, 'døgnloftet: sendte under pausen (' + S.graph.length + ')');
+  },
+  async MS3(h, ok) {
+    S = nyS({ tokenFejl: true }); const p = plan(S.db, [kontakt(1), kontakt(2)]); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id); const st = [];
+    for (let i = 0; i < 4; i++) { await ur(h); st.push(rk().status + '/' + rk().forsoeg); }
+    ok(st.slice(0, 3).join(' ') === 'sender/1 sender/2 fejl/3', 'Microsoft svigter: ' + st.join(' ') + ' (skal være sender/1 sender/2 fejl/3)');
+    ok(rk().resultat && rk().resultat.besked === 'Microsoft-adgangen virker ikke', 'årsagen mangler: ' + JSON.stringify(rk().resultat));
+    ok(S.brevo.length === 1 && S.brevo[0].to[0].email === 'kontakt@energida.dk', 'den interne besked: ' + S.brevo.length + ' ' + JSON.stringify(S.brevo.map((b) => b.to)));
+    ok(!S.graph.length, 'noget blev sendt uden token');
+  },
+  async GRAPH5XX(h, ok) {
+    S = nyS({ graphSvar: (n) => (n === 3 ? 503 : 202) }); const p = plan(S.db, Array.from({ length: 6 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    await ur(h); const efter1 = S.graph.length;
+    ok(efter1 === 3 && rk().status === 'sender' && rk().forsoeg === 1, '503 midt i: portionen stoppede ikke (' + efter1 + ' forsøgt, ' + rk().status + '/' + rk().forsoeg + ')');
+    S.graphSvar = null; await ur(h);
+    const l = modtagere(); ok(l.length === 6 && l.filter((x) => x === l[2]).length === 1, '503 midt i: modtageren med fejl blev sendt igen eller resten mangler: ' + l.join(','));
+    ok(rk().status === 'delvis' && rk().resultat.fejl === 1, '503 midt i: slutstatus ' + rk().status + ' ' + JSON.stringify(rk().resultat));
+  },
+  async ANNULLER(h, ok) {
+    S = nyS(); const p = plan(S.db, Array.from({ length: 20 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    S.foerSend = (n) => { if (n === 5) rk().status = 'annulleret'; };
+    await ur(h);
+    ok(S.graph.length === 5 && S.db.T.mail_spor.length === 5 && rk().status === 'annulleret', 'annulleret midt i: ' + S.graph.length + ' sendt, ' + S.db.T.mail_spor.length + ' mail_spor, status ' + rk().status);
+  },
+  async PROEVIGEN(h, ok) {
+    S = nyS({ doerVed: 3, graphSvar: (n) => (n === 2 ? 400 : 202) }); const p = plan(S.db, Array.from({ length: 5 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    try { await ur(h); } catch (_e) { /* kørslen dør ved nr. 3: nr. 3 står usikker */ }
+    S.doerVed = null; rk().laast_kl = new Date(Date.now() - 11 * MIN).toISOString(); await ur(h);
+    const foer = modtagere().slice(); const sp = (e) => S.db.T.mail_spor.find((r) => r.email === e);
+    ok(rk().status === 'delvis' && rk().resultat.fejl === 1 && rk().resultat.usikker === 1 && rk().resultat.sendt === 3, 'opstillingen: ' + rk().status + ' ' + JSON.stringify(rk().resultat));
+    rk().status = 'venter'; rk().forsoeg = 0; rk().laast_kl = null;   /* admin: Prøv igen (vagten tillader delvis → venter og nulstiller forsoeg) */
+    await ur(h); const nye = modtagere().slice(foer.length);
+    ok(nye.join(',') === 'p1@eksempel.invalid', 'Prøv igen sendte til ' + (nye.join(',') || 'ingen') + ' (skal kun være p1 med fejl; p2 er usikker)');
+    ok(rk().status === 'delvis' && rk().resultat.sendt === 4 && rk().resultat.usikker === 1 && rk().resultat.fejl === 0, 'efter Prøv igen: ' + rk().status + ' ' + JSON.stringify(rk().resultat));
+    ok(S.db.T.mail_spor.length === 5 && sp('p1@eksempel.invalid').sendt_at, 'efter Prøv igen: ' + S.db.T.mail_spor.length + ' mail_spor-rækker (skal være 5, én pr. adresse)');
+  },
+  async SIGNATUR(h, ok) {
+    S = nyS(); S.db.T.mail_signatur = S.db.T.mail_signatur.slice(1); const p = plan(S.db, [kontakt(1)]); await ur(h);
+    const rk = S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    ok(rk.status === 'fejl' && !S.graph.length && S.brevo.length === 1, 'signaturen mangler: status ' + rk.status + ', ' + S.graph.length + ' sendt, ' + S.brevo.length + ' interne');
+  },
+};
+
+/* ---------- varianter: hvert punkt fjernet ét ad gangen (skal falde på netop det punkt) ---------- */
+const VARIANTER = [
+  ['ADGANG', 'if (!ens(kaldt, noegleSR) && !rolleSR) return svar({ fejl: "Ingen adgang." }, 401);', ''],
+  ['PROEV', 'if (krop.proev) return svar({ ok: true, proev: true, klar: klar.length,', 'if (false) return svar({ ok: true, proev: true, klar: klar.length,'],
+  ['ATOMISK', '.in("status", ["venter", "sender"]).lte("send_kl", nu())\n      .or("laast_kl.is.null,laast_kl.lt." + doedLaas)', ''],
+  ['PORTIONER', 'rest.slice(0, Math.min(MAKS_NU, plads))', 'rest.slice(0, plads)'],
+  ['TEKST1', 'const emne = String(kopi?.emne || "").trim(), tekst = String(kopi?.tekst || "");', 'const emne = String(p.emne || "").trim(), tekst = String(p.tekst || "");'],
+  ['HALVT', '.or("laast_kl.is.null,laast_kl.lt." + doedLaas)', '.or("laast_kl.is.null")'],
+  ['HALVT', '(!r.laast_kl || r.laast_kl < doedLaas)', '(!r.laast_kl)'],
+  ['AFMELDT', 'if (afmeldt.has(e)) { sprunget.afmeldt++; continue; }\n        const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";\n        if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }\n        if (kraeverNavn', 'const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";\n        if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }\n        if (kraeverNavn'],
+  ['FORNAVN', 'if (kraeverNavn && !fornavn(k)) { sprunget.udenFornavn++; continue; }', ''],
+  ['SMAA', 'const e = String(k.email || "").trim().toLowerCase();\n        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e)) { sprunget.udenMail++; continue; }\n        if (sete.has(e)) continue; sete.add(e);\n        if (afmeldt', 'const e = String(k.email || "").trim();\n        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e)) { sprunget.udenMail++; continue; }\n        if (sete.has(e)) continue; sete.add(e);\n        if (afmeldt'],
+  ['DOEGN', 'const plads = Math.max(0, MAKS_DOEGN - (count || 0));\n    if (!plads) {', 'const plads = MAKS_NU;\n    if (!plads) {'],
+  ['MS3', 'const PLAN_LAAS_MIN = 10, PLAN_FORSOEG = 3,', 'const PLAN_LAAS_MIN = 10, PLAN_FORSOEG = 99,'],
+  ['GRAPH5XX', 'if (r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 429) { ms = true; break; } continue; }\n      let samtale', 'continue; }\n      let samtale'],
+  ['ANNULLER', 'if (!st || (st as any).status !== "sender") { stoppet = true; break; }', ''],
+  ['PROEVIGEN', '.is("sendt_at", null).not("fejl", "is", null);', '.is("sendt_at", null);'],
+  ['PROEVIGEN', 'if (r0.status === "venter" && r0.mail_outlook_id) await', 'if (false) await'],
+  ['SIGNATUR', 'if (tok && !sig) { await slutFejl("Signaturen mangler. Læg de fem billeder i Signatur.", resultat(t)); continue; }', 'if (tok && !sig) continue;'],
+];
+
+let n = 0; const fejl = [];
+fs.rmSync(KOER, { recursive: true, force: true }); fs.mkdirSync(KOER, { recursive: true });
+const setT = globalThis.setTimeout;
+try {
+  fs.copyFileSync(path.join(KILDE, 'krop.js'), path.join(KOER, 'krop.js'));
+  fs.writeFileSync(path.join(KOER, 'package.json'), '{"type":"module"}');
+  fs.writeFileSync(path.join(KOER, 'sb.mjs'), 'export function createClient(_u, noegle, o) { return globalThis.__klient(noegle, o); }');
+  globalThis.Deno = { serve: () => {}, env: { get: (k) => ({ SUPABASE_URL: 'https://x.invalid', SUPABASE_ANON_KEY: 'a', SUPABASE_SERVICE_ROLE_KEY: NOEGLE, GRAPH_TENANT_ID: 't', GRAPH_CLIENT_ID: 'c', GRAPH_CLIENT_SECRET: 's', BREVO_API_KEY: 'b' })[k] } };
+  globalThis.setTimeout = (f, _ms) => setT(f, 0);
+  globalThis.__klient = (_noegle, _o) => ({
+    auth: { getUser: async () => (S.bruger ? { data: { user: { email: 'ida@eksempel.invalid' } }, error: null } : { data: null, error: { message: 'nej' } }) },
+    rpc: async () => ({ data: S.admin, error: null }),
+    from: (t) => S.db.from(t) });
+  let sendN = 0;
+  globalThis.fetch = async (u, o) => { u = String(u);
+    if (/login\.microsoftonline/.test(u)) { S.login++; return S.tokenFejl ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ access_token: 'tok' }), { status: 200 }); }
+    if (/api\.brevo\.com/.test(u)) { S.brevo.push(JSON.parse(o.body)); return new Response('{}', { status: 201 }); }
+    if (/\/sendMail$/.test(u)) { const nr = S.graph.length + 1; if (S.foerSend) S.foerSend(nr); if (S.doerVed && nr === S.doerVed) throw new Error('kørslen døde (prøvens indgreb)');
+      const st = S.graphSvar ? S.graphSvar(nr) : 202; S.graph.push(JSON.parse(o.body)); return new Response('', { status: st }); }
+    return new Response(JSON.stringify({ value: [] }), { status: 200 }); };
+  const rigtig = fs.readFileSync(path.join(KILDE, 'index.ts'), 'utf8');
+  const kor = async (h, navn) => { const fund = []; let m = 0; const ok = (b, t) => { m++; if (!b) fund.push(t); };
+    try { await PUNKTER[navn](h, ok); } catch (e) { fund.push('stoppede: ' + (e && e.message || e)); } return { m, fund }; };
+  const h = await indlaes('rigtig', rigtig);
+  const tal = [];
+  for (const navn of Object.keys(PUNKTER)) { const r = await kor(h, navn); n += r.m; r.fund.forEach((f) => fejl.push(navn + ': ' + f)); tal.push(navn + ' ' + (r.fund.length ? 'FEJL' : 'OK')); }
+  /* faldene */
+  let vi = 0; const faldt = [];
+  for (const [navn, fra, til] of VARIANTER) {
+    vi++; n++;
+    if (rigtig.split(fra).length !== 2) { fejl.push('variant ' + vi + ' (' + navn + '): stykket findes ikke præcis én gang i index.ts — prøven er forældet'); continue; }
+    const hv = await indlaes('v' + vi, rigtig.replace(fra, til)); const r = await kor(hv, navn);
+    if (!r.fund.length) fejl.push('variant ' + vi + ' (' + navn + ' fjernet) faldt IKKE — punktet måler ikke det, det skal');
+    else faldt.push(navn + ': ' + r.fund[0].slice(0, 90));
+  }
+  /* repoets nuværende udgave uden art plan skal falde på alle punkter */
+  const gammelSti = process.env.PLANOUT_GAMMEL;
+  if (gammelSti) { const hg = await indlaes('gammel', fs.readFileSync(gammelSti, 'utf8')); let alle = 0, faldneG = 0;
+    for (const navn of Object.keys(PUNKTER)) { alle++; const r = await kor(hg, navn); if (r.fund.length) faldneG++; }
+    console.log('PLANOUTSERVER GAMMEL: ' + faldneG + ' af ' + alle + ' punkter faldt på ' + gammelSti); }
+  console.log('PLANOUTSERVER PUNKTER: ' + tal.join(' · '));
+  console.log('PLANOUTSERVER FALD: ' + faldt.length + ' af ' + VARIANTER.length + ' varianter faldt på deres punkt\n  ' + faldt.join('\n  '));
+} catch (e) { fejl.push('prøven stoppede: ' + (e && e.stack || e)); }
+globalThis.setTimeout = setT;
+fs.rmSync(KOER, { recursive: true, force: true });
+console.log(fejl.length ? 'PLANOUTSERVER FEJL: ' + fejl.length + ' af ' + n + '\n' + fejl.slice(0, 20).join('\n') : 'PLANOUTSERVER OK ' + n + ' tjek'); process.exit(fejl.length ? 1 : 0);

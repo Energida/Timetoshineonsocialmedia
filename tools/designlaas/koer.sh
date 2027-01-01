@@ -76,6 +76,12 @@ UDLR=$(node "$ROD/tools/mailtekster/leadregel.test.mjs" 2>&1); echo "$UDLR"; ech
 # MAKS40 (Chef 30/12): mail-outlook afviser over 40 rigtige modtagere pr. tryk, FOER noget gemmes eller sendes, indtil portionerne er lagt op (150 sek.-graensen = ca. 65 modtagere)
 UDM40=$(node "$ROD/tools/mailtekster/maks40.test.mjs" "$ROD" 2>&1); echo "$UDM40"; echo "$UDM40" | grep -q "MAKS40 OK" || { echo "SELE LAAS FEJL: mail-outlook kan sende til flere, end et kald kan naa"; exit 1; }
 UDSIG=$(node "$ROD/tools/mailtekster/signatur.test.mjs" "$ROD" 2>&1); echo "$UDSIG"; echo "$UDSIG" | grep -q "SIGNATUR-KILDE OK" || { echo "SELE LAAS FEJL: signaturen i mail-outlook er ikke Idas egen fra Outlook"; exit 1; }   # SIGNATUR-KILDE (Chef 30/12)
+# PLANOUTSERVER (Chef 1/1, buddet planlaeg-ny-mail.md: »Tidspunkt i Ny mail«): mail-outlook { art: "plan" } kun for uret; atomisk; 40 pr. koersel; aldrig samme adresse to gange (smaa bogstaver + mail_spor);
+# teksten fryses ved foerste portion; afmeldt/fornavn ved hver portion; doegnloft = pause; 3 forsoeg + intern besked; annulleret undervejs stopper; doed koersel tages op efter 10 min; Proev igen kun til fejl.
+# Modproevet: hvert punkt faldt paa v9 (15 af 15) og paa sin egen variant (17 af 17), bestaar (61 tjek). Ingen Chrome, intet net.
+UDPLO=$(node "$ROD/tools/mailtekster/planoutserver.test.mjs" "$ROD" 2>&1); echo "$UDPLO"; echo "$UDPLO" | grep -q "PLANOUTSERVER OK" || { echo "SELE LAAS FEJL: planlagte mails kan sendes dobbelt, til forkerte eller uden om uret"; exit 1; }
+# SENDNU-ENS (Chef 1/1): »Send nu« er linje for linje som v9 (samme Graph-kald, krop, databasekald og svar i 17 forloeb); faldt med en aendret krop (13 linjer)
+UDSNE=$(node "$ROD/tools/mailtekster/sendnuens.test.mjs" "$ROD" 2>&1); echo "$UDSNE"; echo "$UDSNE" | grep -q "SENDNU-ENS OK" || { echo "SELE LAAS FEJL: Send nu i mail-outlook er aendret"; exit 1; }
 # POPUP-KILDEN (24/9): en popup bygget uden om arkAabn stopper deployen, ogsaa naar ingen probe aabner den
 UD0=$(python3 "$ROD/tools/designlaas/popup-kilde.py"); echo "$UD0"
 # SORT KANT I KILDEN (8/12, Ida: »hvordan i HELVEDE er det muligt jeg kan finde en sort ramme i mit system?«): sort er kun til tekst (DESIGNLÅS 20/11).
