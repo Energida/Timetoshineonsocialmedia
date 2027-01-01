@@ -127,7 +127,7 @@
         var nyVid = "https://vimeo.com/999", KVIT = [];
         window.kbuO = function () { return { titel: "4.6 · Ny lektion", beskrivelse: "", video_link: nyVid }; };
         window.kbuOpgAendret = function () { return false; }; window.kbuSkAendret = function () { return false; }; window.kbuPopAendret = function () { return false; };
-        window.kbuKladdeGem = async function () {}; window.kbuTegn = async function () {}; window.lekKladdeHent = async function () {}; window.husKvit = function (t) { KVIT.push(String(t || "")); }; window.visSyncFejl = function () {};
+        window.kbuKladdeGem = async function () {}; window.kbuTegn = async function () { KBU = { id: KBU.id, lekId: KBU.lekId, pub: null, filPub: [], filKladde: [], slet: [], hentet: false, fejl: false, under: null }; };   /* som appens kbuTegn: KBU laves om (MÅLT i browseren 1/1) */ window.lekKladdeHent = async function () {}; window.husKvit = function (t) { KVIT.push(String(t || "")); }; window.visSyncFejl = function () {};
         sb.storage = { from: function () { return { remove: async function () { return { error: null }; }, move: async function () { return { error: null }; } }; } };
         var udg = async function (video) { lokalDB(); DB.lektioner.push({ id: "4-6", modul: "Modul 3", titel: "4.6 · Ny lektion", sortering: 6, skjult: true, video_link: video });
           KBU.lekId = "4-6"; KBU.filKladde = []; KBU.filPub = []; KBU.slet = []; try { await kbuUdgiv(); } catch (e) {} await V(30); return DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0]; };
@@ -140,6 +140,11 @@
           await vej("»Skjul« med video", "https://vimeo.com/5");
           await vej("koblet til TTS", null, function () { DB.produkt_lektioner = DB.produkt_lektioner.filter(function (x) { return x.lektion_id !== "4-6"; }).concat([{ produkt_id: "tts", lektion_id: "4-6", sortering: 1 }]); });
           await vej("koblingerne kan ikke læses", null, function () { FEJL["produkt_lektioner:select"] = true; });
+          /* ny lektion uden video via Udgiv: oprettes skjult, og kvitteringen er præcis den eksisterende »Lektionen er skjult for kunderne.« — aldrig »de ser lektionen først, når« */
+          KVIT = []; nyVid = ""; lokalDB(); KBU.lekId = "4-6"; KBU.filKladde = []; KBU.filPub = []; KBU.slet = []; try { await kbuUdgiv(); } catch (e) {} await V(30); nyVid = "https://vimeo.com/999";
+          var n46 = DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0];
+          T(!!n46 && n46.skjult === true && KVIT.indexOf("Lektionen er skjult for kunderne.") >= 0 && !KVIT.some(function (t) { return /først, når/.test(t) || /Kunderne ser nu/.test(t); }),
+            "Udgiv" + nv + ": ny lektion uden video — " + (n46 ? (n46.skjult === true ? "skjult" : "synlig") : "ikke oprettet") + ", kvitteringen »" + KVIT.join(" | ").slice(0, 140) + "« (skal være »Lektionen er skjult for kunderne.«)");
         } finally { Object.keys(glU).forEach(function (q) { window[q] = glU[q]; }); sb.storage = glStU; }
         /* og den rigtige plan (samme id'er og titler) skriver stadig: titler, moduler og pladser som i basen, ingen kobling fjernet */
         rigtigDB(); SKRIV = {}; MI = { kplan: rigtigPlan(), koerer: false }; await miKursusSkriv();

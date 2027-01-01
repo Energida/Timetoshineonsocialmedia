@@ -60145,7 +60145,7 @@ async function kbuUdgiv() {
   /* VIDEOEN HOS KUNDEN BEHOLDES (Ida 18/12 via Le Chef: »Udgiv må aldrig tømme en video, der allerede ligger hos kunderne«): er Studios video tom, og har kundens lektion en video, skrives den ikke over med intet — lektioner uden video vises ikke hos kunden. Spærre VIDEOBEVAR. */
   let hosKunden = true, kundeVideo = "", kundeSkjult = false; try { const fr = await sb.from("lektioner").select("id,video_link,skjult").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data)) { if (!fr.data.length) hosKunden = false; else { kundeVideo = String(fr.data[0].video_link || "").trim(); kundeSkjult = fr.data[0].skjult === true; } } } catch (e) {}
   const studieVideo = kbuNorm(o.video_link) || "", nyVideo = studieVideo || kundeVideo || null; KBU.videoBeholdt = !studieVideo && !!kundeVideo; KBU.udenVideo = !nyVideo;
-  if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn, !nyVideo)) hosKunden = true; } catch (e) {} }
+  if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn, !nyVideo)) { hosKunden = true; if (!nyVideo) kundeSkjult = true; } } catch (e) {} }
   KBU.ikkeHosKunden = !hosKunden; KBU.skjultHos = kundeSkjult;
   if (hosKunden) { try { if ((await kbuProdKobl(KBU.lekId)) === false) mangler.push("koblingen til forløbet"); } catch (e) { mangler.push("koblingen til forløbet"); } }   /* UDGIVKOBL */
   if (hosKunden) try {
@@ -60201,11 +60201,15 @@ async function kbuUdgiv() {
   }
   if (hosKunden && !mangler.length) { try { syncFejlAfblaesTabel(["lektioner", "lektion_oevelser"]); } catch (e) {} }
   try { const l = (KURSUS_LEKTIONER || []).find(function (x) { return x.id === KBU.lekId; }); if (l) { l.titel = navn; l.beskrivelse = o.beskrivelse || ""; if (nyVideo) l.video = nyVideo; } delete LEK_FILER[KBU.lekId]; } catch (e) {}
+  /* KVITTERINGEN OVERLEVER OMTEGNINGEN (MÅLT i browseren 1/1): kbuTegn laver KBU om, så skjultHos/udenVideo/videoBeholdt/ude forsvandt, før kvitteringen blev valgt —
+     en skjult lektion fik »Udgivet. Kunderne ser nu …«. Værdierne gemmes før og lægges tilbage efter. */
+  const kvitV = { skjultHos: KBU.skjultHos, udenVideo: KBU.udenVideo, videoBeholdt: KBU.videoBeholdt, ude: KBU.ude, ikkeHosKunden: KBU.ikkeHosKunden };
   await kbuTegn();
+  try { Object.assign(KBU, kvitV); } catch (e) {}
   try { LEK_KLADDE_HENTET = false; await lekKladdeHent(); } catch (e) {}
   if (!hosKunden) kbuKvit(mangler.length ? "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen." : STUDIO_IKKE_HOS_KUNDEN, true);
   else if (mangler.length) kbuKvit("Ikke udgivet: " + mangler.join(", ") + ". Prøv igen.", true);
-  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { if (KBU.udenVideo) husKvit(kbuUdenVideoTekst(ude)); else if (KBU.skjultHos) husKvit("Lektionen er skjult for kunderne."); else husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn + kbuUdeTekst(ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "")); } catch (e) {} } }
+  else { kbuKvit(""); if (!window.__BF3_UDGIVER) { try { if (KBU.skjultHos) husKvit("Lektionen er skjult for kunderne."); else if (KBU.udenVideo) husKvit(kbuUdenVideoTekst(ude)); else husKvit("Udgivet. Kunderne ser nu: " + lekVisNr(KBU.lekId) + " " + navn + kbuUdeTekst(ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "")); } catch (e) {} } }
   return mangler;   /* tom liste = alt er skrevet (navn, beskrivelse, video, øvelse, popup, filer) */
 }
 /* ===== OPGAVER OG REFLEKSIONSØVELSER PÅ FANEN INDHOLD (Idas klik 14/11, trin b; låst bud 4/computer bud 2) =====
@@ -60522,7 +60526,7 @@ async function kbuOpgUdgivNu() {
   /* en SKJULT lektion bliver ikke synlig for kunderne af et tryk på »Udgiv« i bjælken (gennemgang 20/11) — status skiftes ved lektionens navn */
   try { if (kbuSkjult()) { kbuOpgKvit("Lektionen er skjult for kunderne. Skift status til Udgivet først.", true); return; } } catch (e) {}
   let udg = false; try { udg = await bf3LekUdgiv(BF3_LEK_AABEN); } catch (e) {}
-  if (udg) { try { const d = new Date(), to = function (n) { return (n < 10 ? "0" : "") + n; }; kbuOpgKvit(KBU.udenVideo ? STUDIO_UDEN_VIDEO : "Udgivet kl. " + to(d.getHours()) + "." + to(d.getMinutes())); } catch (e) {} }
+  if (udg) { try { const d = new Date(), to = function (n) { return (n < 10 ? "0" : "") + n; }; kbuOpgKvit(KBU.skjultHos ? "Lektionen er skjult for kunderne." : KBU.udenVideo ? STUDIO_UDEN_VIDEO : "Udgivet kl. " + to(d.getHours()) + "." + to(d.getMinutes())); } catch (e) {} }
 }
 function kbuOpgArtSaet(a) { kbuOpgSikr(); KBU.oev.art = "opgave"; kbuOpgGemKladde(); kbuOpgAabn(); }
 function kbuSpmSletSpoerg(i) {
@@ -109032,16 +109036,18 @@ async function bf3LekUdgiv(oid, stille) {
     const altSkrevet = Array.isArray(mangler) && !mangler.length;
     try { renderKlipperum(); } catch (e) {}
     if (KBU.ikkeHosKunden) { if (!stille) { try { husKvit(altSkrevet ? STUDIO_IKKE_HOS_KUNDEN : "Lektionen findes ikke hos kunderne endnu. Ikke gemt: " + mangler.join(", ") + ". Prøv igen."); } catch (e) {} } return false; }   /* STUDIOUDGIV: aldrig »Basen har ikke det nye navn« om en lektion, kunderne ikke har */
-    if (!stille) { try { husKvit(ok && altSkrevet && KBU.udenVideo ? kbuUdenVideoTekst(KBU.ude) : ok && altSkrevet && KBU.skjultHos ? "Lektionen er skjult for kunderne." : ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn + kbuUdeTekst(KBU.ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "") : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
+    if (!stille) { try { husKvit(ok && altSkrevet && KBU.skjultHos ? "Lektionen er skjult for kunderne." : ok && altSkrevet && KBU.udenVideo ? kbuUdenVideoTekst(KBU.ude) : ok && altSkrevet ? "Udgivet. Kunderne ser nu: " + lekVisNr(lid) + " " + navn + kbuUdeTekst(KBU.ude) + (KBU.videoBeholdt ? ". Studio har ingen video, så kundernes video er beholdt." : "") : (!ok ? "Ikke udgivet. Basen har ikke det nye navn. Prøv igen." : "Ikke alt blev udgivet: " + (Array.isArray(mangler) ? mangler.join(", ") : "lektionen") + ". Prøv igen.")); } catch (e) {} }
     return ok && altSkrevet;
   } finally { window.__BF3_UDGIVER = false; }
 }
 async function bf3UdgivAlle() {
   const liste = (window.__BF3_IKKE_UDG || []).slice(); if (!liste.length) return;
-  let ok = 0; const fejl = [], uden = [];
-  for (const oid of liste) { const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(oid); }); const r = await bf3LekUdgiv(oid, true); if (r && KBU.udenVideo) uden.push(o ? studieTitelVis(o) : String(oid)); else if (r) ok++; else fejl.push(o ? studieTitelVis(o) : String(oid)); }
+  let ok = 0; const fejl = [], uden = [], skjulte = [];
+  /* LEKUDENVIDEO (Chef 1/1): en skjult lektion tælles aldrig som »Kunderne ser den nu« — den får den eksisterende »Lektionen er skjult for kunderne.« (skjult tjekkes før uden video) */
+  for (const oid of liste) { const o = KLIP_OPGAVER.find(function (x) { return String(x.id) === String(oid); }); const r = await bf3LekUdgiv(oid, true); if (r && KBU.skjultHos) skjulte.push(o ? studieTitelVis(o) : String(oid)); else if (r && KBU.udenVideo) uden.push(o ? studieTitelVis(o) : String(oid)); else if (r) ok++; else fejl.push(o ? studieTitelVis(o) : String(oid)); }
   const udenT = uden.length ? " Gemt hos kunderne, men de ser " + (uden.length === 1 ? "lektionen" : "lektionerne") + " først, når " + (uden.length === 1 ? "den" : "de") + " har en video: " + uden.join(", ") + "." : "";   /* UDENVIDEO */
-  try { husKvit(((fejl.length ? ok + " udgivet. Ikke udgivet: " + fejl.join(", ") + ". Prøv igen." : !ok ? "" : (ok === 1 ? "1 lektion er udgivet. Kunderne ser den nu." : ok + " lektioner er udgivet. Kunderne ser dem nu.")) + udenT).trim()); } catch (e) {}
+  const skjT = skjulte.map(function (n) { return " " + n + ": Lektionen er skjult for kunderne."; }).join("");
+  try { husKvit(((fejl.length ? ok + " udgivet. Ikke udgivet: " + fejl.join(", ") + ". Prøv igen." : !ok ? "" : (ok === 1 ? "1 lektion er udgivet. Kunderne ser den nu." : ok + " lektioner er udgivet. Kunderne ser dem nu.")) + udenT + skjT).trim()); } catch (e) {}
 }
 /* SPØRGESKEMAET ER SIN EGEN RÆKKE (Ida 20/11: »hvorfor kommer spørgeskemaet op under 0.5?? det er jo 0.6«): rækken åbner skemaet; det hænger stadig på modulets sidste lektion i basen */
 async function bf3SkemaAabn(oid) {
