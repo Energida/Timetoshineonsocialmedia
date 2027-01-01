@@ -344,6 +344,19 @@ function vaelgMail0(p, nu, cfg, spor) {
    raa = { nu, koder:[{kode,forloeb,aktiv}], defs:{KODE:kunde_def}, start:{KODE:iso}, brugere:[{id,email,created_at,last_sign_in_at,email_confirmed_at,
            banned_until, app:{kode,rolle}, meta:{navn,hilsen}}], raekker:[{kode,navn,skema,svar,created_at}], koeb:[{email,source,kommentar,created_at}],
            log:[{email,mail_id,status,created_at}], afmeldt:[email] } */
+/* FORNAVN (Chef 1/1: en kunde skrev sit navn med store bogstaver, og mailen ville begynde »Hej KIM«). Kun hilsenen i mailen; navnet i basen røres ikke.
+   Hele navnet med store bogstaver og mindst tre bogstaver: kun det første stort (KIM → Kim). Hver del af et bindestregsnavn for sig (ANNE-METTE → Anne-Mette).
+   En del med kun små bogstaver får stort begyndelsesbogstav (kim → Kim). Blandede navne (McKenzie) står, som kunden skrev dem. Gælder alle forløbsmails. Spærre: FORNAVN. */
+function fmFornavn(n) {
+  n = String(n || ""); if (!n) return "";
+  const b = n.replace(/[^\p{L}]/gu, "");
+  const store = b.length >= 3 && b === b.toUpperCase() && b !== b.toLowerCase();
+  return n.split("-").map(function (d) {
+    if (!d) return d;
+    if (store) d = d.toLowerCase();
+    return d === d.toLowerCase() ? d.charAt(0).toUpperCase() + d.slice(1) : d;
+  }).join("-");
+}
 function samlPersoner(raa) {
   const nu = raa.nu, STOR = function (x) { return String(x || "").trim().toUpperCase(); }, lille = function (x) { return String(x || "").trim().toLowerCase(); };
   const kodeInfo = {};
@@ -390,7 +403,7 @@ function samlPersoner(raa) {
     const defTid = d && d.__oprettet ? fmMs(d.__oprettet) : null;   /* kunde_def-rækkens created_at: hvornår koden fik sit kort */
     const fr = prNavn[K + "|" + lille(meta.navn)] || { set: {}, vist: {}, aktiv: 0 };
     const p = {
-      email: e, id: u.id, kode: K, fornavn: String(meta.hilsen || meta.navn || "").replace(/[^\p{L}\p{N}\s'-]/gu, "").trim().split(/\s+/)[0] || "",
+      email: e, id: u.id, kode: K, fornavn: fmFornavn(String(meta.hilsen || meta.navn || "").replace(/[^\p{L}\p{N}\s'-]/gu, "").trim().split(/\s+/)[0] || ""),
       admin: String(app.rolle || "") === "admin",
       spaerret: !!(u.banned_until && fmMs(u.banned_until) > nu),
       /* TEST: kun eksplicitte mærker — kundekortets test, testprofilen »Alt åbent«, et køb via testlinket. Aldrig rabatkoden. */

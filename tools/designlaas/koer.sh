@@ -58,6 +58,9 @@ UDT5=$(node "$ROD/tools/designlaas/travlt5-kilde.mjs" "$ROD" 2>&1); echo "$UDT5"
 # TRAVLTUNDTAG (Chef 1/1: nogle kunder skal ikke have travlt): mail_tekster.travlt.undtag springes over med »undtaget«, kun for travlt og kun i den nuvaerende pause; appens puls (app_puls.t) taeller KUN for travlt; som_taendt_fra kun bag proev; ingen raekker i mail_log.
 # Modproevet: faldt paa v7 (14 fund) og ved fire skader (undtag alle pauser 2, puls for alle mails 2, som_taendt_fra uden proev 1, undtag stopper andre mails 1); bestaar efter (28 tjek). Ingen Chrome, intet net.
 UDTU=$(node "$ROD/tools/designlaas/travltundtag-kilde.mjs" "$ROD" 2>&1); echo "$UDTU"; echo "$UDTU" | grep -q "SELE TRAVLTUNDTAG OK" || { echo "SELE LAAS FEJL: travlt-undtagelserne eller appens puls holder ikke"; exit 1; }
+# FORNAVN (Chef 1/1: »Hej KIM«): forloeb-mails hilsen skriver KIM som Kim, ANNE-METTE som Anne-Mette og kim som Kim; blandede og korte navne og kundens navn i basen roeres ikke.
+# Modproevet: faldt paa f5b9fba8 (6 fund) og med reglen slaaet fra (3 fund); bestaar efter (19 tjek). Ingen Chrome, intet net.
+UDFN=$(node "$ROD/tools/designlaas/fornavn-kilde.mjs" "$ROD" 2>&1); echo "$UDFN"; echo "$UDFN" | grep -q "SELE FORNAVN OK" || { echo "SELE LAAS FEJL: forloeb-mails hilsen skriver et navn med store bogstaver eller uden stort begyndelsesbogstav"; exit 1; }
 # YGTLINJE (Chef 28/12, REN FEJL set ved 390: velkomstmailens overskrift delte »YOU / GOT THIS«; Idas regel 26/12): mail-send (velkomsten) og appens forhaandsvisning holder forloebsnavnet samlet.
 # Modproevet: faldt paa stakken foer rettelsen (4 fund), bestaar efter (6 tjek); selvkontrol med mail-send uden indpakning (2 fund) og med en af appens fire kopier uden (1 fund) faldt. Ingen Chrome, intet net.
 UDYL=$(node "$ROD/tools/designlaas/ygtlinje-kilde.mjs" "$ROD" 2>&1); echo "$UDYL"; echo "$UDYL" | grep -q "SELE YGTLINJE OK" || { echo "SELE LAAS FEJL: YOU GOT THIS kan deles over to linjer i en kundemail"; exit 1; }
