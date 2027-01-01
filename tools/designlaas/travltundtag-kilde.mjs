@@ -61,6 +61,8 @@ if (R) {
 ok(/const somFra = proev && krop\.som_taendt_fra != null \? fmMs\(krop\.som_taendt_fra\) : null;/.test(fm), "3 · som_taendt_fra læses ikke kun i prøvetilstanden");
 ok(/somFra > nu\)\) return svar\(\{ fejl: [^}]*\}, 400\)/.test(fm), "3 · et tidspunkt efter nu afvises ikke");
 ok(/taendt: somFra != null \? somFra : nu/.test(fm), "3 · som_taendt_fra bruges ikke som tændingstid");
+ok(/if \(proev && krop\.uden_puls === true\) cfg\.udenPuls = true;/.test(fm) && (fm.match(/krop\.uden_puls/g) || []).length === 1, "3 · uden_puls virker uden for prøvetilstanden");
+if (R) ok(v(væk(9, { pulsTid: NU - 3 * D }), cfg(["travlt"], { udenPuls: true })).mail === "travlt", "3 · uden_puls regner stadig med pulsen");
 ok(/if \(proev && Array\.isArray\(krop\.som_undtag\)\)/.test(fm) && (fm.match(/krop\.som_undtag/g) || []).length === 2, "3 · som_undtag virker uden for prøvetilstanden");
 const sv = (fm.match(/if \(proev\) return svar\(\{[^\n]*\}, 200\);/) || [""])[0];
 ok(/travlt_undtaget: undtaget/.test(sv) && !/p\.email|p\.id|fornavn|email/.test(sv), "3 · prøvesvaret har ikke antallet undtagne, eller det har navne/adresser");

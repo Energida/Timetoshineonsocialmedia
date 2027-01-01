@@ -18,7 +18,7 @@
 //      bruger; Ida har selv lagt den ind). Ingen ny hemmelighed. Ingen bruger, kunde eller admin kan kalde den med sit eget login.
 //   3. Egen authorization: JA — Authorization skal være funktionens egen SUPABASE_SERVICE_ROLE_KEY (konstant tid) eller et JWT med rollen
 //      service_role for dette projekt (underskriften er tjekket af porten, fordi Verify JWT er TIL). Ellers 401, og databasen røres ikke.
-//      Kalderen kan intet vælge: ingen modtagere, ingen tekst. Eneste input er { proev: true } (med som_taendt, som_taendt_fra og som_undtag),
+//      Kalderen kan intet vælge: ingen modtagere, ingen tekst. Eneste input er { proev: true } (med som_taendt, som_taendt_fra, som_undtag og uden_puls),
 //      som INTET sender, intet gemmer og kun svarer med tal. Uden proev ignoreres de tre felter.
 //   4. Service-role: JA — der er ingen indlogget kalder at spørge som. Snæver adgangskontrol foran (linje 3); nøglen forlader aldrig funktionen.
 //   5. Når (LÆSER): virksomhedskoder · skema_svar (kunde_def, ygt_start, adgangskode_valgt, inden_start, app_brug, app_puls (kun .t, kun travlt), lektion_set_*,
@@ -287,7 +287,7 @@ function vaelgMail0(p, nu, cfg, spor) {
   })();
   /* TRAVLTAKTIV (Chef 1/1): appens puls (app_puls.t, hvert 3. minut, mens kunden har appen åben) tæller som aktivitet — KUN for travlt.
      Pausen begynder ved det seneste af lektionsaktivitet og puls. De fire andre mails regner som før (aktiv uden puls). Spærre: TRAVLTUNDTAG. */
-  const tAktiv = Math.max(aktiv, p.pulsTid || 0);
+  const tAktiv = cfg.udenPuls ? aktiv : Math.max(aktiv, p.pulsTid || 0);   /* uden_puls: kun i prøvetilstanden, så forskellen kan måles */
   const tSendt = naar("ygt-travlt");
   if (tSendt != null && tSendt >= aktiv) return intet("travlt-sendt");
   if (tNaeste && tSendt == null && nu - tAktiv >= dage("travlt") && !sidstFaglig.some(function (t) { return t >= tAktiv; })) {
@@ -591,6 +591,7 @@ Deno.serve(async (req) => {
     const cfg: any = { lektioner, dag: {}, dato: {}, efter: {}, mails, alleTaendt: proev && krop.alle === true, udenIndfasning: proev && krop.alle === true,
       travltUndtag: Array.isArray(gT.undtag) ? gT.undtag.slice(0, 2000) : [], travltUndtagTid: fmMs(gT.undtag_tid) };
     /* SOM UNDTAGET (kun prøvetilstanden): { som_undtag: [bruger-id] } regner med netop de undtagelser, gemt i dette øjeblik. Svaret er stadig kun tal. */
+    if (proev && krop.uden_puls === true) cfg.udenPuls = true;   /* UDEN PULS (kun prøve): regner travlt som før pulsen, så det kan måles, hvor mange pulsen tager fra */
     if (proev && Array.isArray(krop.som_undtag)) { cfg.travltUndtag = krop.som_undtag.slice(0, 2000).map((x: any) => String(x || "")); cfg.travltUndtagTid = nu; }
     try { const { data: dg } = await db.from("lektion_oevelser").select("spm").eq("lektion_id", "ygt:dage").limit(1); const o: any = dg && dg.length ? dg[0].spm : null;
       if (o && typeof o === "object") { for (const k of Object.keys(o)) { const n = parseInt(o[k], 10); if (YGT_DAG_STD[k] > 0 && !isNaN(n) && n >= 0 && n <= 400) cfg.dag[k] = n; }
