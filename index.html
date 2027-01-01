@@ -51886,15 +51886,21 @@ function pubProdToggle(pid) {
    der rykker de følgende og indsætter i én transaktion — aldrig plads 0, for forloeb-mail sorterer på pladsen. Kan forgængeren ikke læses, mangler funktionen, eller fejler den,
    svares null, og der skrives intet. lekForg giver forgængerens id ('' = først) eller null. */
 async function lekForg(pid, lekId) {
+  /* LEKTION-FORGAENGER-SORTERING (sikkerhedschefen via Chef 1/1): lektioner.sortering starter forfra i hvert modul — derfor sammenlignes først modulnummeret (tallet før stregen),
+     så sorteringen og så lektionsnummeret. Id'er uden tal (kommende TTS-id'er) blandes aldrig med nummererede: står begge slags i produktet, eller kendes lektionens plads ikke, svares null (intet skrives). */
   try {
     const [pl, lk] = await Promise.all([sb.from("produkt_lektioner").select("lektion_id,sortering").eq("produkt_id", pid), sb.from("lektioner").select("id,sortering")]);
     if (!pl || pl.error || !Array.isArray(pl.data) || !lk || lk.error || !Array.isArray(lk.data)) return null;
-    const nr = function (id) { const d = String(id).split("-"); return (parseInt(d[0], 10) || 0) * 1000 + (parseInt(d[1], 10) || 0); };
-    const ord = {}; lk.data.forEach(function (x) { ord[String(x.id)] = Number(x.sortering) || 0; });
-    const foer = function (a, b) { const oa = ord[a] !== undefined ? ord[a] : Infinity, ob = ord[b] !== undefined ? ord[b] : Infinity; return oa !== ob ? oa < ob : nr(a) < nr(b); };
-    const id = String(lekId); if (ord[id] === undefined) return null;
+    const NUM = /^(\d+)-(\d+)$/, id = String(lekId), num = NUM.test(id);
+    const ord = {}; lk.data.forEach(function (x) { const s2 = Number(x.sortering); ord[String(x.id)] = Number.isFinite(s2) ? s2 : null; });
+    if (ord[id] === undefined || ord[id] === null) return null;
+    const andre = pl.data.map(function (x) { return String(x.lektion_id); }).filter(function (k) { return k !== id; });
+    if (andre.some(function (k) { return NUM.test(k) !== num; })) return null;
+    if (andre.some(function (k) { return ord[k] === undefined || ord[k] === null; })) return null;
+    const noegle = function (k) { if (num) { const m = k.match(NUM); return [parseInt(m[1], 10), ord[k], parseInt(m[2], 10)]; } return [ord[k], k]; };
+    const foer = function (a, b) { const x = noegle(a), y = noegle(b); for (let i = 0; i < x.length; i++) { if (x[i] < y[i]) return true; if (x[i] > y[i]) return false; } return false; };
     let forg = null;
-    pl.data.forEach(function (x) { const k = String(x.lektion_id); if (k !== id && foer(k, id) && (forg === null || foer(forg, k))) forg = k; });
+    andre.forEach(function (k) { if (foer(k, id) && (forg === null || foer(forg, k))) forg = k; });
     return forg === null ? "" : forg;
   } catch (e) { return null; }
 }
@@ -60094,7 +60100,7 @@ function kbuUdenVideoTekst(ude) { const t = STUDIO_UDEN_VIDEO, i = t.indexOf(","
    (som miKursusSkriv: id, modul, titel, sortering), før navn, beskrivelse og video skrives. Modulets tekst og pladsen tages fra modulets andre rækker i basen
    (4-1 → »Modul 3 · Aflæs din konto«, sortering foran 4-2). Kunderne ser den først, når den har video (lekHarVideo) — ligesom resten af modulet. */
 let STUDIO_OPRET_LEK = true;   /* TÆNDT (Ida 18/12 via Le Chef, ordret: »men hvad mener du med at den ikke findes hos kunderne? det skal da synkronisere?«) */
-async function kbuLekOpret(lekId, navn) {
+async function kbuLekOpret(lekId, navn, udenVideo) {
   const m = String(lekId || "").match(/^(\d+)-(\d+)$/); if (!m) return false;
   const r = await sb.from("lektioner").select("id,modul,sortering").like("id", m[1] + "-%");
   if (!r || r.error || !Array.isArray(r.data) || !r.data.length) return false;   /* intet modul at stå i: der oprettes intet */
@@ -60102,7 +60108,9 @@ async function kbuLekOpret(lekId, navn) {
   const efter = sos.filter(function (x) { return x.n > nr; }).sort(function (a, b) { return a.n - b.n; })[0], foer = sos.filter(function (x) { return x.n < nr; }).sort(function (a, b) { return b.n - a.n; })[0];
   const sortering = efter ? efter.s - 1 : (foer ? foer.s + 1 : nr);
   const modul = (efter || foer || sos[0]).modul;
-  const n = await sb.from("lektioner").insert({ id: lekId, modul: modul, titel: navn, sortering: sortering }).select("id");
+  /* LEKUDENVIDEO (Chef 1/1): en ny lektion uden video oprettes skjult, til videoen er på — ellers står den i forløbet, og forloeb-mail holder »Fortsæt, hvor du slap« tilbage (udgivet = video) for kunder, der er nået dertil */
+  const rk0 = { id: lekId, modul: modul, titel: navn, sortering: sortering }; if (udenVideo) rk0.skjult = true;
+  const n = await sb.from("lektioner").insert(rk0).select("id");
   return !!(n && !n.error && n.data && n.data.length);
 }
 /* UDGIVKOBL (Le Chef 18/12, fundet af Ny kunde efter STUDIOUDGIV: 3.1 Shinemanageren (4-1) blev oprettet af Udgiv, men fik ingen kobling til YOU GOT THIS — kun 4-2 til 4-5 var koblet,
@@ -60135,13 +60143,15 @@ async function kbuUdgiv() {
      (4-1) har aldrig fået en række i kundernes lektioner; opdateringen ramte 0 rækker, og vagten gav en forkert besked om internettet, selv om opgaven var gemt i basen.
      Findes rækken ikke, røres lektioner ikke; opgaven, skemaet og filerne gemmes som før, og beskeden siger det, der er sandt. Spærre STUDIOUDGIV. */
   /* VIDEOEN HOS KUNDEN BEHOLDES (Ida 18/12 via Le Chef: »Udgiv må aldrig tømme en video, der allerede ligger hos kunderne«): er Studios video tom, og har kundens lektion en video, skrives den ikke over med intet — lektioner uden video vises ikke hos kunden. Spærre VIDEOBEVAR. */
-  let hosKunden = true, kundeVideo = ""; try { const fr = await sb.from("lektioner").select("id,video_link").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data)) { if (!fr.data.length) hosKunden = false; else kundeVideo = String(fr.data[0].video_link || "").trim(); } } catch (e) {}
+  let hosKunden = true, kundeVideo = "", kundeSkjult = false; try { const fr = await sb.from("lektioner").select("id,video_link,skjult").eq("id", KBU.lekId).limit(1); if (fr && !fr.error && Array.isArray(fr.data)) { if (!fr.data.length) hosKunden = false; else { kundeVideo = String(fr.data[0].video_link || "").trim(); kundeSkjult = fr.data[0].skjult === true; } } } catch (e) {}
   const studieVideo = kbuNorm(o.video_link) || "", nyVideo = studieVideo || kundeVideo || null; KBU.videoBeholdt = !studieVideo && !!kundeVideo; KBU.udenVideo = !nyVideo;
-  if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn)) hosKunden = true; } catch (e) {} }
+  if (!hosKunden && STUDIO_OPRET_LEK) { try { if (await kbuLekOpret(KBU.lekId, navn, !nyVideo)) hosKunden = true; } catch (e) {} }
   KBU.ikkeHosKunden = !hosKunden;
   if (hosKunden) { try { if ((await kbuProdKobl(KBU.lekId)) === false) mangler.push("koblingen til forløbet"); } catch (e) { mangler.push("koblingen til forløbet"); } }   /* UDGIVKOBL */
   if (hosKunden) try {
-    const r = await sb.from("lektioner").update({ titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: nyVideo }).eq("id", KBU.lekId).select("id");
+    /* LEKUDENVIDEO: en skjult lektion uden video, der nu får sin video, vises (den blev skjult, fordi videoen manglede); en skjult lektion, der allerede havde video, røres ikke */
+    const opd = { titel: navn, beskrivelse: kbuNorm(o.beskrivelse) ? String(o.beskrivelse).trim() : null, video_link: nyVideo }; if (kundeSkjult && !kundeVideo && nyVideo) opd.skjult = false;
+    const r = await sb.from("lektioner").update(opd).eq("id", KBU.lekId).select("id");
     if (r.error || !(r.data && r.data.length)) mangler.push("navn, beskrivelse og video");
   } catch (e) { mangler.push("navn, beskrivelse og video"); }
   if (kbuOpgAendret()) {

@@ -1,5 +1,5 @@
 /* LEKTOEM — lektioner pr. produkt (K10; Chef 1/1): Backstage kan ikke tømme et forløb ved en fejl, og en ny kobling lægges efter forgængeren med databasefunktionen lektion_kobl
-   (rykker de følgende; aldrig plads 0). miKursusSkriv (vagten allerførst: id'er fra modulnummeret, manglende koblet lektion, anden titel — 0 skrivninger; fejl midt i, tom plan, funktionen mangler; aldrig en kobling fjernet), miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
+   (rykker de følgende; aldrig plads 0). miKursusSkriv (vagten allerførst: id'er fra modulnummeret, manglende koblet lektion, anden titel — 0 skrivninger; fejl midt i, tom plan, funktionen mangler; aldrig en kobling fjernet); lekForg på basens 90 rigtige id'er med sortering pr. modul (ny 5-8, ny første i et modul, id uden tal, uden sortering); lektion_kobl som trin2b-rettet.sql (ikke admin, blandede moduler); Udgiv opretter en lektion uden video skjult, miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
    mangler/fejler, sidste lektion, modul), pubProdToggle (koblinger ikke hentet, sluk) og kbuProdKobl (4-1 efter 3-8 på plads 22, funktionen mangler/fejler). Basen og funktionen er attrapper. */
 (async function () {
   var NAVN = "LEKTOEM";
@@ -60,11 +60,18 @@
         if (fn !== "lektion_kobl") return { data: null, error: { message: "ukendt", code: "PGRST202" } };
         if (RPC === "mangler") return { data: null, error: { message: "Could not find the function public.lektion_kobl(p_efter, p_lektion, p_produkt) in the schema cache", code: "PGRST202" } };
         if (RPC === "fejler" || FEJL["rpc"]) return { data: null, error: { message: "stubfejl", code: "P0001" } };
+        /* som supabase/sql/trin2b-rettet.sql (sikkerhedschefen 1/1): kun admin (42501), tomme værdier afvises, findes koblingen gives dens plads, forgængeren skal være koblet,
+           og en plads, der blander modulerne (id'er som 4-1), afvises */
+        if (RPC === "ikke-admin") return { data: null, error: { message: "Kun administratorer.", code: "42501" } };
+        if (!String((a && a.p_produkt) || "") || !String((a && a.p_lektion) || "")) return { data: null, error: { message: "Produkt eller lektion mangler.", code: "P0001" } };
         var pl = DB.produkt_lektioner = DB.produkt_lektioner || [], mine = pl.filter(function (x) { return x.produkt_id === a.p_produkt; });
-        if (mine.some(function (x) { return String(x.lektion_id) === String(a.p_lektion); })) return { data: null, error: null };
+        var fandt = mine.filter(function (x) { return String(x.lektion_id) === String(a.p_lektion); })[0]; if (fandt) return { data: Number(fandt.sortering), error: null };
         var ef = a.p_efter ? mine.filter(function (x) { return String(x.lektion_id) === String(a.p_efter); })[0] : null;
-        if (a.p_efter && !ef) return { data: null, error: { message: "forgængeren findes ikke", code: "P0001" } };
-        var plads = ef ? Number(ef.sortering) + 1 : 1;
+        if (a.p_efter && !ef) return { data: null, error: { message: "Lektionen " + a.p_efter + " er ikke koblet på " + a.p_produkt + ".", code: "P0001" } };
+        var plads = ef ? Number(ef.sortering) + 1 : 1, NUMR = /^(\d+)-(\d+)$/;
+        if (NUMR.test(String(a.p_lektion))) { var mm = parseInt(String(a.p_lektion).split("-")[0], 10);
+          if (mine.some(function (x) { var mx = NUMR.test(String(x.lektion_id)) ? parseInt(String(x.lektion_id).split("-")[0], 10) : null; return mx !== null && ((Number(x.sortering) < plads && mx > mm) || (Number(x.sortering) >= plads && mx < mm)); }))
+            return { data: null, error: { message: "Plads " + plads + " passer ikke til modulet for lektionen " + a.p_lektion + ".", code: "P0001" } }; }
         mine.forEach(function (x) { if (Number(x.sortering) >= plads) x.sortering = Number(x.sortering) + 1; });
         pl.push({ produkt_id: a.p_produkt, lektion_id: String(a.p_lektion), sortering: plads }); return { data: plads, error: null }; })();
         return Promise.resolve(JSON.parse(JSON.stringify(svar))); };
@@ -91,6 +98,29 @@
           MI = { kplan: tilfaelde[tf][1](), koerer: false }; await miKursusSkriv();
           T(!skrevetI() && !RPCKALD && JSON.stringify(DB.lektioner) === foerL && JSON.stringify(DB.produkt_lektioner) === foerK && JSON.stringify(DB.lektion_oevelser) === foerO,
             "miKursusSkriv" + nv + ": " + tilfaelde[tf][0] + " — der blev skrevet (" + (skrevetI() || "ingen kald") + (RPCKALD ? ", lektion_kobl " + RPCKALD : "") + "; 4-1 hedder nu »" + ((DB.lektioner.filter(function (x) { return x.id === "4-1"; })[0] || {}).titel) + "«, " + DB.produkt_lektioner.filter(function (x) { return /^11-/.test(x.lektion_id); }).length + " af 7 fra Modul 10 koblet)"); }
+        /* LEKTION-FORGAENGER-SORTERING (sikkerhedschefen 1/1): lektioner.sortering starter forfra i hvert modul (1, 2, 3 … i hvert) — forgængeren findes på modulnummeret først */
+        var lokalDB = function (uden) { rigtigDB(); DB.lektioner.forEach(function (x) { x.sortering = parseInt(x.id.split("-")[1], 10); });
+          if (uden) DB.produkt_lektioner = DB.produkt_lektioner.filter(function (x) { return x.lektion_id !== uden; }); };
+        var forkert = [];
+        for (var ix = 0; ix < RL.length; ix++) { lokalDB(); var fg = await lekForg("yougotthis", RL[ix].id), skal = ix ? RL[ix - 1].id : ""; if (fg !== skal) forkert.push(RL[ix].id + "→" + fg + " (skal " + (skal || "først") + ")"); }
+        T(!forkert.length, "lekForg" + nv + ": " + forkert.length + " af 90 rigtige lektioner fik en forkert forgænger (" + forkert.slice(0, 6).join(", ") + ")");
+        lokalDB("5-8"); var p57 = DB.produkt_lektioner.filter(function (x) { return x.lektion_id === "5-7"; })[0].sortering, fg58 = await lekForg("yougotthis", "5-8"), pl58 = await lekKobl("yougotthis", "5-8");
+        var rk41 = DB.produkt_lektioner.filter(function (x) { return x.lektion_id === "4-1"; })[0];
+        T(fg58 === "5-7" && pl58 === p57 + 1 && rk41.sortering < pl58, "lekForg" + nv + ": en ny 5-8 fik forgængeren " + fg58 + " og plads " + pl58 + " (skal 5-7 og " + (p57 + 1) + "; 4-1 står på " + rk41.sortering + ")");
+        lokalDB(); DB.lektioner.push({ id: "6-0", modul: "Modul 5", titel: "Ny først", sortering: 0 }); var fg60 = await lekForg("yougotthis", "6-0");
+        T(fg60 === "5-9", "lekForg" + nv + ": en ny første lektion i Modul 5 (6-0) fik forgængeren " + fg60 + " — skal være Modul 4's sidste, 5-9");
+        lokalDB(); DB.lektioner.push({ id: "tts-intro", modul: "TTS", titel: "TTS", sortering: 1 }); var fgT = await lekForg("yougotthis", "tts-intro");
+        T(fgT === null, "lekForg" + nv + ": et id uden tal blev blandet ind blandt de nummererede (forgænger " + fgT + ") — skal give null, så intet skrives");
+        lokalDB(); DB.lektioner.push({ id: "5-99", modul: "Modul 4", titel: "uden plads", sortering: null }); var fgN = await lekForg("yougotthis", "5-99");
+        T(fgN === null, "lekForg" + nv + ": en lektion uden sortering fik forgængeren " + fgN + " — rækkefølgen kan ikke afgøres, så intet må skrives");
+        /* databasefunktionen afviser en plads, der blander modulerne — appen skriver intet */
+        lokalDB("5-8"); var foerB = JSON.stringify(DB.produkt_lektioner), blandet = await lekKobl("yougotthis", "5-8", "2-1");
+        T(blandet === null && JSON.stringify(DB.produkt_lektioner) === foerB, "lektion_kobl" + nv + ": en plads efter 2-1 for 5-8 (blandede moduler) blev ikke afvist (svar " + blandet + ")");
+        /* LEKUDENVIDEO (Chef 1/1): Udgiv opretter en ny lektion uden video skjult, til videoen er på; med video er den ikke skjult */
+        lokalDB(); SKRIV = {}; var oU = await kbuLekOpret("4-6", "Ny uden video", true), r46 = DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0];
+        T(oU === true && !!r46 && r46.skjult === true, "Udgiv" + nv + ": en ny lektion uden video blev oprettet synlig (" + JSON.stringify(r46) + ")");
+        lokalDB(); var oV = await kbuLekOpret("4-6", "Ny med video", false), r46v = DB.lektioner.filter(function (x) { return x.id === "4-6"; })[0];
+        T(oV === true && !!r46v && r46v.skjult !== true, "Udgiv" + nv + ": en ny lektion med video blev oprettet skjult (" + JSON.stringify(r46v) + ")");
         /* og den rigtige plan (samme id'er og titler) skriver stadig: titler, moduler og pladser som i basen, ingen kobling fjernet */
         rigtigDB(); SKRIV = {}; MI = { kplan: rigtigPlan(), koerer: false }; await miKursusSkriv();
         T(DB.produkt_lektioner.length === 90 && DB.produkt_lektioner.every(function (x) { return x.sortering >= 1; }) && SKRIV.lektioner > 0, "miKursusSkriv" + nv + ": den rigtige plan skrev ikke, eller koblinger forsvandt (" + DB.produkt_lektioner.length + " koblinger, " + (skrevetI() || "ingen skrivninger") + ")");
@@ -122,7 +152,7 @@
         nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]);
         bx = { checked: true, disabled: false }; await prodToggle("t-2", bx);
         T(tts() === "t-1:1,t-2:2,t-3:3", "flueben" + nv + ": uden luft blev t-2 ikke lagt efter t-1 med lektion_kobl (" + tts() + ")");
-        for (var rm of ["mangler", "fejler"]) { nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]); RPC = rm;
+        for (var rm of ["mangler", "fejler", "ikke-admin"]) { nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }, { produkt_id: "tts", lektion_id: "t-3", sortering: 2 }]); PROD_KOBL = new Set(["tts|t-1", "tts|t-3"]); RPC = rm;
           bx = { checked: true, disabled: false }; await prodToggle("t-2", bx); RPC = "findes";
           T(tts() === "t-1:1,t-3:2" && bx.checked === false, "flueben" + nv + ": lektion_kobl " + rm + ", men der blev skrevet, eller fluebenet står (" + tts() + ")"); }
         nyDB([{ produkt_id: "tts", lektion_id: "t-1", sortering: 1 }]); PROD_KOBL = new Set(["tts|t-1"]);
@@ -147,7 +177,7 @@
         nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 22 }]);
         kb = await kbuProdKobl("4-1");
         T(kb === 1 && ygs() === "3-8:21,4-1:22,4-2:23", "Udgiv" + nv + ": uden luft blev 4-1 ikke lagt på plads 22 med 4-2 rykket (svar " + kb + ", " + ygs() + ")");
-        for (var rm2 of ["mangler", "fejler"]) { nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 22 }]); RPC = rm2;
+        for (var rm2 of ["mangler", "fejler", "ikke-admin"]) { nyDB([{ produkt_id: "yougotthis", lektion_id: "3-8", sortering: 21 }, { produkt_id: "yougotthis", lektion_id: "4-2", sortering: 22 }]); RPC = rm2;
           kb = await kbuProdKobl("4-1"); RPC = "findes";
           T(kb === false && ygs() === "3-8:21,4-2:22", "Udgiv" + nv + ": lektion_kobl " + rm2 + ", men 4-1 blev koblet, eller Udgiv sagde ikke »koblingen til forløbet« (svar " + kb + ", " + ygs() + ")"); }
         T(!nul().length, "alle skriveveje" + nv + ": en kobling står med plads 0 (" + nul().join(",") + ")");
