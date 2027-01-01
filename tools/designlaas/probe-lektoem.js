@@ -1,5 +1,5 @@
 /* LEKTOEM — lektioner pr. produkt (K10; Chef 1/1): Backstage kan ikke tømme et forløb ved en fejl, og en ny kobling lægges efter forgængeren med databasefunktionen lektion_kobl
-   (rykker de følgende; aldrig plads 0). miKursusSkriv (fejl midt i, tom plan, funktionen mangler), miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
+   (rykker de følgende; aldrig plads 0). miKursusSkriv (vagten allerførst: id'er fra modulnummeret, manglende koblet lektion, anden titel — 0 skrivninger; fejl midt i, tom plan, funktionen mangler; aldrig en kobling fjernet), miRydSkriv (koblet lektion, koblinger ulæselige), fluebenene (uden luft, funktionen
    mangler/fejler, sidste lektion, modul), pubProdToggle (koblinger ikke hentet, sluk) og kbuProdKobl (4-1 efter 3-8 på plads 22, funktionen mangler/fejler). Basen og funktionen er attrapper. */
 (async function () {
   var NAVN = "LEKTOEM";
@@ -74,16 +74,37 @@
       var nyDB = function (pl) { DB = { lektioner: JSON.parse(JSON.stringify(lekt)), produkt_lektioner: JSON.parse(JSON.stringify(pl)), lektion_oevelser: [], kode_produkter: tl === "aaben" ? null : [] }; };
       var YGK = [{ produkt_id: "yougotthis", lektion_id: "1-1", sortering: 1 }, { produkt_id: "yougotthis", lektion_id: "1-2", sortering: 2 }, { produkt_id: "yougotthis", lektion_id: "4-1", sortering: 3 }, { produkt_id: "tts", lektion_id: "t-1", sortering: 1 }];
       try {
+        /* 0 · LEKTION-BYGKURSUS-OVERSKRIVER (Chef 1/1, målt i basen): Modul k har id'erne (k+1)-x — Modul 2 = 3-x, Modul 3 = 4-1…4-5, Modul 10 = 11-x — og 90 koblinger på 1–90.
+           En plan med id'er lavet af modulnummeret (3-1 for Modul 3), en plan uden en koblet lektion og en plan med en anden titel end basens må intet skrive: 0 skrivninger
+           i lektioner, lektion_oevelser og produkt_lektioner, og lektion_kobl kaldes ikke. */
+        var ANT = [9, 9, 9, 5, 9, 9, 9, 8, 8, 8, 7], RL = [], RK = [], sN = 0;
+        ANT.forEach(function (a, m) { for (var j = 1; j <= a; j++) { sN++; RL.push({ id: (m + 1) + "-" + j, modul: "Modul " + m, titel: "Titel M" + m + "." + j, sortering: sN }); RK.push({ produkt_id: "yougotthis", lektion_id: (m + 1) + "-" + j, sortering: sN }); } });
+        var rigtigDB = function () { DB = { lektioner: JSON.parse(JSON.stringify(RL)), produkt_lektioner: JSON.parse(JSON.stringify(RK)), lektion_oevelser: [{ lektion_id: "4-1", spm: ["Shinemanager"] }, { lektion_id: "3-1", spm: ["Modul 2"] }], kode_produkter: tl === "aaben" ? null : [] }; };
+        var SKRIV = {}, glFra2 = sb.from; sb.from = function (t) { var b = glFra2(t); return new Proxy(b, { get: function (o, nm2) { if (["insert", "update", "delete", "upsert"].indexOf(nm2) >= 0) SKRIV[t] = (SKRIV[t] || 0) + 1; return o[nm2]; } }); };
+        var skrevetI = function () { return Object.keys(SKRIV).filter(function (t) { return SKRIV[t]; }).map(function (t) { return t + " " + SKRIV[t]; }).join(", "); };
+        var rigtigPlan = function () { return { skriv: RL.map(function (x) { return { id: x.id, modul: x.modul, titel: x.titel, sortering: x.sortering }; }), flyt: [], hjemloes: [], udenfor: [] }; };
+        var tilfaelde = [
+          ["id'er lavet af modulnummeret (3-1 for Modul 3, Modul 10 = 10-x)", function () { var pl = { skriv: [], flyt: [{ fra: "4-1", til: "3-1" }], hjemloes: [{ id: "11-1" }], udenfor: [] }; ANT.forEach(function (a, m) { for (var j = 1; j <= a; j++) pl.skriv.push({ id: m + "-" + j, modul: "Modul " + m, titel: "Titel M" + m + "." + j, sortering: pl.skriv.length + 1 }); }); return pl; }],
+          ["planen mangler den koblede 11-2", function () { var pl = rigtigPlan(); pl.skriv = pl.skriv.filter(function (x) { return x.id !== "11-2"; }); pl.flyt = [{ fra: "4-1", til: "4-2" }]; return pl; }],
+          ["3-2 har en anden titel i planen end i basen", function () { var pl = rigtigPlan(); pl.skriv.forEach(function (x) { if (x.id === "3-2") x.titel = "Titel M3.2"; }); return pl; }]];
+        for (var tf = 0; tf < tilfaelde.length; tf++) { rigtigDB(); SKRIV = {}; RPCKALD = 0; var foerL = JSON.stringify(DB.lektioner), foerK = JSON.stringify(DB.produkt_lektioner), foerO = JSON.stringify(DB.lektion_oevelser);
+          MI = { kplan: tilfaelde[tf][1](), koerer: false }; await miKursusSkriv();
+          T(!skrevetI() && !RPCKALD && JSON.stringify(DB.lektioner) === foerL && JSON.stringify(DB.produkt_lektioner) === foerK && JSON.stringify(DB.lektion_oevelser) === foerO,
+            "miKursusSkriv" + nv + ": " + tilfaelde[tf][0] + " — der blev skrevet (" + (skrevetI() || "ingen kald") + (RPCKALD ? ", lektion_kobl " + RPCKALD : "") + "; 4-1 hedder nu »" + ((DB.lektioner.filter(function (x) { return x.id === "4-1"; })[0] || {}).titel) + "«, " + DB.produkt_lektioner.filter(function (x) { return /^11-/.test(x.lektion_id); }).length + " af 7 fra Modul 10 koblet)"); }
+        /* og den rigtige plan (samme id'er og titler) skriver stadig: titler, moduler og pladser som i basen, ingen kobling fjernet */
+        rigtigDB(); SKRIV = {}; MI = { kplan: rigtigPlan(), koerer: false }; await miKursusSkriv();
+        T(DB.produkt_lektioner.length === 90 && DB.produkt_lektioner.every(function (x) { return x.sortering >= 1; }) && SKRIV.lektioner > 0, "miKursusSkriv" + nv + ": den rigtige plan skrev ikke, eller koblinger forsvandt (" + DB.produkt_lektioner.length + " koblinger, " + (skrevetI() || "ingen skrivninger") + ")");
+        sb.from = glFra2;
         /* 1 · miKursusSkriv: indsættelsen fejler midt i — forløbet må ikke blive tomt */
         var plan = function (ids2) { return { skriv: ids2.map(function (x, i) { return { id: x, modul: M1, titel: "Lektion " + x, sortering: i + 1 }; }), flyt: [], hjemloes: [], udenfor: [] }; };
-        nyDB(YGK); FEJL["produkt_lektioner:insert"] = true; RPC = "fejler"; MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv(); FEJL = {}; RPC = "findes";
+        nyDB(YGK); FEJL["produkt_lektioner:insert"] = true; RPC = "fejler"; MI = { kplan: plan(["1-1", "1-2", "1-3", "4-1"]), koerer: false }; await miKursusSkriv(); FEJL = {}; RPC = "findes";
         T(yg().length >= 3 && yg().some(function (r) { return r.lektion_id === "4-1"; }), "miKursusSkriv" + nv + ": en fejl midt i tømte forløbet (" + yg().map(function (r) { return r.lektion_id; }).join(",") + ")");
         nyDB(YGK); MI = { kplan: plan([]), koerer: false }; await miKursusSkriv();
         T(yg().length === 3, "miKursusSkriv" + nv + ": en tom plan fjernede koblinger (" + yg().length + " tilbage)");
-        nyDB(YGK); RPC = "mangler"; MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv(); RPC = "findes";
+        nyDB(YGK); RPC = "mangler"; MI = { kplan: plan(["1-1", "1-2", "1-3", "4-1"]), koerer: false }; await miKursusSkriv(); RPC = "findes";
         T(yg().some(function (r) { return r.lektion_id === "4-1"; }) && !yg().some(function (r) { return r.lektion_id === "1-3"; }), "miKursusSkriv" + nv + ": lektion_kobl mangler, men der blev skrevet eller fjernet (" + yg().map(function (r) { return r.lektion_id; }).join(",") + ")");
-        nyDB(YGK); MI = { kplan: plan(["1-1", "1-2", "1-3"]), koerer: false }; await miKursusSkriv();
-        T(yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).sort().join(",") === "1-1:1,1-2:2,1-3:3", "miKursusSkriv" + nv + ": forløbet står ikke som planen (" + yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).join(",") + ")");
+        nyDB(YGK); MI = { kplan: plan(["1-1", "1-2", "1-3", "4-1"]), koerer: false }; await miKursusSkriv();
+        T(yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).sort().join(",") === "1-1:1,1-2:2,1-3:3,4-1:4", "miKursusSkriv" + nv + ": forløbet står ikke som planen (" + yg().map(function (r) { return r.lektion_id + ":" + r.sortering; }).join(",") + ")");
         T(DB.produkt_lektioner.some(function (r) { return r.produkt_id === "tts" && r.lektion_id === "t-1"; }), "miKursusSkriv" + nv + ": et andet produkt mistede sin kobling");
         /* 2 · miRydSkriv: en koblet lektion slettes aldrig; kan koblingerne ikke læses, slettes intet */
         nyDB(YGK); MI = { plan: { uroert: [] }, kplan: { udenfor: [{ id: "4-1", titel: "Shinemanageren" }, { id: "9-1", titel: "Gammel rest" }] }, koerer: false }; await miRydSkriv();

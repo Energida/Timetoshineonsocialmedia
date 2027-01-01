@@ -59313,6 +59313,19 @@ function miKursusPlan(lekt, nu) {
 async function miKursusSkriv() {
   if (!MI || !MI.kplan || MI.koerer) return;
   if (!sb) { try { husBesked("Ingen forbindelse til basen."); } catch (e) {} return; }
+  /* LEKTION-BYGKURSUS-OVERSKRIVER (Chef 1/1, målt): planen laver id'er af modulnummer og plads (3-1 for Modul 3), men i basen er Modul 3 = 4-1…4-5 og 3-x = Modul 2 —
+     ét tryk kunne skrive Modul 3's titler oven i Modul 2, flytte øvelser og koble Modul 10 fra. VAGTEN STÅR ALLERFØRST, før noget skrives: lektioner og koblinger læses;
+     mangler planen en lektion, der er koblet til YOU GOT THIS nu, eller har et id i planen en anden titel i basen end i planen, skrives INTET (heller ikke øvelser), og den eksisterende fejltekst vises. */
+  try {
+    const pv = (MI.kplan.skriv || []);
+    if (!pv.length) throw 0;
+    const [lv, kv] = await Promise.all([sb.from("lektioner").select("id,titel"), sb.from("produkt_lektioner").select("lektion_id").eq("produkt_id", "yougotthis")]);
+    if (!lv || lv.error || !Array.isArray(lv.data) || !kv || kv.error || !Array.isArray(kv.data)) throw 0;
+    const tit = {}; lv.data.forEach(function (x) { tit[String(x.id)] = String(x.titel || "").trim(); });
+    const iPl = {}; pv.forEach(function (x) { iPl[String(x.id)] = 1; });
+    if (kv.data.some(function (x) { return !iPl[String(x.lektion_id)]; })) throw 0;
+    if (pv.some(function (x) { const t = tit[String(x.id)]; return t !== undefined && t !== String(x.titel || "").trim(); })) throw 0;
+  } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} return; }
   MI.koerer = true; miTegn();
   const p = MI.kplan;
   let skrevet = 0, flyttet = 0, parkeret = 0, koblet = 0, fejl = "";
@@ -59337,7 +59350,7 @@ async function miKursusSkriv() {
   /* 3 · YOU GOT THIS faar manuskriptets lektioner — kun det produkt, og kun de 86 */
   /* LEKPRODUKT (K10): før blev alle koblinger slettet FØRST og sat ind igen med pladserne 1, 2, 3 … — fejlede indsættelsen, var forløbet tomt for alle kunder.
      Nu: de lektioner, der allerede er koblet, beholder deres plads; hver ny lægges efter sin forgænger i planen med lektion_kobl (rykker de følgende, aldrig plads 0).
-     Alt læses tilbage, og først når hele planen står, fjernes de gamle, planen ikke kender. En tom plan skriver intet; mangler funktionen eller fejler den, fjernes intet. */
+     Alt læses tilbage. Koblinger fjernes ALDRIG herfra (Chef 1/1) — vagten øverst har allerede sikret, at planen har alle koblede lektioner. En tom plan skriver intet. */
   try {
     const ids = p.skriv.map(function (x) { return String(x.id); });
     if (!ids.length) throw new Error("Det blev ikke gemt. Prøv igen.");
@@ -59355,8 +59368,6 @@ async function miKursusSkriv() {
     const nu = {}; tb.data.forEach(function (x) { nu[String(x.lektion_id)] = Number(x.sortering); });
     if (!ids.every(function (x) { return nu[x] >= 1; })) throw new Error("Det blev ikke gemt. Prøv igen.");
     koblet = ids.length;
-    const iPlan = {}; ids.forEach(function (x) { iPlan[x] = 1; });
-    for (const x of tb.data) { if (!iPlan[String(x.lektion_id)]) { try { await sb.from("produkt_lektioner").delete().eq("produkt_id", "yougotthis").eq("lektion_id", String(x.lektion_id)); } catch (e) {} } }
   } catch (e) { if (!fejl) fejl = String((e && e.message) || e); }
   MI.koerer = false;
   MI.svar = '<div><b>' + skrevet + '</b> lektioner i kurset står nu som i manuskriptet</div>'
