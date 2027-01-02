@@ -250,6 +250,24 @@ setTimeout(async function () {
     ok(p24 && p24.status === "venter" && p24.send_kl === "2027-01-04T09:00:00.000Z" && /Anden udgave/.test(p24.tekst) && /kl\. 10\.00/.test(raek24(id24)) && /^Mailen sendes igen mandag 4\. januar kl\. 10\.00\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "24 · fortryd: " + (p24 && [p24.status, p24.send_kl]) + " / " + raek24(id24) + " / " + ((kvit[kvit.length - 1] || {}).t));
     ok(PLAN.filter(function (x) { return x.emne === "Vejen til mandag"; }).length === 1 && !kald.some(function (x) { return x[0] === "invoke" && !/^(svar|retur|samtaler|status)$/.test(x[2]); }), "24 · der blev mere end én plan, eller appen sendte selv");
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
+    /* 25 · INGEN ANNULLER (Chef 2/1, Idas lås 7/10 »jeg vil ikke finde en eneste med annuller knap«): tidspunkt- og Flyt-arket har ingen Annuller-knap, husets kryds sidder på stregen i øverste højre hjørne og lukker, tryk udenfor lukker, og den røde knap står alene i fuld bredde */
+    var tjek25 = async function (hvad) {
+      var a = document.querySelector("#mailsBesk .mailout-plan-ark"), o = document.getElementById("mailsBesk");
+      ok(a && synlig(a), "25 · " + hvad + ": arket åbnede ikke"); if (!a) return;
+      var ann = [].filter.call(o.querySelectorAll("button"), function (b) { return /annull?[eé]r/i.test(b.textContent || ""); });
+      ok(!ann.length, "25 · " + hvad + ": arket har en knap med »" + (ann[0] ? ren(ann[0].textContent) : "") + "« (Idas lås 7/10)");
+      var k = o.querySelector(".ark-kryds"), ar = a.getBoundingClientRect(), kr = k ? k.getBoundingClientRect() : null;
+      ok(k && synlig(k) && kr.width >= 28 && Math.abs((kr.left + kr.right) / 2 - ar.right) < 40 && Math.abs((kr.top + kr.bottom) / 2 - ar.top) < 40, "25 · " + hvad + ": husets kryds mangler eller sidder ikke på stregen i øverste højre hjørne: " + (kr ? [Math.round(kr.left), Math.round(kr.top)] + " / arket " + [Math.round(ar.right), Math.round(ar.top)] : "intet kryds"));
+      var g = document.getElementById("mpGem"), kn = a.querySelector(".mb-knapper"), gr = g && g.getBoundingClientRect(), nr = kn && kn.getBoundingClientRect();
+      ok(g && kn && kn.querySelectorAll("button").length === 1 && Math.abs(gr.width - nr.width) <= 1, "25 · " + hvad + ": den røde knap står ikke alene i fuld bredde");
+      if (k) { k.click(); await V(300); } ok(!synlig(o) && !document.querySelector("#mailsBesk .mailout-plan-ark"), "25 · " + hvad + ": krydset lukkede ikke arket");
+    };
+    mailOutNyMed(["p1"], []); await V(900); skrivMail("Kryds", "Hej {fornavn}"); await V(200); if (knapP()) { knapP().click(); await V(500); }
+    await tjek25("Vælg tidspunkt");
+    if (knapP()) { knapP().click(); await V(500); } var ob25 = document.getElementById("mailsBesk"); if (ob25) { ob25.dispatchEvent(new MouseEvent("click", { bubbles: true })); await V(300); }
+    ok(!document.querySelector("#mailsBesk .mailout-plan-ark") || !synlig(ob25), "25 · tryk udenfor lukkede ikke tidspunkt-arket");
+    try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(400);
+    mailOutPlanTidArk(id24); await V(500); await tjek25("Flyt");
     /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
     try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
     mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
