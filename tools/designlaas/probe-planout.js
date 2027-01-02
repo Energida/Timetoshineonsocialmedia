@@ -274,6 +274,56 @@ setTimeout(async function () {
     ok(!document.querySelector("#mailsBesk .mailout-plan-ark") || !synlig(ob25), "25 · tryk udenfor lukkede ikke tidspunkt-arket");
     try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(400);
     mailOutPlanTidArk(id24); await V(500); await tjek25("Flyt");
+    /* 27 · PLANLOFT (Chef 2/1, Ny kunde): »Vælg tidspunkt« arver ikke Sends loft på 40 — 41, 45 og 250 kan planlægges; 251, fornavn og emne siges af mailOutPlanKlar; slået fra KUN mens mailen sendes; Send nu har stadig loftet på 40 */
+    var Cg27 = CUSTOMERS, M27 = []; for (var i27 = 1; i27 <= 251; i27++) M27.push({ id: "q" + i27, kunde: "Butik " + i27, kontaktperson: "Kunde" + i27 + " Efternavn", email: "q" + i27 + "@eksempel.dk", status: "Kunde" });
+    M27.push({ id: "u1", kunde: "Firma uden navn", kontaktperson: "", email: "u1@eksempel.dk", status: "Kunde" });
+    CUSTOMERS = C.concat(M27);
+    var lukNy27 = async function () { try { mailsBeskaerLuk(); } catch (e) {} try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(300); };
+    var ids27 = function (n) { var u = []; for (var j = 1; j <= n; j++) u.push("q" + j); return u; };
+    var plan27 = async function (n) {
+      var foer = PLAN.length; besk.length = 0; mailOutNyMed(ids27(n), []); await V(1400); skrivMail("Loft " + n, "Hej {fornavn},\n\nVi ses."); await V(400);
+      var k = knapP(), aaben = !!(k && !k.disabled); if (aaben) { k.click(); await V(400); }
+      var g27 = document.getElementById("mpGem"); if (g27) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; g27.click(); await V(700); }
+      var ny = PLAN.length === foer + 1 ? PLAN[PLAN.length - 1] : null, alle = !!(ny && ny.kontakter.length === n && ids27(n).every(function (x) { return ny.kontakter.indexOf(x) > -1; }));
+      ok(aaben && ny && alle, "27 · " + n + " modtagere kan ikke planlægges (knappen " + (k ? (k.disabled ? "slået fra" : "åben") : "findes ikke") + ", planer " + (PLAN.length - foer) + ", id'er " + (ny ? ny.kontakter.length : 0) + ", besked " + JSON.stringify(besk) + ")");
+      await lukNy27(); };
+    /* Send nu: loftet på 40 er uændret (Idas klik 30/12) */
+    mailOutNyMed(ids27(41), []); await V(1400); skrivMail("Loft 41", "Hej {fornavn},\n\nVi ses."); await V(400);
+    ok(pille() && pille().disabled && /^Højst 40 ad gangen · 41 valgt$/.test(ren(pille().textContent)), "27 · Send nu har ikke længere loftet på 40: " + (pille() ? ren(pille().textContent) + (pille().disabled ? " (slået fra)" : " (åben)") : "ingen"));
+    await lukNy27();
+    await plan27(41); await plan27(45); await plan27(250);
+    var besked27 = async function (ids, emne, tekst) { besk.length = 0; mailOutNyMed(ids, []); await V(1400); skrivMail(emne, tekst); await V(400); var k = knapP(); var aaben = !!(k && !k.disabled); if (aaben) { k.click(); await V(400); } var arkAabent = !!document.querySelector("#mailsBesk .mailout-plan-ark"); var b = besk.slice(); await lukNy27(); return { aaben: aaben, ark: arkAabent, besk: b }; };
+    var r27 = await besked27(ids27(251), "Loft 251", "Hej {fornavn},\n\nVi ses.");
+    ok(r27.aaben && !r27.ark && r27.besk.indexOf("Højst 250 pr. mail. 251 er valgt.") > -1, "27 · 251 siger ikke »Højst 250 pr. mail. 251 er valgt.«: " + JSON.stringify(r27));
+    r27 = await besked27(["q1", "u1"], "Uden navn", "Hej {fornavn},\n\nVi ses.");
+    ok(r27.aaben && !r27.ark && r27.besk.some(function (x) { return /^1 mangler fornavn\. Skriv navnet, eller tag dem ud\.$/.test(x); }), "27 · uden fornavn siges ikke: " + JSON.stringify(r27));
+    r27 = await besked27(["q1", "q2"], "", "Hej {fornavn},\n\nVi ses.");
+    ok(r27.aaben && !r27.ark && r27.besk.indexOf("Skriv emnet.") > -1, "27 · tomt emne siger ikke »Skriv emnet.«: " + JSON.stringify(r27));
+    /* under »Sender …«: slået fra, og den kan ikke åbnes */
+    mailOutNyMed(["q1", "q2"], []); await V(1400); skrivMail("Sender", "Hej {fornavn},\n\nVi ses."); await V(300);
+    var slip27 = null, f27 = mailOutEnAfGangen(function () { return new Promise(function (r) { slip27 = r; }); }), p27 = f27("", "udvalgte"); await V(150);
+    var under27 = !!(knapP() && knapP().disabled); besk.length = 0; try { mailOutPlanTidArk(""); } catch (e) {} await V(200); var arkUnder27 = !!document.querySelector("#mailsBesk .mailout-plan-ark");
+    if (slip27) slip27(true); try { await p27; } catch (e) {} await V(200);
+    ok(under27 && !arkUnder27, "27 · under »Sender …« kan mailen også planlægges (knappen " + (under27 ? "slået fra" : "åben") + ", arket " + (arkUnder27 ? "åbnede" : "åbnede ikke") + ")");
+    ok(knapP() && !knapP().disabled, "27 · »Vælg tidspunkt« er stadig slået fra, efter mailen er sendt");
+    await lukNy27(); CUSTOMERS = Cg27; await V(300);
+    /* 28 · FILTERNUL (Chef 2/1, Ny kunde): Filtrér skærer ned som i CRM, og linjen siger hvad der skete — samme linje, samme skrift; Send-knappens tal passer */
+    var Cg28 = CUSTOMERS; CUSTOMERS = [C[0], C[1], Object.assign({}, C[2], { status: "Lead" })];
+    var linje28 = function () { return ren((document.querySelector("#arkSlor #mailoutHvemK") || {}).textContent || ""); };
+    var skrift28 = function () { var e = document.querySelector("#arkSlor #mailoutHvemK .mailout-tal-faar"); return e ? getComputedStyle(e).fontSize + " " + getComputedStyle(e).fontWeight + " " + getComputedStyle(e).color : "ingen"; };
+    var saet28 = async function (regler) { MAILOUT_FILTER.regler = regler; MAILOUT_FILTER_ID = null; mailOutTilSync(); mailOutUdvTegn(); try { mailOutFilterTegn(); } catch (e) {} await V(400); };
+    mailOutNyMed(["p1", "p2", "p3"], []); await V(1400); skrivMail("Filter", "Hej {fornavn},\n\nVi ses."); await V(300);
+    var s0 = skrift28();
+    ok(/^3 får mailen/.test(linje28()) && pille() && ren(pille().textContent) === "Send til 3", "28 · uden filter står der ikke »3 får mailen« og »Send til 3«: " + linje28() + " / " + (pille() ? ren(pille().textContent) : ""));
+    await saet28([{ felt: "status", op: "ikke", vaerdi: "Lead" }]);
+    ok(/^2 af 3 får mailen/.test(linje28()) && MAILOUT_UDV.length === 2 && pille() && ren(pille().textContent) === "Send til 2", "28 · filteret tager nogle, men linjen siger ikke »2 af 3 får mailen« med »Send til 2«: " + linje28() + " / " + (pille() ? ren(pille().textContent) : "") + " / valgt " + MAILOUT_UDV.length);
+    ok(skrift28() === s0, "28 · linjen skifter skrift, når filteret skærer ned: " + s0 + " → " + skrift28());
+    await saet28([{ felt: "status", op: "ikke", vaerdi: "Kunde" }, { felt: "status", op: "ikke", vaerdi: "Lead" }]);
+    ok(linje28() === "Ingen af de 3 passer til filteret" && MAILOUT_UDV.length === 0 && pille() && pille().disabled, "28 · filteret tager alle, men linjen siger ikke »Ingen af de 3 passer til filteret« (og Send slået fra): " + linje28() + " / " + (pille() ? ren(pille().textContent) + (pille().disabled ? " slået fra" : " åben") : ""));
+    ok(skrift28() === s0 && document.querySelectorAll("#arkSlor #mailoutHvemK .mailout-tal-faar").length === 1, "28 · »Ingen af de 3« står ikke i samme linje og skrift: " + skrift28());
+    await saet28([]);
+    ok(/^3 får mailen/.test(linje28()) && pille() && ren(pille().textContent) === "Send til 3", "28 · filteret fjernet, men linjen er ikke »3 får mailen« igen: " + linje28());
+    try { mailOutFilterNul(); } catch (e) {} await lukNy27(); CUSTOMERS = Cg28; await V(300);
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
