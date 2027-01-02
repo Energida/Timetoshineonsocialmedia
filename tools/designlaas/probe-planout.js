@@ -274,6 +274,18 @@ setTimeout(async function () {
     ok(!document.querySelector("#mailsBesk .mailout-plan-ark") || !synlig(ob25), "25 · tryk udenfor lukkede ikke tidspunkt-arket");
     try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(400);
     mailOutPlanTidArk(id24); await V(500); await tjek25("Flyt");
+    /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
+    var kant26 = function (rod, hvad) {
+      var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
+      var forkert = hv.filter(function (b) { var c = getComputedStyle(b); return c.borderTopColor !== "rgb(222, 222, 222)" || c.borderTopWidth !== "1px" || c.borderTopStyle !== "solid"; });
+      ok(hv.length >= 2 && !forkert.length, "26 · " + hvad + ": hvide knapper uden 1 px #DEDEDE: " + forkert.map(function (b) { var c = getComputedStyle(b); return ren(b.textContent) + " (" + c.borderTopWidth + " " + c.borderTopStyle + " " + c.borderTopColor + ")"; }).join(", ") + " · hvide knapper i alt " + hv.length);
+    };
+    mailOutNyMed(["p1"], []); await V(900); skrivMail("Ramme", "Hej {fornavn}"); await V(300);
+    kant26("#arkSlor .ark.mailout-ark .mailout-bund > button", "Ny mail");
+    try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(400);
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300); mailOutAabn("plan:" + id24); await V(500);
+    kant26("#mailOutHost .mailout-plan-knapper button", "planens side");
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
     /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
     try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
     mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
