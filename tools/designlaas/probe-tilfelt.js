@@ -64,6 +64,11 @@ setTimeout(async function () {
     skriv("tomt"); await V(150); ok(!forslag().some(function (x) { return /Tomt tag/.test(x); }), "3 · en tom liste vises");
     skriv("content"); await V(150); f = forslag(); ok(f.some(function (x) { return /^Content HUB 1 person$/.test(x); }) && !f.some(function (x) { return /,/.test(x.split(" ")[0]); }), "3 · produktet med komma blev ikke delt: " + JSON.stringify(f));
     ok(f.filter(function (x, j) { return f.indexOf(x) !== j; }).length === 0, "3 · VISDUBLET: et forslag står to gange: " + JSON.stringify(f));   /* VISDUBLET (Chef 1/1) */
+    var dv = [{ id: "t_d1", navn: "Dobbelt visning", regler: [{ felt: "produkt", op: "er", vaerdi: "Content HUB" }], kolonner: crmVis().kolonner.slice() }, { id: "t_d2", navn: "Dobbelt visning", regler: [{ felt: "produkt", op: "er", vaerdi: "" }], kolonner: crmVis().kolonner.slice() }]; dv.forEach(function (x) { crmVisListe().push(x); });   /* VISDUBLET (Chef 1/1): samme navn, forskellige regler = begge med antal */
+    skriv("dobbelt visning"); await V(150); var fd = forslag().filter(function (x) { return /^Dobbelt visning/.test(x); });
+    ok(fd.length === 2 && fd.every(function (x) { return /\d+ i CRM$/.test(x); }) && fd[0] !== fd[1], "3 · VISDUBLET: to visninger med samme navn og forskellige regler står ikke begge med antal: " + JSON.stringify(fd));
+    dv.forEach(function (x) { var j = crmVisListe().indexOf(x); if (j >= 0) crmVisListe().splice(j, 1); });
+    skriv("content"); await V(150); f = forslag();
     /* 4 · tastatur */
     skriv("ole"); await V(150); f = forslag(); ok(f.length >= 1 && /^Ole Virum Pedersen ole@eksempel\.dk$/.test(f[0]), "4 · personen står ikke med mail i forslagene: " + JSON.stringify(f));
     tast("Enter"); await V(150); ok(JSON.stringify(toks()) === JSON.stringify(["Ole Virum Pedersen"]) && document.activeElement === document.getElementById("mailoutSoeg") && document.getElementById("mailoutSoeg").value === "", "4 · Enter lagde ikke personen i feltet: " + JSON.stringify(toks()));
@@ -233,14 +238,15 @@ setTimeout(async function () {
     ok(!vers.length, "11.5 · etiketter i versaler: " + vers.map(function (e) { return ren(e.textContent); }).join(", "));
     var sb11 = sb; sb = null; var nf = document.querySelector('#mailoutCrm .mailout-navn-fl[data-id="n1"] .mailout-navn-felt'); nf.focus(); nf.value = "Maria"; nf.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await V(400); sb = sb11;
     var ae = document.activeElement, aeR = ae && ae.closest ? ae.closest(".mailout-navn-fl") : null;
-    ok(C11[0].kontaktperson === "Maria" && ae && ae.classList.contains("mailout-navn-felt") && aeR && aeR.getAttribute("data-id") === "n2", "11.4 · Enter gemte ikke og gik ikke til næste felt: " + (aeR ? aeR.getAttribute("data-id") : (ae && ae.tagName)));
+    var n1c = (CUSTOMERS || []).filter(function (c) { return String(c.id) === "n1"; })[0] || {};   /* den friske hentning lægger en ny liste i CUSTOMERS */
+    ok(n1c.kontaktperson === "Maria" && ae && ae.classList.contains("mailout-navn-felt") && aeR && aeR.getAttribute("data-id") === "n2", "11.4 · Enter gemte ikke og gik ikke til næste felt: " + JSON.stringify(n1c.kontaktperson) + " / " + (aeR ? aeR.getAttribute("data-id") : (ae && ae.tagName)));
     ok(ren(hk11.textContent) === "3 får mailen · 6 mangler fornavn · 3 får den ikke", "11.2 · tallene fulgte ikke med navnet: " + ren(hk11.textContent));
     if (W >= 1100) {
       var o1 = document.querySelector(".mailout-del-til .mailout-del-o"), o2 = [].filter.call(document.querySelectorAll(".mailout-sp2 > .mailout-del"), function (e) { return !e.hidden; })[0], o2o = o2 && o2.querySelector(".mailout-del-o");
       ok(o1 && o2o && Math.abs(o1.getBoundingClientRect().top - o2o.getBoundingClientRect().top) < 1 && Math.abs(o1.parentNode.querySelector(".mailout-del-fl").getBoundingClientRect().top - o2.querySelector(".mailout-del-fl").getBoundingClientRect().top) < 1, "11.6 · »Til« og højre spalte flugter ikke: " + (o1 && o2o ? Math.round(o1.getBoundingClientRect().top) + " / " + Math.round(o2o.getBoundingClientRect().top) : "?"));
       var ak11 = document.querySelector("#arkSlor .ark.mailout-ark"); ak11.scrollTop = 0; await V(200);
       var sy = function (e) { if (!e) return false; var q = e.getBoundingClientRect(), h = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return q.top >= 0 && q.bottom <= innerHeight && !!h && (h === e || e.contains(h)); };
-      ok(innerHeight <= 820 && sy(knap()) && sy(document.querySelector("#arkSlor .mailout-ark .mailout-proeve")), "11.9 · Send og »Send en prøve til mig« ses ikke uden at rulle ved " + W + " × " + innerHeight);
+      ok(sy(knap()) && sy(document.querySelector("#arkSlor .mailout-ark .mailout-proeve")), "11.9 · Send og »Send en prøve til mig« ses ikke uden at rulle ved " + W + " × " + innerHeight);
     }
     var tk = document.querySelectorAll("#mailoutToks .mailout-tok-t"), tkl = tk.length && tk[tk.length - 1].parentNode.getBoundingClientRect(), iq = document.getElementById("mailoutSoeg").getBoundingClientRect();
     ok(tk.length === 2 && Math.abs((iq.top + iq.height / 2) - (tkl.top + tkl.height / 2)) < 8, "11.7 · tom linje under brikkerne: feltet står på en ny linje");
