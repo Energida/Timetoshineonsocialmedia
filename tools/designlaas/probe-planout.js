@@ -328,12 +328,12 @@ setTimeout(async function () {
     try { mailOutFilterNul(); } catch (e) {} await lukNy27(); CUSTOMERS = Cg28; await V(300);
     /* 29 · KVITNEJ (Chef 2/1, KVITBEVIS): siger serveren nej, står der hverken »Gemt« eller »Sendt«, og det, hun har skrevet, bliver stående — Ret på planen, fornavn i Til og skabelon */
     var harGemt29 = function () { return kvit.some(function (x) { return /Gemt|Sendt/.test(x.t || ""); }); };
-    PLAN.push({ id: "nej29", status: "venter", send_kl: "2027-01-04T07:00:00.000Z", emne: "Før", tekst: "Hej {fornavn},\n\nFør.", kontakter: ["p1"], set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 });
+    PLAN.push({ id: "nej29", status: "venter", send_kl: "2027-01-04T07:00:00.000Z", emne: "Før", tekst: "Hej {fornavn},\n\nFør.", kontakter: ["p1"], set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }); await mailOutPlanHent(); await V(200);   /* Ret finder planen i MAILOUT_PLANER */
     kvit.length = 0; besk.length = 0; mailOutPlanRetAabn("nej29"); await V(1400); skrivMail("Rettet emne", "Hej {fornavn},\n\nRettet tekst."); await V(300);
     planFejl = true; if (knapP()) { knapP().click(); await V(700); } planFejl = false;
     var tx29 = document.getElementById("arkTekst");
     ok(!harGemt29() && besk.some(function (x) { return /kunne ikke gemmes/.test(x); }) && tx29 && /Rettet tekst/.test(tx29.value) && MAILOUT_PLAN_RET === "nej29", "29 · Ret: serveren sagde nej, men der står »Gemt«, eller teksten er væk: kvit " + JSON.stringify(kvit.map(function (x) { return x.t; })) + " besked " + JSON.stringify(besk) + " tekst " + (tx29 ? JSON.stringify(tx29.value.slice(0, 40)) : "væk"));
-    MAILOUT_PLAN_RET = null; await lukNy27(); PLAN = PLAN.filter(function (x) { return x.id !== "nej29"; });
+    MAILOUT_PLAN_RET = null; await lukNy27(); PLAN = PLAN.filter(function (x) { return x.id !== "nej29"; }); await mailOutPlanHent();
     var navnC = { id: "n29", kunde: "Firma", kontaktperson: "", email: "n29@eksempel.dk", status: "Kunde" }; CUSTOMERS = C.concat([navnC]);
     var felt29 = document.createElement("input"); felt29.value = "Mette"; document.body.appendChild(felt29); kvit.length = 0; besk.length = 0;
     try { await mailOutNavnGem("n29", felt29); } catch (e) {}
@@ -395,10 +395,10 @@ setTimeout(async function () {
     await lukNy27();
     /* Ret på en planlagt mail hverken læser eller overskriver kladden */
     var før30 = localStorage.getItem(NK); PLAN.push({ id: "ret30", status: "venter", send_kl: "2027-01-04T07:00:00.000Z", emne: "Planens emne", tekst: "Hej {fornavn},\n\nPlanens tekst.", kontakter: ["p1"], set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 });
-    mailOutPlanRetAabn("ret30"); await V(1400); var tr30 = document.getElementById("arkTitel");
+    await mailOutPlanHent(); await V(200); mailOutPlanRetAabn("ret30"); await V(1400); var tr30 = document.getElementById("arkTitel");
     var læst30 = tr30 && tr30.value === "Planens emne"; if (tr30) skrivMail("Rettet i planen", "Hej {fornavn},\n\nRettet."); await V(300); arkLuk(); await V(400);
     ok(læst30 && localStorage.getItem(NK) === før30, "30 · Ret på planen læste eller overskrev kladden: " + (tr30 ? "" : "intet ark ") + String(localStorage.getItem(NK)).slice(0, 80));
-    MAILOUT_PLAN_RET = null; PLAN = PLAN.filter(function (x) { return x.id !== "ret30"; }); await lukNy27(); mailOutKladdeRyd();
+    MAILOUT_PLAN_RET = null; PLAN = PLAN.filter(function (x) { return x.id !== "ret30"; }); await mailOutPlanHent(); await lukNy27(); mailOutKladdeRyd();
     /* Log ud rydder kladden (LÆST: doLogout — logges ikke ud i prøven) */
     ok(/localStorage\.removeItem\("energida_nymail_kladde"\)/.test(String(doLogout)), "30 · Log ud rydder ikke mailens kladde");
     /* husets »Jeg har set noget fedt«: bevidst luk = glemt, som før */
