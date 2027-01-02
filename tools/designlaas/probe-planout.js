@@ -438,6 +438,14 @@ setTimeout(async function () {
     await luk30.kryds(); await V(500); kvit.length = 0; mailOutNyArk(); await V(1600);
     ok(sender32() === "" && kvit.some(function (x) { return /Kladden er hentet\. Vælg modtagerne igen\./.test((x && x.t) || x); }) && /Kladde 32 regel/.test((document.getElementById("arkTitel") || {}).value || ""), "32 · en regel, der ikke kan gendannes, gav modtagere eller sagde ikke »Vælg modtagerne igen.«: " + (sender32().split(",").length) + " " + JSON.stringify(kvit));
     await lukNy27(); mailOutKladdeRyd(); mailOutFilterNul(); CUSTOMERS = Cg32; await V(300);
+    /* 33 · CRMSLET (Chef 2/1): »Slet« efter CRM-vejen tømmer kun emne og tekst; CRM's modtagere bliver stående */
+    await lukNy27(); mailOutKladdeRyd(); await ny30("CRM slet", ["p1"]); await luk30.kryds(); await V(500);
+    kvit.length = 0; mailOutNyMed(["p1", "p2", "p3"], []); await V(1400);
+    var crmKv33 = kvit.some(function (x) { return /Modtagerne er dem fra CRM/.test((x && x.t) || x); }), hd33 = window.__KVIT_HANDLING;
+    if (hd33 && hd33.tekst === "Slet") { await hd33.klik(); await V(500); }
+    var ti33 = (document.getElementById("arkTitel") || {}).value, tx33 = (document.getElementById("arkTekst") || {}).value, m33 = sender32();
+    ok(crmKv33 && hd33 && ti33 === "" && String(tx33 || "").trim() === MAILOUT_START.trim() && m33 === "p1,p2,p3" && !mailOutKladdeLaes(), "33 · »Slet« efter CRM-vejen tømte ikke kun emne og tekst: CRM-kvittering " + crmKv33 + ", emne " + JSON.stringify(ti33) + ", modtagere " + JSON.stringify(m33));
+    await lukNy27(); mailOutKladdeRyd();
     /* 31 · PLANID (Chef 2/1, fundet af Ny kunde): tabt svar + tabt kontrol → luk/genindlæs → åbn → Planlæg giver præcis ÉN plan; rettet tekst åbner Ret; »Slet« og »Send nu« tjekker serveren først */
     mailOutKladdeRyd();
     var antal31 = function (e) { return PLAN.filter(function (x) { return x.emne === e; }).length; };
