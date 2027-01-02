@@ -42,6 +42,11 @@
 //   UVENTET     en uventet fejl viser kun »Noget gik galt hos os«; loggen har hverken adresser eller id'er
 //   SRPERSON    service_role-tjekket slår en bruger op, der ikke findes (nul-uuid): intet persondata i svaret
 //   SQLTEKST    fortryd-2 låser tabellen før optællingen · rolletesten sætter forsoeg = 2, afviser user_metadata.rolle = 'admin' og svarer i ÉN select · hovedets linje 5 nævner sletningen og Auth
+//   --- r5 (Chef 2/1, efter at have læst 4f9a4c2d) ---
+//   UKENDTTAL   kan mail_spor ikke tælles, står der »Sendt: ukendt« i mailen til Ida — aldrig »0 af 0«
+//   FEMTENAF    efter en død første kørsel: »Sendt: 15 af 20« (totalen er kontakter_laast), aldrig »15 af 0«
+//   RING20      løber de 100 s ud, før første modtager nås, tæller det som svigt: 20 slag ender i »fejl« med besked, ikke »sender« med 0 forsøg
+//   LANGSOM250  en langsom plan på 250 (100 s pr. portion) med fremgang hver gang bliver stadig »sendt«
 //   KOPIANNUL   (Chef 2/1) annulleret, lige da kopien er lavet: den tomme række i mail_outlook slettes igen (ingen mail_spor peger på den), intet sendt
 // Brug: node planoutserver.test.mjs [repo-rod]
 import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
@@ -407,6 +412,32 @@ const PUNKTER = {
     const hoved = fs.readFileSync(path.join(KILDE, 'index.ts'), 'utf8').split('//   6.')[0].split('//   5.')[1] || '';
     ok(/SLETTES/.test(hoved) && /Supabase Auth/.test(hoved), 'hovedets linje 5 nævner ikke sletningen i mail_outlook og opslaget hos Auth');
   },
+  async UKENDTTAL(h, ok) {
+    S = nyS(); const p = plan(S.db, Array.from({ length: 45 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    await ur(h); S.fejl = (t, q) => t === 'mail_spor' && q.op === 'select';
+    for (let i = 0; i < 4; i++) { rk().laast_kl = null; await ur(h); }
+    const html = S.brevo.map((b) => b.htmlContent).join(' ');
+    ok(rk().status === 'fejl' && /Sendt: ukendt af 45/.test(html) && !/Sendt: 0/.test(html), 'mail_spor kunne ikke tælles (40 fik mailen): ' + rk().status + ' · ' + ((/Sendt: [^<]*/.exec(html) || ['ingen intern mail'])[0]));
+  },
+  async FEMTENAF(h, ok) {
+    S = nyS({ doerVed: 16 }); const p = plan(S.db, Array.from({ length: 20 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    await haenger(ur(h)); S.doerVed = null; rk().laast_kl = new Date(Date.now() - 11 * MIN).toISOString(); rk().forsoeg = 2; await ur(h);
+    const html = S.brevo.map((b) => b.htmlContent).join(' ');
+    ok(/Sendt: 15 af 20/.test(html) && rk().resultat && rk().resultat.i_alt === 20, 'død første kørsel efter 15: ' + ((/Sendt: [^<]*/.exec(html) || ['ingen intern mail'])[0]) + ' · i_alt ' + (rk().resultat && rk().resultat.i_alt));
+  },
+  async RING20(h, ok) {
+    S = nyS(); S.vedLogin = () => { globalThis.__frem = (globalThis.__frem || 0) + 101000; };   /* de 100 s er gået, før første modtager nås */
+    const p = plan(S.db, Array.from({ length: 5 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    for (let i = 0; i < 20; i++) { if (rk().status !== 'sender' && rk().status !== 'venter') break; rk().laast_kl = null; rk().naeste_kl = null; await ur(h); }
+    globalThis.__frem = 0;
+    ok(!S.graph.length && rk().status === 'fejl' && rk().forsoeg === 3 && rk().resultat && rk().resultat.besked === 'Ingen kom videre i portionen', '20 slag uden fremgang: ' + rk().status + '/' + rk().forsoeg + ' ' + JSON.stringify(rk().resultat && rk().resultat.besked));
+  },
+  async LANGSOM250(h, ok) {
+    S = nyS({ tidPrSend: 3000 }); const p = plan(S.db, Array.from({ length: 250 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    let n = 0; for (; n < 30 && rk().status !== 'sendt' && rk().status !== 'fejl' && rk().status !== 'delvis'; n++) { rk().naeste_kl = null; await ur(h); }
+    globalThis.__frem = 0;
+    ok(rk().status === 'sendt' && S.graph.length === 250 && !dobbelt().length, 'langsom plan på 250: ' + rk().status + ', ' + S.graph.length + ' sendt efter ' + n + ' slag, dobbelt ' + dobbelt().length);
+  },
   async KOPIANNUL(h, ok) {
     S = nyS(); const p = plan(S.db, [kontakt(1)]); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
     S.efterIndsaet = (t) => { if (t === 'mail_outlook') rk().status = 'annulleret'; };
@@ -451,7 +482,10 @@ const VARIANTER = [
   ["USIKKER", "if (!r || r.status === 500 || r.status === 502 || r.status === 504) { ms = \"Microsoft svarede ikke sikkert\"; break; }", "if (!r) throw new Error(\"net\");"],
    ["NUL", "if (!x.sendt) { await slutFejl(x.usikker ? \"Ved ikke, om mailen kom frem\" : alle.length ? \"Ingen fik mailen\" : \"Ingen kunne få mailen\", resultat(x)); return; }", "if (!x.sendt && (x.fejl || x.usikker)) { await slutFejl(\"Ingen fik mailen\", resultat(x)); return; }"],
   ["EVIG", "if (rk.error || !rk.data) { ms = \"Listen over modtagere kunne ikke skrives\"; break; }", "if (rk.error || !rk.data) continue;"],
-  ["EVIG", "if (mangler(t).length && !tiden && t.fremgang === fremFoer) { await svigt(\"Ingen kom videre i portionen\"); continue; }", ""],
+  ["EVIG", "if (mangler(t).length && t.fremgang === fremFoer) { await svigt(\"Ingen kom videre i portionen\"); continue; }", ""],
+  ["RING20", "if (mangler(t).length && t.fremgang === fremFoer) {", "if (mangler(t).length && !tiden && t.fremgang === fremFoer) {"],
+  ["UKENDTTAL", "e(tal.sendt == null ? \"ukendt\" : tal.sendt)", "e(tal.sendt || 0)"],
+  ["FEMTENAF", "      x.i_alt = iAlt;\n", ""],
   ["EVIGIGEN", "if (gi.error) { ms = \"Listen over modtagere kunne ikke skrives\"; break; }", ""],
   ["DELVIS", "const slut = Number(x.sendt) > 0 ? \"delvis\" : \"fejl\";", "const slut = \"fejl\";"],
   ["VEDIKKE", "x.usikker ? \"Ved ikke, om mailen kom frem\" : alle.length", "alle.length"],

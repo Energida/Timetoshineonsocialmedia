@@ -105,7 +105,7 @@ async function planIntern(p: any, besked: string, tal: any) {
   const brevo = Deno.env.get("BREVO_API_KEY"); if (!brevo) return "ingen-brevo";
   const e = (t: unknown) => rens(String(t ?? ""));
   const html = '<div style="font-family:Arial,sans-serif;font-size:14px;color:#1A1A1A;"><p><b>Den planlagte mail blev ikke sendt færdig.</b></p><p>Emne: ' + e(p.emne) + '</p><p>Årsag: ' + e(besked) +
-    '</p><p>Sendt: ' + e(tal.sendt || 0) + ' af ' + e(tal.i_alt || 0) + '</p><p>Åbn Backstage › Mails › Sendte mails for at se hvem og prøve igen.</p></div>';
+    '</p><p>Sendt: ' + e(tal.sendt == null ? "ukendt" : tal.sendt) + ' af ' + e(tal.i_alt == null ? "ukendt" : tal.i_alt) + '</p><p>Åbn Backstage › Mails › Sendte mails for at se hvem og prøve igen.</p></div>';
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": brevo, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ sender: { name: "Energida", email: "Kontakt@energida.dk" }, to: [{ email: POSTKASSE }], subject: "Blev ikke sendt · " + String(p.emne || "").slice(0, 150), htmlContent: html }) });
@@ -169,6 +169,8 @@ async function planKoer(req: Request, krop: any) {
     /* PLANDELVIS (Chef 2/1 r4): har nogen fået mailen (sendt > 0), ender planen i »delvis« med samme besked, aldrig i »fejl« */
     /* PLANTAEL (Sikkerhedschefen 2/1, r4): tallene tælles ALTID i mail_spor, før status og besked skrives — på alle fejlveje. Kan de ikke tælles: »Ved ikke, hvor mange der fik mailen«, aldrig 0 */
     let mailId = (p.mail_outlook_id || null) as string | null;
+    /* PLANIALT (Chef 2/1): totalen i resultatet og i mailen til Ida er antallet i kontakter_laast (før kopien: de gyldige kontakt-id'er) — aldrig 0 efter en død første kørsel */
+    let iAlt = Array.isArray(p.kontakter_laast) ? p.kontakter_laast.length : (Array.from(new Set((p.kontakter || []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)))) as string[]).slice(0, MAKS_KALD).length;
     const slutFejl = async (besked: string, x0: any) => {
       const { data: st } = await db.from("mail_outlook_plan").select("status").eq("id", p.id).maybeSingle();
       if (!st || (st as any).status !== "sender") { ud.push({ id: p.id, status: "annulleret" }); return; }
@@ -178,6 +180,7 @@ async function planKoer(req: Request, krop: any) {
         if (spF || !Array.isArray(sp)) { x = { ...x, sendt: null, fejl: null, usikker: null }; besked = besked + ". Ved ikke, hvor mange der fik mailen"; }
         else { const rk = sp as any[]; x = { ...x, sendt: rk.filter((y) => y.sendt_at).length, fejl: rk.filter((y) => !y.sendt_at && y.fejl).length, usikker: rk.filter((y) => !y.sendt_at && !y.fejl).length }; }
       } else x = { ...x, sendt: 0 };
+      x.i_alt = iAlt;
       const slut = Number(x.sendt) > 0 ? "delvis" : "fejl";
       const intern = await planIntern(p, besked, x);
       await opd({ status: slut, resultat: { ...x, besked, intern }, laast_kl: null, sendt_kl: nu(), forsoeg });
@@ -206,7 +209,7 @@ async function planKoer(req: Request, krop: any) {
         ids = (Array.from(new Set((p.kontakter || []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)))) as string[]).slice(0, MAKS_KALD);
         const ny = await db.from("mail_outlook").insert({ emne: String(p.emne || "").replace(/[\r\n]/g, " ").trim().slice(0, 200), tekst: String(p.tekst || "").trim(), til: String(p.til || ""), antal: ids.length, sendt_af: p.oprettet_af }).select("id").single();
         if (ny.error || !ny.data) { await svigt("Kopien af mailen kunne ikke gemmes"); continue; }
-        mailId = ny.data.id as string;
+        mailId = ny.data.id as string; iAlt = ids.length;
         if (!(await opd({ mail_outlook_id: mailId, kontakter_laast: ids }))) {
           /* PLANKOPI (Chef 2/1): planen blev annulleret, lige da kopien var lavet — så står en tom mail under Sendte mails. Kopien slettes igen, men kun hvis ingen mail_spor peger på den */
           const { count: nSpor, error: nF } = await db.from("mail_spor").select("id", { count: "exact", head: true }).eq("mail_id", mailId);
@@ -330,7 +333,8 @@ async function planKoer(req: Request, krop: any) {
       if (stoppet) { ud.push({ id: p.id, status: "annulleret", ...tal }); continue; }
       if (ms) { await svigt(ms); continue; }
       /* PLANEVIG: en hel portion uden fremgang (sendt + fejl + usikker uændret) tæller som svigt — planen kører aldrig i ring hvert 5. minut */
-      if (mangler(t).length && !tiden && t.fremgang === fremFoer) { await svigt("Ingen kom videre i portionen"); continue; }
+      /* PLANEVIG (Chef 2/1): også når de 100 s løb ud, før første modtager blev nået — kun en portion MED fremgang kører videre (og nulstiller forsoeg) */
+      if (mangler(t).length && t.fremgang === fremFoer) { await svigt("Ingen kom videre i portionen"); continue; }
       if (mangler(t).length) { await opd({ laast_kl: null, forsoeg: 0, resultat: tal, ...(tiden ? { naeste_kl: nu() } : {}) }); ud.push({ id: p.id, status: "sender", ...(tiden ? { tiden: true } : {}), ...tal }); continue; }
       await afslut(t);
     } catch (e) {
