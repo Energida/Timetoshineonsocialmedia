@@ -26,6 +26,8 @@ setTimeout(async function () {
     if (chips.length) { var har = rod.classList.contains("kalfl-sjtekst"); rod.classList.remove("kalfl-sjtekst"); var to = chips.some(function (c) { return kalflSjLinjer(c) > 1; }); rod.classList.toggle("kalfl-sjtekst", har);
       sj = " · søjler " + (har ? "tekst" : "chip"); if (har !== to) d.push("søjlerne står som " + (har ? "tekst" : "chip") + ", skulle være " + (to ? "tekst" : "chip")); }
     tom(); afv += d.length;
+    /* udfaldet til før/efter-sammenligningen (samme datasæt): hver titel som [hel, vist] og søjlevisningen */
+    try { var ud = el.map(function (e) { return [e.getAttribute("data-hel") || e.textContent, e.textContent]; }); console.log("SELE KALFLKLIPENS UD " + W + " " + navn + " " + (chips.length ? (rod.classList.contains("kalfl-sjtekst") ? "tekst" : "chip") : "-") + " " + JSON.stringify(ud)); } catch (x) {}
     T(!d.length, W + " · " + navn + ": " + d.length + " af " + el.length + " titler/søjler afviger (" + d.slice(0, 3).join(" · ") + ")");
     info.push(navn + " " + el.length + sj); };
   try {
@@ -34,9 +36,12 @@ setTimeout(async function () {
     T(typeof kalflTil === "function" && kalflTil() === true && typeof kalflSkaar === "function" && typeof kalflKlipBredde === "function", W + ": KALFLISER eller klippets funktioner findes ikke");
     var iso = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
     var man = new Date(); man.setHours(12, 0, 0, 0); man.setDate(man.getDate() - ((man.getDay() + 6) % 7));
-    var ORD = ["Tre gaver til hende", "Vinterjakken", "Sådan vælger du den rigtige størrelse", "ÆBLESKIVER OG GLØGG", "Nyt i butikken", "Weekendens tilbud: 20 % på alt", "Bag om Studio Nord", "Kundens favorit", "Ø", "Kl. 17.30 i morgen – kom forbi!", "Den store guide til vinterens farver, stoffer og snit i 2027", "«Hvorfor?» — spørg os", "WWWWWWWWWWWWWWWW", "iiiiiiiiiiiiiiiiiiiiiiii", "Prøveopslag med en meget lang titel, der aldrig kan stå på én linje i en flise"];
+    var ORD = ["Tre gaver til hende", "Vinterjakken", "Sådan vælger du den rigtige størrelse", "ÆBLESKIVER OG GLØGG", "Nyt i butikken", "Weekendens tilbud: 20 % på alt", "Bag om Studio Nord", "Kundens favorit", "Ø", "Kl. 17.30 i morgen – kom forbi!", "Den store guide til vinterens farver, stoffer og snit i 2027", "«Hvorfor?» — spørg os", "WWWWWWWWWWWWWWWW", "iiiiiiiiiiiiiiiiiiiiiiii", "Prøveopslag med en meget lang titel, der aldrig kan stå på én linje i en flise",
+      "🎄 Jul i butikken 🎁✨", "Nyt 👗", "😀😀😀😀😀😀😀😀😀😀😀😀", "A", "Åbent", "ÆØÅ ÆØÅ ÆØÅ ÆØÅ ÆØÅ ÆØÅ", "Slutter med mellemrum   ", "Tilbud ", "æøå æøå æøå æøå æøå æøå æøå æøå æøå æøå"];
+    /* titler, der slutter med et tegn lige ved grænsen: »Tre gaver til hende« forlænget ét tegn ad gangen (a, aa, aaa …) */
+    for (var g = 1; g <= 24; g++) ORD.push("Tre gaver til hende" + " abcdefghijklmnopqrstuvwxyzæøå".slice(0, g));
     var SJ = ["1A", "1B", "2A", "2B"];
-    for (var i = 0; i < 210; i++) { var d = new Date(man), st = i % 11 === 0; d.setDate(man.getDate() + (i % 7));
+    for (var i = 0; i < 240; i++) { var d = new Date(man), st = i % 11 === 0; d.setDate(man.getDate() + (i % 7));
       IDEER.push({ id: "kke-" + i, titel: ORD[i % ORD.length] + (i % 3 ? "" : " " + (i + 1)), type: st ? "Story" : "Reel", format: st ? "Story" : "Reel", status: "Planlagt", soejle: SJ[i % 4], dato: iso(d), brief: { format: st ? "Story" : "Reel", hvemPerson: i % 2 ? "Anna" : "Mette · Sara", tid: "17:30" } }); }
     showTab(8); await V(1500);
     if (PC) { try { calUgeStart = new Date(man); calUgeStart.setHours(0, 0, 0, 0); calVisning("uge"); } catch (e) {} } else { try { renderCalendar(); } catch (e) {} }

@@ -43,6 +43,9 @@ setTimeout(async function () {
     var st = document.createElement("style"); st.textContent = KALFL_KLIP_SEL.split(",").map(function (s) { return s.trim() + "{font-family:'Courier New',monospace!important;letter-spacing:1px!important}"; }).join("");
     document.head.appendChild(st); try { renderCalendar(); } catch (e) {} await V(300);
     st.remove(); try { document.fonts.dispatchEvent(new Event("loadingdone")); } catch (e) {} await V(300); tjek("(d) skriften hentet");
+    /* (e) KTAEL: to skrifter hentes lige efter hinanden ved en ny tegning — stadig præcis ét klip */
+    var n0 = window.__KALFL_KLIP_N || 0; try { renderCalendar(); document.fonts.dispatchEvent(new Event("loadingdone")); document.fonts.dispatchEvent(new Event("loadingdone")); } catch (e) {} await V(300);
+    var dk = (window.__KALFL_KLIP_N || 0) - n0; T(dk === 1, W0 + " · (e) to hentede skrifter: " + dk + " klip — skal være præcis ét"); info.push("(e) " + dk + " klip"); tjek("(e) to skrifter");
   } catch (e) { fejl.push("prøven stoppede: " + (e && e.message)); }
   var U = fejl.length ? "SELE KALFLGENTEGN FEJL " + W0 + " (" + fejl.length + " fund af " + n + " tjek) | " + fejl.join(" | ").slice(0, 900) : "SELE KALFLGENTEGN OK " + W0 + ": " + n + " tjek — " + info.join(" · ");
   console.log(U); console.log("@@KALFLGENTEGN " + U);
