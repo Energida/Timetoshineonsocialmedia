@@ -165,7 +165,9 @@ setTimeout(async function () {
     var Cg = CUSTOMERS; mailOutNyMed(["p1"], []); await V(900); skrivMail("Test", "Hej"); CUSTOMERS = []; MAILOUT_FRISK = "fejl"; try { mailOutUdvTegn(); mailOutPilleTegn(); } catch (e) {} await V(300);
     var hv15 = document.getElementById("mailoutHvem");
     ok(hv15 && ren(hv15.textContent) === "Kunne ikke hentes. Prøv igen om lidt.", "15 · linjen under Til siger ikke »Kunne ikke hentes. Prøv igen om lidt.«: " + (hv15 ? ren(hv15.textContent) : "ingen"));
-    ok(pille() && pille().disabled && knapP() && knapP().disabled, "15 · Send eller »Vælg tidspunkt« kan trykkes, selv om kontakterne ikke kunne hentes");
+    ok(pille() && pille().disabled, "15 · Send kan trykkes, selv om kontakterne ikke kunne hentes");
+    besk.length = 0; if (knapP() && !knapP().disabled) { knapP().click(); await V(300); }   /* PLANLOFT (Chef 2/1): »Vælg tidspunkt« kan trykkes; trykket siger det via mailOutPlanKlar og åbner intet ark */
+    ok(besk.indexOf("Kunne ikke hentes. Prøv igen om lidt.") > -1 && !document.querySelector("#mailsBesk .mailout-plan-ark"), "15 · »Vælg tidspunkt« siger ikke »Kunne ikke hentes. Prøv igen om lidt.«, eller arket åbnede: " + JSON.stringify(besk)); try { mailsBeskaerLuk(); } catch (e) {}
     try { arkLuk(true); } catch (e) {} CUSTOMERS = Cg; await V(300);
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailOutHent(); mailsTegn(); await V(300);
     /* 16 · PL001 (byggetråden og Sikkerhedschefen 2/1): når uret har lavet kopien (mail_outlook_id), kan kun tiden flyttes — »Ret« står ikke, og Ret afvises med serverens tekst */
@@ -275,7 +277,7 @@ setTimeout(async function () {
     try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(400);
     mailOutPlanTidArk(id24); await V(500); await tjek25("Flyt");
     /* 27 · PLANLOFT (Chef 2/1, Ny kunde): »Vælg tidspunkt« arver ikke Sends loft på 40 — 41, 45 og 250 kan planlægges; 251, fornavn og emne siges af mailOutPlanKlar; slået fra KUN mens mailen sendes; Send nu har stadig loftet på 40 */
-    var Cg27 = CUSTOMERS, M27 = []; for (var i27 = 1; i27 <= 251; i27++) M27.push({ id: "q" + i27, kunde: "Butik " + i27, kontaktperson: "Kunde" + i27 + " Efternavn", email: "q" + i27 + "@eksempel.dk", status: "Kunde" });
+    var Cg27 = CUSTOMERS, M27 = []; for (var i27 = 1; i27 <= 251; i27++) M27.push({ id: "q" + i27, kunde: "Butik " + i27, kontaktperson: ["Anne", "Ole", "Lise", "Jens", "Mette", "Karen", "Peter", "Hanne"][i27 % 8] + " Efternavn" + i27, email: "q" + i27 + "@eksempel.dk", status: "Kunde" });
     M27.push({ id: "u1", kunde: "Firma uden navn", kontaktperson: "", email: "u1@eksempel.dk", status: "Kunde" });
     CUSTOMERS = C.concat(M27);
     var lukNy27 = async function () { try { mailsBeskaerLuk(); } catch (e) {} try { arkLuk(true); mailOutKladdeRyd(); } catch (e) {} await V(300); };
@@ -308,7 +310,7 @@ setTimeout(async function () {
     ok(knapP() && !knapP().disabled, "27 · »Vælg tidspunkt« er stadig slået fra, efter mailen er sendt");
     await lukNy27(); CUSTOMERS = Cg27; await V(300);
     /* 28 · FILTERNUL (Chef 2/1, Ny kunde): Filtrér skærer ned som i CRM, og linjen siger hvad der skete — samme linje, samme skrift; Send-knappens tal passer */
-    var Cg28 = CUSTOMERS; CUSTOMERS = [C[0], C[1], Object.assign({}, C[2], { status: "Lead" })];
+    var Cg28 = CUSTOMERS; CUSTOMERS = [C[0], C[1], Object.assign({}, C[2], { status: "Lead", source: "Gamle kunder" })];   /* en gammel kunde står som Lead, men får mailen */
     var linje28 = function () { return ren((document.querySelector("#arkSlor #mailoutHvemK") || {}).textContent || ""); };
     var skrift28 = function () { var e = document.querySelector("#arkSlor #mailoutHvemK .mailout-tal-faar"); return e ? getComputedStyle(e).fontSize + " " + getComputedStyle(e).fontWeight + " " + getComputedStyle(e).color : "ingen"; };
     var saet28 = async function (regler) { MAILOUT_FILTER.regler = regler; MAILOUT_FILTER_ID = null; mailOutTilSync(); mailOutUdvTegn(); try { mailOutFilterTegn(); } catch (e) {} await V(400); };
