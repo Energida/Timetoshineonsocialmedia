@@ -114436,7 +114436,7 @@ function mailsNySendtHtml() {
   const D = MAILOUT_DATA || { mails: [], spor: [] }, syn = mailOutSynlige(D), vis = syn.slice(0, 6);
   const rk = vis.map(function (m) { const t = mailOutTal((D.spor || []).filter(function (r) { return r.mail_id === m.id; }));
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + mailOutSletAttr(m) + ' onclick="mailsNyAabnSendt(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
-      + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "")) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
+      + mailsUdenBrudHtml(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "")) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
   const alle = syn.length > vis.length ? '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsSide(\'outlook\')"><div class="mailout-r-ind"><div class="mailout-r-n">Alle sendte mails</div><div class="mailout-r-s">' + syn.length + ' i alt</div></div>' + MAILS_VINK + '</div>' : '';
   const pl = mailOutPlanRaekker(true);   /* FORSIDEN (Ny kundes fund 2/1): »Planlagt« og »Blev ikke sendt« ses også på Mails' forside */
   return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + pl + (rk || (pl ? '' : '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div></div>')) + alle + '</section>';
@@ -114847,7 +114847,7 @@ function mailOutListeHtml() {
   return '<div class="mailout"><section class="mailout-afd"><h3 class="mailout-afd-o">Sendte mails</h3>' + (hentStand("mailout") === -1 ? '<div class="bs3-fl bs3-tom mailout-hentfejl-liste" role="status">Kunne ikke hentes. Prøv igen om lidt.</div>' : '') + mailOutPlanRaekker() + mailOutSynlige(D).map(function (m) {
     const t = mailOutTal(D.spor.filter(function (r) { return r.mail_id === m.id; }));
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + mailOutSletAttr(m) + ' onclick="mailOutAabn(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
-      + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "") + mailOutPlanEfter(m)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
+      + mailsUdenBrudHtml(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "") + mailOutPlanEfter(m)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
   }).join("") + (mailOutSynlige(D).length ? "" : '<div class="mailout-r"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
 }
 /* SIGNATUREN (Ida 19/12 via Le Chef: »signaturen skal være ens«): HTML'en er Idas egen 1:1 i mail-outlook; de fem billeder lægger Ida ind her én gang (tabellen mail_signatur, kun admin).
@@ -115073,6 +115073,8 @@ function mailOutPlanUsikker(p) { const u = ((p && p.resultat) || {}).usikker; re
 function mailOutPlanAarsag(p) { const rs = (p && p.resultat) || {}, a = String(rs.besked || "").trim(); return a || (p && p.resultat && rs.sendt === null ? "Ved ikke, hvor mange der fik mailen" : "Microsoft-adgangen virker ikke"); }
 function mailOutPlanUkendt(p) { return !!(p && p.resultat && p.resultat.sendt === null); }   /* UKENDT (Chef 2/1): sendt, fejl og usikker kan være null = »Ved ikke, hvor mange der fik mailen« */
 /* Rækken i Sendte mails: »Planlagt · fredag 2. januar kl. 08.00 · 12 modtagere« · »Sendes nu · 80 af 250« · »Blev ikke sendt · årsag« */
+/* UDEN BRUD (Chef 2/1: »5 / modtagere« deltes på to linjer ved 390): linjen deles kun ved prikkerne — hvert kort led står i et span med white-space:nowrap. Teksten er den samme (almindelige mellemrum), så prøver, der læser den, er uændrede. Et langt led (over 28 tegn, fx en årsag fra serveren) må stadig deles, så intet går over kanten. Giver færdig HTML (escapet) */
+function mailsUdenBrudHtml(s) { return String(s == null ? "" : s).split(" · ").map(function (d) { return d.length <= 28 ? '<span style="white-space:nowrap">' + esc(d) + '</span>' : esc(d); }).join(" · "); }
 function mailOutPlanLinje(p) {
   const n = mailOutPlanAntal(p), mod = n + (n === 1 ? " modtager" : " modtagere");
   if (mailOutPlanForsinket(p)) { const sn = (p.resultat || {}).sendt; return "Blev ikke sendt endnu · planlagt " + mailsDkTid(p.send_kl) + (p.status === "sender" && sn ? " · " + sn + " af " + (Number((p.resultat || {}).i_alt) || n) + " har fået den" : ""); }
@@ -115086,15 +115088,15 @@ function mailOutPlanRaekker(forside) {
   const fejl = MAILOUT_PLAN_STAND === -1 ? '<div class="bs3-fl bs3-tom mailout-plan-hentfejl" role="status">Planlægningen kunne ikke hentes. Prøv igen om lidt.</div>' : "";
   return fejl + l.map(function (p) {
     const id = esc(String(p.id)).replace(/'/g, "");
-    return '<div class="mailout-r mails-fl mailout-plan-r' + (p.status === "fejl" || mailOutPlanForsinket(p) ? " mailout-plan-fejl" : "") + '" data-klik role="button" tabindex="0" data-plan="' + id + '" onclick="' + (forside ? 'mailsNyAabnSendt' : 'mailOutAabn') + '(\'plan:' + id + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(p.emne || "") + '</div><div class="mailout-r-s">' + esc(mailOutPlanLinje(p)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
+    return '<div class="mailout-r mails-fl mailout-plan-r' + (p.status === "fejl" || mailOutPlanForsinket(p) ? " mailout-plan-fejl" : "") + '" data-klik role="button" tabindex="0" data-plan="' + id + '" onclick="' + (forside ? 'mailsNyAabnSendt' : 'mailOutAabn') + '(\'plan:' + id + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(p.emne || "") + '</div><div class="mailout-r-s">' + mailsUdenBrudHtml(mailOutPlanLinje(p)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
   }).join("");
 }
-/* Efter afsendelsen: den sendte mails række får »Sendt kl. 08.03« og »2 blev ikke sendt« / »1 usikker« */
+/* Efter afsendelsen: den sendte mails række får »Sendt kl. 08.03« og »2 blev ikke sendt« / »ved ikke, om 1 kom frem« */
 function mailOutPlanEfter(m) {
   if (!MAILOUT_PLAN) return "";
   const p = mailOutPlanForMail(m.id); if (!p) return "";
   const ikke = mailOutPlanIkke(p), us = mailOutPlanUsikker(p);
-  return " · Sendt kl. " + mailOutPlanKl(p.sendt_kl || m.sendt_at || p.send_kl) + (mailOutPlanUkendt(p) ? " · Ved ikke, hvor mange der fik mailen" : (ikke ? " · " + ikke + " blev ikke sendt" : "") + (us ? " · " + us + " usikker" : ""));
+  return " · Sendt kl. " + mailOutPlanKl(p.sendt_kl || m.sendt_at || p.send_kl) + (mailOutPlanUkendt(p) ? " · Ved ikke, hvor mange der fik mailen" : (ikke ? " · " + ikke + " blev ikke sendt" : "") + (us ? " · ved ikke, om " + us + " kom frem" : "")   /* Chef 2/1: »1 usikker« forstod Ida ikke — samme ord som mailens egen visning (»Ved ikke, om den kom frem«) */);
 }
 /* Planens egen side (samme opbygning som en sendt mail): hvornår, modtagere, mailen, og Ret · Flyt · Annullér (venter) eller Prøv igen · Annullér (fejl) */
 function mailOutPlanSideHtml(id) {
@@ -115127,7 +115129,7 @@ function mailOutPlanDelvisHtml(m) {
   if (!MAILOUT_PLAN || !m) return ""; const p = mailOutPlanForMail(m.id); if (!p || p.status !== "delvis") return "";
   const ikke = mailOutPlanIkke(p), us = mailOutPlanUsikker(p), pid = esc(String(p.id)).replace(/'/g, "");
   const ukendt = mailOutPlanUkendt(p); if (!ikke && !us && !ukendt) return "";
-  return '<section class="mailout-afd mailout-plan-delvis"><h3 class="mailout-afd-o">Blev ikke sendt til alle</h3><div class="bs3-fl"><div class="bs3-n">' + esc(ukendt ? "Ved ikke, hvor mange der fik mailen" : (ikke ? ikke + " blev ikke sendt" : "") + (ikke && us ? " · " : "") + (us ? us + " usikker" : "")) + '</div></div>'
+  return '<section class="mailout-afd mailout-plan-delvis"><h3 class="mailout-afd-o">Blev ikke sendt til alle</h3><div class="bs3-fl"><div class="bs3-n">' + esc(ukendt ? "Ved ikke, hvor mange der fik mailen" : (ikke ? ikke + " blev ikke sendt" : "") + (ikke && us ? " · " : "") + (us ? (ikke ? "ved" : "Ved") + " ikke, om " + us + " kom frem" : "")) + '</div></div>'
     + (ikke || ukendt ? '<div class="mb-knapper mailout-plan-knapper"><button type="button" class="dbtn primary mq-tap bs3-lang" onclick="mailOutPlanIgen(\'' + pid + '\')">Prøv igen</button><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailOutPlanAnnuller(\'' + pid + '\')">Annullér</button></div>' : '<div class="mb-knapper mailout-plan-knapper"><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailOutPlanAnnuller(\'' + pid + '\')">Annullér</button></div>') + '</section>' + mailOutPlanUsikreHtml(p);   /* kun usikre tilbage: intet at prøve igen */
 }
 /* Knappen ved Send i Ny mail */

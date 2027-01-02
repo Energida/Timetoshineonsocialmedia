@@ -78,11 +78,11 @@ setTimeout(async function () {
     ok(rk.length >= 2 && rk[0].classList.contains("mailout-plan-r") && ren(rk[0].querySelector(".mailout-r-s").textContent) === "Planlagt · mandag 4. januar kl. 08.00 · 2 modtagere", "5 · »Planlagt …« står ikke øverst: " + (rk[0] ? ren(rk[0].textContent) : "ingen rækker"));
     /* 11 · sendt via plan */
     var sr = rk.filter(function (r) { return /Sendt via plan/.test(r.textContent); })[0];
-    ok(sr && / · Sendt kl\. 08\.03 · 1 blev ikke sendt · 1 usikker$/.test(ren(sr.querySelector(".mailout-r-s").textContent)), "11 · den sendte række siger ikke »Sendt kl. 08.03 · 1 blev ikke sendt · 1 usikker«: " + (sr ? ren(sr.textContent) : "ingen"));
+    ok(sr && / · Sendt kl\. 08\.03 · 1 blev ikke sendt · ved ikke, om 1 kom frem$/.test(ren(sr.querySelector(".mailout-r-s").textContent)), "11 · den sendte række siger ikke »Sendt kl. 08.03 · 1 blev ikke sendt · 1 usikker«: " + (sr ? ren(sr.textContent) : "ingen"));
     /* 11b · delvis: den sendte mails side har »Blev ikke sendt til alle« med Prøv igen og Annullér */
     sr.click(); await V(400);
     var dv = document.querySelector("#mailOutHost .mailout-plan-delvis"), dk = dv ? [].map.call(dv.querySelectorAll(".dbtn"), function (b) { return ren(b.textContent); }) : [];
-    ok(dv && /1 blev ikke sendt · 1 usikker/.test(ren(dv.textContent)) && JSON.stringify(dk) === '["Prøv igen","Annullér"]', "11b · den delvise plan står ikke med tal, Prøv igen og Annullér: " + (dv ? ren(dv.textContent) : "ingen"));
+    ok(dv && /1 blev ikke sendt · ved ikke, om 1 kom frem/.test(ren(dv.textContent)) && JSON.stringify(dk) === '["Prøv igen","Annullér"]', "11b · den delvise plan står ikke med tal, Prøv igen og Annullér: " + (dv ? ren(dv.textContent) : "ingen"));
     MAILOUT_AABEN = ""; mailsTegn(); await V(400); rk = [].slice.call(document.querySelectorAll("#mailOutHost .mailout-r"));
     /* 6 · planens side */
     rk[0].click(); await V(400);
@@ -234,6 +234,8 @@ setTimeout(async function () {
     ok(PLAN.length === n24 + 1 && p24 && p24.send_kl === "2027-01-04T07:00:00.000Z" && JSON.stringify(p24.kontakter) === '["p1"]' && /^Mailen sendes mandag 4\. januar kl\. 08\.00\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "24 · planlæg: " + JSON.stringify(p24 ? [p24.send_kl, p24.kontakter] : null) + " / " + ((kvit[kvit.length - 1] || {}).t));
     var id24 = p24 && p24.id; try { mrGaaTil("mails"); } catch (e) {} MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(400);
     ok(/Vejen til mandag/.test(raek24(id24)) && /^Vejen til mandag ?Planlagt · mandag 4\. januar kl\. 08\.00/.test(raek24(id24)), "24 · rækken i Sendte mails: " + raek24(id24));
+    var sp24 = [].map.call(document.querySelectorAll('#mailOutHost .mailout-plan-r[data-plan="' + id24 + '"] .mailout-r-s span'), function (e) { return getComputedStyle(e).whiteSpace + ":" + ren(e.textContent); });
+    ok(sp24.indexOf("nowrap:1 modtager") > -1 && sp24.every(function (x) { return /^nowrap:/.test(x); }), "24 · linjen kan deles midt i et led (UDEN BRUD, Chef 2/1): " + sp24.join(" | "));
     var r24 = document.querySelector('#mailOutHost .mailout-plan-r[data-plan="' + id24 + '"]'); if (r24) { r24.click(); await V(500); }
     var ret24 = knap24("Ret"); ok(!!ret24, "24 · »Ret« kan ikke ses på planens side"); if (ret24) { ret24.click(); await V(1100); }
     skrivMail("Vejen til mandag", "Hej {fornavn},\n\nAnden udgave."); await V(300); if (knapP()) { knapP().click(); await V(700); }
