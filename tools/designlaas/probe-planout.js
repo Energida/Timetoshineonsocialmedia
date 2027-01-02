@@ -515,6 +515,20 @@ setTimeout(async function () {
     if (knapP() && !knapP().disabled) { knapP().click(); await V(400); } var h36 = document.getElementById("mpGem"); if (h36) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; h36.click(); await V(900); } kodeFejl = null; try { mailsBeskaerLuk(); } catch (e) {}
     ok(besk.some(function (x) { return /Intet er gemt/.test(x); }) && !MAILOUT_PLAN_UAF, "36 · et første forsøg, basen afviser, siger ikke »Intet er gemt«: " + JSON.stringify(besk));
     await lukNy27(); mailOutKladdeRyd();
+    /* 37 · KLADDESKRIV (Chef 2/1): filteret svarer efter 3 sek., hun skriver efter 1 — emnet står der straks, linjen viser intet forkert tal, Send kan ikke trykkes, og hendes ord står der bagefter */
+    CUSTOMERS = C.concat(M32); await lukNy27(); mailOutKladdeRyd();
+    mailOutNyArk(); await V(900); MAILOUT_TOK = [{ a: "liste", v: "Forårsliste", ids: liste32() }]; mailOutTilSync(); mailOutUdvTegn(); await V(200); await saet28([{ felt: "status", op: "ikke", vaerdi: "Lead" }]);
+    skrivMail("Skriv 37", "Hej {fornavn},\n\nKladdens tekst."); await V(400); var foer37 = sender32(); await luk30.kryds(); await V(500);
+    var fk37 = mailOutFilterKlar; mailOutFilterKlar = async function () { await V(3000); return fk37(); };
+    try { kvit.length = 0; mailOutNyArk(); await V(1000);
+      var ti37 = (document.getElementById("arkTitel") || {}).value, lin37 = linje28(), pl37 = pille() ? pille().disabled : null, pk37 = mailOutPlanKlar();
+      var tx37 = document.getElementById("arkTekst"); if (tx37) { tx37.value = "Hej {fornavn},\n\nHendes nye ord."; tx37.dispatchEvent(new Event("input", { bubbles: true })); }
+      await V(3500);
+      var efter37 = sender32(), txE = (document.getElementById("arkTekst") || {}).value || "", lin37b = linje28();
+      ok(ti37 === "Skriv 37" && /Henter modtagerne/.test(lin37) && !/\d/.test(lin37) && pl37 === true && /Henter modtagerne/.test(pk37.fejl || "") && /Hendes nye ord/.test(txE) && efter37 === foer37 && !/Henter/.test(lin37b) && /Hendes nye ord/.test((mailOutKladdeLaes() || {}).tekst || ""),
+        "37 · langsomt filter: emne " + JSON.stringify(ti37) + ", linje imens " + JSON.stringify(lin37) + ", Send slået fra " + pl37 + ", Planlæg " + JSON.stringify(pk37.fejl || "åben") + ", tekst bagefter " + JSON.stringify(txE.slice(-18)) + ", samme id'er " + (efter37 === foer37) + " (" + foer37.split(",").length + "/" + efter37.split(",").length + "), linje bagefter " + JSON.stringify(lin37b));
+    } finally { mailOutFilterKlar = fk37; }
+    await lukNy27(); mailOutKladdeRyd(); mailOutFilterNul(); CUSTOMERS = Cg32; await V(300);
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
