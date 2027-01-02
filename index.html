@@ -115217,8 +115217,9 @@ async function mailOutPlanGem() {
   if (MAILOUT_PLAN_GAAR || !sb) return;
   const g = document.getElementById("mpGem"), t = mailOutPlanTid((document.getElementById("mpDag") || {}).value, (document.getElementById("mpKl") || {}).value);
   if (t.fejl) { husBesked(t.fejl); return; }
-  const k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
-  if (MAILOUT_SEND_UAF) { mailOutPlanOpt(g, "Tjekker …"); const a = await mailOutSendAfklar(); mailOutPlanIgen2(g, null); if (a && a.fejl) { husBesked(a.fejl + " Intet er planlagt."); return; } if (a && a.sendt != null) { mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {} mailOutKladdeRyd(); husKvit("Mailen er sendt til " + a.sendt + "."); return; } }   /* SENDUAF b: et tabt Send afklares før Planlæg */
+  let k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
+  if (MAILOUT_SEND_UAF) { mailOutPlanOpt(g, "Tjekker …"); const a = await mailOutSendAfklar(); mailOutPlanIgen2(g, null); if (a && a.fejl) { husBesked(a.fejl + " Intet er planlagt."); return; } if (a && a.sendt != null) { mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {} mailOutKladdeRyd(); husKvit("Mailen er sendt til " + a.sendt + "."); return; }
+    k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; } }   /* SENDUAF b: et tabt Send afklares før Planlæg · PLANFRISK (Chef 2/1): modtagerne regnes ud igen EFTER afklaringen — dem, der har fået den, er valgt fra */
   mailOutPlanOpt(g, "Planlægger …");
   const id = MAILOUT_PLAN_ID || (MAILOUT_PLAN_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
   const varUaf = !!(MAILOUT_PLAN_ID && MAILOUT_PLAN_UAF && MAILOUT_PLAN_ID === id);   /* UAFBEVAR (Chef 2/1): var et tidligere forsøg med samme id uafklaret, kan intet senere svar gøre det afklaret — kun et første forsøg, basen selv afviser, er »Intet er gemt« */
@@ -115508,21 +115509,21 @@ function mailOutReturSidst() {
   Object.keys(sidst).forEach(function (e) { if (sidst[e].retur && !(igen[e] && igen[e] > sidst[e].retAt)) ud[e] = 1; }); return ud;
 }
 /* SENDUAF (Chef 2/1, fundet af Ny kunde: »samme mail to gange«): går svaret på »Send« tabt (intet svar, ikke et klart nej), huskes det i arket og i kladden, FØR kaldet.
-   Næste Send eller Planlæg kræver først en frisk og vellykket hentning af mails og spor. Er mailen i gang (rækken er nyere end 150 s, og der er færre spor end antal, eller det seneste spor mangler både sendt_at og fejl),
-   eller findes rækken ikke endnu inden for 150 s, står der »Mailen er ved at blive sendt. Vent et øjeblik.«, og intet sendes. Har alle fået den, tømmes kladden: »Mailen er sendt til N.« Mangler der nogen, sendes der kun til dem.
+   Næste Send eller Planlæg kræver først en frisk og vellykket hentning af mails og spor. Er mailen i gang (rækken er nyere end 420 s, og der er færre spor end antal, eller det seneste spor mangler både sendt_at og fejl),
+   eller findes rækken ikke endnu inden for 420 s, står der »Mailen er ved at blive sendt. Prøv igen kl. …« (når den er fri), og intet sendes. Har alle fået den, tømmes kladden: »Mailen er sendt til N.« Mangler der nogen, sendes der kun til dem.
    Har hun rettet teksten efter det tabte svar, får hun først at vide, at den første blev sendt til N. Serveren (v10) ændres ikke. Spærre: PLANOUT 38. */
-const MAILOUT_MAASKE = "\u0000maaske", MAILOUT_SEND_MAKS_MS = 150000;
+const MAILOUT_MAASKE = "\u0000maaske", MAILOUT_SEND_MAKS_MS = 420000;   /* SENDMAKS (Chef 2/1, MÅLT i Supabases functions/limits): på Pro må funktionen køre i 400 s; 150 s er kun, hvor længe svaret må være undervejs */
 let MAILOUT_HENT_OK = false, MAILOUT_SEND_UAF = null;
 function mailOutSendRaekke(u) { const D = MAILOUT_DATA || {}, ens = mailOutEns; return (D.mails || []).filter(function (m) { return ens(m.emne) === ens(u.emne) && ens(m.tekst) === ens(u.tekst) && new Date(m.sendt_at || 0).getTime() >= u.t - 60000; }).sort(function (a, b) { return String(b.sendt_at).localeCompare(String(a.sendt_at)); })[0] || null; }
 async function mailOutSendAfklar() {   /* null = frit; { fejl } = send ikke; { sendt: N } = alle har fået den */
   const u = MAILOUT_SEND_UAF; if (!u) return null;
   try { await mailOutHent(); } catch (e) { MAILOUT_HENT_OK = false; }
   if (!MAILOUT_HENT_OK) return { fejl: "Vi ved ikke, om mailen er sendt. Prøv igen om lidt." };
-  const m = mailOutSendRaekke(u), nu = Date.now();
-  if (!m) { if (nu - u.t < MAILOUT_SEND_MAKS_MS) return { fejl: "Mailen er ved at blive sendt. Vent et øjeblik." }; MAILOUT_SEND_UAF = null; mailOutKladdeGem(); return null; }   /* kaldet nåede aldrig frem */
+  const m = mailOutSendRaekke(u), nu = Date.now(), fri = function (t0) { const d = new Date(t0 + MAILOUT_SEND_MAKS_MS + 59999); return { fejl: "Mailen er ved at blive sendt. Prøv igen kl. " + String(d.getHours()).padStart(2, "0") + "." + String(d.getMinutes()).padStart(2, "0") + "." }; };   /* SENDMAKS: hun ser, hvornår den er fri (rundet op til hele minut) */
+  if (!m) { if (nu - u.t < MAILOUT_SEND_MAKS_MS) return fri(u.t); MAILOUT_SEND_UAF = null; mailOutKladdeGem(); return null; }   /* kaldet nåede aldrig frem */
   const sp = ((MAILOUT_DATA || {}).spor || []).filter(function (r) { return String(r.mail_id) === String(m.id); }), sidst = sp.slice().sort(function (a, b) { return String(b.sendt_at || "").localeCompare(String(a.sendt_at || "")); });
   const tomt = sp.some(function (r) { return !r.sendt_at && !r.fejl; }), n = sp.filter(function (r) { return r.sendt_at && !r.fejl; }).length;
-  if (nu - new Date(m.sendt_at || 0).getTime() < MAILOUT_SEND_MAKS_MS && (sp.length < Number(m.antal || 0) || tomt || !sidst.length)) return { fejl: "Mailen er ved at blive sendt. Vent et øjeblik." };
+  if (nu - new Date(m.sendt_at || 0).getTime() < MAILOUT_SEND_MAKS_MS && (sp.length < Number(m.antal || 0) || tomt || !sidst.length)) return fri(new Date(m.sendt_at || 0).getTime());
   MAILOUT_SEND_UAF = null; mailOutKladdeGem();
   const emne = String((document.getElementById("arkTitel") || {}).value || ""), tekst = String((document.getElementById("arkTekst") || {}).value || "");
   if (mailOutEns(emne) !== mailOutEns(u.emne) || mailOutEns(tekst) !== mailOutEns(u.tekst)) return { fejl: "Den første mail blev sendt til " + n + ". Tryk igen, hvis den rettede også skal ud." };   /* e: rettet efter det tabte svar */
@@ -115530,7 +115531,12 @@ async function mailOutSendAfklar() {   /* null = frit; { fejl } = send ikke; { s
   const v = mailOutVurder(mailOutKontakter("udvalgte")); if (!v.faar.length && !v.udenNavn.length) return { sendt: n };   /* d: alle har fået den */
   return null;   /* d: kun de manglende — de andre er valgt fra som »har fået den« */
 }
-function mailOutSendTabt(r) { if (!r) return true; if (r.data && r.data.ok) return false; if (r.data && r.data.ok === false) return false; const st = r.error && r.error.context && Number(r.error.context.status); return !(st >= 400 && st < 500); }   /* intet svar eller en 5xx/netfejl = tabt; et klart nej (4xx eller ok:false) = ikke sendt */
+async function mailOutSendTabt(r) {   /* KLARTNEJ (Chef 2/1): et svar med vores egen tekst i fejl (fx 503 »Kunne ikke hente de afmeldte«, »ikke-klar«, 500 »kunne ikke gemmes«) er et klart nej — de kommer alle, før noget er sendt.
+     Kun intet svar, en 5xx uden vores tekst (502/504/546) og netfejl er tabt. */
+  if (!r) return true; if (r.data && typeof r.data.ok === "boolean") return false; if (r.data && typeof r.data.fejl === "string" && r.data.fejl) return false;
+  const c = r.error && r.error.context, st = c && Number(c.status); if (st >= 400 && st < 500) return false;
+  if (c && typeof c.clone === "function") { try { const j = await c.clone().json(); if (j && typeof j.fejl === "string" && j.fejl) return false; } catch (e) {} }
+  return true; }
 function mailOutFikSamme() {
   const D = MAILOUT_DATA, emne = String((document.getElementById("arkTitel") || {}).value || "").replace(/[\r\n]/g, " ").trim(), tekst = String((document.getElementById("arkTekst") || {}).value || "").trim(), ud = {};
   if (!D || !emne || !tekst) return ud; const ens = mailOutEns;   /* Ida 30/12: »har allerede fået den samme mail før« — ikke kun det sidste døgn. Skabelonteksten med {fornavn} sammenlignes (mail_outlook.tekst er det, hun skrev), og mellemrum og linjer snyder ikke (Chef 30/12) */
@@ -115980,7 +115986,7 @@ function mailOutNyArk() {
         if (gen !== MAILOUT_KLADDE_GEN || !document.querySelector("#arkSlor .ark.mailout-ark")) return;
         if (JSON.stringify(MAILOUT_TOK) !== tok0 || JSON.stringify(MAILOUT_TIL_UDE) !== ude0 || JSON.stringify(MAILOUT_FILTER) !== fl0) modt = { egne: true };   /* hun har selv valgt imens: hendes vinder */
         else if (modt) { MAILOUT_TIL_UDE = modt.ude; if (modt.fl) { MAILOUT_FILTER = modt.fl; MAILOUT_FILTER_ID = null; } MAILOUT_TOK = (Array.isArray(kl.tok) ? kl.tok : []).filter(function (t) { return t && (t.a === "person" || t.a === "liste" || t.a === "crm"); }); } }   /* KLADDEUDE: fjernede og filter sættes FØR tallet og listen */
-      try { mailOutTilSync(); mailOutEksTegn(); mailOutUdvTegn(); mailOutFilterTegn(); mailOutPilleTegn(); } catch (e) {} MAILOUT_PLAN_ID = kl.pid || null; MAILOUT_PLAN_UAF = !!(kl.pid && kl.pu); MAILOUT_PLAN_TID = kl.tid || null; MAILOUT_SEND_UAF = kl.su || null; MAILOUT_KLADDE_KLAR = true; MAILOUT_KLADDE_KLAR = true; mailOutKladdeGem(); mailOutKladdeKvit(modt || !harModt ? "Kladden er hentet." : "Kladden er hentet. Vælg modtagerne igen."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(kl); return; } }
+      try { mailOutTilSync(); mailOutEksTegn(); mailOutUdvTegn(); mailOutFilterTegn(); mailOutPilleTegn(); } catch (e) {} MAILOUT_PLAN_ID = kl.pid || null; MAILOUT_PLAN_UAF = !!(kl.pid && kl.pu); MAILOUT_PLAN_TID = kl.tid || null; MAILOUT_SEND_UAF = kl.su || null; MAILOUT_KLADDE_KLAR = true; mailOutKladdeGem(); mailOutKladdeKvit(modt || !harModt ? "Kladden er hentet." : "Kladden er hentet. Vælg modtagerne igen."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(kl); return; } }
       if (gen === MAILOUT_KLADDE_GEN && MAILOUT_KLADDE_HENTER) { MAILOUT_KLADDE_HENTER = false; try { mailOutUdvTegn(); mailOutPilleTegn(); } catch (e) {} }
       MAILOUT_KLADDE_KLAR = true; }, 160); }   /* KLADDEKRYDS: tekst og modtagere fra sidst; modtagerne regnes friske */
   arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: MAILOUT_START, chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
@@ -116016,7 +116022,7 @@ function mailOutNyArk() {
       }
       if (MAILOUT_TILFILTER && k !== "mig") { MAILOUT_SEND_UAF = { t: Date.now(), emne: emne, tekst: tekst }; mailOutKladdeGem(); }   /* SENDUAF a: huskes FØR kaldet */
       let r = null; try { r = await sb.functions.invoke("mail-outlook", { body: { emne: emne, tekst: tekst, til: k, kontakter: ids } }); } catch (e) { r = null; }
-      if (MAILOUT_SEND_UAF && !mailOutSendTabt(r)) { MAILOUT_SEND_UAF = null; mailOutKladdeGem(); }   /* serveren svarede (ja eller et klart nej) */
+      if (MAILOUT_SEND_UAF && !(await mailOutSendTabt(r))) { MAILOUT_SEND_UAF = null; mailOutKladdeGem(); }   /* serveren svarede (ja eller et klart nej) */
       if (MAILOUT_TILFILTER) { try { await mailOutHent(); } catch (e) {} try { mailOutUdvTegn(); } catch (e) {} }   /* AFBRUDT PÅ v8 (Chef 30/12): det, der faktisk er sendt (mail_spor.sendt_at), hentes straks — et nyt forsøg vælger dem fra som »har fået den her mail« */
       if (!r || r.error || !r.data || !r.data.ok) throw new Error("!" + await mailOutFejlTekst(r, "Mailen kunne ikke sendes. Prøv igen.") + (MAILOUT_TILFILTER && mailOutVurder(mailOutKontakter("udvalgte")).foer.length ? " " + mailOutVurder(mailOutKontakter("udvalgte")).foer.length + " har fået den og er valgt fra." : ""));
       /* BYCHEFER (ren fejl): sagde »Mailen er sendt.« også når ingen fik den (alle sprunget over). Nu siger den, hvor mange der fik den, og hvorfor resten ikke gjorde. */
