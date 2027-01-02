@@ -95380,7 +95380,7 @@ function arkAabn(o) {
     /* SLET ER ALTID SKRALDESPANDEN (Ida 24/9) — en rigtig knap under Annullér, kun ikonet, aldrig ordet (20/9) */
     + (o.knap && o.knap.slet ? '<button type="button" class="ark-knap ark-knap-graa ark-slet" aria-label="' + esc(o.knap.tekst || "Slet") + '" title="' + esc(o.knap.tekst || "Slet") + '" onclick="' + String(o.knap.klik).replace(/"/g, "&quot;") + '">' + BS_SKRALD_SVG + '</button>' : '')
     + '</div>';
-  d.addEventListener("click", function (e) { if (e.target === d && !(((document.getElementById("arkTekst") || {}).value) || "").trim()) arkLuk(); });
+  d.addEventListener("click", function (e) { if (e.target === d && (!(((document.getElementById("arkTekst") || {}).value) || "").trim() || d.querySelector(".ark.mailout-ark"))) arkLuk(); });   /* KLADDEKRYDS: Ny mail lukker også ved klik udenfor — kladden beholdes */
   /* v3434-bud · INTET BLINK, NÅR ÉN POPUP AFLØSER EN ANDEN (Ida 22/11: »når man klikker i en pop up - at den først lige forsvinder fra skærmen - og så kommer igen - igen igen det der blink«).
      MÅLT i rigtig tid: plusset lukkede, baggrunden var helt væk i to billeder, og arket gled op nedefra. Er en popup lukket inden for de sidste 150 ms, står det nye ark der med det samme: baggrunden bliver, og arket glider ikke. */
   let straks = false; try { straks = (performance.now() - (window.__POPUP_LUKKET || -1e9)) < 150; } catch (e) {}
@@ -95552,7 +95552,7 @@ function arkLuk(stille) {
   ARK_PLUS_AABEN = false;
   try { clearInterval(ARK_KLADDE_T); } catch (e) {}
   try { if (!stille && ARK && ARK.kladde) arkKladdeRyd(ARK.kladde); } catch (e) {}
-  try { if (!stille && document.querySelector("#arkSlor .ark.mailout-ark") && typeof mailOutKladdeRyd === "function") mailOutKladdeRyd(); } catch (e) {}   /* KLADDEHUSK: bevidst luk = glemt, som husets kladde */   /* Annullér, kryds og træk ned = bevidst luk: kladden slettes. Et skift til en anden app lukker ikke arket */
+  try { if (!stille && document.querySelector("#arkSlor .ark.mailout-ark") && typeof mailOutKladdeLuk === "function") mailOutKladdeLuk(); } catch (e) {}   /* KLADDEKRYDS (Chef 2/1): kryds, klik udenfor, Escape og træk ned BEHOLDER mailens kladde (»Kladden er gemt.« · »Slet«); »bevidst luk = glemt« gælder kun husets andre ark */   /* Annullér, kryds og træk ned = bevidst luk: kladden slettes. Et skift til en anden app lukker ikke arket */
   try { if (TALE_REC) TALE_REC.stop(); } catch (e) {}
   document.removeEventListener("keydown", arkEsc);
   /* kalenderen/uret lukker med popuppen (Ida 24/9: »så står den og sejler på mit dashboard«) */
@@ -96657,7 +96657,7 @@ function nulstilBrugerCache() {
   try { const h = document.getElementById("mrVenterHost"); if (h) h.innerHTML = ""; } catch (e) {}
   try { const h = document.getElementById("mrNoterHost"); if (h) h.innerHTML = ""; } catch (e) {}
 }
-async function doLogout() { window.__LOGUD_TRYK = true; try { localStorage.setItem("energida_logud_grund", "du trykkede Log ud"); } catch (e) {} if (sb) await sb.auth.signOut({ scope: "local" }); nulstilBrugerCache(); showLogin(); }
+async function doLogout() { try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {} window.__LOGUD_TRYK = true;   /* KLADDEKRYDS: log ud rydder mailens kladde */ try { localStorage.setItem("energida_logud_grund", "du trykkede Log ud"); } catch (e) {} if (sb) await sb.auth.signOut({ scope: "local" }); nulstilBrugerCache(); showLogin(); }
 
 async function refresh() {
   CUSTOMERS = await fetchCustomers();
@@ -115294,7 +115294,7 @@ function mailOutPlanRetAabn(pid) {
   const p = mailOutPlanAf(pid); if (!p || p.status !== "venter") { husBesked("Den planlagte mail kan ikke rettes nu."); return; }
   if (mailOutPlanLaast(p)) { husBesked(MAILOUT_PL001); return; }
   const ids = (p.kontakter || []).map(String);
-  MAILOUT_KLADDE = null; mailOutNyMed(ids, []); MAILOUT_PLAN_RET = String(p.id);
+  MAILOUT_KLADDE = null; MAILOUT_RET_AABNER = true; mailOutNyMed(ids, []); MAILOUT_PLAN_RET = String(p.id);   /* KLADDEKRYDS: Ret rører ikke kladden */
   setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti) ti.value = String(p.emne || ""); if (tx) { tx.value = String(p.tekst || ""); try { arkVoks(tx); } catch (e) {} } try { mailOutEksTegn(); mailOutUdvTegn(); mailOutPlanKnapTegn(); } catch (e) {} }, 140);
 }
 async function mailOutPlanRetGem() {
@@ -115331,7 +115331,7 @@ function mailOutLister() {
   return ord.map(function (k) { return { v: m[k].v, ids: Object.keys(m[k].ids) }; }).filter(function (x) { return x.ids.some(function (i) { return kan[i]; }); });
 }
 function mailOutKunMig() { return MAILOUT_TILFILTER && MAILOUT_TOK.length === 1 && MAILOUT_TOK[0].a === "mig"; }
-function mailOutTilSync() { const v = {}, ud = []; MAILOUT_TOK.forEach(function (t) { (t.a === "person" ? [t.id] : (t.ids || [])).forEach(function (i) { i = String(i); if (!v[i] && !MAILOUT_TIL_UDE[i]) { v[i] = 1; ud.push(i); } }); });
+function mailOutTilSync() { try { setTimeout(mailOutKladdeGem, 0); } catch (e) {} const v = {}, ud = []; MAILOUT_TOK.forEach(function (t) { (t.a === "person" ? [t.id] : (t.ids || [])).forEach(function (i) { i = String(i); if (!v[i] && !MAILOUT_TIL_UDE[i]) { v[i] = 1; ud.push(i); } }); });
   const F = MAILOUT_TILFILTER && !MAILOUT_TOK.some(function (t) { return t.a === "mig"; }) ? mailOutFilterIds() : null;   /* MAILFILTER: filteret gælder hele Til */
   MAILOUT_UDV = F ? (MAILOUT_TOK.length ? ud.filter(function (i) { return F[i]; }) : Object.keys(F).filter(function (i) { return !MAILOUT_TIL_UDE[i]; })) : ud; }
 function mailOutTokNavn(t) { if (t.a === "mig") return "Kun mig"; if (t.a === "person") { const c = ((typeof CUSTOMERS !== "undefined" && CUSTOMERS) || []).find(function (x) { return String(x.id) === String(t.id); }); return c ? mailOutChipNavn(c) : "Ukendt"; } return (t.a === "crm" ? "Valgt i CRM" : t.v) + " · " + (t.ids || []).length; }
@@ -115705,7 +115705,11 @@ async function mailOutNavnGem(id, felt, naeste) {
 }
 /* Åbn Ny mail med modtagerne fra CRM. En kunde med kode tages via sin købskontakt (»Kode: X« på kontakten); findes den ikke, står kunden under »Får den ikke«. */
 function mailOutNyMed(ids, ekstra) {
+  const ret = MAILOUT_RET_AABNER; MAILOUT_RET_AABNER = false;
   const kl = MAILOUT_TILFILTER ? MAILOUT_KLADDE : null; MAILOUT_KLADDE = null;
+  const gl = MAILOUT_TILFILTER && !kl && !ret ? mailOutKladdeLaes() : null;   /* KLADDEKRYDS: fra CRM kommer teksten fra kladden med, modtagerne er CRM's */
+  if (gl) setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (!ti || !tx || MAILOUT_PLAN_RET) return; ti.value = gl.emne || ""; tx.value = gl.tekst || ""; try { arkVoks(tx); mailOutEksTegn(); } catch (e) {} mailOutKladdeKvit("Kladden er hentet. Modtagerne er dem fra CRM."); }, 170);
+  setTimeout(function () { if (!ret) MAILOUT_KLADDE_KLAR = true; }, 200);
   MAILOUT_NY_FRA_MED = true; mailOutNyArk(); MAILOUT_FRA_CRM = !!MAILOUT_TILFILTER; MAILOUT_UDV = (ids || []).map(String);
   if (MAILOUT_TILFILTER) { const nye = MAILOUT_UDV.slice(); MAILOUT_TOK = ((kl && kl.tok) || []).filter(function (t) { return t.a !== "mig"; }).concat(nye.length > 5 ? [{ a: "crm", ids: nye }] : nye.map(function (i) { return { a: "person", id: i }; })); mailOutTilSync();
     if (kl) setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti && kl.emne) ti.value = kl.emne; if (tx && kl.tekst) { tx.value = kl.tekst; try { arkVoks(tx); } catch (e) {} } mailOutEksTegn(); }, 120); } MAILOUT_UDE_EKSTRA = (ekstra || []).slice(); mailOutAfmHent();
@@ -115872,11 +115876,21 @@ try { document.addEventListener("visibilitychange", function () { if (document.v
    Kun på denne enhed (localStorage), aldrig i basen; ryddes ved Send, Planlæg, bevidst luk (kryds, som husets arkKladde) eller når begge felter er tomme. Til vælges igen (modtagerne kan have ændret sig). */
 const MAILOUT_KLADDE_NOEGLE = "energida_nymail_kladde";
 let MAILOUT_NY_FRA_MED = false;
-function mailOutKladdeGem() { if (!MAILOUT_TILFILTER || MAILOUT_PLAN_RET || !document.querySelector("#arkSlor .ark.mailout-ark")) return;
+/* KLADDEKRYDS (Chef 2/1, MÅLT af Ny kunde: krydset slettede en halv times mail): kladden BEHOLDES ved kryds, klik udenfor, Escape og træk ned, og ryddes KUN ved bekræftet Send, bekræftet Planlæg, »Slet« og Log ud.
+   Modtagerne gemmes som kontakt-id'er og brikkens navn (en liste), aldrig navne eller mailadresser; de regnes friske, når arket åbner (slettede kontakter falder ud, afmeldte hentes på ny).
+   Ret på en planlagt mail hverken læser eller overskriver kladden. Kommer hun fra CRM, vinder CRM's modtagere. Spærre: KLADDEKRYDS. */
+let MAILOUT_KLADDE_KLAR = false, MAILOUT_RET_AABNER = false;
+function mailOutKladdeTekstHar(emne, tekst) { return !!(String(emne || "").trim() || (String(tekst || "").trim() && String(tekst || "").trim() !== MAILOUT_START.trim())); }
+function mailOutKladdeTok() { return (MAILOUT_TOK || []).filter(function (t) { return t && t.a !== "mig"; }).map(function (t) { const o = { a: t.a }; if (t.id != null) o.id = String(t.id); if (Array.isArray(t.ids)) o.ids = t.ids.map(String); if (t.a === "liste" && t.v) o.v = String(t.v); return o; }); }   /* kun id'er og listens navn */
+function mailOutKladdeGem() { if (!MAILOUT_TILFILTER || MAILOUT_PLAN_RET || !MAILOUT_KLADDE_KLAR || !document.querySelector("#arkSlor .ark.mailout-ark")) return false;
   const emne = String((document.getElementById("arkTitel") || {}).value || ""), tekst = String((document.getElementById("arkTekst") || {}).value || "");
-  try { if (!emne.trim() && (!tekst.trim() || tekst === MAILOUT_START)) localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); else localStorage.setItem(MAILOUT_KLADDE_NOEGLE, JSON.stringify({ emne: emne, tekst: tekst, t: Date.now() })); } catch (e) {} }
+  try { if (!mailOutKladdeTekstHar(emne, tekst)) { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); return false; } localStorage.setItem(MAILOUT_KLADDE_NOEGLE, JSON.stringify({ emne: emne, tekst: tekst, tok: mailOutKladdeTok(), t: Date.now() })); return true; } catch (e) { return false; } }
 function mailOutKladdeRyd() { try { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); } catch (e) {} }
-function mailOutKladdeLaes() { try { const k = JSON.parse(localStorage.getItem(MAILOUT_KLADDE_NOEGLE) || "null"); return k && (k.emne || k.tekst) && Date.now() - Number(k.t || 0) < 14 * 864e5 ? k : null; } catch (e) { return null; } }
+function mailOutKladdeLaes() { try { const k = JSON.parse(localStorage.getItem(MAILOUT_KLADDE_NOEGLE) || "null"); return k && mailOutKladdeTekstHar(k.emne, k.tekst) && Date.now() - Number(k.t || 0) < 14 * 864e5 ? k : null; } catch (e) { return null; } }
+function mailOutKladdeSlet() { mailOutKladdeRyd(); const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst");
+  if (ti && document.querySelector("#arkSlor .ark.mailout-ark")) { ti.value = ""; if (tx) { tx.value = MAILOUT_START; try { arkVoks(tx); } catch (e) {} } MAILOUT_TOK = []; MAILOUT_TIL_UDE = {}; MAILOUT_UDV = []; try { mailOutTilSync(); mailOutUdvTegn(); mailOutEksTegn(); } catch (e) {} } }
+function mailOutKladdeKvit(tekst) { window.__KVIT_HANDLING = { tekst: "Slet", klik: mailOutKladdeSlet }; try { husKvit(tekst); } catch (e) {} }
+function mailOutKladdeLuk() { if (!MAILOUT_TILFILTER || MAILOUT_PLAN_RET) return; if (mailOutKladdeGem()) mailOutKladdeKvit("Kladden er gemt."); }
 document.addEventListener("input", function (e) { const t = e.target; if (t && (t.id === "arkTitel" || t.id === "arkTekst") && t.closest && t.closest(".mailout-ark")) mailOutKladdeGem(); }, true);
 function mailOutNyArk() {
   const fraMed = MAILOUT_NY_FRA_MED; MAILOUT_NY_FRA_MED = false;
@@ -115887,8 +115901,10 @@ function mailOutNyArk() {
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) Promise.resolve(fetchCustomers()).catch(function () {}); } catch (e) {}   /* INTETNET (Chef 1/1): et fejlet kald blev en ufanget fejl i siden */
   if (MAILOUT_TILFILTER) { MAILOUT_AFM = null; try { mailOutAfmHent(); } catch (e) {} }   /* MAILFINDESIKKE: de afmeldte hentes også, når Ny mail åbnes fra Mails (før kun fra CRM) */
   const til = MAILS_TIL;
-  if (MAILOUT_TILFILTER && !fraMed) { const kl = mailOutKladdeLaes(); if (kl) setTimeout(function () { if (MAILOUT_PLAN_RET) return; const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (!ti || !tx || ti.value || (tx.value && tx.value !== MAILOUT_START)) return;
-      ti.value = kl.emne || ""; tx.value = kl.tekst || ""; try { arkVoks(tx); } catch (e) {} try { mailOutEksTegn(); mailOutUdvTegn(); } catch (e) {} }, 160); }   /* KLADDEHUSK: teksten fra før genindlæsningen */
+  MAILOUT_KLADDE_KLAR = false;
+  if (MAILOUT_TILFILTER && !fraMed) { const kl = mailOutKladdeLaes(); setTimeout(function () { if (kl && !MAILOUT_PLAN_RET) { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti && tx && !ti.value && (!tx.value || tx.value === MAILOUT_START)) {
+      ti.value = kl.emne || ""; tx.value = kl.tekst || ""; try { arkVoks(tx); } catch (e) {} MAILOUT_TOK = (Array.isArray(kl.tok) ? kl.tok : []).filter(function (t) { return t && (t.a === "person" || t.a === "liste" || t.a === "crm"); }); try { mailOutTilSync(); mailOutEksTegn(); mailOutUdvTegn(); } catch (e) {} MAILOUT_KLADDE_KLAR = true; mailOutKladdeKvit("Kladden er hentet."); return; } }
+      MAILOUT_KLADDE_KLAR = true; }, 160); }   /* KLADDEKRYDS: tekst og modtagere fra sidst; modtagerne regnes friske */
   arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: MAILOUT_START, chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
     ekstraAf: function (k) { if (!k) return ""; setTimeout(function () { mailOutArkDel(); mailOutPilleTegn(); mailOutEksBind(); mailOutEksTegn(); }, 0); const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem + mailOutSkrivHtml();
       if (MAILOUT_TILFILTER) return mailOutTilHtml() + mailOutSkrivHtml();   /* H1: ét Til-felt */
