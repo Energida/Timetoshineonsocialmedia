@@ -59334,7 +59334,7 @@ async function miKursusSkriv() {
   } catch (e) { try { husBesked("Det blev ikke gemt. Prøv igen."); } catch (e2) {} return; }
   MI.koerer = true; miTegn();
   const p = MI.kplan;
-  let skrevet = 0, flyttet = 0, parkeret = 0, koblet = 0, fejl = "";
+  let skrevet = 0, flyttet = 0, parkeret = 0, koblet = 0, fejl = "", kIds = null;
   /* 1 · oevelserne FOERST — deres lektion skal findes under sit gamle navn, naar de flyttes */
   for (const f of p.flyt) {
     try { const r = await sb.from("lektion_oevelser").update({ lektion_id: f.til }).eq("lektion_id", f.fra).select("lektion_id"); if (r && !r.error && r.data && r.data.length) flyttet++; } catch (e) {}
@@ -59360,6 +59360,7 @@ async function miKursusSkriv() {
   try {
     const ids = p.skriv.map(function (x) { return String(x.id); });
     if (!ids.length) throw new Error("Det blev ikke gemt. Prøv igen.");
+    kIds = ids;   /* LEKSTOPMIDT: fra her kan noget være koblet — tallet læses tilbage, og fejlen siger »Ikke alle …« */
     const eks = await sb.from("produkt_lektioner").select("lektion_id").eq("produkt_id", "yougotthis");
     if (!eks || eks.error || !Array.isArray(eks.data)) throw new Error("Det blev ikke gemt. Prøv igen.");
     const har = {}; eks.data.forEach(function (x) { har[String(x.lektion_id)] = 1; });
@@ -59374,10 +59375,15 @@ async function miKursusSkriv() {
     const nu = {}; tb.data.forEach(function (x) { nu[String(x.lektion_id)] = Number(x.sortering); });
     if (!ids.every(function (x) { return nu[x] >= 1; })) throw new Error("Det blev ikke gemt. Prøv igen.");
     koblet = ids.length;
-  } catch (e) { if (!fejl) fejl = String((e && e.message) || e); }
+  } catch (e) {
+    /* LEKSTOPMIDT (Chef 2/1): et stop midtvejs må aldrig vise »0 af dem« eller »ikke gemt«, når noget ER koblet — tallet læses tilbage fra basen; kan det ikke læses, vises intet tal */
+    if (kIds) { koblet = null; try { const tb2 = await sb.from("produkt_lektioner").select("lektion_id,sortering").eq("produkt_id", "yougotthis");
+        if (tb2 && !tb2.error && Array.isArray(tb2.data)) { const nu2 = {}; tb2.data.forEach(function (x) { nu2[String(x.lektion_id)] = Number(x.sortering); }); koblet = kIds.filter(function (x) { return nu2[x] >= 1; }).length; } } catch (e2) { koblet = null; }
+      fejl = "Ikke alle lektioner kom med i YOU GOT THIS. Prøv igen."; }
+    else if (!fejl) fejl = String((e && e.message) || e); }
   MI.koerer = false;
   MI.svar = '<div><b>' + skrevet + '</b> lektioner i kurset står nu som i manuskriptet</div>'
-    + '<div><b>' + koblet + '</b> af dem ligger i YOU GOT THIS</div>'
+    + (koblet === null ? '' : '<div><b>' + koblet + '</b> af dem ligger i YOU GOT THIS</div>')
     + (flyttet ? '<div><b>' + flyttet + '</b> øvelser flyttede med deres lektion</div>' : '')
     + (parkeret ? '<div><b>' + parkeret + '</b> øvelser er parkeret, fordi deres lektion ikke findes i manuskriptet</div>' : '')
     + (p.udenfor.length ? '<div class="mi-graa">' + p.udenfor.length + ' gamle lektioner bliver liggende. De er ikke i YOU GOT THIS, så kunderne ser dem ikke.</div>' : '')

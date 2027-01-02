@@ -3857,6 +3857,15 @@ for LTOEMB in "390 844" "1440 940"; do
   echo "${UDLTOEM:-SELE LEKTOEM FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDLTOEM" | grep -q "SELE LEKTOEM OK $1" || HERO_OK=0
 done
+# LEKSTOPMIDT (LEKTION-SKRIV, Chef 2/1): probe-lekstopmidt.js — lektion_kobl fejler paa kald 2 i miKursusSkriv: svaret har det rigtige tal laest tilbage fra basen og »Ikke alle lektioner kom med i YOU GOT THIS. Prøv igen.«, aldrig »0 af dem«, »ikke gemt« eller »Gemt«; kan tallet ikke laeses, intet tal. Falder paa 87294049, bestaar paa rettelsen. 390 og 1440, attrap-base i to tilstande.
+cp "$ROD/tools/designlaas/probe-lekstopmidt.js" "$MAAL/probe-lekstopmidt.js"
+for LSTOPB in "390 844" "1440 940"; do
+  set -- $LSTOPB
+  RAALSTOP=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),$(($2+60)) --virtual-time-budget=120000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kodefil=probe-lekstopmidt.js" 2>&1)
+  UDLSTOP=$(echo "$RAALSTOP" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE LEKSTOPMIDT' | grep -av '^@@' | tail -1)
+  echo "${UDLSTOP:-SELE LEKSTOPMIDT FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDLSTOP" | grep -q "SELE LEKSTOPMIDT OK $1" || HERO_OK=0
+done
 # UDGIVOPG (Le Chef 18/12: »Kunderne ser nu« skal være sand for ALT, Ida har rettet, også opgaven): probe-udgivopg.js paa 390 og 1440 — opgavens spørgsmål, popuppen og spørgeskemaet læses tilbage efter Udgiv (også når basen bytter om på nøglerne), kvitteringen siger præcist hvad der er ude, og et svar uden det nye indhold giver aldrig »Udgivet«. Modproevet: faldt paa 3837-graenen, bestaar.
 KUOPG=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-udgivopg.js")
 for UOPGRB in "390 844" "1440 940"; do
