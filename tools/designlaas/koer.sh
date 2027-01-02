@@ -3645,6 +3645,15 @@ for PLOB in "390 844" "1200 800" "1440 940"; do
   echo "${UDPLO:-SELE PLANOUT FEJL $1: ingen maaling}"
   echo "$UDPLO" | grep -q "SELE PLANOUT OK $1" || HERO_OK=0
 done
+# KLADDEFORTRYD (Chef 2/1, maalt af Ny kunde ved 390): »Slet« paa kladden faar Fortryd; mens Ny mail er aaben paa telefonen, ligger kvitteringen aldrig over en knap eller et felt. probe-kladdefortryd.js paa 390, 1200 og 1440.
+cp "$ROD/tools/designlaas/probe-kladdefortryd.js" "$MAAL/probe-kladdefortryd.js"   # KODEFIL: proeven som fil, ikke i adressen
+for KFTB in "390 844" "1200 800" "1440 940"; do
+  set -- $KFTB
+  RAAKFT=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-kladdefortryd.js" 2>&1)
+  UDKFT=$(echo "$RAAKFT" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KLADDEFORTRYD')
+  echo "${UDKFT:-SELE KLADDEFORTRYD FEJL $1: ingen maaling}"
+  echo "$UDKFT" | grep -q "SELE KLADDEFORTRYD OK $1" || HERO_OK=0
+done
 # MAILFINDESIKKE (Chef 1/1; Ny kunde maalte ved 1200: nettet roeg, og »Mailen findes ikke.« stod om en mail, der fandtes): en fejlet hentning toemmer aldrig det hentede,
 # »Mailen findes ikke.« kun naar basen har svaret, ellers husets »Kunne ikke hentes. Proev igen om lidt.«; uden de afmeldte taelles ingen som »faar mailen«; nyhedsbrevet uden afmeldte. probe-mailfindes.js paa 390 og 1200.
 cp "$ROD/tools/designlaas/probe-mailfindes.js" "$MAAL/probe-mailfindes.js"   # KODEFIL: proeven som fil, ikke i adressen
