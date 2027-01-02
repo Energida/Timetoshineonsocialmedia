@@ -115186,20 +115186,36 @@ function mailOutPlanTidArk(pid) {
 }
 function mailOutPlanOpt(g, tekst) { MAILOUT_PLAN_GAAR = true; if (g) { g.disabled = true; g.dataset.t = g.textContent; g.textContent = tekst; } }
 function mailOutPlanIgen2(g, besked) { MAILOUT_PLAN_GAAR = false; if (g) { g.disabled = false; if (g.dataset.t) g.textContent = g.dataset.t; } if (besked) husBesked(besked); }
+/* GEMSVAR (Chef 2/1, LÆST): gemte første tryk, men svaret nåede ikke frem, bekræftede næste tryk (23505) et andet tidspunkt eller en anden tekst end den gemte plan.
+   Nu: 23505 eller intet svar → planen på samme id rettes til det, der står nu (kun »venter«), og kvitteringen kommer først, når én række er ramt, med tiden fra svaret.
+   Intet svar og planen findes ikke = intet gemt; kan den ikke hentes, siges det, at vi ikke ved det. Ramte rettelsen 0 rækker eller kom PL001, siges det, der faktisk gælder. */
+function mailOutPlanFaerdig(iso) { MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {} husKvit("Mailen sendes " + mailsDkTid(iso) + "."); mailOutKladdeRyd(); }   /* KLADDEHUSK: planlagt = glemt */
+async function mailOutPlanRetSamme(g, id, k, t) {
+  let u = null; try { u = await sb.from("mail_outlook_plan").update({ emne: k.emne, tekst: k.tekst, kontakter: k.ids, send_kl: t.iso }).eq("id", id).eq("status", "venter").select("id,send_kl"); } catch (e) { u = null; }
+  if (u && !u.error && u.data && u.data.length === 1) { mailOutPlanFaerdig(u.data[0].send_kl || t.iso); await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {} return; }
+  if (!u || (u.error && !mailOutPlanFejlKode(u) && !u.error.code)) return mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt.");
+  let p = null; try { const h = await sb.from("mail_outlook_plan").select("id,status,send_kl").eq("id", id).limit(1); p = h && !h.error && h.data && h.data[0]; } catch (e) { p = null; }
+  MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {}
+  husBesked(!p ? "Vi ved ikke, om mailen er planlagt. Se Sendte mails." : mailOutPlanFejlKode(u) || p.status !== "venter" ? MAILOUT_PL001 + " Den blev planlagt til " + mailsDkTid(p.send_kl) + "." : "Mailen kunne ikke rettes. Den sendes " + mailsDkTid(p.send_kl) + ".");
+  await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {}
+}
 async function mailOutPlanGem() {
   if (MAILOUT_PLAN_GAAR || !sb) return;
   const g = document.getElementById("mpGem"), t = mailOutPlanTid((document.getElementById("mpDag") || {}).value, (document.getElementById("mpKl") || {}).value);
   if (t.fejl) { husBesked(t.fejl); return; }
   const k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
   mailOutPlanOpt(g, "Planlægger …");
+  const id = MAILOUT_PLAN_ID || (MAILOUT_PLAN_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
+  let r = null; try { r = await sb.from("mail_outlook_plan").insert({ id: id, emne: k.emne, tekst: k.tekst, til: "udvalgte", kontakter: k.ids, send_kl: t.iso, status: "venter" }).select("id,send_kl"); } catch (e) { r = null; }
   try {
-    const id = MAILOUT_PLAN_ID || (MAILOUT_PLAN_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
-    const r = await sb.from("mail_outlook_plan").insert({ id: id, emne: k.emne, tekst: k.tekst, til: "udvalgte", kontakter: k.ids, send_kl: t.iso, status: "venter" }).select("id");
-    if (r.error && String(r.error.code || "") !== "23505") return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* 23505: samme id to gange (dobbeltklik, to faner) — den er planlagt én gang */
-    MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {}
-    husKvit("Mailen sendes " + mailsDkTid(t.iso) + "."); mailOutKladdeRyd();   /* KLADDEHUSK: planlagt = glemt */
-    await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {}
-  } catch (e) { mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }
+    if (r && !r.error && r.data && r.data.length) { mailOutPlanFaerdig(r.data[0].send_kl || t.iso); await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {} return; }
+    if (r && r.error && String(r.error.code || "") === "23505") return await mailOutPlanRetSamme(g, id, k, t);   /* samme id findes: ret den, så den gemte plan er den, hun ser */
+    if (r && r.error && r.error.code) return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* basen afviste: intet er gemt */
+    let h = null; try { h = await sb.from("mail_outlook_plan").select("id").eq("id", id).limit(1); } catch (e) { h = null; }   /* intet svar: findes den? */
+    if (!h || h.error) return mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt.");
+    if (!h.data || !h.data.length) return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");
+    return await mailOutPlanRetSamme(g, id, k, t);
+  } catch (e) { mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt."); }
 }
 async function mailOutPlanFlyt(pid) {
   if (MAILOUT_PLAN_GAAR || !sb) return;

@@ -23,7 +23,7 @@ setTimeout(async function () {
       { id: "p3", kunde: "Caféen", kontaktperson: "Lise Berg", email: "lise@eksempel.dk", status: "Kunde" }];
     CUSTOMERS = C; MAILOUT_KLAR = true;
     /* prøvens egen mail_outlook_plan: kun det, appen må (select, insert, update med filtre) */
-    var PLAN = [], planFejl = false;
+    var PLAN = [], planFejl = false, tabt = 0;   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
     var tabel = function (t) {
       var q = { op: "select", rad: null, f: [] };
       var pass = function (r) { return q.f.every(function (x) { var v = r[x[1]]; if (x[0] === "eq") return String(v) === String(x[2]); if (x[0] === "neq") return String(v) !== String(x[2]); if (x[0] === "in") return x[2].map(String).indexOf(String(v)) > -1; if (x[0] === "gt") return String(v) > String(x[2]); return true; }); };
@@ -31,6 +31,7 @@ setTimeout(async function () {
         var svar;
         if (t !== "mail_outlook_plan") svar = { data: q.op === "select" ? [] : null, error: null };
         else if (planFejl) svar = { data: null, error: { message: "Failed to fetch" } };
+        else if (tabt > 0 && (q.op === "insert" || q.op === "select")) { tabt--; if (q.op === "insert" && !PLAN.some(function (x) { return x.id === q.rad.id; })) PLAN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
         else if (q.op === "insert") { var r = Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad))); if (PLAN.some(function (x) { return x.id === r.id; })) svar = { data: null, error: { code: "23505", message: "duplicate key" } }; else { PLAN.push(r); kald.push(["insert", r.id]); svar = { data: [{ id: r.id }], error: null }; } }
         else if (q.op === "update") { var ram = PLAN.filter(pass); ram.forEach(function (r) { Object.assign(r, JSON.parse(JSON.stringify(q.rad))); }); kald.push(["update", ram.length, Object.keys(q.rad).join(",")]); svar = { data: ram.map(function (r) { return { id: r.id, send_kl: r.send_kl }; }), error: null }; }
         else svar = { data: JSON.parse(JSON.stringify(PLAN.filter(pass))), error: null };
@@ -209,6 +210,19 @@ setTimeout(async function () {
     var fr22 = [].map.call(document.querySelectorAll("#mailsNySendt .mailout-plan-r .mailout-r-s"), function (e) { return ren(e.textContent); });
     ok(fr22.some(function (t) { return /^Blev ikke sendt · /.test(t); }) && fr22.some(function (t) { return /^Planlagt · /.test(t); }), "22 · Mails' forside viser ikke »Blev ikke sendt« og »Planlagt«: " + JSON.stringify(fr22).slice(0, 300));
     MAILS_SIDE = "outlook"; await mailsTegn(); await V(300);
+    /* 23 · GEMSVAR (Chef 2/1, LÆST): første Planlæg gemmer, men svaret når ikke frem; hun vælger kl. 10.00 og retter teksten — kvittering og gemt række er ens, og der er kun én plan */
+    var n23 = PLAN.length; besk.length = 0; mailOutNyMed(["p1", "p2"], []); await V(900); skrivMail("Gemsvar", "Hej {fornavn},\n\nFørste tekst."); await V(200); knapP().click(); await V(300);
+    document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; tabt = 2; var kv23 = kvit.length;
+    document.getElementById("mpGem").click(); await V(600);
+    ok(PLAN.length === n23 + 1 && kvit.length === kv23 && !besk.some(function (b) { return /Intet er gemt/.test(b); }), "23 · et tabt svar sagde »Intet er gemt« eller kvitterede: " + JSON.stringify(besk.slice(-2)) + " / " + (PLAN.length - n23));
+    ok(synlig("#mailsBesk") && document.getElementById("mpGem"), "23 · arket lukkede, selv om vi ikke ved, om planen er gemt");
+    document.getElementById("mpKl").value = "10:00"; var tx23 = document.getElementById("arkTekst"); if (tx23) { tx23.value = "Hej {fornavn},\n\nRettet tekst."; try { tx23.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {} }
+    document.getElementById("mpGem").click(); await V(700);
+    var p23 = PLAN.filter(function (x) { return x.emne === "Gemsvar"; }), k23 = (kvit[kvit.length - 1] || {}).t || "";
+    ok(p23.length === 1 && PLAN.length === n23 + 1, "23 · der blev mere end én plan: " + p23.length);
+    ok(p23[0] && p23[0].send_kl === "2027-01-04T09:00:00.000Z" && /Rettet tekst/.test(p23[0].tekst), "23 · den gemte plan har ikke det nye tidspunkt og den nye tekst: " + JSON.stringify(p23[0] ? [p23[0].send_kl, p23[0].tekst] : null));
+    ok(/^Mailen sendes mandag 4\. januar kl\. 10\.00\.$/.test(k23) && p23[0] && mailsDkTid(p23[0].send_kl) === "mandag 4. januar kl. 10.00", "23 · kvitteringen og den gemte række er ikke ens: " + k23 + " / " + (p23[0] && p23[0].send_kl));
+    tabt = 0; try { arkLuk(true); } catch (e) {} MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
     /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
     try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
     mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
