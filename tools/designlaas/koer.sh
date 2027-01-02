@@ -2954,6 +2954,16 @@ for OFSB in "390 844 kunde" "1440 940 kunde" "390 844 somkunde" "1440 940 somkun
   echo "${UDOFS:-SELE OFFLINESTORY FEJL $1: ingen maaling ($3)}" | sed "s/^/[$3 $1] /" | cut -c1-900
   echo "$UDOFS" | grep -q "SELE OFFLINESTORY OK" || HERO_OK=0
 done
+# FILTERELLER flere »Er« på samme felt er ELLER (REN FEJL 30/12, Ida via Chef: »hvorfor virker filtrereingn ikke?« — fire regler »Region er …« gav »Ingen kunder her.«): probe-filtereller.js
+# Fem regioner og tags: fire regioner = 150, én regel, én regel med to værdier, to felter (Tags OG Region ELLER), »Er ikke« = OG, blandet, genindlæsning, »Eller« i boksen, tallet over listen. Faldt på 4063.
+cp "$ROD/tools/designlaas/probe-filtereller.js" "$MAAL/probe-filtereller.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for FELB in "1200 900" "1440 940" "390 844"; do
+  set -- $FELB
+  RAAFEL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-filtereller.js" 2>&1)
+  UDFEL=$(echo "$RAAFEL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE FILTERELLER' | grep -av 'INFO')
+  echo "${UDFEL:-SELE FILTERELLER FEJL $1: ingen maaling}" | sed "s/^/[dash $1] /" | cut -c1-900
+  echo "$UDFEL" | grep -q "SELE FILTERELLER OK" || HERO_OK=0
+done
 # SLIDETABT karrusellens slides uden tekst forsvinder ikke ved gem (REN FEJL 30/12, Ida via Chef: »fejl når jeg prøver at oprette karrussel i acorns?« — seks billeder, nr. 5 og 6 kom ikke ind): probe-slidetabt.js
 # Opdigtet base i siden: 6 og 20 billeder uden tekst ét ad gangen og på én gang, genindlæsning, slet og flyt uden tekst, to enheder, løfte 33, et billede uden for slides. Faldt på 4064.
 KSLT=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-slidetabt.js")
@@ -3592,6 +3602,67 @@ for BYCB in "390 844" "1440 940"; do
   UDBYC=$(echo "$RAABYC" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE BYCHEFER')
   echo "${UDBYC:-SELE BYCHEFER FEJL $1: ingen maaling}"
   echo "$UDBYC" | grep -q "SELE BYCHEFER OK $1" || HERO_OK=0
+done
+# CRMMAIL · H1 (Ida 30/12 via Chef: »ville det give bedre mening at sende mails via crm? … så de for alt i verden ikke bare ser HEJ?«): »Send mail« i CRM's »N valgt« og paa kundekortet,
+# »Mangler navn« med felt, »Faar den ikke« med aarsag, det rigtige antal paa knappen, kun dem der faar den sendes. Slukket bag MAILOUT_CRMSEND. probe-crmmail.js paa 390 og 1440.
+cp "$ROD/tools/designlaas/probe-crmmail.js" "$MAAL/probe-crmmail.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for CRMMB in "390 844" "1440 940"; do
+  set -- $CRMMB
+  RAACRMM=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-crmmail.js" 2>&1)
+  UDCRMM=$(echo "$RAACRMM" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE CRMMAIL')
+  echo "${UDCRMM:-SELE CRMMAIL FEJL $1: ingen maaling}"
+  echo "$UDCRMM" | grep -q "SELE CRMMAIL OK $1" || HERO_OK=0
+done
+# SIGNATURVIS (Ida 30/12 via Chef: »kan vi så ikke gøre sådan at jeg kan se den inde i mails i beskeden så jeg kan se præcis det samme som kunden ser?«): signaturen under teksten i Ny mail
+# og hele mailen i »Sådan ser den ud« er ORDRET serverens krop.js (kopien tjekkes af mailkrop-kopi.py), kun cid: byttet til de fem billeder. SLUKKET bag MAILOUT_SIGVIS. probe-signaturvis.js paa 390 og 1440.
+UDMK=$(python3 "$ROD/tools/mailtekster/mailkrop-kopi.py" tjek 2>&1); echo "$UDMK"; echo "$UDMK" | grep -q "MAILKROP-KOPI OK" || HERO_OK=0
+UDSIG=$(node "$ROD/tools/mailtekster/signatur.test.mjs" "$ROD" 2>&1); echo "$UDSIG"; echo "$UDSIG" | grep -q "SIGNATUR-KILDE OK" || HERO_OK=0   # SIGNATUR-KILDE (Chef 30/12): signaturen er Idas egen fra Outlook, attribut for attribut
+cp "$ROD/tools/designlaas/probe-signaturvis.js" "$MAAL/probe-signaturvis.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for SGVB in "390 844" "1440 940"; do
+  set -- $SGVB
+  RAASGV=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-signaturvis.js" 2>&1)
+  UDSGV=$(echo "$RAASGV" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SIGNATURVIS')
+  echo "${UDSGV:-SELE SIGNATURVIS FEJL $1: ingen maaling}"
+  echo "$UDSGV" | grep -q "SELE SIGNATURVIS OK $1" || HERO_OK=0
+done
+# TILFELT · H1 (Ida 30/12 paa 4064: »dette er meget uoverskueligt«): eet Til-felt som i Outlook med forslag (lister og personer), »Vaelg i CRM«, hver liste een gang,
+# een linje under feltet, »Kun mig«, kladden kommer tilbage fra CRM, 178 modtagere = een brik, side om side paa computeren. Slukket bag MAILOUT_CRMSEND. probe-tilfelt.js paa 390, 1200 og 1440.
+cp "$ROD/tools/designlaas/probe-tilfelt.js" "$MAAL/probe-tilfelt.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for TILB in "390 844" "1200 800" "1440 940"; do   # 1200 × 800 (Chef 31/12: Send ses uden at rulle)
+  set -- $TILB
+  RAATIL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-tilfelt.js" 2>&1)
+  UDTIL=$(echo "$RAATIL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE TILFELT')
+  echo "${UDTIL:-SELE TILFELT FEJL $1: ingen maaling}"
+  echo "$UDTIL" | grep -q "SELE TILFELT OK $1" || HERO_OK=0
+done
+# SKABELON (Ida 30/12: »kunne vi oprette skabeloner? fx med denne mail så jeg har den ?«) + »Aabnet« aldrig tom (Chef 30/12). Slukket bag MAILOUT_CRMSEND. probe-skabelon.js paa 390 og 1440.
+cp "$ROD/tools/designlaas/probe-skabelon.js" "$MAAL/probe-skabelon.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for SKBB in "390 844" "1440 940"; do
+  set -- $SKBB
+  RAASKB=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-skabelon.js" 2>&1)
+  UDSKB=$(echo "$RAASKB" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE SKABELON')
+  echo "${UDSKB:-SELE SKABELON FEJL $1: ingen maaling}"
+  echo "$UDSKB" | grep -q "SELE SKABELON OK $1" || HERO_OK=0
+done
+# MAILFILTER (Ida 30/12 via Chef: »hvis jeg for eksempel gerne ville sende til alle bychefer i Nordjylland, så har jeg ingen chance for det via mails«): Ny mail filtrerer med CRM's egen filterdel,
+# hendes visninger i Til, 22 af 25 paa fire tryk, fornavnsstop (ogsaa proeven), dobbelte og navne at tjekke. Slukket bag MAILOUT_CRMSEND. probe-mailfilter.js paa 390 og 1200 (Idas vindue).
+cp "$ROD/tools/designlaas/probe-mailfilter.js" "$MAAL/probe-mailfilter.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for MFLB in "390 844" "1200 900"; do
+  set -- $MFLB
+  RAAMFL=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-mailfilter.js" 2>&1)
+  UDMFL=$(echo "$RAAMFL" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILFILTER')
+  echo "${UDMFL:-SELE MAILFILTER FEJL $1: ingen maaling}"
+  echo "$UDMFL" | grep -q "SELE MAILFILTER OK $1" || HERO_OK=0
+done
+# PORTAPP (Chef 30/12: »hoejst een gang, aldrig to«): appen sender i portioner med eet mail-id, »30 af 152 sendt« + »Send til resten« (samme id), Sendte mails viser status og navnene paa dem,
+# der ikke kan bekraeftes, og samme mail inden for et doegn vaelger dem fra, der allerede har faaet den. Slukket bag MAILOUT_CRMSEND. probe-portapp.js paa 390 og 1440.
+cp "$ROD/tools/designlaas/probe-portapp.js" "$MAAL/probe-portapp.js"   # KODEFIL (Chef 1/1, som BTOPKORT-KODE-I-ADRESSE): prøven som fil, ikke i adressen — over ca. 64 KB kodet starter Chrome ikke
+for PORB in "390 844" "1440 940"; do
+  set -- $PORB
+  RAAPOR=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-portapp.js" 2>&1)
+  UDPOR2=$(echo "$RAAPOR" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PORTAPP')
+  echo "${UDPOR2:-SELE PORTAPP FEJL $1: ingen maaling}"
+  echo "$UDPOR2" | grep -q "SELE PORTAPP OK $1" || HERO_OK=0
 done
 # MAILSNY (Ida 21/12: »Jeg har brug for et fuldstændig nyt design på mails … moderne, helt enkelt, overskueligt i hierarki … jeg kan stole på det« · »Alt er forskelligt«):
 # ét overblik på Mails (Sendte mails · Automatiske mails · Mere), hver automatisk mail med samme form, ét statusord fra serveren og samme kontakt; mails uden afsender kan ikke tændes. Slukket bag MAILS_NY_TIL.
