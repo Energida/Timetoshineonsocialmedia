@@ -23,8 +23,9 @@
 //      GRAPH_CLIENT_SECRET (sat af Ida; Claude ser dem aldrig) og KUN Exchange-rollerne »Application Mail.Send« og »Application Mail.ReadBasic« afgrænset til
 //      kontakt@energida.dk: sendMail, og læsning af afsender/tid/samtale-id i Sendt og Indbakke — aldrig mailenes indhold.
 //      art "plan" (service-role): mail_outlook_plan (læse planer, hvis tid er nået · skrive status/resultat/låsefelterne — vagten tillader uret venter → sender → sendt/delvis/fejl),
-//      mail_outlook (én række pr. plan med kopien af emne og tekst), mail_spor (læse/skrive for netop den mail), contacts (læse de samme felter for planens kontakt-id'er),
-//      mail_afmeldt (læse), mail_signatur (læse). Brevo (BREVO_API_KEY) KUN til én intern besked til kontakt@energida.dk, når en plan fejler.
+//      mail_outlook (én række pr. plan med kopien af emne og tekst; den SLETTES igen, hvis planen blev annulleret, lige da kopien var lavet, og ingen mail_spor peger på den — PLANKOPI), mail_spor (læse/skrive for netop den mail), contacts (læse de samme felter for planens kontakt-id'er),
+//      mail_afmeldt (læse), mail_signatur (læse). Supabase Auth: ét opslag på en bruger, der ikke findes (nul-uuid'et), med det indsendte service_role-token — kun for at få
+//      underskriften bekræftet (404 = ægte, alt andet 401); intet persondata læses. Brevo (BREVO_API_KEY) KUN til én intern besked til kontakt@energida.dk, når en plan fejler.
 //   6. Direkte omkostning: nej — Graph er med i Microsoft 365; den interne besked går via Brevo Free. Lofter: 40 rigtige modtagere pr. tryk (MAKS40) og pr. urkørsel, 250 kontakt-id'er pr. kald/plan,
 //      280 pr. døgn (målt i mail_spor), én mail ad gangen (Exchange tillader 30/min), én plan pr. urkørsel, 3 forsøg pr. plan.
 //
@@ -111,22 +112,33 @@ async function planIntern(p: any, besked: string, tal: any) {
     return r.ok ? "sendt" : "fejl " + r.status;
   } catch (_e) { return "fejl"; }
 }
-/* PLANAFM (Sikkerhedschefen 2/1): ALLE afmeldte, side for side (1000 pr. kald). Fejler ét kald, svares null, og der sendes intet. Bruges af planvejen (og Send nu i egen commit) */
+/* PLANAFM (Sikkerhedschefen 2/1; Chef 2/1 r4): ALLE afmeldte, 1000 ad gangen sorteret på email — næste side begynder ved den sidste adresse (gte), så siderne ikke skrider,
+   hvis nogen afmelder sig imens (settet fjerner den ene dublet). Fejler et kald, eller giver en fuld side ingen ny adresse, svares null: intet sendes. Bruges af planvejen og Send nu */
 async function hentAfmeldte(db: any): Promise<Set<string> | null> {
-  const ud = new Set<string>();
-  for (let fra = 0; fra < 200 * PLAN_SIDE; fra += PLAN_SIDE) {
-    const { data, error } = await db.from("mail_afmeldt").select("email").order("email").range(fra, fra + PLAN_SIDE - 1);
+  const ud = new Set<string>(); let fra: string | null = null;
+  for (let side = 0; side < 1000; side++) {
+    let q = db.from("mail_afmeldt").select("email");
+    if (fra !== null) q = q.gte("email", fra);
+    const { data, error } = await q.order("email").limit(PLAN_SIDE);
     if (error || !Array.isArray(data)) return null;
+    const foer = ud.size;
     (data as any[]).forEach((x) => ud.add(String(x.email).trim().toLowerCase()));
     if ((data as any[]).length < PLAN_SIDE) return ud;
+    const sidste = String((data as any[])[(data as any[]).length - 1].email);
+    if (ud.size === foer || sidste === fra) return null;   /* en fuld side uden ny adresse: stop, hellere intet end en forkert liste */
+    fra = sidste;
   }
   return null;
 }
-/* PLANSR (Sikkerhedschefen 2/1): et service_role-JWT skal have en GYLDIG underskrift. Funktionen spørger Supabase Auth med tokenet selv (kun uret, højst hvert 5. min.); kun 200 = ægte */
+/* PLANSR (Sikkerhedschefen 2/1, r4): et service_role-JWT skal have en GYLDIG underskrift. Funktionen spørger Supabase Auth med tokenet selv (kun uret, højst hvert 5. min.)
+   om en bruger, der ikke kan findes (nul-uuid'et): intet persondata i svaret. Auths admin-veje tjekker tokenet FØR opslaget — et gyldigt service_role-token kommer igennem
+   og får 404 (»findes ikke«); anon, et brugertoken eller en forfalsket underskrift stoppes før opslaget med 401/403. Kun 404 = ægte service_role. */
+const NUL_BRUGER = "00000000-0000-0000-0000-000000000000";
 async function srGyldig(tok: string) {
   try {
-    const r = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/admin/users?page=1&per_page=1", { headers: { apikey: tok, Authorization: "Bearer " + tok }, signal: AbortSignal.timeout(10000) });
-    return r.status === 200;
+    const r = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/admin/users/" + NUL_BRUGER, { headers: { apikey: tok, Authorization: "Bearer " + tok }, signal: AbortSignal.timeout(10000) });
+    try { await r.body?.cancel(); } catch (_e) { /* svaret læses ikke */ }
+    return r.status === 404;
   } catch (_e) { return false; }
 }
 const PLAN_SEN_MS = 6 * 3600e3;   /* PLANSEN: mere end 6 timer forsinket = sendes ikke (undtagen efter et bevidst »Prøv igen«, som vagten stempler i proev_igen_kl) */
@@ -154,12 +166,22 @@ async function planKoer(req: Request, krop: any) {
     let forsoeg = Number(p.forsoeg) || 0;
     let tal: any = { i_alt: 0, sendt: 0, fejl: 0, usikker: 0 };
     /* PLANSLUT (Sikkerhedschefen 2/1): er planen annulleret imens, skrives intet, og Ida får ingen intern besked */
-    const slutFejl = async (besked: string, x: any) => {
+    /* PLANDELVIS (Chef 2/1 r4): har nogen fået mailen (sendt > 0), ender planen i »delvis« med samme besked, aldrig i »fejl« */
+    /* PLANTAEL (Sikkerhedschefen 2/1, r4): tallene tælles ALTID i mail_spor, før status og besked skrives — på alle fejlveje. Kan de ikke tælles: »Ved ikke, hvor mange der fik mailen«, aldrig 0 */
+    let mailId = (p.mail_outlook_id || null) as string | null;
+    const slutFejl = async (besked: string, x0: any) => {
       const { data: st } = await db.from("mail_outlook_plan").select("status").eq("id", p.id).maybeSingle();
       if (!st || (st as any).status !== "sender") { ud.push({ id: p.id, status: "annulleret" }); return; }
+      let x: any = { ...(x0 || {}) };
+      if (mailId) {
+        const { data: sp, error: spF } = await db.from("mail_spor").select("sendt_at,fejl").eq("mail_id", mailId);
+        if (spF || !Array.isArray(sp)) { x = { ...x, sendt: null, fejl: null, usikker: null }; besked = besked + ". Ved ikke, hvor mange der fik mailen"; }
+        else { const rk = sp as any[]; x = { ...x, sendt: rk.filter((y) => y.sendt_at).length, fejl: rk.filter((y) => !y.sendt_at && y.fejl).length, usikker: rk.filter((y) => !y.sendt_at && !y.fejl).length }; }
+      } else x = { ...x, sendt: 0 };
+      const slut = Number(x.sendt) > 0 ? "delvis" : "fejl";
       const intern = await planIntern(p, besked, x);
-      await opd({ status: "fejl", resultat: { ...x, besked, intern }, laast_kl: null, sendt_kl: nu(), forsoeg });
-      ud.push({ id: p.id, status: "fejl", besked, intern });
+      await opd({ status: slut, resultat: { ...x, besked, intern }, laast_kl: null, sendt_kl: nu(), forsoeg });
+      ud.push({ id: p.id, status: slut, besked, intern });
     };
     /* PLANFORSOEG (Sikkerhedschefen 2/1): ALLE fejlveje tæller; efter 3 ender planen i »fejl« med beskeden — intet hænger stille i »sender« */
     const svigt = async (besked: string) => {
@@ -170,14 +192,15 @@ async function planKoer(req: Request, krop: any) {
     try {
       /* en kørsel, der døde (låsen var ældre end 10 min), tæller som et forsøg */
       if (r0.laast_kl) { forsoeg++; if (forsoeg >= PLAN_FORSOEG) { await slutFejl("Kørslen stoppede undervejs", (p.resultat as any) || tal); continue; } await opd({ forsoeg }); }
-      /* PLANSEN: mere end 6 timer for sent (regnet fra send_kl, eller fra et bevidst »Prøv igen«) = sendes ikke */
-      if (r0.status === "venter") {
-        const frist = Math.max(Date.parse(String(p.send_kl)), p.proev_igen_kl ? Date.parse(String(p.proev_igen_kl)) : 0) + PLAN_SEN_MS;
+      /* PLANSEN: mere end 6 timer for sent = sendes ikke. Regnet fra send_kl, fra et bevidst »Prøv igen« (proev_igen_kl) eller fra døgnloftets pause (naeste_kl) — også midt i en plan,
+         der står »sender« (r4); har nogen allerede fået mailen, bliver det »delvis« (slutFejl tæller) */
+      {
+        const tid = (v: unknown) => (v ? Date.parse(String(v)) || 0 : 0);
+        const frist = Math.max(tid(p.send_kl), tid(p.proev_igen_kl), tid(p.naeste_kl)) + PLAN_SEN_MS;
         if (Date.now() > frist) { await slutFejl("Blev ikke sendt til tiden", (p.resultat as any) || tal); continue; }
       }
       /* 2 · KOPIEN (Chef a): emne og tekst fryses én gang i mail_outlook; modtagerne fryses i kontakter_laast.
          PLANAF (Sikkerhedschefen 2/1, MÅLT: mail_outlook.sendt_af er NOT NULL med standard auth.uid(), og uret har ingen auth.uid()): sendt_af = den admin, der oprettede planen */
-      let mailId = (p.mail_outlook_id || null) as string | null;
       let ids: string[] = Array.isArray(p.kontakter_laast) ? p.kontakter_laast.map((x: unknown) => String(x)) : [];
       if (!mailId) {
         ids = (Array.from(new Set((p.kontakter || []).map((x: unknown) => String(x)).filter((x: string) => UUID.test(x)))) as string[]).slice(0, MAKS_KALD);
@@ -228,7 +251,8 @@ async function planKoer(req: Request, krop: any) {
         const faste = rk.filter((x) => !(!x.sendt_at && x.fejl === "prøv igen"));
         const har = new Set(faste.map((x) => String(x.email).trim().toLowerCase()));
         const harK = new Set(faste.filter((x) => x.kontakt_id).map((x) => String(x.kontakt_id)));
-        return { har, harK, igen, igenK, sendt: rk.filter((x) => x.sendt_at).length, fejl: rk.filter((x) => !x.sendt_at && x.fejl).length, usikker: rk.filter((x) => !x.sendt_at && !x.fejl).length };
+        const fremgang = rk.filter((x) => x.sendt_at || x.fejl !== "prøv igen").length;   /* PLANEVIG: rækker, der er afgjort (sendt, fejl eller usikker) */
+        return { har, harK, igen, igenK, fremgang, sendt: rk.filter((x) => x.sendt_at).length, fejl: rk.filter((x) => !x.sendt_at && x.fejl).length, usikker: rk.filter((x) => !x.sendt_at && !x.fejl).length };
       };
       const mangler = (x: any) => alle.filter((m) => !x.har.has(m.email) && !x.harK.has(m.id));
       let t: any = await tael();
@@ -237,7 +261,8 @@ async function planKoer(req: Request, krop: any) {
       tal = resultat(t);
       /* PLANNUL (Sikkerhedschefen 2/1): 0 sendte bliver aldrig »sendt«. Tom liste eller alle sprunget over = »Ingen kunne få mailen« */
       const afslut = async (x: any) => {
-        if (!x.sendt) { await slutFejl(alle.length ? "Ingen fik mailen" : "Ingen kunne få mailen", resultat(x)); return; }
+        /* PLANVEDIKKE (Chef 2/1 r4): ingen sendt, men nogen usikre = »Ved ikke, om mailen kom frem« (også i den interne mail) */
+        if (!x.sendt) { await slutFejl(x.usikker ? "Ved ikke, om mailen kom frem" : alle.length ? "Ingen fik mailen" : "Ingen kunne få mailen", resultat(x)); return; }
         const slut = x.fejl || x.usikker ? "delvis" : "sendt";
         await opd({ status: slut, resultat: resultat(x), laast_kl: null, sendt_kl: nu(), forsoeg: 0 }); ud.push({ id: p.id, status: slut, ...resultat(x) });
       };
@@ -260,7 +285,7 @@ async function planKoer(req: Request, krop: any) {
       if (tok && !sig) { await slutFejl("Signaturen mangler. Læg de fem billeder i Signatur.", tal); continue; }
       if (!tok) { await svigt("Microsoft-adgangen virker ikke"); continue; }
       /* 6 · PORTIONEN: højst 40, én ad gangen, som »Send nu« (pladsen i mail_spor tages, før Graph kaldes; links gemmes før afsendelsen) */
-      let ms = "", stoppet = false, tiden = false;
+      let ms = "", stoppet = false, tiden = false; const fremFoer = t.fremgang;
       for (const m of rest.slice(0, Math.min(MAKS_NU, plads))) {
         if (Date.now() - start > PLAN_TID_MS) { tiden = true; break; }   /* PLANTID: ingen ny modtager efter 100 s */
         const { data: st } = await db.from("mail_outlook_plan").select("status").eq("id", p.id).maybeSingle();
@@ -269,10 +294,12 @@ async function planKoer(req: Request, krop: any) {
         const gid = t.igen.get(m.email) || t.igenK.get(m.id);
         if (gid) {   /* Prøv igen: den gamle række genbruges (unikt indeks); »prøv igen« fjernes, før Graph kaldes — dør kørslen her, står den som usikker og sendes aldrig igen */
           const gi = await db.from("mail_spor").update({ fejl: null, email: m.email }).eq("id", gid).eq("fejl", "prøv igen").is("sendt_at", null).select("id");
-          if (gi.error || !gi.data || (gi.data as any[]).length !== 1) continue; sid = String((gi.data as any[])[0].id);
+          if (gi.error) { ms = "Listen over modtagere kunne ikke skrives"; break; }   /* PLANEVIG: en fejl tæller som svigt, aldrig stille »continue« */
+          if (!gi.data || (gi.data as any[]).length !== 1) continue; sid = String((gi.data as any[])[0].id);
         } else {
           const rk = await db.from("mail_spor").insert({ mail_id: mailId, kontakt_id: m.id, navn: m.navn, email: m.email, spores: m.spores }).select("id").single();
-          if (rk.error || !rk.data) continue;   /* unikt indeks: adressen har allerede en række for denne mail — aldrig to gange */
+          if (rk.error && String((rk.error as any).code) === "23505") continue;   /* unikt indeks: adressen har allerede en række for denne mail — aldrig to gange */
+          if (rk.error || !rk.data) { ms = "Listen over modtagere kunne ikke skrives"; break; }   /* PLANEVIG: alle andre fejl tæller som svigt */
           sid = rk.data.id as string;
         }
         const hm = await hmac("spor:" + sid);
@@ -288,21 +315,29 @@ async function planKoer(req: Request, krop: any) {
         } catch (_e) { r = null; }
         if (!r || r.status === 500 || r.status === 502 || r.status === 504) { ms = "Microsoft svarede ikke sikkert"; break; }
         if (r.status !== 202) { await db.from("mail_spor").update({ fejl: "graph " + r.status }).eq("id", sid); if (r.status === 503 || r.status === 401 || r.status === 403 || r.status === 429) { ms = "Microsoft-adgangen virker ikke"; break; } continue; }
+        /* PLANSENDT (Sikkerhedschefen 2/1, r4): sendt_at skrives lige efter 202, FØR opslaget i Sendt — dør kørslen i opslaget, står modtageren stadig som sendt */
+        await db.from("mail_spor").update({ sendt_at: nu() }).eq("id", sid);
         let samtale: string | null = null, beskedId: string | null = null;
         try {
           await new Promise((x) => setTimeout(x, 1500));
           const q = G + "/mailFolders/sentitems/messages?$select=conversationId,internetMessageId,toRecipients,subject,sentDateTime&$top=10&$orderby=sentDateTime desc&$filter=" + encodeURIComponent("sentDateTime ge " + foer);
-          const g = await fetch(q, { headers: { Authorization: "Bearer " + tok } });
+          const g = await fetch(q, { headers: { Authorization: "Bearer " + tok }, signal: AbortSignal.timeout(10000) });
           if (g.ok) { const j = await g.json(); const f = (j.value || []).find((x: any) => x.subject === emne && (x.toRecipients || []).some((y: any) => String(y?.emailAddress?.address || "").toLowerCase() === m.email)); if (f) { samtale = f.conversationId; beskedId = f.internetMessageId; } }
         } catch (_e) { /* svar kan så ikke ses for denne modtager; mailen er sendt */ }
-        await db.from("mail_spor").update({ sendt_at: nu(), graph_samtale_id: samtale, graph_besked_id: beskedId }).eq("id", sid);
+        if (samtale || beskedId) await db.from("mail_spor").update({ graph_samtale_id: samtale, graph_besked_id: beskedId }).eq("id", sid);
       }
       t = (await tael()) || t; tal = resultat(t);
       if (stoppet) { ud.push({ id: p.id, status: "annulleret", ...tal }); continue; }
       if (ms) { await svigt(ms); continue; }
+      /* PLANEVIG: en hel portion uden fremgang (sendt + fejl + usikker uændret) tæller som svigt — planen kører aldrig i ring hvert 5. minut */
+      if (mangler(t).length && !tiden && t.fremgang === fremFoer) { await svigt("Ingen kom videre i portionen"); continue; }
       if (mangler(t).length) { await opd({ laast_kl: null, forsoeg: 0, resultat: tal, ...(tiden ? { naeste_kl: nu() } : {}) }); ud.push({ id: p.id, status: "sender", ...(tiden ? { tiden: true } : {}), ...tal }); continue; }
       await afslut(t);
-    } catch (e) { await svigt("Uventet fejl: " + String((e as any)?.message || e).slice(0, 120)); }
+    } catch (e) {
+      /* PLANUVENTET (r4): Ida ser kun den faste tekst; den tekniske besked står kun i funktionens log — uden adresser og id'er */
+      try { console.error("mail-outlook plan: " + String((e as any)?.name || "Error") + ": " + String((e as any)?.message || e).replace(/[^\s@]+@[^\s@]+/g, "<adresse>").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<id>").slice(0, 200)); } catch (_e) { /* log må aldrig vælte */ }
+      await svigt("Noget gik galt hos os");
+    }
   }
   return svar({ ok: true, planer: ud }, 200);
 }

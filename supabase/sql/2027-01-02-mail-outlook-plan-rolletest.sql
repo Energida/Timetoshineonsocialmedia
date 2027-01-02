@@ -37,6 +37,7 @@ declare
   adm jsonb := jsonb_build_object('role', 'authenticated', 'aud', 'authenticated', 'sub', gen_random_uuid(), 'app_metadata', jsonb_build_object('rolle', 'admin'));
   kA  jsonb := jsonb_build_object('role', 'authenticated', 'aud', 'authenticated', 'sub', gen_random_uuid(), 'app_metadata', '{}'::jsonb);
   kB  jsonb := jsonb_build_object('role', 'authenticated', 'aud', 'authenticated', 'sub', gen_random_uuid(), 'app_metadata', jsonb_build_object('rolle', 'kunde'));
+  kU  jsonb := jsonb_build_object('role', 'authenticated', 'aud', 'authenticated', 'sub', gen_random_uuid(), 'app_metadata', '{}'::jsonb, 'user_metadata', jsonb_build_object('rolle', 'admin'));   -- kunden kan selv skrive user_metadata: må ALDRIG give admin
   an  jsonb := jsonb_build_object('role', 'anon');
   sr  jsonb := jsonb_build_object('role', 'service_role');
   st text[] := array['venter','sender','sendt','delvis','fejl','annulleret'];
@@ -87,7 +88,7 @@ begin
    ('admin Stop resten', 'ok 1', pg_temp.proev('authenticated', adm, 'sender', true, 'update public.mail_outlook_plan set status = ''annulleret'' where id = :id and status = ''sender''')),
    ('admin Set (set_kl på fejl)', 'ok 1', pg_temp.proev('authenticated', adm, 'fejl', false, 'update public.mail_outlook_plan set set_kl = now() where id = :id')),
    ('admin sætter resultat', '42501', pg_temp.proev('authenticated', adm, 'fejl', false, 'update public.mail_outlook_plan set resultat = ''{}'' where id = :id')),
-   ('admin sætter forsoeg', '42501', pg_temp.proev('authenticated', adm, 'venter', true, 'update public.mail_outlook_plan set forsoeg = 0 where id = :id')),
+   ('admin sætter forsoeg', '42501', pg_temp.proev('authenticated', adm, 'venter', true, 'update public.mail_outlook_plan set forsoeg = 2 where id = :id')),   -- planen har 0: 2 er en ændring, vagten skal se (Sikkerhedschefen 2/1)
    ('admin sætter mail_outlook_id', '42501', pg_temp.proev('authenticated', adm, 'venter', true, 'update public.mail_outlook_plan set mail_outlook_id = gen_random_uuid() where id = :id')),
    ('admin sætter sendt_kl', '42501', pg_temp.proev('authenticated', adm, 'fejl', false, 'update public.mail_outlook_plan set sendt_kl = now() where id = :id')),
    ('admin sletter venter', '42501', pg_temp.proev('authenticated', adm, 'venter', true, 'delete from public.mail_outlook_plan where id = :id')),
@@ -109,6 +110,9 @@ begin
    ('anon læser', '42501', pg_temp.proev('anon', an, 'venter', true, 'select * from public.mail_outlook_plan')),
    ('anon opretter', '42501', pg_temp.proev('anon', an, null, true, format(ny, ':id', '1 hour'))),
   /* 5 · r3 (Sikkerhedschefen 2/1) */
+   ('kunde med user_metadata.rolle = admin opretter', '42501', pg_temp.proev('authenticated', kU, null, true, format(ny, ':id', '1 hour'))),
+   ('kunde med user_metadata.rolle = admin læser', 'ok 0', pg_temp.proev('authenticated', kU, 'venter', true, 'select * from public.mail_outlook_plan where id = :id')),
+   ('kunde med user_metadata.rolle = admin annullerer', 'ok 0', pg_temp.proev('authenticated', kU, 'venter', true, 'update public.mail_outlook_plan set status = ''annulleret'' where id = :id')),
    ('kunde B læser', 'ok 0', pg_temp.proev('authenticated', kB, 'venter', true, 'select * from public.mail_outlook_plan where id = :id')),
    ('kunde B retter teksten', 'ok 0', pg_temp.proev('authenticated', kB, 'venter', true, 'update public.mail_outlook_plan set tekst = ''x'' where id = :id')),
    ('kunde B opretter', '42501', pg_temp.proev('authenticated', kB, null, true, format(ny, ':id', '1 hour'))),
@@ -120,8 +124,9 @@ begin
    ('uret sætter oprettet_af', '42501', pg_temp.proev('service_role', sr, 'sender', false, 'update public.mail_outlook_plan set oprettet_af = gen_random_uuid() where id = :id'));
 end $t$;
 
-select nr, hvad, forventet, fik from rt where fik is distinct from forventet order by nr;   -- 0 rækker = bestået
-select count(*) as tilfaelde, count(*) filter (where fik = forventet) as bestaaet,
+-- ÉT svar (Sikkerhedschefen 2/1): listen over afvigelser og tallene i samme række, så intet bliver skjult, hvis kun ét resultat vises. Bestået = afvigelser er null og tilfaelde = bestaaet.
+select (select json_agg(json_build_object('nr', nr, 'hvad', hvad, 'forventet', forventet, 'fik', fik) order by nr) from rt where fik is distinct from forventet) as afvigelser,
+       count(*) as tilfaelde, count(*) filter (where fik = forventet) as bestaaet,
        (select count(*) from public.mail_outlook_plan where id = '00000000-0000-4000-8000-00000000a001') as testdata_tilbage,
        (select count(*) from pg_indexes where schemaname = 'public' and tablename = 'mail_spor' and indexname = 'mail_spor_mail_id_email_key' and indexdef ilike 'CREATE UNIQUE INDEX%(mail_id, email)%') as unikt_indeks
 from rt;

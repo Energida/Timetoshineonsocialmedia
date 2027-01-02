@@ -2,6 +2,8 @@
 -- Stopper selv, uden at fjerne noget, hvis uret stadig findes, eller hvis en plan står i venter eller sender (Sikkerhedschefen 2/1): annullér dem først i Backstage.
 -- Én transaktion: enten er alt fjernet, eller intet.
 begin;
+-- Låst FØR optællingen (Sikkerhedschefen 2/1): ingen kan oprette, flytte eller starte en plan mellem tjekket og sletningen. Uret er stoppet i del 1.
+lock table public.mail_outlook_plan in access exclusive mode;
 do $$
 declare n int;
 begin
