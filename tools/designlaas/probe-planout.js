@@ -223,6 +223,33 @@ setTimeout(async function () {
     ok(p23[0] && p23[0].send_kl === "2027-01-04T09:00:00.000Z" && /Rettet tekst/.test(p23[0].tekst), "23 · den gemte plan har ikke det nye tidspunkt og den nye tekst: " + JSON.stringify(p23[0] ? [p23[0].send_kl, p23[0].tekst] : null));
     ok(/^Mailen sendes mandag 4\. januar kl\. 10\.00\.$/.test(k23) && p23[0] && mailsDkTid(p23[0].send_kl) === "mandag 4. januar kl. 10.00", "23 · kvitteringen og den gemte række er ikke ens: " + k23 + " / " + (p23[0] && p23[0].send_kl));
     tabt = 0; try { arkLuk(true); } catch (e) {} MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
+    /* 24 · VEJEN (Chef 2/1, trin for trin som Ida, med tryk på knapperne): skriv til én person → planlæg mandag 4. januar kl. 08.00 → ret teksten → flyt til 10.00 → annullér → fortryd. Efter hvert trin: den gemte række og det, hun ser, er ens */
+    var knap24 = function (t, rod) { return [].find.call(document.querySelectorAll((rod || "#mailOutHost") + " button"), function (b) { return ren(b.textContent) === t && b.getClientRects().length; }); };
+    var raek24 = function (id) { var e = document.querySelector('#mailOutHost .mailout-plan-r[data-plan="' + id + '"]'); return e ? ren(e.textContent) : ""; };
+    var n24 = PLAN.length; mailOutNyMed(["p1"], []); await V(900); skrivMail("Vejen til mandag", "Hej {fornavn},\n\nFørste udgave."); await V(300);
+    ok(knapP() && synlig(knapP()), "24 · »Vælg tidspunkt« kan ikke ses"); knapP().click(); await V(300);
+    ok(ren((document.getElementById("mpTekst") || {}).textContent) === "1 får mailen", "24 · arket siger ikke »1 får mailen«: " + ren((document.getElementById("mpTekst") || {}).textContent));
+    document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; document.getElementById("mpGem").click(); await V(700);
+    var p24 = PLAN.filter(function (x) { return x.emne === "Vejen til mandag"; })[0];
+    ok(PLAN.length === n24 + 1 && p24 && p24.send_kl === "2027-01-04T07:00:00.000Z" && JSON.stringify(p24.kontakter) === '["p1"]' && /^Mailen sendes mandag 4\. januar kl\. 08\.00\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "24 · planlæg: " + JSON.stringify(p24 ? [p24.send_kl, p24.kontakter] : null) + " / " + ((kvit[kvit.length - 1] || {}).t));
+    var id24 = p24 && p24.id; try { mrGaaTil("mails"); } catch (e) {} MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(400);
+    ok(/Vejen til mandag/.test(raek24(id24)) && /^Vejen til mandag ?Planlagt · mandag 4\. januar kl\. 08\.00/.test(raek24(id24)), "24 · rækken i Sendte mails: " + raek24(id24));
+    var r24 = document.querySelector('#mailOutHost .mailout-plan-r[data-plan="' + id24 + '"]'); if (r24) { r24.click(); await V(500); }
+    var ret24 = knap24("Ret"); ok(!!ret24, "24 · »Ret« kan ikke ses på planens side"); if (ret24) { ret24.click(); await V(1100); }
+    skrivMail("Vejen til mandag", "Hej {fornavn},\n\nAnden udgave."); await V(300); if (knapP()) { knapP().click(); await V(700); }
+    ok(p24 && /Anden udgave/.test(p24.tekst) && p24.send_kl === "2027-01-04T07:00:00.000Z" && PLAN.length === n24 + 1, "24 · ret: " + JSON.stringify(p24 ? [p24.tekst, p24.send_kl] : null));
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300); mailOutAabn("plan:" + id24); await V(400);
+    var fl24 = knap24("Flyt"); ok(!!fl24, "24 · »Flyt« kan ikke ses"); if (fl24) { fl24.click(); await V(400); }
+    if (document.getElementById("mpKl")) { document.getElementById("mpKl").value = "10:00"; document.getElementById("mpGem").click(); await V(700); }
+    ok(p24 && p24.send_kl === "2027-01-04T09:00:00.000Z" && /Anden udgave/.test(p24.tekst) && /^Mailen er flyttet til mandag 4\. januar kl\. 10\.00\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "24 · flyt: " + (p24 && p24.send_kl) + " / " + ((kvit[kvit.length - 1] || {}).t));
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300); mailOutAabn("plan:" + id24); await V(400);
+    var an24 = knap24("Annullér"); ok(!!an24, "24 · »Annullér« kan ikke ses"); if (an24) { an24.click(); await V(700); }
+    var kv24 = kvit[kvit.length - 1] || {};
+    ok(p24 && p24.status === "annulleret" && !raek24(id24) && kv24.t === "Planlægningen er annulleret." && typeof kv24.f === "function", "24 · annullér: " + (p24 && p24.status) + " / " + kv24.t);
+    if (typeof kv24.f === "function") { kv24.f(); await V(700); }
+    ok(p24 && p24.status === "venter" && p24.send_kl === "2027-01-04T09:00:00.000Z" && /Anden udgave/.test(p24.tekst) && /kl\. 10\.00/.test(raek24(id24)) && /^Mailen sendes igen mandag 4\. januar kl\. 10\.00\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "24 · fortryd: " + (p24 && [p24.status, p24.send_kl]) + " / " + raek24(id24) + " / " + ((kvit[kvit.length - 1] || {}).t));
+    ok(PLAN.filter(function (x) { return x.emne === "Vejen til mandag"; }).length === 1 && !kald.some(function (x) { return x[0] === "invoke" && !/^(svar|retur|samtaler|status)$/.test(x[2]); }), "24 · der blev mere end én plan, eller appen sendte selv");
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
     /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
     try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
     mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
