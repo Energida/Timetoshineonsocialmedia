@@ -345,6 +345,69 @@ setTimeout(async function () {
     var tx29b = document.getElementById("arkTekst");
     ok(!harGemt29() && besk.concat(kvit.map(function (x) { return x.t; })).some(function (x) { return /kunne ikke gemmes/.test(x); }) && tx29b && /Min skabelon/.test(tx29b.value) && sn29.value === "Mandag", "29 · skabelon: serveren sagde nej, men der står »Gemt«, eller det skrevne er væk: kvit " + JSON.stringify(kvit.map(function (x) { return x.t; })) + " besked " + JSON.stringify(besk));
     if (egen29) sn29.remove(); await lukNy27();
+    /* 30 · KLADDEKRYDS (Chef 2/1, MÅLT af Ny kunde: krydset slettede mailen): kryds, klik udenfor, Escape og træk ned beholder kladden (»Kladden er gemt.« · »Slet«); næste Ny mail henter den (»Kladden er hentet.«);
+       modtagere kun som id'er; CRM's modtagere vinder; fejlet Send og Ret rører den ikke; Slet tømmer; husets »fedt«-kladde opfører sig som før */
+    var NK = "energida_nymail_kladde", kl30 = function () { try { return JSON.parse(localStorage.getItem(NK) || "null"); } catch (e) { return null; } };
+    var kvitT30 = function () { var k = document.getElementById("husKvit"); return k && k.classList.contains("on") ? ren(k.textContent) : ""; };
+    var kvitSlet30 = function () { var k = document.getElementById("husKvit"), b = k && k.querySelector(".hus-kvit-fortryd"); return b && ren(b.textContent) === "Slet" ? b : null; };
+    var ny30 = async function (emne, ids) { mailOutNyArk(); await V(900); if (ids) { MAILOUT_TOK = ids.map(function (i) { return { a: "person", id: i }; }); mailOutTilSync(); mailOutUdvTegn(); } await V(200); if (emne != null) skrivMail(emne, "Hej {fornavn},\n\nEn lang mail, " + emne + "."); await V(400); };
+    var luk30 = {
+      kryds: async function () { var k = [].filter.call(document.querySelectorAll(".ark-kryds"), function (x) { return x.__popup && x.__popup.classList && x.__popup.classList.contains("mailout-ark") && synlig(x); })[0]; if (k) k.click(); else throw new Error("intet kryds"); },
+      udenfor: async function () { var d = document.getElementById("arkSlor"); d.dispatchEvent(new MouseEvent("click", { bubbles: true })); },
+      escape: async function () { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); },
+      traekned: async function () { arkLuk(); }   /* træk ned kalder arkLuk() (LÆST: arkens touchend) */ };
+    mailOutKladdeRyd();
+    var veje30 = Object.keys(luk30);
+    for (var v30 = 0; v30 < veje30.length; v30++) { var vej = veje30[v30];
+      await ny30("Mandag " + vej, ["p1"]); var fejl30 = ""; try { await luk30[vej](); } catch (e) { fejl30 = e.message; } await V(500);
+      var k30 = kl30(), lukket30 = !document.querySelector("#arkSlor .ark.mailout-ark");
+      ok(lukket30 && k30 && k30.emne === "Mandag " + vej && JSON.stringify(k30.tok) === '[{"a":"person","id":"p1"}]' && !/anne|hansen|eksempel/i.test(JSON.stringify(k30)), "30 · " + vej + ": arket lukkede ikke, eller kladden er ikke beholdt med kun id'er: " + fejl30 + " lukket " + lukket30 + " " + JSON.stringify(k30));
+      ok(/^Kladden er gemt\./.test(kvitT30()) && kvitSlet30(), "30 · " + vej + ": kvitteringen er ikke »Kladden er gemt.« · »Slet«: " + kvitT30());
+      await ny30(null); var ti30 = document.getElementById("arkTitel");
+      ok(ti30 && ti30.value === "Mandag " + vej && MAILOUT_UDV.join(",") === "p1" && /^Kladden er hentet\./.test(kvitT30()) && kvitSlet30(), "30 · " + vej + ": næste Ny mail henter ikke kladden (emne, modtager, »Kladden er hentet.« · »Slet«): " + (ti30 ? ti30.value : "") + " / " + MAILOUT_UDV.join(",") + " / " + kvitT30());
+      await lukNy27(); mailOutKladdeRyd(); }
+    /* kun »Hej {fornavn},« = intet gemt og ingen kvittering */
+    await ny30(null, ["p1"]); var kk30 = document.getElementById("husKvit"); if (kk30) kk30.classList.remove("on"); arkLuk(); await V(400);
+    ok(!kl30() && !/Kladden/.test(kvitT30()), "30 · en tom mail (kun »Hej {fornavn},«) gav en kladde eller en kvittering: " + JSON.stringify(kl30()) + " / " + kvitT30());
+    /* genindlæsning midt i mailen: skrevet + valgt er gemt, før arket lukkes */
+    await ny30("Midt i", ["p1", "p2"]); var g30 = kl30();
+    ok(g30 && g30.emne === "Midt i" && g30.tok.length === 2, "30 · midt i mailen er teksten og modtagerne ikke gemt (genindlæsning ville tabe dem): " + JSON.stringify(g30));
+    await lukNy27();
+    /* CRM-vejen: CRM's modtagere vinder, teksten kommer med */
+    mailOutNyMed(["p2"], []); await V(1200); var tc30 = document.getElementById("arkTitel");
+    ok(tc30 && tc30.value === "Midt i" && MAILOUT_UDV.join(",") === "p2" && /Kladden er hentet\. Modtagerne er dem fra CRM\./.test(kvitT30()), "30 · CRM-vejen: modtagerne er ikke CRM's, eller teksten kom ikke med: " + (tc30 ? tc30.value : "") + " / " + MAILOUT_UDV.join(",") + " / " + kvitT30());
+    /* fejlet Send: kladden bliver */
+    var inv30 = sb.functions.invoke; sb.functions.invoke = async function () { return { data: null, error: { message: "Failed to fetch" } }; };
+    if (pille() && !pille().disabled) { pille().click(); await V(500); var ja30 = [].filter.call(document.querySelectorAll("button"), function (b) { return synlig(b) && /^Send( til \d+)?$/.test(ren(b.textContent)) && !b.classList.contains("ark-send-pille"); })[0]; if (ja30) { ja30.click(); await V(800); } }
+    sb.functions.invoke = inv30;
+    ok(kl30() && kl30().emne === "Midt i", "30 · en fejlet Send slettede kladden: " + JSON.stringify(kl30()));
+    /* Slet tømmer emne, tekst og modtagere */
+    await lukNy27(); await ny30(null); var sl30 = kvitSlet30(); if (sl30) { sl30.click(); await V(400); }
+    var ts30 = document.getElementById("arkTitel"), tt30 = document.getElementById("arkTekst");
+    ok(sl30 && !kl30() && ts30 && ts30.value === "" && tt30 && tt30.value === MAILOUT_START && !MAILOUT_UDV.length, "30 · »Slet« tømmer ikke emne, tekst og modtagere: " + JSON.stringify([ts30 && ts30.value, tt30 && tt30.value, MAILOUT_UDV, kl30()]));
+    await lukNy27(); mailOutKladdeRyd();
+    /* to faner: den anden fane skriver kladden, denne henter den nyeste; sender den anden fane, mister denne ikke sin egen åbne mail */
+    localStorage.setItem(NK, JSON.stringify({ emne: "Fra den anden fane", tekst: "Hej {fornavn},\n\nAnden fane.", tok: [{ a: "person", id: "p3" }], t: Date.now() }));
+    await ny30(null); var ta30 = document.getElementById("arkTitel");
+    ok(ta30 && ta30.value === "Fra den anden fane" && MAILOUT_UDV.join(",") === "p3", "30 · to faner: kladden fra den anden fane hentes ikke: " + (ta30 ? ta30.value : ""));
+    skrivMail("Min egen", "Hej {fornavn},\n\nMin egen tekst."); await V(200); localStorage.removeItem(NK); arkLuk(); await V(400);
+    ok(kl30() && kl30().emne === "Min egen", "30 · to faner: den anden fanes Send slettede denne fanes åbne mail: " + JSON.stringify(kl30()));
+    await lukNy27();
+    /* Ret på en planlagt mail hverken læser eller overskriver kladden */
+    var før30 = localStorage.getItem(NK); PLAN.push({ id: "ret30", status: "venter", send_kl: "2027-01-04T07:00:00.000Z", emne: "Planens emne", tekst: "Hej {fornavn},\n\nPlanens tekst.", kontakter: ["p1"], set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 });
+    mailOutPlanRetAabn("ret30"); await V(1400); var tr30 = document.getElementById("arkTitel");
+    var læst30 = tr30 && tr30.value === "Planens emne"; if (tr30) skrivMail("Rettet i planen", "Hej {fornavn},\n\nRettet."); await V(300); arkLuk(); await V(400);
+    ok(læst30 && localStorage.getItem(NK) === før30, "30 · Ret på planen læste eller overskrev kladden: " + (tr30 ? "" : "intet ark ") + String(localStorage.getItem(NK)).slice(0, 80));
+    MAILOUT_PLAN_RET = null; PLAN = PLAN.filter(function (x) { return x.id !== "ret30"; }); await lukNy27(); mailOutKladdeRyd();
+    /* Log ud rydder kladden (LÆST: doLogout — logges ikke ud i prøven) */
+    ok(/localStorage\.removeItem\("energida_nymail_kladde"\)/.test(String(doLogout)), "30 · Log ud rydder ikke mailens kladde");
+    /* husets »Jeg har set noget fedt«: bevidst luk = glemt, som før */
+    try { kundeArkAabn("fedt"); } catch (e) {} await V(700); var fk30 = ARK && ARK.kladde;
+    if (fk30) { var tf30 = document.getElementById("arkTekst"); tf30.value = "Fedt opslag"; try { arkKladdeGem(); } catch (e) {} }
+    var fGemt30 = !!(fk30 && localStorage.getItem(fk30)); try { arkLuk(); } catch (e) {} await V(400);
+    ok(!fk30 || (fGemt30 && !localStorage.getItem(fk30)), "30 · »Jeg har set noget fedt« opfører sig ikke som før (kladde " + fk30 + ", gemt " + fGemt30 + ", efter luk " + (fk30 ? localStorage.getItem(fk30) : "") + ")");
+    ok(!!fk30, "30 · »Jeg har set noget fedt« har ingen kladde at måle på");
+    await V(300);
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
@@ -357,7 +420,7 @@ setTimeout(async function () {
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300); mailOutAabn("plan:" + id24); await V(500);
     kant26("#mailOutHost .mailout-plan-knapper button", "planens side");
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailsTegn(); await V(300);
-    /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
+    /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; Planlæg glemmer den, luk beholder den (KLADDEKRYDS) */
     try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
     mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
     var kl20 = null; try { kl20 = JSON.parse(localStorage.getItem("energida_nymail_kladde") || "null"); } catch (e) {}
@@ -366,8 +429,8 @@ setTimeout(async function () {
     mailOutNyArk(); await V(900);
     ok(document.getElementById("arkTitel").value === "Kladde til mandag" && /ikke gå tabt/.test(document.getElementById("arkTekst").value), "20 · teksten kom ikke tilbage i Ny mail: " + JSON.stringify([document.getElementById("arkTitel").value, document.getElementById("arkTekst").value]));
     try { arkLuk(); } catch (e) {} await V(300);
-    ok(!localStorage.getItem("energida_nymail_kladde"), "20 · krydset (bevidst luk) glemte ikke kladden");
-    mailOutNyArk(); await V(900); ok(!document.getElementById("arkTitel").value, "20 · en glemt kladde kom tilbage"); try { arkLuk(true); } catch (e) {} try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {} await V(300);
+    ok(!!localStorage.getItem("energida_nymail_kladde"), "20 · krydset slettede kladden (KLADDEKRYDS, Chef 2/1: luk beholder den)");
+    mailOutNyArk(); await V(900); ok(document.getElementById("arkTitel").value === "Kladde til mandag", "20 · kladden kom ikke tilbage efter krydset"); try { arkLuk(true); } catch (e) {} try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {} await V(300);
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailOutHent(); mailsTegn(); await V(300);
     /* intet over kanten */
     var ud = [].filter.call(document.querySelectorAll("#mailOutHost .mailout-r, #mailOutHost .mailout-r *"), function (e) { var q = e.getBoundingClientRect(); return q.width && (q.right > W + 0.5 || q.left < -0.5); });
