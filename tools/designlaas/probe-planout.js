@@ -23,13 +23,14 @@ setTimeout(async function () {
       { id: "p3", kunde: "Caféen", kontaktperson: "Lise Berg", email: "lise@eksempel.dk", status: "Kunde" }];
     CUSTOMERS = C; MAILOUT_KLAR = true;
     /* prøvens egen mail_outlook_plan: kun det, appen må (select, insert, update med filtre) */
-    var PLAN = [], planFejl = false, tabt = 0, forsinket = 0, SEN = [], kodeFejl = null;   /* forsinket: indsættelsen når først basen EFTER kontrollen (svaret tabt, rækken ikke der endnu) — SEN lægges i PLAN bagefter */   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
+    var PLAN = [], planFejl = false, tabt = 0, forsinket = 0, SEN = [], kodeFejl = null, MO = { paa: false, fejl: false, mails: [], spor: [] };   /* forsinket: indsættelsen når først basen EFTER kontrollen (svaret tabt, rækken ikke der endnu) — SEN lægges i PLAN bagefter */   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
     var tabel = function (t) {
       var q = { op: "select", rad: null, f: [] };
       var pass = function (r) { return q.f.every(function (x) { var v = r[x[1]]; if (x[0] === "eq") return String(v) === String(x[2]); if (x[0] === "neq") return String(v) !== String(x[2]); if (x[0] === "in") return x[2].map(String).indexOf(String(v)) > -1; if (x[0] === "gt") return String(v) > String(x[2]); return true; }); };
       var k = { then: function (a, b) {
         var svar;
-        if (t !== "mail_outlook_plan") svar = { data: q.op === "select" ? [] : null, error: null };
+        if ((t === "mail_outlook" || t === "mail_spor") && q.op === "select" && MO.paa) svar = MO.fejl ? { data: null, error: { message: "Failed to fetch" } } : { data: JSON.parse(JSON.stringify(t === "mail_outlook" ? MO.mails : MO.spor)), error: null };   /* SENDUAF: v10's tabeller */
+        else if (t !== "mail_outlook_plan") svar = { data: q.op === "select" ? [] : null, error: null };
         else if (planFejl) svar = { data: null, error: { message: "Failed to fetch" } };
         else if (kodeFejl && q.op === "insert") svar = { data: null, error: { code: kodeFejl, message: "JWT expired" } };   /* UAFBEVAR: basen afviser med kode (fx login udløbet) */
         else if (forsinket > 0 && q.op === "insert") { forsinket--; SEN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
@@ -529,6 +530,49 @@ setTimeout(async function () {
         "37 · langsomt filter: emne " + JSON.stringify(ti37) + ", linje imens " + JSON.stringify(lin37) + ", Send slået fra " + pl37 + ", Planlæg " + JSON.stringify(pk37.fejl || "åben") + ", tekst bagefter " + JSON.stringify(txE.slice(-18)) + ", samme id'er " + (efter37 === foer37) + " (" + foer37.split(",").length + "/" + efter37.split(",").length + "), linje bagefter " + JSON.stringify(lin37b));
     } finally { mailOutFilterKlar = fk37; }
     await lukNy27(); mailOutKladdeRyd(); mailOutFilterNul(); CUSTOMERS = Cg32; await V(300);
+    /* 38 · SENDUAF (Chef 2/1): svaret på »Send« går tabt, og hentningen bagefter fejler også → næste Send i samme ark, efter luk, efter genindlæsning og mens serveren er halvvejs: højst én mail pr. adresse.
+       Den falske server er v10: rækken i mail_outlook (id, emne, tekst, antal, sendt_at) laves før den første mail; ét spor pr. modtager (sendt_at eller fejl); svaret er { ok, sendt, sprunget, fejl }. */
+    var Cg38 = CUSTOMERS, Z = []; for (var i38 = 1; i38 <= 10; i38++) Z.push({ id: "z" + i38, kunde: "Butik " + i38, kontaktperson: ["Anne", "Ole", "Lise", "Jens"][i38 % 4] + " Efternavn" + i38, email: "z" + i38 + "@eksempel.dk", status: "Kunde" });
+    CUSTOMERS = C.concat(Z); MO.paa = true; MO.mails = []; MO.spor = [];
+    var FIK = {}, inv38 = sb.functions.invoke, server38 = { mode: "ok", doed: 0 };
+    sb.functions.invoke = async function (navn, o) { var bd = (o && o.body) || {}; if (navn !== "mail-outlook" || bd.art) return inv38(navn, o); kald.push(["invoke", navn, "send"]);
+      var ids = (bd.kontakter || []).map(String); if (server38.mode === "ingen") return { data: null, error: { message: "Failed to fetch" } };   /* kaldet nåede aldrig frem */
+      var mid = "mo" + (MO.mails.length + 1), nu = new Date().toISOString(); MO.mails.unshift({ id: mid, emne: bd.emne, tekst: bd.tekst, til: bd.til, sendt_at: nu, antal: ids.length });
+      var grense = server38.mode === "halv" ? 4 : server38.mode === "doed" ? server38.doed - 1 : ids.length;
+      ids.forEach(function (id, j) { var c = CUSTOMERS.find(function (x) { return x.id === id; }) || {}; if (j < grense) { FIK[id] = (FIK[id] || 0) + 1; MO.spor.push({ mail_id: mid, kontakt_id: id, email: c.email, sendt_at: nu, fejl: null }); }
+        else if (server38.mode === "doed" && j === grense) { FIK[id] = (FIK[id] || 0) + 1; MO.spor.push({ mail_id: mid, kontakt_id: id, email: c.email, sendt_at: null, fejl: null }); } });   /* død ved nr. N: mailen kan være gået, men sendt_at blev aldrig sat */
+      if (server38.mode === "ok") return { data: { ok: true, sendt: ids.length, sprunget: {}, fejl: 0 }, error: null };
+      return { data: null, error: { message: "Failed to fetch" } }; };
+    var send38 = async function () { try { return await ARK.gem(document.getElementById("arkTekst").value, "udvalgte"); } catch (e) { return "!" + String(e && e.message || e).replace(/^!/, ""); } };
+    var ny38 = async function (emne) { mailOutNyArk(); await V(900); MAILOUT_TOK = Z.map(function (c) { return { a: "person", id: c.id }; }); mailOutTilSync(); mailOutUdvTegn(); await V(300); skrivMail(emne, "Hej {fornavn},\n\nSendt én gang."); await V(400); };
+    var ældre38 = function (ms) { MO.mails.forEach(function (m) { m.sendt_at = new Date(new Date(m.sendt_at).getTime() - ms).toISOString(); }); MO.spor.forEach(function (x) { if (x.sendt_at) x.sendt_at = new Date(new Date(x.sendt_at).getTime() - ms).toISOString(); }); if (MAILOUT_SEND_UAF) MAILOUT_SEND_UAF.t -= ms; try { var kk = JSON.parse(localStorage.getItem("energida_nymail_kladde") || "null"); if (kk && kk.su) { kk.su.t -= ms; localStorage.setItem("energida_nymail_kladde", JSON.stringify(kk)); } } catch (e) {} };
+    var maks38 = function () { return Object.keys(FIK).reduce(function (m, k) { return Math.max(m, FIK[k]); }, 0); };
+    var nulstil38 = async function () { await lukNy27(); mailOutKladdeRyd(); MO.mails = []; MO.spor = []; MO.fejl = false; FIK = {}; server38.mode = "ok"; MAILOUT_SEND_UAF = null; };
+    var veje38 = ["samme ark", "efter luk", "efter genindlæsning"];
+    for (var v38 = 0; v38 < veje38.length; v38++) { await nulstil38(); await ny38("Tabt send " + v38);
+      server38.mode = "alle"; MO.fejl = true; var s1 = await send38(); server38.mode = "ok";   /* alle 10 fik den, men svaret og hentningen bagefter gik tabt */
+      if (v38 === 1) { await luk30.kryds(); await V(500); mailOutNyArk(); await V(1400); }
+      if (v38 === 2) { try { arkLuk(true); } catch (e) {} MAILOUT_SEND_UAF = null; MAILOUT_DATA = null; await V(300); mailOutNyArk(); await V(1400); }
+      var n0 = kald.length, s2 = await send38(); MO.fejl = false; var s3 = await send38();
+      var nye = kald.slice(n0).filter(function (x) { return x[2] === "send"; }).length;
+      ok(/^!/.test(s1) && /Vi ved ikke, om mailen er sendt\. Prøv igen om lidt\./.test(s2) && /^Mailen er sendt til 10\.$/.test(s3) && nye === 0 && maks38() === 1 && !mailOutKladdeLaes(), "38 · " + veje38[v38] + ": tabt svar + tabt hentning → Send igen gav ikke »Vi ved ikke«, så »Mailen er sendt til 10.« uden en ny afsendelse: " + JSON.stringify([s1, s2, s3]) + " nye kald " + nye + ", højst " + maks38() + " pr. adresse");
+    }
+    /* mens serveren er halvvejs: »Vent et øjeblik«, intet sendes */
+    await nulstil38(); await ny38("Halvvejs"); server38.mode = "halv"; var h1 = await send38(); server38.mode = "ok"; var n1 = kald.length, h2 = await send38();
+    ok(/Mailen er ved at blive sendt\. Vent et øjeblik\./.test(h2) && kald.length === n1 && maks38() === 1, "38 · halvvejs: næste Send sagde ikke »Mailen er ved at blive sendt. Vent et øjeblik.«, eller der blev sendt igen: " + JSON.stringify([h1, h2]) + " højst " + maks38());
+    /* kaldet nåede aldrig frem: rækken findes ikke — hun venter 150 s, så er hun fri */
+    await nulstil38(); await ny38("Nåede ikke frem"); server38.mode = "ingen"; await send38(); server38.mode = "ok"; var i1 = await send38(); ældre38(151000); var n2 = kald.length, i2 = await send38();
+    ok(/Vent et øjeblik/.test(i1) && /^Mailen er sendt/.test(i2) && kald.length === n2 + 1 && maks38() === 1, "38 · ingen række: ventede ikke de 150 s, eller sendte ikke bagefter: " + JSON.stringify([i1, i2]));
+    /* døde ved nr. 4 af 10, 160 s senere: 1–3 valgt fra som sendt, 4 som ikke bekræftet, kun 5–10 får den */
+    await nulstil38(); await ny38("Død ved 4"); server38.mode = "doed"; server38.doed = 4; await send38(); server38.mode = "ok"; ældre38(160000);
+    var n3 = kald.length, ids3 = null, invG = sb.functions.invoke; sb.functions.invoke = async function (navn, o) { if (navn === "mail-outlook" && !((o && o.body) || {}).art) ids3 = ((o && o.body) || {}).kontakter; return invG(navn, o); };
+    var d1 = await send38(); sb.functions.invoke = invG;
+    var vd = mailOutVurder(mailOutKontakter("udvalgte")), g4 = (vd.foer.find(function (x) { return x.c.id === "z4"; }) || {}).grund;
+    ok(JSON.stringify((ids3 || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1 && /Kan ikke bekræftes\. Se i Sendt i Outlook\./.test(String(g4 || "")), "38 · død ved nr. 4: ikke kun 5–10 fik mailen, eller nr. 4 står ikke som »Kan ikke bekræftes. Se i Sendt i Outlook.«: " + JSON.stringify(ids3) + " " + JSON.stringify(g4) + " " + d1);
+    /* rettet tekst efter det tabte svar: hun får først at vide, at den første blev sendt til 10 */
+    await nulstil38(); await ny38("Rettet"); server38.mode = "alle"; MO.fejl = true; await send38(); MO.fejl = false; server38.mode = "ok"; skrivMail("Rettet", "Hej {fornavn},\n\nRettet efter det tabte svar."); await V(300); var n4 = kald.length, e1 = await send38();
+    ok(/Den første mail blev sendt til 10\./.test(e1) && kald.length === n4, "38 · rettet tekst: hun fik ikke at vide, at den første blev sendt til 10, før der blev sendt igen: " + e1);
+    sb.functions.invoke = inv38; await nulstil38(); MO.paa = false; CUSTOMERS = Cg38; await V(300);
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
