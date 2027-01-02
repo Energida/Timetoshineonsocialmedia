@@ -581,7 +581,7 @@ setTimeout(async function () {
     var vd = mailOutVurder(mailOutKontakter("udvalgte")), g4 = (vd.foer.find(function (x) { return x.c.id === "z4"; }) || {}).grund;
     ok(JSON.stringify((ids3 || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1 && /Kan ikke bekræftes\. Se i Sendt i Outlook\./.test(String(g4 || "")), "38 · død ved nr. 4, 430 s: ikke kun 5–10 fik mailen, eller nr. 4 står ikke som »Kan ikke bekræftes. Se i Sendt i Outlook.«: " + JSON.stringify(ids3) + " " + JSON.stringify(g4) + " " + d1);
     /* PLANFRISK: død ved nr. 4 af 10 → Planlæg → planens kontakter er præcis nr. 5–10 */
-    await nulstil38(); await ny38("Plan efter død"); server38.mode = "doed"; server38.doed = 4; await send38(); server38.mode = "ok"; ældre38(430000);
+    await nulstil38(); await ny38("Plan efter død"); server38.mode = "doed"; server38.doed = 4; MO.fejl = true; await send38(); MO.fejl = false; server38.mode = "ok"; ældre38(430000);   /* hentningen efter Send fejlede: kun afklaringen ser, hvem der har fået den */
     var pl0 = PLAN.length; if (knapP()) { knapP().click(); await V(300); } var mpD = document.getElementById("mpDag"), mpK = document.getElementById("mpKl"); if (mpD) mpD.value = "2027-01-04"; if (mpK) mpK.value = "08:00"; var mpG = document.getElementById("mpGem"); if (mpG) { mpG.click(); await V(900); }
     var pny = PLAN.slice(pl0).filter(function (x) { return x.emne === "Plan efter død"; })[0];
     ok(pny && JSON.stringify((pny.kontakter || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1, "38 · PLANFRISK: planen efter »død ved nr. 4« går ikke kun til nr. 5–10: " + JSON.stringify(pny ? pny.kontakter : null));
