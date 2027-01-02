@@ -408,6 +408,36 @@ setTimeout(async function () {
     ok(!fk30 || (fGemt30 && !localStorage.getItem(fk30)), "30 · »Jeg har set noget fedt« opfører sig ikke som før (kladde " + fk30 + ", gemt " + fGemt30 + ", efter luk " + (fk30 ? localStorage.getItem(fk30) : "") + ")");
     ok(!!fk30, "30 · »Jeg har set noget fedt« har ingen kladde at måle på");
     await V(300);
+    /* 32 · KLADDEUDE (Chef 2/1, LÆST): præcis de samme id'er i det, Send ville sende, før luk og efter åbn — liste med tre fjernede, liste med filter, begge dele, enkeltpersoner, en liste med en slettet kontakt; kryds og genindlæsning */
+    var Cg32 = CUSTOMERS, M32 = []; for (var i32 = 1; i32 <= 45; i32++) M32.push(Object.assign({ id: "r" + i32, kunde: "Butik " + i32, kontaktperson: ["Anne", "Ole", "Lise", "Jens"][i32 % 4] + " Efternavn" + i32, email: "r" + i32 + "@eksempel.dk", status: "Kunde" }, i32 % 2 ? {} : { status: "Lead", source: "Gamle kunder" }));
+    CUSTOMERS = C.concat(M32); await V(200);
+    var liste32 = function () { var u = []; for (var j = 1; j <= 45; j++) u.push("r" + j); return u; };
+    var sender32 = function () { try { return mailOutVurder(mailOutKontakter("udvalgte")).faar.map(function (c) { return String(c.id); }).sort().join(","); } catch (e) { return "fejl:" + e.message; } };
+    var sag32 = [
+      { n: "liste med tre fjernede", tok: [{ a: "liste", v: "Forårsliste", ids: liste32() }], ude: ["r3", "r10", "r21"] },
+      { n: "liste med filter", tok: [{ a: "liste", v: "Forårsliste", ids: liste32() }], fl: [{ felt: "status", op: "ikke", vaerdi: "Lead" }] },
+      { n: "liste med fjernede og filter", tok: [{ a: "liste", v: "Forårsliste", ids: liste32() }], ude: ["r3", "r7", "r11"], fl: [{ felt: "status", op: "ikke", vaerdi: "Lead" }] },
+      { n: "enkeltpersoner", tok: ["r1", "r2", "r5", "r9"].map(function (i) { return { a: "person", id: i }; }), ude: [] },
+      { n: "liste med en slettet kontakt", tok: [{ a: "liste", v: "Forårsliste", ids: liste32() }], ude: ["r4"], slet: "r13" }];
+    for (var v32 = 0; v32 < 2; v32++) { var maade32 = v32 ? "genindlæsning" : "kryds";
+      for (var k32 = 0; k32 < sag32.length; k32++) { var sg = sag32[k32]; CUSTOMERS = C.concat(M32); mailOutKladdeRyd(); await lukNy27(); mailOutKladdeRyd();
+        mailOutNyArk(); await V(900); MAILOUT_TOK = JSON.parse(JSON.stringify(sg.tok)); mailOutTilSync(); mailOutUdvTegn(); await V(200);
+        (sg.ude || []).forEach(function (i) { mailOutTagUd(i); }); if (sg.fl) await saet28(JSON.parse(JSON.stringify(sg.fl)));
+        skrivMail("Kladde 32 " + k32, "Hej {fornavn},\n\nEn mail med udvalgte."); await V(400);
+        var foer32 = sender32(), nFoer = foer32.split(",").length;
+        if (v32) { try { arkLuk(true); } catch (e) {} MAILOUT_TIL_UDE = {}; mailOutFilterNul(); MAILOUT_TOK = []; MAILOUT_UDV = []; } else { await luk30.kryds(); } await V(500);
+        if (sg.slet) CUSTOMERS = CUSTOMERS.filter(function (c) { return c.id !== sg.slet; });
+        kvit.length = 0; mailOutNyArk(); await V(1600);
+        var efter32 = sender32(), forv32 = sg.slet ? foer32.split(",").filter(function (i) { return i !== sg.slet; }).join(",") : foer32;
+        var udeOk = (sg.ude || []).every(function (i) { return efter32.split(",").indexOf(i) < 0; });
+        ok(efter32 === forv32 && udeOk && ((sg.ude || []).length || sg.fl ? nFoer < 45 : nFoer === (sg.tok.length === 1 ? 45 : sg.tok.length)), "32 · " + maade32 + ", " + sg.n + ": Send ville ikke sende præcis de samme id'er efter åbn (" + nFoer + " før, " + (efter32 ? efter32.split(",").length : 0) + " efter" + (efter32 !== forv32 ? "; forskel: " + forv32.split(",").filter(function (i) { return efter32.split(",").indexOf(i) < 0; }).concat(efter32.split(",").filter(function (i) { return forv32.split(",").indexOf(i) < 0; }).map(function (i) { return "+" + i; })).slice(0, 6).join(" ") : "") + ")");
+      } }
+    /* en regel, der ikke kan gendannes (kolonnen findes ikke mere): modtagerne kommer ikke med, og kvitteringen siger det */
+    CUSTOMERS = C.concat(M32); await lukNy27(); mailOutKladdeRyd();
+    mailOutNyArk(); await V(900); MAILOUT_TOK = [{ a: "liste", v: "Forårsliste", ids: liste32() }]; mailOutTilSync(); await saet28([{ felt: "x_forsvundet32", op: "ikke", vaerdi: "Nord" }]); skrivMail("Kladde 32 regel", "Hej {fornavn},\n\nRegel."); await V(400);
+    await luk30.kryds(); await V(500); kvit.length = 0; mailOutNyArk(); await V(1600);
+    ok(sender32() === "" && kvit.some(function (x) { return /Kladden er hentet\. Vælg modtagerne igen\./.test((x && x.t) || x); }) && /Kladde 32 regel/.test((document.getElementById("arkTitel") || {}).value || ""), "32 · en regel, der ikke kan gendannes, gav modtagere eller sagde ikke »Vælg modtagerne igen.«: " + (sender32().split(",").length) + " " + JSON.stringify(kvit));
+    await lukNy27(); mailOutKladdeRyd(); mailOutFilterNul(); CUSTOMERS = Cg32; await V(300);
     /* 31 · PLANID (Chef 2/1, fundet af Ny kunde): tabt svar + tabt kontrol → luk/genindlæs → åbn → Planlæg giver præcis ÉN plan; rettet tekst åbner Ret; »Slet« og »Send nu« tjekker serveren først */
     mailOutKladdeRyd();
     var antal31 = function (e) { return PLAN.filter(function (x) { return x.emne === e; }).length; };
