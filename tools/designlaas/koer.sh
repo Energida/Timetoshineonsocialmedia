@@ -3654,6 +3654,15 @@ for KFTB in "390 844" "1200 800" "1440 940"; do
   echo "${UDKFT:-SELE KLADDEFORTRYD FEJL $1: ingen maaling}"
   echo "$UDKFT" | grep -q "SELE KLADDEFORTRYD OK $1" || HERO_OK=0
 done
+# PLANFORSIDE (Chef 2/1, maalt af Ny kunde): Mails' forside siger det samme om en planlagt mail som »Alle sendte mails« (mailOutPlanEfter); intet over kanten. probe-planforside.js paa 390 og 1200.
+cp "$ROD/tools/designlaas/probe-planforside.js" "$MAAL/probe-planforside.js"   # KODEFIL: proeven som fil, ikke i adressen
+for PFSB in "390 844" "1200 800"; do
+  set -- $PFSB
+  RAAPFS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-planforside.js" 2>&1)
+  UDPFS=$(echo "$RAAPFS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PLANFORSIDE')
+  echo "${UDPFS:-SELE PLANFORSIDE FEJL $1: ingen maaling}"
+  echo "$UDPFS" | grep -q "SELE PLANFORSIDE OK $1" || HERO_OK=0
+done
 # MAILFINDESIKKE (Chef 1/1; Ny kunde maalte ved 1200: nettet roeg, og »Mailen findes ikke.« stod om en mail, der fandtes): en fejlet hentning toemmer aldrig det hentede,
 # »Mailen findes ikke.« kun naar basen har svaret, ellers husets »Kunne ikke hentes. Proev igen om lidt.«; uden de afmeldte taelles ingen som »faar mailen«; nyhedsbrevet uden afmeldte. probe-mailfindes.js paa 390 og 1200.
 cp "$ROD/tools/designlaas/probe-mailfindes.js" "$MAAL/probe-mailfindes.js"   # KODEFIL: proeven som fil, ikke i adressen
