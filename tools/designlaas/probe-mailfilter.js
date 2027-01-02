@@ -239,7 +239,7 @@ setTimeout(async function () {
     CRM_ADR_LOFTE = null; CRM_ADR = {}; CRM_INFO_LOFTE = null; CRM_RK = {}; CUSTOMERS = C;
     try { arkLuk(true); } catch (e) {} await V(250); mailOutNyArk(); await V(900);
     var vaerdier21 = async function (navn) { try { crmPopLuk(); } catch (e) {} await V(150); await mailOutFilterNy(document.querySelector("#mailoutFl .crm2-plusf")); await V(600);
-      var f = [].find.call(document.querySelectorAll("#crmPop .crm2-it-tekst"), function (b) { return ren(b.textContent) === navn; }); if (!f) return ["(intet felt " + navn + ": " + [].map.call(document.querySelectorAll("#crmPop .crm2-it-tekst"), function (b) { return ren(b.textContent); }).join("|") + ")"]; await klik(f); await V(500);
+      var f = [].find.call(document.querySelectorAll("#crmPop .crm2-it-tekst"), function (b) { return ren(b.textContent) === navn; }); if (!f) return ["(intet felt " + navn + ": " + [].map.call(document.querySelectorAll("#crmPop .crm2-it-tekst"), function (b) { return ren(b.textContent); }).join("|") + ")"]; try { f.scrollIntoView({ block: "nearest" }); } catch (e) {} await V(150); await klik(f); await V(500);   /* som Ida: listen rulles, til feltet kan ses (ved 390 ligger »Postnummer« under listens synlige del) */
       var l = [].map.call(document.querySelectorAll("#crmPop .crm2-it[data-v]"), function (e) { return e.getAttribute("data-v"); });
       if (!l.length) l.push("(boksen: " + ren((document.getElementById("crmPop") || {}).textContent || "ingen").slice(0, 160) + " · rækker: " + Object.keys(CRM_RK || {}).filter(function (k) { return /mf[345]$/.test(k); }).map(function (k) { return k + "=" + CRM_RK[k].postnr + "/" + CRM_RK[k].by; }).join(",") + ")");
       return l; };
