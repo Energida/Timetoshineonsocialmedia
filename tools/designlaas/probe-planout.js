@@ -23,7 +23,7 @@ setTimeout(async function () {
       { id: "p3", kunde: "Caféen", kontaktperson: "Lise Berg", email: "lise@eksempel.dk", status: "Kunde" }];
     CUSTOMERS = C; MAILOUT_KLAR = true;
     /* prøvens egen mail_outlook_plan: kun det, appen må (select, insert, update med filtre) */
-    var PLAN = [], planFejl = false, tabt = 0;   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
+    var PLAN = [], planFejl = false, tabt = 0, forsinket = 0, SEN = [];   /* forsinket: indsættelsen når først basen EFTER kontrollen (svaret tabt, rækken ikke der endnu) — SEN lægges i PLAN bagefter */   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
     var tabel = function (t) {
       var q = { op: "select", rad: null, f: [] };
       var pass = function (r) { return q.f.every(function (x) { var v = r[x[1]]; if (x[0] === "eq") return String(v) === String(x[2]); if (x[0] === "neq") return String(v) !== String(x[2]); if (x[0] === "in") return x[2].map(String).indexOf(String(v)) > -1; if (x[0] === "gt") return String(v) > String(x[2]); return true; }); };
@@ -31,6 +31,7 @@ setTimeout(async function () {
         var svar;
         if (t !== "mail_outlook_plan") svar = { data: q.op === "select" ? [] : null, error: null };
         else if (planFejl) svar = { data: null, error: { message: "Failed to fetch" } };
+        else if (forsinket > 0 && q.op === "insert") { forsinket--; SEN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
         else if (tabt > 0 && (q.op === "insert" || q.op === "select")) { tabt--; if (q.op === "insert" && !PLAN.some(function (x) { return x.id === q.rad.id; })) PLAN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
         else if (q.op === "insert") { var r = Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad))); if (PLAN.some(function (x) { return x.id === r.id; })) svar = { data: null, error: { code: "23505", message: "duplicate key" } }; else { PLAN.push(r); kald.push(["insert", r.id]); svar = { data: [{ id: r.id }], error: null }; } }
         else if (q.op === "update") { var ram = PLAN.filter(pass); ram.forEach(function (r) { Object.assign(r, JSON.parse(JSON.stringify(q.rad))); }); kald.push(["update", ram.length, Object.keys(q.rad).join(",")]); svar = { data: ram.map(function (r) { return { id: r.id, send_kl: r.send_kl }; }), error: null }; }
@@ -490,6 +491,15 @@ setTimeout(async function () {
     ok(vA34 && tid34("Tid A") === "1:2027-01-04T09:00:00.000Z" && kvit.some(function (x) { return /kl\. 10\.00/.test((x && x.t) || x); }), "34 · A samme ark, ny tid efter tabt svar: ikke én plan med den nye tid og kvittering med kl. 10.00: " + tid34("Tid A") + " " + JSON.stringify(kvit) + " " + JSON.stringify(besk.slice(-2)));
     await lukNy27(); mailOutKladdeRyd(); var vB34 = await tabtPlan31("Tid B"); await igen34("11:00", 2); arkLuk(); await V(400); kvit.length = 0; besk.length = 0; mailOutNyArk(); await V(1600);
     ok(vB34 && tid34("Tid B") === "1:2027-01-04T10:00:00.000Z" && kvit.some(function (x) { return /kl\. 11\.00/.test((x && x.t) || x); }) && !besk.some(function (x) { return /allerede planlagt/.test(x); }) && !mailOutKladdeLaes(), "34 · B ny tid, svaret tabt igen, luk → åbn: planen blev ikke flyttet og læst tilbage: " + tid34("Tid B") + " " + JSON.stringify(kvit) + " " + JSON.stringify(besk));
+    await lukNy27(); mailOutKladdeRyd();
+    /* 35 · SENSVAR (Chef 2/1): findes planen ikke ved kontrollen lige efter et tabt svar, bliver den stående som uafklaret — når den forsinkede plan så når frem, sender »Send nu« ikke en gang til */
+    await lukNy27(); mailOutKladdeRyd(); mailOutNyArk(); await V(900); MAILOUT_TOK = [{ a: "person", id: "p1" }]; mailOutTilSync(); mailOutUdvTegn(); await V(200); skrivMail("Sen plan", "Hej {fornavn},\n\nForsinket."); await V(300);
+    if (knapP()) { knapP().click(); await V(400); } var g35 = document.getElementById("mpGem"); if (g35) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; forsinket = 1; g35.click(); await V(900); } forsinket = 0; try { mailsBeskaerLuk(); } catch (e) {} await V(200);
+    var uaf35 = MAILOUT_PLAN_UAF; while (SEN.length) PLAN.push(SEN.shift());   /* det forsinkede svar når frem */
+    besk.length = 0; kald.length = 0; var kv35 = document.getElementById("arkKvit");
+    if (pille() && !pille().disabled) { pille().click(); await V(700); var ja35 = [].filter.call(document.querySelectorAll("button"), function (b) { return synlig(b) && /^Send( til \d+)?$/.test(ren(b.textContent)) && !b.classList.contains("ark-send-pille"); })[0]; if (ja35) { ja35.click(); await V(900); } }
+    var sendt35 = kald.some(function (x) { return x[0] === "invoke" && x[1] === "mail-outlook" && !/^(svar|retur|samtaler|status|proeve)$/.test(x[2]); }), sagt35 = besk.concat([kv35 ? ren(kv35.textContent) : ""]).some(function (x) { return /allerede planlagt.*Intet er sendt/.test(x); });
+    ok(g35 && uaf35 && !sendt35 && sagt35 && PLAN.filter(function (x) { return x.emne === "Sen plan"; }).length === 1, "35 · efter »findes ikke« ved kontrollen sendte »Send nu« alligevel, da den forsinkede plan nåede frem: uafklaret " + uaf35 + ", sendt " + sendt35 + ", sagt " + sagt35 + " " + JSON.stringify(besk));
     await lukNy27(); mailOutKladdeRyd();
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
