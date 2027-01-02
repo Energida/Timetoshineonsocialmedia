@@ -114384,23 +114384,59 @@ function mailsNyKontakt(m, st) {
   return '<button type="button" class="mails-kontakt" role="switch" aria-checked="' + (st.til ? "true" : "false") + '"' + (st.laast ? ' disabled aria-disabled="true"' : '') + ' aria-label="' + esc((st.til ? "Slå " : "Tænd ") + m.navn + (st.til ? " fra" : "")) + '" onclick="event.stopPropagation();mailsAktivSkift(\'' + m.id + '\')" onkeydown="event.stopPropagation()"><span class="mails-sw"><i></i></span></button>';
 }
 function mailsNyHtml() {
-  setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailsNySendt"); if (h && !MAILS_SIDE) h.outerHTML = mailsNySendtHtml(); return mailOutSvarHent(); }); }, 0);
+  setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailsNySendt"); if (h && !MAILS_SIDE) { h.outerHTML = mailsNySendtHtml(); if (MAILSLET_TIL) { try { const h2 = document.getElementById("mailsNySendt"); if (h2) bf3Swipe(h2); } catch (e) {} } } return mailOutSvarHent(); }); }, 0);
   const afd = function (o, ind, kl, id) { return '<section class="mailout-afd ' + kl + '"' + (id ? ' id="' + id + '"' : '') + '><h3 class="mailout-afd-o">' + esc(o) + '</h3>' + ind + '</section>'; };
   const auto = mailsListe().filter(function (m) { return !mailsSkjult(m); }).map(function (m) { const st = mailsNyStatus(m);
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + (mailsKanSlettes(m) && bf3Tlf() ? ' data-slet="mailsAutoSlet(\'' + m.id + '\',true)"' : '') + ' onclick="mailsAabn(\'' + m.id + '\')" onkeydown="if(event.key===\'Enter\')mailsAabn(\'' + m.id + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || m.udl || "") + '</div></div>'
       + '<div class="mailsny-st' + (st.s === "Kører" ? ' paa' : '') + '">' + esc(st.s) + '</div>' + mailsNyKontakt(m, st) + MAILS_VINK + '</div>'; }).join("");
   const mere = [["Nyhedsbrev", "Hvad skal jeg poste? · tilmeldte", "mailsSide('nyhed')"], ["Rapporter", "De mails, du selv får", "mailsSide('rapporter')"], ["Signatur", "Billederne i din Outlook-signatur", "mailsSide('outlook')"]]
     .concat(mailsEgne().length ? [["Kladder", mailsEgne().length + (mailsEgne().length === 1 ? " kladde" : " kladder"), "mailsSide('egne')"]] : [])
-    .concat((function () { const n = mailsListe().filter(mailsSkjult).length; return n ? [["Slettede", n + (n === 1 ? " mail" : " mails"), "mailsSide('slettede')"]] : []; })())
+    .concat((function () { const n = mailsListe().filter(mailsSkjult).length + mailOutSlettede().length; return n ? [["Slettede", n + (n === 1 ? " mail" : " mails"), "mailsSide('slettede')"]] : []; })())
     .map(function (x) { return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="' + x[2] + '"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(x[0]) + '</div><div class="mailout-r-s">' + esc(x[1]) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
   return '<div class="mailout mailsny">' + mailsNySendtHtml() + afd("Automatiske mails", auto, "mailsny-auto") + afd("Mere", mere, "mailsny-mere") + '</div>';
 }
+/* MAILSLET (Ida 30/12 via Chef: »jeg kan ikke arbejde i systemet. Jeg kan for eksempel ikke slette denne her mails.«): SLUKKET til Idas klik på det byggede (billeder 1200 og 390).
+   Tændt: en sendt mail kan slettes som de automatiske (MAILSSLET 24/12): telefonen swipe mod venstre på forsiden og under »Alle sendte mails«, computeren den grå Slet nederst på mailens side
+   med »Slet mailen?«. Slet SKJULER kun mailen: id'et gemmes i mail_tekster.sendtSkjult (kun id'er), læst frisk før gem, så to vinduer ikke skriver hinanden væk. Intet slettes i mail_outlook
+   eller mail_spor, så links i mails, folk allerede har fået, virker stadig, og CRM's »Sidste aktivitet« passer. Gendan står under »Slettede«. En afvist gem siges, og mailen bliver stående.
+   »Mailen« viser det, modtageren fik: »Hej {fornavn},« flettet med den første modtagers fornavn (mail_spor.navn er netop det fornavn, mail-outlook flettede). Spærre: MAILSLET. */
+let MAILSLET_TIL = false;
+function mailOutSkjulte() { return MAILSLET_TIL ? ((((MAILS_GEMT || {}).sendtSkjult) || []).map(String)) : []; }
+function mailOutErSkjult(id) { return mailOutSkjulte().indexOf(String(id)) >= 0; }
+function mailOutSynlige(D) { const s = mailOutSkjulte(); return ((D && D.mails) || []).filter(function (m) { return s.indexOf(String(m.id)) < 0; }); }
+function mailOutSlettede() { const s = mailOutSkjulte(); return s.length ? ((MAILOUT_DATA && MAILOUT_DATA.mails) || []).filter(function (m) { return s.indexOf(String(m.id)) >= 0; }) : []; }
+function mailOutSletAttr(m) { return MAILSLET_TIL && bf3Tlf() ? ' data-slet="mailOutSlet(\'' + esc(String(m.id)).replace(/'/g, "") + '\',true)"' : ''; }
+async function mailOutSkjul(id, skjul) {   /* MAILVAERN: læst frisk lige før gem, kun listen over skjulte id'er rettes */
+  return await mailsGemRet(function (ny) { const l = (Array.isArray(ny.sendtSkjult) ? ny.sendtSkjult : []).map(String).filter(function (x) { return x !== String(id); }); if (skjul) l.push(String(id)); ny.sendtSkjult = l; }, true);   /* læst tilbage som de automatiske mails' Skjul */
+}
+function mailOutSlet(id, direkte) {
+  if (!MAILSLET_TIL) return; const m = ((MAILOUT_DATA && MAILOUT_DATA.mails) || []).find(function (x) { return String(x.id) === String(id); }); if (!m) return;
+  const gor = async function () {
+    let vist = null;
+    await kvitBevist(mailOutSkjul(id, true), function (t, fejl) { vist = [t, fejl]; }, "Slettet.", "Mailen kunne ikke slettes. Prøv igen.");
+    if (vist[1]) { husBesked(vist[0]); await mailsTegn(); return; }
+    if (String(MAILOUT_AABEN) === String(id)) MAILOUT_AABEN = "";
+    await mailsTegn();
+    try { husKvit(vist[0], function () { mailOutSkjul(id, false).then(function (ok) { if (!ok) husBesked("Mailen kunne ikke gendannes. Prøv igen."); mailsTegn(); }); }); } catch (e) {}
+  };
+  if (direkte) { gor(); return; }
+  arkSpoerg({ titel: "Slet mailen?", tekst: "»" + esc(m.emne || "Uden emne") + "« flyttes til Slettede.", jaTekst: "Slet", nejTekst: "Annuller", ja: gor });
+}
+async function mailOutGendan(id) {
+  let vist = null;
+  await kvitBevist(mailOutSkjul(id, false), function (t, fejl) { vist = [t, fejl]; }, "Gendannet.", "Mailen kunne ikke gendannes. Prøv igen.");
+  if (vist[1]) { husBesked(vist[0]); return; }
+  const rest = mailsListe().filter(mailsSkjult).length + mailOutSlettede().length; MAILS_SIDE = rest ? "slettede" : ""; await mailsTegn();
+  try { husKvit(vist[0]); } catch (e) {}
+}
+function mailOutSlettetRk(m) { return '<div class="mailout-r mails-fl"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "Uden emne") + '</div><div class="mailout-r-s">' + esc(mailOutDato(m.sendt_at)) + '</div></div><button type="button" class="dbtn mq-tap mails-gendan" onclick="mailOutGendan(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Gendan</button></div>'; }
+function mailOutFoersteFornavn(rk) { const r = (rk || [])[0]; return r ? String(r.navn || "").trim() : ""; }
 function mailsNySendtHtml() {
-  const D = MAILOUT_DATA || { mails: [], spor: [] }, vis = (D.mails || []).slice(0, 6);
+  const D = MAILOUT_DATA || { mails: [], spor: [] }, syn = mailOutSynlige(D), vis = syn.slice(0, 6);
   const rk = vis.map(function (m) { const t = mailOutTal((D.spor || []).filter(function (r) { return r.mail_id === m.id; }));
-    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsNyAabnSendt(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
+    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + mailOutSletAttr(m) + ' onclick="mailsNyAabnSendt(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
       + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "")) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
-  const alle = (D.mails || []).length > vis.length ? '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsSide(\'outlook\')"><div class="mailout-r-ind"><div class="mailout-r-n">Alle sendte mails</div><div class="mailout-r-s">' + D.mails.length + ' i alt</div></div>' + MAILS_VINK + '</div>' : '';
+  const alle = syn.length > vis.length ? '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsSide(\'outlook\')"><div class="mailout-r-ind"><div class="mailout-r-n">Alle sendte mails</div><div class="mailout-r-s">' + syn.length + ' i alt</div></div>' + MAILS_VINK + '</div>' : '';
   return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + (rk || '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div></div>') + alle + '</section>';
 }
 function mailsNyAabnSendt(id) { MAILS_SIDE = "outlook"; mailsTegn().then(function () { setTimeout(function () { mailOutAabn(id); }, 0); }); }
@@ -114519,7 +114555,7 @@ function nyhHtml() {
 }
 function mailsSideHtml(k) {
   if (k === "outlook" && (MAILS_OUTLOOK_TIL || MAILS_NY_TIL)) return mailOutSideHtml();
-  if (k === "slettede" && MAILSSLET_TIL) { const sl = mailsListe().filter(mailsSkjult); return '<div class="mailout mailsny"><section class="mailout-afd mailsny-slettede"><h3 class="mailout-afd-o">Slettede</h3>' + (sl.length ? sl.map(function (m) { return '<div class="mailout-r mails-fl"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || "") + '</div></div><button type="button" class="dbtn mq-tap mails-gendan" onclick="mailsGendan(\'' + m.id + '\')">Gendan</button></div>'; }).join("") : bf3Tom("Ingen slettede mails.")) + '</section></div>'; }   /* MAILOUTLOOK (og MAILSNY) */
+  if (k === "slettede" && MAILSSLET_TIL) { const sl = mailsListe().filter(mailsSkjult), so = mailOutSlettede(); return '<div class="mailout mailsny"><section class="mailout-afd mailsny-slettede"><h3 class="mailout-afd-o">Slettede</h3>' + ((sl.length || so.length) ? sl.map(function (m) { return '<div class="mailout-r mails-fl"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.navn) + '</div><div class="mailout-r-s">' + esc(m.hvornaar || "") + '</div></div><button type="button" class="dbtn mq-tap mails-gendan" onclick="mailsGendan(\'' + m.id + '\')">Gendan</button></div>'; }).join("") + so.map(mailOutSlettetRk).join("") : bf3Tom("Ingen slettede mails.")) + '</section></div>'; }   /* MAILOUTLOOK (og MAILSNY) */
   if (k === "auto") { mailsLogHent(); return '<div id="mailsDash" class="md">' + mailsDashInd() + '</div>'; }
   if (k === "egne") { const egne = mailsEgne(); return '<div class="mails-liste">' + (egne.length ? egne.map(mailsFliseHtml).join("") : bf3Tom("Ingen mails endnu.")) + '</div>'; }
   if (k === "nyhed") { nyhHent(); return '<div id="nyhHost">' + nyhHtml() + '</div>'; }
@@ -114600,6 +114636,7 @@ async function mailsTegn() {
   MAILS_AABEN = ""; MAILS_RET = null;
   const el = mailsHost(); if (!el) return;
   await mailsHent();
+  if (MAILSLET_TIL && (!MAILS_SIDE || MAILS_SIDE === "slettede") && !MAILOUT_DATA) { try { await mailOutHent(); } catch (e) {} }   /* MAILSLET: Slettede og forsidens tal følger de sendte */
   if (MAILS_SIDE === "rapporter") { try { await rapHent(); } catch (e) {} }   /* v3458: siden tegnes først, når tallene er hentet — ét billede */
   let krop, led, tilbage;
   if (!MAILS_SIDER[MAILS_SIDE] && MAILS_NY_TIL) {
@@ -114798,18 +114835,18 @@ function mailOutBrugIgen(id) {
     try { mailOutEksTegn(); mailOutUdvTegn(); } catch (e) {} }, 120);
 }
 function mailOutSideHtml() {
-  setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailOutHost"); if (h && MAILS_SIDE === "outlook") h.innerHTML = mailOutListeHtml(); return mailOutSvarHent(); }); }, 0);
+  setTimeout(function () { mailOutHent().then(function () { const h = document.getElementById("mailOutHost"); if (h && MAILS_SIDE === "outlook") { h.innerHTML = mailOutListeHtml(); if (MAILSLET_TIL) { try { bf3Swipe(h); } catch (e) {} } } return mailOutSvarHent(); }); }, 0);
   return '<div id="mailOutHost">' + mailOutListeHtml() + '</div>';
 }
 function mailOutListeHtml() {
   const D = MAILOUT_DATA; if (!D) return '';
   if (MAILOUT_AABEN) return mailOutMailHtml(MAILOUT_AABEN);
   /* Låsen 5/12: det, der hører sammen, står i ÉN hvid baggrundsflise med overskriften inde i flisen og rækkerne med streg imellem (Ida 19/12: »hvor er bagrrundsflisen der binder det sammen?«) */
-  return '<div class="mailout"><section class="mailout-afd"><h3 class="mailout-afd-o">Sendte mails</h3>' + (hentStand("mailout") === -1 ? '<div class="bs3-fl bs3-tom mailout-hentfejl-liste" role="status">Kunne ikke hentes. Prøv igen om lidt.</div>' : '') + mailOutPlanRaekker() + D.mails.map(function (m) {
+  return '<div class="mailout"><section class="mailout-afd"><h3 class="mailout-afd-o">Sendte mails</h3>' + (hentStand("mailout") === -1 ? '<div class="bs3-fl bs3-tom mailout-hentfejl-liste" role="status">Kunne ikke hentes. Prøv igen om lidt.</div>' : '') + mailOutPlanRaekker() + mailOutSynlige(D).map(function (m) {
     const t = mailOutTal(D.spor.filter(function (r) { return r.mail_id === m.id; }));
-    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailOutAabn(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
+    return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + mailOutSletAttr(m) + ' onclick="mailOutAabn(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
       + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "") + mailOutPlanEfter(m)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
-  }).join("") + (D.mails.length ? "" : '<div class="mailout-r"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
+  }).join("") + (mailOutSynlige(D).length ? "" : '<div class="mailout-r"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div>') + '</section>' + mailOutSigHtml() + '</div>';
 }
 /* SIGNATUREN (Ida 19/12 via Le Chef: »signaturen skal være ens«): HTML'en er Idas egen 1:1 i mail-outlook; de fem billeder lægger Ida ind her én gang (tabellen mail_signatur, kun admin).
    Mangler ét, sender mail-outlook intet. */
@@ -114875,7 +114912,8 @@ function mailOutMailHtml(id) {
       const c = r.kontakt_id ? ((typeof CUSTOMERS !== "undefined" && CUSTOMERS) || []).find(function (x) { return String(x.id) === String(r.kontakt_id); }) : null, afm = !!(c && c.mail_ok === false);
       const knap = r.svaret_at && r.kontakt_id && !afm ? '<button type="button" class="hu-graa mailout-knap" onclick="mailOutAfmeld(\'' + esc(String(r.kontakt_id)).replace(/'/g, "") + '\')">Afmeld</button>' : '';
       return '<div class="mailout-r' + (r.retur_at ? " mailout-retur-r" : "") + '"' + (r.retur_at && c ? ' data-klik role="button" tabindex="0" onclick="openModal(\'' + esc(String(c.id)).replace(/'/g, "") + '\')"' : '') + '><div class="mailout-r-ind"><div class="mailout-r-n">' + esc((c && (c.kontaktperson || c.kunde)) || r.navn || r.email || "") + '</div><div class="mailout-r-s">' + esc(hvor(r) + (afm ? " · Afmeldt" : "")) + '</div></div>' + knap + '</div>'; }).join(""), "mailout-rk")
-    + afd("Mailen", '<div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-tekst">' + esc(String(m.tekst || "")).replace(/\n/g, "<br>") + '</div>' + (MAILOUT_BRUGIGEN && !MAILOUT_SKAB ? '<div class="ark-chips mailout-skab-sendtrk"><button type="button" class="ark-chip mailout-brugigen" onclick="mailOutBrugIgen(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Brug igen</button></div>' : '') + (MAILOUT_SKAB ? '<div class="ark-chips mailout-skab-sendtrk">' + (MAILOUT_BRUGIGEN ? '<button type="button" class="ark-chip mailout-brugigen" onclick="mailOutBrugIgen(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Brug igen</button>' : '') + '<button type="button" class="ark-chip mailout-skab-gem" onclick="mailSkabGemFelt(\'sendt\',\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Gem som skabelon</button></div><div class="mailout-skab" id="mailoutSkabSendt" hidden></div>' : ''), "mailout-mailen")
+    + afd("Mailen", '<div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-tekst">' + esc(MAILSLET_TIL ? mailOutFlet(m.tekst, mailOutFoersteFornavn(rk)) : String(m.tekst || "")).replace(/\n/g, "<br>") + '</div>' + (MAILOUT_BRUGIGEN && !MAILOUT_SKAB ? '<div class="ark-chips mailout-skab-sendtrk"><button type="button" class="ark-chip mailout-brugigen" onclick="mailOutBrugIgen(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Brug igen</button></div>' : '') + (MAILOUT_SKAB ? '<div class="ark-chips mailout-skab-sendtrk">' + (MAILOUT_BRUGIGEN ? '<button type="button" class="ark-chip mailout-brugigen" onclick="mailOutBrugIgen(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Brug igen</button>' : '') + '<button type="button" class="ark-chip mailout-skab-gem" onclick="mailSkabGemFelt(\'sendt\',\'' + esc(String(m.id)).replace(/'/g, "") + '\')">Gem som skabelon</button></div><div class="mailout-skab" id="mailoutSkabSendt" hidden></div>' : ''), "mailout-mailen")
+    + (MAILSLET_TIL && !bf3Tlf() ? '<button type="button" class="dbtn mq-tap bs3-lang mails-slet-knap mailout-slet" onclick="mailOutSlet(\'' + esc(String(m.id)).replace(/'/g, "") + '\')">' + ((typeof BS_SKRALD_SVG !== "undefined") ? BS_SKRALD_SVG : "") + 'Slet</button>' : '')
     + '</div>';
 }
 /* MAILOUT2 (Ida 21/12: »Der skal systemet så kunne tage deres fornavn … jeg skal kunne se, om de åbner mailen … vigtigst af alt … hvad de klikker på … om de kom ind på hjemmesiden«):

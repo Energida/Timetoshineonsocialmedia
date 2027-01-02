@@ -3798,6 +3798,17 @@ for MVNB in "390 844" "1200 900" "1440 940"; do
   echo "${UDMVN:-SELE MAILVAERN FEJL $1: ingen maaling}" | cut -c1-900
   echo "$UDMVN" | grep -q "SELE MAILVAERN OK [0-9]* $1:" || HERO_OK=0
 done
+# MAILSLET en sendt mail kan slettes og gendannes (slukket, Ida 30/12 via Chef: »jeg kan ikke arbejde i systemet. Jeg kan for eksempel ikke slette denne her mails.«): probe-mailslet.js
+# Opdigtede udsendelser: swipe på telefonen, den grå Slet på computeren, kun skjult i mail_tekster.sendtSkjult (mail_outlook og mail_spor røres aldrig), tallene følger med, Slettede med Gendan,
+# genindlæsning, to vinduer, en afvist gem lader mailen stå, og »Mailen« viser det, modtageren fik. Faldt på 4064.
+KMST=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1], encoding='utf-8').read()))" "$ROD/tools/designlaas/probe-mailslet.js")
+for MSTB in "390 844" "1200 900" "1440 940"; do
+  set -- $MSTB
+  RAAMST=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=60000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kode=$KMST" 2>&1)
+  UDMST=$(echo "$RAAMST" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE MAILSLET' | grep -av 'INFO')
+  echo "${UDMST:-SELE MAILSLET FEJL $1: ingen maaling}" | cut -c1-900
+  echo "$UDMST" | grep -q "SELE MAILSLET OK [0-9]* $1:" || HERO_OK=0
+done
 # AUTOMAIL1 (Idas »Ja, læg dem op slukket« 21/12 via Le Chef): forloeb-mail + uret er lagt op slukket. Appen kender den som afsender for flowets mails
 # (»7 dage uden første lektion« m.fl.), gemmer tidspunktet for tændingen (mail_tekster.<id>.taendt, ellers sender forloeb-mail aldrig) og tæller »kører« med samme regel
 # på overblikket og under Automatiske mails. »48 timer uden adgangskode« er stadig låst (profil-mail kræver den nye login-indgang).
