@@ -422,7 +422,9 @@ Deno.serve(async (req) => {
     if (ids.length > MAKS_KALD) return svar({ fejl: "Højst " + MAKS_KALD + " modtagere ad gangen." }, 400);
     const { data: kontakter, error: kFejl } = await db.from("contacts").select("id,email,status,source,kontaktperson,kunde,mail_ok,spor_ok").in("id", ids);
     if (kFejl) return svar({ fejl: "Kunne ikke læse kontakterne." }, 500);
-    const { data: afm } = await db.from("mail_afmeldt").select("email"); const afmeldt = new Set((afm || []).map((x: any) => String(x.email).toLowerCase()));
+    /* SENDNU-AFMELDT (Chef 2/1): fejler opslaget, sendes INTET, og Ida får det at vide, før nogen række i mail_outlook eller mail_spor er lavet. ALLE afmeldte hentes, side for side (samme funktion som planvejen) */
+    const afmeldt = await hentAfmeldte(db);
+    if (!afmeldt) return svar({ fejl: "Kunne ikke hente de afmeldte. Ingen har fået mailen. Prøv igen." }, 503);
     const sete = new Set<string>();
     for (const k of (kontakter || []) as any[]) {
       const e = String(k.email || "").trim().toLowerCase();

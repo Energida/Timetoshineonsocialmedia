@@ -4,6 +4,8 @@
 // Kun tidsstempler maskeres; id'er er faste (tæller), så også HMAC-underskrifterne i links og pixel sammenlignes.
 // Faldet: en variant af den NYE, hvor »Send nu«s Graph-krop er ændret (saveToSentItems false), skal give forskel.
 // Den gamle udgave ligger fast i tools/mailtekster/fast/mail-outlook-v9.ts.txt og skal have serverens v9-sha256 (målt af Chef 1/1); ellers stopper prøven.
+// SENDNU-AFMELDT (Chef 2/1): linjen, hvor de afmeldte hentes, sammenlignes som »alle afmeldte → antal« (den nye henter side for side); alt andet linje for linje som før.
+//   To nye forløb SKAL falde på v9 og bestå på den nye: »opslaget fejler« (udvalgte, gruppe og proev: intet sendt, ingen række, Idas besked ordret) og »1001 afmeldte« (den afmeldte efter de første 1000 får ikke mailen).
 // Brug: node sendnuens.test.mjs [repo-rod] [gammel index.ts]
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { fileURLToPath, pathToFileURL } from 'url';
 const ROD = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
@@ -41,12 +43,14 @@ function from(t) {
   k.gte = (c, v) => { rec('gte', [c, v]); q.f.push((r) => r[c] != null && r[c] >= v); return k; };
   k.is = (c, v) => { rec('is', [c, v]); q.f.push((r) => r[c] == v); return k; };
   k.not = (c, op, v) => { rec('not', [c, op, v]); q.f.push((r) => r[c] != null); return k; };
-  k.order = (c) => { rec('order', [c]); return k; }; k.limit = (n) => { rec('limit', [n]); return k; };
+  k.order = (c) => { rec('order', [c]); q.ord = c; return k; }; k.limit = (n) => { rec('limit', [n]); q.lim = n; return k; };
   k.single = () => { rec('single', []); q.enkelt = true; return k; }; k.maybeSingle = () => { rec('maybeSingle', []); q.enkelt = true; return k; };
   k.then = (a, b) => Promise.resolve().then(() => { const tab = S.T[t] = S.T[t] || []; const m = (r) => q.f.every((f) => f(r)); let d;
     if (q.op === 'insert') { const r = Object.assign({ id: S.id() }, JSON.parse(JSON.stringify(q.v))); tab.push(r); d = [r]; }
     else if (q.op === 'update') { d = tab.filter(m); d.forEach((r) => Object.assign(r, JSON.parse(JSON.stringify(q.v)))); }
-    else d = tab.filter(m);
+    else { d = tab.filter(m);
+      if (t === 'mail_afmeldt') { if (S.afmFejl) { S.spor.push('db ' + t + ' ' + kald.join('.') + ' → FEJL'); return { data: null, error: { message: 'nede (prøvens indgreb)' } }; }
+        if (q.ord) d = d.slice().sort((x, y) => (x[q.ord] < y[q.ord] ? -1 : 1)); d = d.slice(0, q.lim != null ? Math.min(q.lim, 1000) : 1000); } }   /* som live: højst 1000 rækker pr. kald */
     const kopi = JSON.parse(JSON.stringify(d)); S.spor.push('db ' + t + ' ' + kald.join('.') + ' → ' + d.length);
     if (q.tael) return { data: q.hoved ? null : kopi, count: kopi.length, error: null };
     return { data: q.enkelt ? (kopi[0] || null) : kopi, error: null }; }).then(a, b);
@@ -72,6 +76,24 @@ const SCENARIER = [
   ['Svar (art svar)', () => { const s = nyS(); s.T.mail_spor.push({ id: 's1', mail_id: '00000000-0000-4000-8000-000000000999', email: 'anna.holm@eksempel.invalid', graph_samtale_id: 'sam1', graph_besked_id: '<b1>', svaret_at: null, sendt_at: '2027-01-01T10:00:00Z' }); return s; }, () => ({ art: 'svar', mail_id: '00000000-0000-4000-8000-000000000999' })],
   ['Åbn (art aabn)', () => { const s = nyS(); s.T.mail_spor.push({ id: '00000000-0000-4000-8000-000000000998', mail_id: 'm', email: 'anna.holm@eksempel.invalid', graph_samtale_id: 'sam1', graph_besked_id: '<b1>', svaret_at: '2027-01-01T11:00:00Z', sendt_at: '2027-01-01T10:00:00Z' }); return s; }, () => ({ art: 'aabn', spor_id: '00000000-0000-4000-8000-000000000998' })],
 ];
+const AFMELDT_DEL = /^db mail_afmeldt .* → (\d+)$/;
+const ensLinje = (l) => String(l).replace(AFMELDT_DEL, 'db mail_afmeldt <alle afmeldte> → $1');
+/* SENDNU-AFMELDT: de nye forløb (skal falde på v9, bestå på den nye) */
+const BESKED = 'Kunne ikke hente de afmeldte. Ingen har fået mailen. Prøv igen.';
+async function afmeldtProve(h) {
+  const fund = []; let m = 0; const ok = (b, t) => { m++; if (!b) fund.push(t); };
+  for (const [navn, krop] of [['udvalgte', (T) => ({ emne: 'E', tekst: 'Hej {fornavn}', til: 'udvalgte', kontakter: alleId(T) })], ['gruppe (alle)', (T) => ({ emne: 'E', tekst: 'Hej {fornavn}', til: 'alle', kontakter: alleId(T) })], ['proev', (T) => ({ emne: 'E', tekst: 'T', til: 'udvalgte', kontakter: alleId(T), proev: true })]]) {
+    S = nyS({ afmFejl: true }); const r = await h(new Request('https://x.invalid/', { method: 'POST', headers: { Authorization: 'Bearer ' + JWT }, body: JSON.stringify(krop(S.T)) })); const j = await r.json();
+    const skrev = S.spor.filter((l) => /^db mail_(outlook|spor) .*insert/.test(l)).length, sendt = S.spor.filter((l) => /\/sendMail /.test(l)).length;
+    ok(!sendt && !skrev && j.fejl === BESKED && r.status >= 400, 'opslaget fejler · ' + navn + ': ' + sendt + ' sendt, ' + skrev + ' rækker, svar ' + r.status + ' ' + JSON.stringify(j).slice(0, 120));
+  }
+  S = nyS(); for (let i = 0; i < 1000; i++) S.T.mail_afmeldt.push({ email: 'a' + String(i).padStart(4, '0') + '@eksempel.invalid' }); S.T.mail_afmeldt.push({ email: 'zz-cille@eksempel.invalid' });
+  S.T.contacts.find((k) => k.email === 'cille@eksempel.invalid').email = 'zz-cille@eksempel.invalid';
+  const r = await h(new Request('https://x.invalid/', { method: 'POST', headers: { Authorization: 'Bearer ' + JWT }, body: JSON.stringify({ emne: 'E', tekst: 'Hej {fornavn}', til: 'udvalgte', kontakter: alleId(S.T) }) }));
+  const til = S.spor.filter((l) => /\/sendMail /.test(l)).map((l) => (/"address":"([^"]+)"\}\}\]/.exec(l) || [])[1]).filter(Boolean);
+  ok(r.status === 200 && !til.some((x) => /zz-cille/.test(x)) && til.length >= 1, '1001 afmeldte: den afmeldte efter de første 1000 fik mailen (' + til.join(',') + ')');
+  return { m, fund };
+}
 async function indlaes(navn, kode) { const f = path.join(KOER, 'fn-' + navn + '.ts'); fs.writeFileSync(f, kode.replace('"npm:@supabase/supabase-js@2"', '"./sb.mjs"')); let h = null; globalThis.Deno.serve = (x) => { h = x; }; await import(pathToFileURL(f).href); return h; }
 async function optag(h) {
   const ud = [];
@@ -107,7 +129,7 @@ try {
   const a = await optag(await indlaes('gammel', fs.readFileSync(GAMMEL, 'utf8')));
   const b = await optag(await indlaes('ny', ny));
   const graf = a.filter((l) => /\/sendMail /.test(l)).length;
-  const forskel = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) forskel.push((i + 1) + ': FØR ' + String(a[i]).slice(0, 160) + '\n     EFTER ' + String(b[i]).slice(0, 160));
+  const forskel = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (ensLinje(a[i]) !== ensLinje(b[i])) forskel.push((i + 1) + ': FØR ' + String(a[i]).slice(0, 160) + '\n     EFTER ' + String(b[i]).slice(0, 160));
   if (forskel.length) fejl.push(forskel.length + ' linjer er forskellige:\n' + forskel.slice(0, 6).join('\n'));
   if (a.length < 100 || graf < 8) fejl.push('prøven optog for lidt (' + a.length + ' linjer, ' + graf + ' Graph-afsendelser)');
   console.log('SENDNU-ENS: ' + a.length + ' linjer før, ' + b.length + ' efter, ' + graf + ' Graph-afsendelser med hele kroppen, ' + SCENARIER.length + ' forløb · forskellige linjer: ' + forskel.length);
@@ -115,6 +137,11 @@ try {
   if (ny.split(fra).length !== 2) fejl.push('faldet: stykket i »Send nu« findes ikke præcis én gang — prøven er forældet');
   else { const c = await optag(await indlaes('fald', ny.replace(fra, 'saveToSentItems: false }) });\n    if (r.status !== 202) { fejl++;'))); let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== c[i]) n++;
     if (!n) fejl.push('faldet: en ændret »Send nu«-krop gav ingen forskel'); else console.log('SENDNU-ENS FALD: »saveToSentItems: false« i Send nu gav ' + n + ' forskellige linjer'); }
+  { const hg = await indlaes('gammel-afm', fs.readFileSync(GAMMEL, 'utf8')), hn = await indlaes('ny-afm', ny);
+    const rg = await afmeldtProve(hg), rn = await afmeldtProve(hn);
+    if (!rg.fund.length) fejl.push('SENDNU-AFMELDT: de nye forløb faldt IKKE på v9 — de måler ikke det, de skal');
+    rn.fund.forEach((f) => fejl.push('SENDNU-AFMELDT: ' + f));
+    console.log('SENDNU-AFMELDT: v9 ' + rg.fund.length + ' af ' + rg.m + ' faldt (' + rg.fund.map((f) => f.slice(0, 70)).join(' | ') + ') · ny ' + (rg.m - 0 - rn.fund.length) + ' af ' + rn.m + ' bestået'); }
   if (process.env.SENDNU_UD) { fs.writeFileSync(process.env.SENDNU_UD + '.foer.txt', a.join('\n') + '\n'); fs.writeFileSync(process.env.SENDNU_UD + '.efter.txt', b.join('\n') + '\n'); }
 } catch (e) { fejl.push('prøven stoppede: ' + (e && e.stack || e)); }
 globalThis.setTimeout = setT; fs.rmSync(KOER, { recursive: true, force: true });
