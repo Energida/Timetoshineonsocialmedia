@@ -35,6 +35,7 @@ setTimeout(async function () {
       return k; }; })();
     MAILOUT_DATA = { mails: [], spor: [], sig: [] };
     var TEKST = "Hej {fornavn},\n\nSe introduktionen: https://www.succesfulddetaildrift.dk/intro\n\nKærlig hilsen\nIda";
+    var NK = "energida_nymail_kladde", glK = localStorage.getItem(NK); localStorage.removeItem(NK);   /* KLADDEHUSK (4083): en ny mail henter den gemte kladde — prøven starter og slutter uden kladde */
     mailOutNyArk(); await V(900);
     var ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst");
     ti.value = "Godt nytår"; tx.value = TEKST; tx.dispatchEvent(new Event("input", { bubbles: true }));
@@ -48,7 +49,7 @@ setTimeout(async function () {
     ok(rk && !/kontakt|modtag|ids|email|til"/i.test(JSON.stringify(rk.svar)) && Object.keys(rk.svar[0]).sort().join() === "emne,id,navn,oprettet,rettet,tekst", "1 · skabelonen gemmer andet end navn, emne og tekst: " + (rk && Object.keys(rk.svar[0]).join()));
     try { arkLuk(true); } catch (e) {} await V(300);
     /* 2 · tom mail */
-    mailOutNyArk(); await V(900); document.querySelector("#arkSlor .mailout-skab-k").click(); await V(300);
+    localStorage.removeItem(NK); mailOutNyArk(); await V(900); ok(!(document.getElementById("arkTitel") || {}).value, "2 · den nye mail er ikke tom (kladden fra trin 1 blev hentet)"); document.querySelector("#arkSlor .mailout-skab-k").click(); await V(300);   /* 2 · en TOM mail: kladden fra trin 1 ryddes først */
     var fl = document.querySelectorAll("#mailoutSkab .mailout-skab-fl"); ok(fl.length === 1 && ren(fl[0].querySelector(".bs3-n").textContent) === "Nytår", "2 · listen viser ikke navnet");
     fl[0].querySelector(".mailout-skab-brug").click(); await V(200);
     ti = document.getElementById("arkTitel"); tx = document.getElementById("arkTekst");
@@ -92,6 +93,7 @@ setTimeout(async function () {
     var s3 = LAGER[0].svar[2]; ok(s3 && s3.tekst === TEKST && s3.emne === "Hej igen", "7 · den sendte mail blev ikke gemt ordret");
     host.remove();
   } catch (e) { fejl.push("prøven stoppede: " + (e && e.message || e)); }
+  try { arkLuk(true); if (glK) localStorage.setItem(NK, glK); else localStorage.removeItem(NK); } catch (e) {}
   try { arkLuk(true); } catch (e) {}
   MAILOUT_CRMSEND = false; MAILOUT_TILFILTER = false; MAILOUT_PORTION = false; MAILOUT_RETUR = false; MAILOUT_SKAB = false; sb = gl.sb; CUSTOMERS = gl.C; MAILOUT_KLAR = gl.KLAR; MAILOUT_DATA = gl.D; CRM_TAGS_LOFTE = gl.TL; husKvit = gl.HK;
   ok(!sidefejl.length, "sidefejl: " + sidefejl.slice(0, 2).join(" | "));
