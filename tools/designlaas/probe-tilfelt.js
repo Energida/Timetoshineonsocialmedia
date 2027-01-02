@@ -21,7 +21,7 @@ setTimeout(async function () {
     for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
     await V(1200); try { dagensKortLuk(); } catch (e) {}
     if (typeof mailOutTilHtml !== "function") throw new Error("Til-feltet (TILFELT) er ikke bygget");
-    ok(MAILOUT_CRMSEND === false, "1 · MAILOUT_CRMSEND er ikke slukket i koden");
+    ok(MAILOUT_TILFILTER === true && MAILOUT_PLAN === true && MAILOUT_CRMSEND === true && MAILSLET_TIL === false && MAILOUT_PORTION === false && MAILOUT_RETUR === false && MAILOUT_SKAB === false && MAILOUT_SVARHENT === false && MAILOUT_BRUGIGEN === false, "1 · kontakterne står ikke som i 4083 (Til-feltet, tidspunkt og Send mail fra CRM tændt; slet, portioner, retur, skabeloner, svarhentning og Brug igen slukket): " + JSON.stringify([MAILOUT_TILFILTER, MAILOUT_PLAN, MAILOUT_CRMSEND, MAILSLET_TIL, MAILOUT_PORTION, MAILOUT_RETUR, MAILOUT_SKAB, MAILOUT_SVARHENT, MAILOUT_BRUGIGEN]));   /* 4083 (Chef 2/1): netop de tre kontakter tændt, resten slukket — én forkert værdi vælter prøven */
     var C = [
       { id: "a1", kunde: "Blomsterbutikken", kontaktperson: "Anne Hansen", email: "anne@eksempel.dk", status: "Kunde" },
       { id: "a2", kunde: "Caféen ved Torvet", kontaktperson: "?", email: "cafe@eksempel.dk", status: "Kunde" },
@@ -42,7 +42,7 @@ setTimeout(async function () {
           var c = fra0.call(sb, t); kald0.forEach(function (x) { if (c && typeof c[x[0]] === "function") c = c[x[0]].apply(c, x[1]); }); return Promise.resolve(c).then(a, b); } };
       ["select", "eq", "in", "order", "limit", "not", "gte", "lte", "is", "ilike", "neq", "match", "range", "update", "insert", "upsert", "delete", "maybeSingle", "single"].forEach(function (m) { k[m] = function () { kald0.push([m, [].slice.call(arguments)]); if (m === "eq") f[arguments[0]] = arguments[1]; return k; }; });
       return k; }; })();
-    /* 1 · slukket */
+    /* 1 · slukket */ MAILOUT_CRMSEND = false; MAILOUT_TILFILTER = false; MAILOUT_PLAN = false;   /* 4083 er tændt i koden; den slukkede vej prøves stadig */
     mailOutNyArk(); await V(700);
     ok(!document.getElementById("mailoutSoeg") || !document.querySelector(".mailout-tilfelt"), "1 · Til-feltet står, selv om H1 er slukket");
     try { arkLuk(true); } catch (e) {} await V(300);

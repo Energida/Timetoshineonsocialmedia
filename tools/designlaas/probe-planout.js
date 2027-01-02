@@ -16,7 +16,7 @@ setTimeout(async function () {
     for (var v = 0; v < 60 && !document.body.classList.contains("app-klar"); v++) await V(150);
     await V(1200); try { dagensKortLuk(); } catch (e) {}
     if (typeof mailOutPlanTidArk !== "function") throw new Error("Tidspunkt (PLANOUT) er ikke bygget");
-    ok(MAILOUT_PLAN === false, "1 · MAILOUT_PLAN er ikke slukket i koden");
+    ok(MAILOUT_TILFILTER === true && MAILOUT_PLAN === true && MAILOUT_CRMSEND === true && MAILSLET_TIL === false && MAILOUT_PORTION === false && MAILOUT_RETUR === false && MAILOUT_SKAB === false && MAILOUT_SVARHENT === false && MAILOUT_BRUGIGEN === false, "1 · kontakterne står ikke som i 4083 (Til-feltet, tidspunkt og Send mail fra CRM tændt; slet, portioner, retur, skabeloner, svarhentning og Brug igen slukket): " + JSON.stringify([MAILOUT_TILFILTER, MAILOUT_PLAN, MAILOUT_CRMSEND, MAILSLET_TIL, MAILOUT_PORTION, MAILOUT_RETUR, MAILOUT_SKAB, MAILOUT_SVARHENT, MAILOUT_BRUGIGEN]));   /* 4083 (Chef 2/1): netop de tre kontakter tændt, resten slukket — én forkert værdi vælter prøven */
     var C = [
       { id: "p1", kunde: "Blomsterbutikken", kontaktperson: "Anne Hansen", email: "anne@eksempel.dk", status: "Kunde" },
       { id: "p2", kunde: "Skobutikken", kontaktperson: "Ole Pedersen", email: "ole@eksempel.dk", status: "Kunde" },
@@ -50,6 +50,7 @@ setTimeout(async function () {
     var pille = function () { return document.querySelector("#arkSlor .mailout-ark .ark-send-pille"); };
     var skrivMail = function (emne, tekst) { var ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); ti.value = emne; tx.value = tekst; tx.dispatchEvent(new Event("input", { bubbles: true })); ti.dispatchEvent(new Event("input", { bubbles: true })); };
     /* 1 · slukket */
+    MAILOUT_PLAN = false;   /* vejen med tidspunktet slukket prøves stadig */
     MAILOUT_CRMSEND = true; MAILOUT_TILFILTER = true; mailOutNyMed(["p1", "p2"], []); await V(900);
     ok(!knapP(), "1 · »Vælg tidspunkt« står, selv om MAILOUT_PLAN er slukket");
     try { arkLuk(true); } catch (e) {} await V(300);
