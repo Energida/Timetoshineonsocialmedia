@@ -538,6 +538,8 @@ setTimeout(async function () {
     var FIK = {}, inv38 = sb.functions.invoke, server38 = { mode: "ok", doed: 0 };
     sb.functions.invoke = async function (navn, o) { var bd = (o && o.body) || {}; if (navn !== "mail-outlook" || bd.art) return inv38(navn, o); kald.push(["invoke", navn, "send"]);
       var ids = (bd.kontakter || []).map(String); if (server38.mode === "ingen") return { data: null, error: { message: "Failed to fetch" } };   /* kaldet nåede aldrig frem */
+      if (server38.mode === "klart503") return { data: null, error: { message: "Edge Function returned a non-2xx status code", context: new Response(JSON.stringify({ fejl: "Kunne ikke hente de afmeldte. Ingen har fået mailen. Prøv igen." }), { status: 503 }) } };   /* KLARTNEJ: v10's eget nej, før noget er gemt */
+      if (server38.mode === "504") return { data: null, error: { message: "Edge Function returned a non-2xx status code", context: new Response("", { status: 504 }) } };   /* tabt: 5xx uden vores tekst */
       var mid = "mo" + (MO.mails.length + 1), nu = new Date().toISOString(); MO.mails.unshift({ id: mid, emne: bd.emne, tekst: bd.tekst, til: bd.til, sendt_at: nu, antal: ids.length });
       var grense = server38.mode === "halv" ? 4 : server38.mode === "doed" ? server38.doed - 1 : ids.length;
       ids.forEach(function (id, j) { var c = CUSTOMERS.find(function (x) { return x.id === id; }) || {}; if (j < grense) { FIK[id] = (FIK[id] || 0) + 1; MO.spor.push({ mail_id: mid, kontakt_id: id, email: c.email, sendt_at: nu, fejl: null }); }
@@ -558,18 +560,32 @@ setTimeout(async function () {
       var nye = kald.slice(n0).filter(function (x) { return x[2] === "send"; }).length;
       ok(/^!/.test(s1) && /Vi ved ikke, om mailen er sendt\. Prøv igen om lidt\./.test(s2) && /^Mailen er sendt til 10\.$/.test(s3) && nye === 0 && maks38() === 1 && !mailOutKladdeLaes(), "38 · " + veje38[v38] + ": tabt svar + tabt hentning → Send igen gav ikke »Vi ved ikke«, så »Mailen er sendt til 10.« uden en ny afsendelse: " + JSON.stringify([s1, s2, s3]) + " nye kald " + nye + ", højst " + maks38() + " pr. adresse");
     }
-    /* mens serveren er halvvejs: »Vent et øjeblik«, intet sendes */
+    /* mens serveren er halvvejs: »Prøv igen kl. …«, intet sendes */
     await nulstil38(); await ny38("Halvvejs"); server38.mode = "halv"; var h1 = await send38(); server38.mode = "ok"; var n1 = kald.length, h2 = await send38();
-    ok(/Mailen er ved at blive sendt\. Vent et øjeblik\./.test(h2) && kald.length === n1 && maks38() === 1, "38 · halvvejs: næste Send sagde ikke »Mailen er ved at blive sendt. Vent et øjeblik.«, eller der blev sendt igen: " + JSON.stringify([h1, h2]) + " højst " + maks38());
-    /* kaldet nåede aldrig frem: rækken findes ikke — hun venter 150 s, så er hun fri */
-    await nulstil38(); await ny38("Nåede ikke frem"); server38.mode = "ingen"; await send38(); server38.mode = "ok"; var i1 = await send38(); ældre38(151000); var n2 = kald.length, i2 = await send38();
-    ok(/Vent et øjeblik/.test(i1) && /^Mailen er sendt/.test(i2) && kald.length === n2 + 1 && maks38() === 1, "38 · ingen række: ventede ikke de 150 s, eller sendte ikke bagefter: " + JSON.stringify([i1, i2]));
+    ok(/Mailen er ved at blive sendt\. Prøv igen kl\. \d\d\.\d\d\./.test(h2) && kald.length === n1 && maks38() === 1, "38 · halvvejs: næste Send sagde ikke »Mailen er ved at blive sendt. Prøv igen kl. …«, eller der blev sendt igen: " + JSON.stringify([h1, h2]) + " højst " + maks38());
+    /* kaldet nåede aldrig frem: rækken findes ikke — hun venter 420 s (SENDMAKS: funktionen må køre 400 s på Pro), så er hun fri */
+    await nulstil38(); await ny38("Nåede ikke frem"); server38.mode = "ingen"; await send38(); server38.mode = "ok"; var i1 = await send38(); ældre38(160000); var i1b = await send38(); ældre38(261000); var n2 = kald.length, i2 = await send38();
+    ok(/Prøv igen kl\. \d\d\.\d\d\./.test(i1) && /Prøv igen kl\./.test(i1b) && /^Mailen er sendt/.test(i2) && kald.length === n2 + 1 && maks38() === 1, "38 · ingen række: ventede ikke de 420 s (også efter 160 s), eller sendte ikke bagefter: " + JSON.stringify([i1, i1b, i2]));
+    /* SENDMAKS: efter 160 s arbejder serveren stadig (nr. 7 af 10) → intet sendes */
+    await nulstil38(); await ny38("Arbejder ved 7"); server38.mode = "doed"; server38.doed = 7; await send38(); server38.mode = "ok"; ældre38(160000); var na = kald.length, a1 = await send38();
+    ok(/Mailen er ved at blive sendt\. Prøv igen kl\. \d\d\.\d\d\./.test(a1) && kald.length === na && maks38() === 1, "38 · 160 s, serveren ved nr. 7: der blev sendt igen, eller hun fik ikke »Prøv igen kl. …«: " + a1);
+    /* KLARTNEJ: 503 med vores egen tekst → nyt tryk sender straks; 504 uden tekst → venter */
+    await nulstil38(); await ny38("Klart nej"); server38.mode = "klart503"; var kn1 = await send38(); server38.mode = "ok"; var nk = kald.length, kn2 = await send38();
+    ok(/Kunne ikke hente de afmeldte/.test(kn1) && /^Mailen er sendt/.test(kn2) && kald.length === nk + 1 && maks38() === 1, "38 · 503 med { fejl }: et klart nej blev regnet for tabt, eller nyt tryk sendte ikke straks: " + JSON.stringify([kn1, kn2]));
+    await nulstil38(); await ny38("Tabt 504"); server38.mode = "504"; await send38(); server38.mode = "ok"; var n5 = kald.length, t5 = await send38();
+    ok(/Prøv igen kl\./.test(t5) && kald.length === n5, "38 · 504 uden tekst: nyt tryk ventede ikke: " + t5);
     /* døde ved nr. 4 af 10, 160 s senere: 1–3 valgt fra som sendt, 4 som ikke bekræftet, kun 5–10 får den */
-    await nulstil38(); await ny38("Død ved 4"); server38.mode = "doed"; server38.doed = 4; await send38(); server38.mode = "ok"; ældre38(160000);
+    await nulstil38(); await ny38("Død ved 4"); server38.mode = "doed"; server38.doed = 4; await send38(); server38.mode = "ok"; ældre38(430000);
     var n3 = kald.length, ids3 = null, invG = sb.functions.invoke; sb.functions.invoke = async function (navn, o) { if (navn === "mail-outlook" && !((o && o.body) || {}).art) ids3 = ((o && o.body) || {}).kontakter; return invG(navn, o); };
     var d1 = await send38(); sb.functions.invoke = invG;
     var vd = mailOutVurder(mailOutKontakter("udvalgte")), g4 = (vd.foer.find(function (x) { return x.c.id === "z4"; }) || {}).grund;
-    ok(JSON.stringify((ids3 || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1 && /Kan ikke bekræftes\. Se i Sendt i Outlook\./.test(String(g4 || "")), "38 · død ved nr. 4: ikke kun 5–10 fik mailen, eller nr. 4 står ikke som »Kan ikke bekræftes. Se i Sendt i Outlook.«: " + JSON.stringify(ids3) + " " + JSON.stringify(g4) + " " + d1);
+    ok(JSON.stringify((ids3 || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1 && /Kan ikke bekræftes\. Se i Sendt i Outlook\./.test(String(g4 || "")), "38 · død ved nr. 4, 430 s: ikke kun 5–10 fik mailen, eller nr. 4 står ikke som »Kan ikke bekræftes. Se i Sendt i Outlook.«: " + JSON.stringify(ids3) + " " + JSON.stringify(g4) + " " + d1);
+    /* PLANFRISK: død ved nr. 4 af 10 → Planlæg → planens kontakter er præcis nr. 5–10 */
+    await nulstil38(); await ny38("Plan efter død"); server38.mode = "doed"; server38.doed = 4; await send38(); server38.mode = "ok"; ældre38(430000);
+    var pl0 = PLAN.length; if (knapP()) { knapP().click(); await V(300); } var mpD = document.getElementById("mpDag"), mpK = document.getElementById("mpKl"); if (mpD) mpD.value = "2027-01-04"; if (mpK) mpK.value = "08:00"; var mpG = document.getElementById("mpGem"); if (mpG) { mpG.click(); await V(900); }
+    var pny = PLAN.slice(pl0).filter(function (x) { return x.emne === "Plan efter død"; })[0];
+    ok(pny && JSON.stringify((pny.kontakter || []).slice().sort()) === JSON.stringify(["z10", "z5", "z6", "z7", "z8", "z9"]) && maks38() === 1, "38 · PLANFRISK: planen efter »død ved nr. 4« går ikke kun til nr. 5–10: " + JSON.stringify(pny ? pny.kontakter : null));
+    PLAN = PLAN.filter(function (x) { return x.emne !== "Plan efter død"; }); try { mailsBeskaerLuk(); } catch (e) {} MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false;
     /* rettet tekst efter det tabte svar: hun får først at vide, at den første blev sendt til 10 */
     await nulstil38(); await ny38("Rettet"); server38.mode = "alle"; MO.fejl = true; await send38(); MO.fejl = false; server38.mode = "ok"; skrivMail("Rettet", "Hej {fornavn},\n\nRettet efter det tabte svar."); await V(300); var n4 = kald.length, e1 = await send38();
     ok(/Den første mail blev sendt til 10\./.test(e1) && kald.length === n4, "38 · rettet tekst: hun fik ikke at vide, at den første blev sendt til 10, før der blev sendt igen: " + e1);
