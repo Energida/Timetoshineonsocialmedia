@@ -18,7 +18,7 @@ setTimeout(async function () {
   try {
     try { dagensKortLuk(); } catch (e) {}
     if (typeof MAILOUT_CRMSEND === "undefined" || typeof crmValgtMail !== "function") throw new Error("H1 (CRMMAIL) er ikke bygget");
-    ok(MAILOUT_CRMSEND === false, "1 · MAILOUT_CRMSEND er ikke slukket i koden");
+    ok(MAILOUT_TILFILTER === true && MAILOUT_PLAN === true && MAILOUT_CRMSEND === true && MAILSLET_TIL === false && MAILOUT_PORTION === false && MAILOUT_RETUR === false && MAILOUT_SKAB === false && MAILOUT_SVARHENT === false && MAILOUT_BRUGIGEN === false, "1 · kontakterne står ikke som i 4083 (Til-feltet, tidspunkt og Send mail fra CRM tændt; slet, portioner, retur, skabeloner, svarhentning og Brug igen slukket): " + JSON.stringify([MAILOUT_TILFILTER, MAILOUT_PLAN, MAILOUT_CRMSEND, MAILSLET_TIL, MAILOUT_PORTION, MAILOUT_RETUR, MAILOUT_SKAB, MAILOUT_SVARHENT, MAILOUT_BRUGIGEN]));   /* 4083 (Chef 2/1): netop de tre kontakter tændt, resten slukket — én forkert værdi vælter prøven */
     CUSTOMERS = [
       { id: "c1", kunde: "Butik A", kontaktperson: "Anne Hansen", email: "anne@eksempel.dk", status: "Kunde" },
       { id: "c2", kunde: "Butik B", kontaktperson: "?", email: "b@eksempel.dk", status: "Kunde" },
@@ -47,7 +47,7 @@ setTimeout(async function () {
     CRM_RK = {}; ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"].forEach(function (id) { CRM_RK["c:" + id] = { key: "c:" + id, id: id }; });
     CRM_RK["k:KODE2"] = { key: "k:KODE2", erKode: true, kode: "KODE2" }; CRM_RK["k:UDENKONTAKT"] = { key: "k:UDENKONTAKT", erKode: true, kode: "UDENKONTAKT" };
     CRM_VALGT = {}; Object.keys(CRM_RK).forEach(function (k) { CRM_VALGT[k] = true; });
-    /* 1 · slukket */
+    /* 1 · slukket */ MAILOUT_CRMSEND = false; MAILOUT_TILFILTER = false; MAILOUT_PLAN = false;   /* 4083 er tændt i koden; den slukkede vej prøves stadig */
     ok(!/crm2-mail/.test(crmValgtHtml()), "1 · »Send mail« står i »N valgt«, selv om H1 er slukket");
     /* 1 · SLUKKET SOM I DAG (Chef 31/12): med filteret slukket er Ny mail ord for ord som på live 4066 — linjen over mailen med live's egen regel, ingen lister, ingen fornavnsstop, dobbelte under »Får den ikke« */
     MAILOUT_TILFILTER = false; MAILOUT_CRMSEND = false; mailOutNyMed(["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9"], []); await V(900);
