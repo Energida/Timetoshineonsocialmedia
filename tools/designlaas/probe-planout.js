@@ -533,6 +533,7 @@ setTimeout(async function () {
     /* 38 · SENDUAF (Chef 2/1): svaret på »Send« går tabt, og hentningen bagefter fejler også → næste Send i samme ark, efter luk, efter genindlæsning og mens serveren er halvvejs: højst én mail pr. adresse.
        Den falske server er v10: rækken i mail_outlook (id, emne, tekst, antal, sendt_at) laves før den første mail; ét spor pr. modtager (sendt_at eller fejl); svaret er { ok, sendt, sprunget, fejl }. */
     var Cg38 = CUSTOMERS, Z = []; for (var i38 = 1; i38 <= 10; i38++) Z.push({ id: "z" + i38, kunde: "Butik " + i38, kontaktperson: ["Anne", "Ole", "Lise", "Jens"][i38 % 4] + " Efternavn" + i38, email: "z" + i38 + "@eksempel.dk", status: "Kunde" });
+    var from38 = sb.from; sb.from = fraC;   /* en tidligere prøve (7) lægger ikke sin egen mail_outlook-stub tilbage */
     CUSTOMERS = C.concat(Z); MO.paa = true; MO.mails = []; MO.spor = [];
     var FIK = {}, inv38 = sb.functions.invoke, server38 = { mode: "ok", doed: 0 };
     sb.functions.invoke = async function (navn, o) { var bd = (o && o.body) || {}; if (navn !== "mail-outlook" || bd.art) return inv38(navn, o); kald.push(["invoke", navn, "send"]);
@@ -572,7 +573,7 @@ setTimeout(async function () {
     /* rettet tekst efter det tabte svar: hun får først at vide, at den første blev sendt til 10 */
     await nulstil38(); await ny38("Rettet"); server38.mode = "alle"; MO.fejl = true; await send38(); MO.fejl = false; server38.mode = "ok"; skrivMail("Rettet", "Hej {fornavn},\n\nRettet efter det tabte svar."); await V(300); var n4 = kald.length, e1 = await send38();
     ok(/Den første mail blev sendt til 10\./.test(e1) && kald.length === n4, "38 · rettet tekst: hun fik ikke at vide, at den første blev sendt til 10, før der blev sendt igen: " + e1);
-    sb.functions.invoke = inv38; await nulstil38(); MO.paa = false; CUSTOMERS = Cg38; await V(300);
+    sb.functions.invoke = inv38; await nulstil38(); MO.paa = false; CUSTOMERS = Cg38; sb.from = from38; await V(300);
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
