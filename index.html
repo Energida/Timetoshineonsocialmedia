@@ -115227,7 +115227,7 @@ async function mailOutPlanGem() {
     if (r && r.error && r.error.code) { MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }   /* basen afviste: intet er gemt */
     let h = null; try { h = await sb.from("mail_outlook_plan").select("id").eq("id", id).limit(1); } catch (e) { h = null; }   /* intet svar: findes den? */
     if (!h || h.error) return mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt.");
-    if (!h.data || !h.data.length) { MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }
+    if (!h.data || !h.data.length) return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* SENSVAR (Chef 2/1): uafklaret bliver stående — et forsinket svar kan nå frem bagefter, så »Send nu« og næste hentning spørger én gang til */
     return await mailOutPlanRetSamme(g, id, k, t);
   } catch (e) { mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt."); }
 }
@@ -115918,7 +115918,7 @@ async function mailOutPlanFindes(id) { try { const h = await sb.from("mail_outlo
 async function mailOutKladdeAfklar(kl) {
   const f = await mailOutPlanFindes(kl.pid); if (MAILOUT_PLAN_ID !== kl.pid) return;
   if (f === false) { try { husBesked("Vi ved ikke, om mailen er planlagt. Prøv igen om lidt."); } catch (e) {} return; }   /* kladde og id bliver stående */
-  if (!f) { MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); return; }   /* intet gemt: samme id bruges ved næste Planlæg */
+  if (!f) return;   /* intet gemt endnu: samme id bruges ved næste Planlæg; SENSVAR: uafklaret bliver stående */
   const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"), emne = String((ti || {}).value || ""), tekst = String((tx || {}).value || "");
   const ids = MAILOUT_UDV.map(String).sort().join(","), pids = (f.kontakter || []).map(String).sort().join(",");
   if (f.status === "venter" && (emne.trim() !== String(f.emne || "").trim() || tekst.trim() !== String(f.tekst || "").trim() || ids !== pids)) {   /* rettet efter det tabte svar: hendes rettelser bliver, planen åbnes i Ret */
@@ -115954,7 +115954,7 @@ function mailOutNyArk() {
       if (!emne) throw new Error("!Skriv emnet."); if (!tekst) throw new Error("!Skriv mailen."); if (!k) throw new Error("!Vælg, hvem der skal have den.");
       if (MAILOUT_PLAN_ID && MAILOUT_PLAN_UAF) { const f = await mailOutPlanFindes(MAILOUT_PLAN_ID);   /* PLANID 6: et uafklaret Planlæg — ellers kan kunderne få mailen to gange */
         if (f === false) throw new Error("!Vi ved ikke, om mailen er planlagt. Prøv igen om lidt. Intet er sendt.");
-        if (f) throw new Error("!Mailen er allerede planlagt til " + mailsDkTid(f.send_kl) + ". Intet er sendt nu."); MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); }
+        if (f) throw new Error("!Mailen er allerede planlagt til " + mailsDkTid(f.send_kl) + ". Intet er sendt nu."); }
       if (mailOutKunMig()) k = "mig";   /* H1: »Kun mig« i Til-feltet */
       const ids = k === "mig" ? [] : (MAILOUT_TILFILTER && k === "udvalgte" ? mailOutVurder(mailOutKontakter(k)).faar : mailOutKontakter(k)).map(function (c) { return String(c.id); }); if (k === "udvalgte" && !ids.length) throw new Error(MAILOUT_TILFILTER && mailOutKontakter(k).length ? "!Ingen af de valgte kan få mailen endnu." : "!Vælg mindst én person.");
       if (MAILOUT_KLAR === false) throw new Error("!" + MAILOUT_IKKE_KLAR + " Intet er sendt.");
