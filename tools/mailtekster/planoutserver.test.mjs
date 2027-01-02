@@ -16,6 +16,10 @@
 //   ANNULLER    annulleret midt i portionen: ingen nye mail_spor-rækker, det sendte bliver stående
 //   PROEVIGEN   »Prøv igen« efter delvis (admin: delvis → venter): kun modtageren med fejl får mailen igen; den usikre og de sendte får den ikke (Chef 1/1)
 //   SIGNATUR    mangler signaturen: »fejl«, før noget sendes, og den interne besked
+//   LISTEFEJL   (Chef 2/1) kan afmeldte, mail_spor eller døgntællingen ikke læses: intet sendes, planen låses op, og næste slag sender (afmeldte får den aldrig)
+//   AFMSIDE     (Chef 2/1) 1.500 afmeldte: ALLE læses side for side — den afmeldte efter de første 1.000 får ikke mailen (den falske base giver højst 1.000 rækker pr. kald, som live)
+//   TID         (Chef 2/1) efter 100 s tages ingen ny modtager: 40 modtagere á 3 s → 34 i første kørsel (status »sender«, naeste_kl sat), resten i næste, så »sendt«
+//   KOPIANNUL   (Chef 2/1) annulleret, lige da kopien er lavet: den tomme række i mail_outlook slettes igen (ingen mail_spor peger på den), intet sendt
 // Brug: node planoutserver.test.mjs [repo-rod]
 import fs from 'fs'; import path from 'path'; import { fileURLToPath, pathToFileURL } from 'url';
 const ROD = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
@@ -45,15 +49,17 @@ function nyDb() {
     k.is = (c, v) => { q.f.push((r) => (v === null ? felt(r, c) == null : felt(r, c) === v)); return k; };
     k.not = (c, op, v) => { if (op === 'is' && v === null) q.f.push((r) => felt(r, c) != null); else throw new Error('not ukendt'); return k; };
     k.or = (s) => { q.f.push((r) => orTest(r, s)); return k; };
-    k.order = (c) => { q.ord = c; return k; }; k.limit = (n) => { q.lim = n; return k; };
+    k.order = (c) => { q.ord = c; return k; }; k.limit = (n) => { q.lim = n; return k; }; k.range = (a, b) => { q.rng = [a, b]; return k; };
     k.single = () => { q.enkelt = true; return k; }; k.maybeSingle = () => { q.enkelt = true; return k; };
     const koer = () => { const tab = T[t] = T[t] || []; const m = (r) => q.f.every((f) => f(r)); let d;
+      if (S && S.fejl && S.fejl(t, q)) { log.push(t + '.' + q.op + ' FEJL'); return { data: null, count: null, error: { message: 'nede (prøvens indgreb)' } }; }
       if (q.op === 'insert') { const rk = (Array.isArray(q.v) ? q.v : [q.v]).map((x) => Object.assign({ id: crypto.randomUUID() }, JSON.parse(JSON.stringify(x))));
         if (t === 'mail_spor') for (const r of rk) if (tab.some((y) => y.mail_id === r.mail_id && y.email === r.email)) { log.push('23505 ' + r.email); return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "mail_spor_mail_id_email_key"' } }; }
-        rk.forEach((r) => tab.push(r)); log.push(t + '.insert'); d = rk; }
+        rk.forEach((r) => tab.push(r)); log.push(t + '.insert'); d = rk; if (S && S.efterIndsaet) S.efterIndsaet(t); }
       else if (q.op === 'update') { d = tab.filter(m); d.forEach((r) => Object.assign(r, JSON.parse(JSON.stringify(q.v)))); log.push(t + '.update ' + Object.keys(q.v).join(',') + ' → ' + d.length); }
       else if (q.op === 'delete') { d = tab.filter(m); T[t] = tab.filter((r) => !m(r)); }
-      else { d = tab.filter(m); if (q.ord) d = d.slice().sort((a, b) => (a[q.ord] < b[q.ord] ? -1 : 1)); if (q.lim != null) d = d.slice(0, q.lim); }
+      else { d = tab.filter(m); if (q.ord) d = d.slice().sort((a, b) => (a[q.ord] < b[q.ord] ? -1 : 1)); if (q.lim != null) d = d.slice(0, q.lim);
+        if (q.rng) d = d.slice(q.rng[0], q.rng[1] + 1); else if (!q.tael || !q.hoved) d = d.slice(0, 1000); }   /* som live: højst 1.000 rækker pr. kald */
       const kopi = JSON.parse(JSON.stringify(d));
       if (q.tael) return { data: q.hoved ? null : kopi, count: kopi.length, error: null };
       return { data: q.enkelt ? (kopi[0] || null) : kopi, error: null }; };
@@ -70,7 +76,8 @@ async function indlaes(navn, kode) {
 }
 function nyS(o = {}) {
   const db = nyDb();
-  return Object.assign({ db, graph: [], brevo: [], login: 0, tokenFejl: false, graphSvar: null, doerVed: null, foerSend: null, admin: true, bruger: true }, o);
+  globalThis.__frem = 0;
+  return Object.assign({ db, graph: [], brevo: [], login: 0, tokenFejl: false, graphSvar: null, doerVed: null, foerSend: null, admin: true, bruger: true, fejl: null, efterIndsaet: null, tidPrSend: 0 }, o);
 }
 async function kald(h, krop, tok) {
   const r = await h(new Request('https://x.invalid/', { method: 'POST', headers: tok ? { Authorization: 'Bearer ' + tok } : {}, body: JSON.stringify(krop) }));
@@ -195,6 +202,38 @@ const PUNKTER = {
     ok(rk().status === 'delvis' && rk().resultat.sendt === 4 && rk().resultat.usikker === 1 && rk().resultat.fejl === 0, 'efter Prøv igen: ' + rk().status + ' ' + JSON.stringify(rk().resultat));
     ok(S.db.T.mail_spor.length === 5 && sp('p1@eksempel.invalid').sendt_at, 'efter Prøv igen: ' + S.db.T.mail_spor.length + ' mail_spor-rækker (skal være 5, én pr. adresse)');
   },
+  async LISTEFEJL(h, ok) {
+    for (const [navn, fejl] of [['afmeldte', (t) => t === 'mail_afmeldt'], ['mail_spor', (t, q) => t === 'mail_spor' && q.op === 'select' && !q.tael], ['døgntællingen', (t, q) => t === 'mail_spor' && q.op === 'select' && q.tael && q.hoved]]) {
+      S = nyS({ fejl }); const p = plan(S.db, [kontakt(1), kontakt(2)]); S.db.T.mail_afmeldt.push({ email: 'p2@eksempel.invalid' }); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+      await ur(h);
+      ok(!S.graph.length, navn + ' kunne ikke læses, men ' + S.graph.length + ' fik mailen: ' + modtagere().join(','));
+      ok(rk().laast_kl == null && rk().status === 'sender', navn + ' kunne ikke læses: planen blev ikke låst op til næste slag (' + rk().status + ', laast_kl ' + rk().laast_kl + ')');
+      S.fejl = null; await ur(h);
+      ok(modtagere().join(',') === 'p1@eksempel.invalid' && rk().status === 'sendt', navn + ': næste slag sendte ikke rigtigt: ' + modtagere().join(',') + ' · ' + rk().status);
+    }
+  },
+  async AFMSIDE(h, ok) {
+    S = nyS(); const p = plan(S.db, [kontakt(1), kontakt(2)]);
+    for (let i = 0; i < 1500; i++) S.db.T.mail_afmeldt.push({ email: 'a' + String(i).padStart(4, '0') + '@eksempel.invalid' });
+    S.db.T.mail_afmeldt.push({ email: 'p1@eksempel.invalid' });   /* sorteres efter alle »a…« — står først på side 2 */
+    await ur(h);
+    ok(modtagere().join(',') === 'p2@eksempel.invalid', 'afmeldt efter de første 1.000 rækker fik mailen: ' + modtagere().join(','));
+    const rk = S.db.T.mail_outlook_plan.find((x) => x.id === p.id); ok(rk.resultat && rk.resultat.sprunget.afmeldt === 1, 'afmeldt efter 1.000 er ikke talt: ' + JSON.stringify(rk.resultat));
+  },
+  async TID(h, ok) {
+    S = nyS({ tidPrSend: 3000 }); const p = plan(S.db, Array.from({ length: 40 }, (_, i) => kontakt(i))); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    await ur(h);
+    ok(S.graph.length === 34 && rk().status === 'sender' && rk().naeste_kl && rk().laast_kl == null, 'efter 100 s: ' + S.graph.length + ' sendt i første kørsel (skal være 34), ' + rk().status + ', naeste_kl ' + rk().naeste_kl + ', laast_kl ' + rk().laast_kl);
+    globalThis.__frem = 0; await ur(h);
+    ok(S.graph.length === 40 && !dobbelt().length && rk().status === 'sendt', 'næste slag: ' + S.graph.length + ' i alt, dobbelt ' + dobbelt().length + ', ' + rk().status);
+  },
+  async KOPIANNUL(h, ok) {
+    S = nyS(); const p = plan(S.db, [kontakt(1)]); const rk = () => S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
+    S.efterIndsaet = (t) => { if (t === 'mail_outlook') rk().status = 'annulleret'; };
+    await ur(h);
+    ok(!S.graph.length && rk().status === 'annulleret' && !rk().mail_outlook_id, 'annulleret ved kopien: ' + S.graph.length + ' sendt, ' + rk().status);
+    ok(S.db.T.mail_outlook.length === 0, 'annulleret ved kopien: ' + S.db.T.mail_outlook.length + ' tom række står i mail_outlook (ses under Sendte mails)');
+  },
   async SIGNATUR(h, ok) {
     S = nyS(); S.db.T.mail_signatur = S.db.T.mail_signatur.slice(1); const p = plan(S.db, [kontakt(1)]); await ur(h);
     const rk = S.db.T.mail_outlook_plan.find((x) => x.id === p.id);
@@ -214,18 +253,24 @@ const VARIANTER = [
   ['AFMELDT', 'if (afmeldt.has(e)) { sprunget.afmeldt++; continue; }\n        const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";\n        if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }\n        if (kraeverNavn', 'const erLead = KUNDE_STATUS.indexOf(String(k.status || "").trim().toLowerCase()) < 0 && String(k.source || "").trim() !== "Gamle kunder";\n        if (k.mail_ok === false || (erLead && k.mail_ok !== true)) { sprunget.ikkeJa++; continue; }\n        if (kraeverNavn'],
   ['FORNAVN', 'if (kraeverNavn && !fornavn(k)) { sprunget.udenFornavn++; continue; }', ''],
   ['SMAA', 'const e = String(k.email || "").trim().toLowerCase();\n        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e)) { sprunget.udenMail++; continue; }\n        if (sete.has(e)) continue; sete.add(e);\n        if (afmeldt', 'const e = String(k.email || "").trim();\n        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(e)) { sprunget.udenMail++; continue; }\n        if (sete.has(e)) continue; sete.add(e);\n        if (afmeldt'],
-  ['DOEGN', 'const plads = Math.max(0, MAKS_DOEGN - (count || 0));\n    if (!plads) {', 'const plads = MAKS_NU;\n    if (!plads) {'],
+  ['DOEGN', 'const plads = Math.max(0, MAKS_DOEGN - count);\n    if (!plads) {', 'const plads = MAKS_NU;\n    if (!plads) {'],
   ['MS3', 'const PLAN_LAAS_MIN = 10, PLAN_FORSOEG = 3,', 'const PLAN_LAAS_MIN = 10, PLAN_FORSOEG = 99,'],
   ['GRAPH5XX', 'if (r.status >= 500 || r.status === 401 || r.status === 403 || r.status === 429) { ms = true; break; } continue; }\n      let samtale', 'continue; }\n      let samtale'],
   ['ANNULLER', 'if (!st || (st as any).status !== "sender") { stoppet = true; break; }', ''],
   ['PROEVIGEN', '.is("sendt_at", null).not("fejl", "is", null);', '.is("sendt_at", null);'],
   ['PROEVIGEN', 'if (r0.status === "venter" && r0.mail_outlook_id) await', 'if (false) await'],
+  ['LISTEFEJL', 'if (afmFejl) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "de afmeldte kunne ikke læses" }); continue; }', ''],
+  ['LISTEFEJL', 'if (spF || !Array.isArray(sp)) return null;   /* kan mail_spor ikke læses, vides ikke, hvem der har fået mailen: intet sendes */\n      const rk = sp as any[];', 'const rk = (sp || []) as any[];'],
+  ['LISTEFEJL', 'if (cF || typeof count !== "number") { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "døgnloftet kunne ikke tælles" }); continue; }', ''],
+  ['AFMSIDE', 'if ((afm as any[]).length < PLAN_SIDE) { afmFejl = false; break; }', 'afmFejl = false; break;'],
+  ['TID', 'if (Date.now() - start > PLAN_TID_MS) { tiden = true; break; }', ''],
+  ['KOPIANNUL', 'if (!nF && !nSpor) await db.from("mail_outlook").delete().eq("id", mailId);', ''],
   ['SIGNATUR', 'if (tok && !sig) { await slutFejl("Signaturen mangler. Læg de fem billeder i Signatur.", resultat(t)); continue; }', 'if (tok && !sig) continue;'],
 ];
 
 let n = 0; const fejl = [];
 fs.rmSync(KOER, { recursive: true, force: true }); fs.mkdirSync(KOER, { recursive: true });
-const setT = globalThis.setTimeout;
+const setT = globalThis.setTimeout; const nuT = Date.now; Date.now = () => nuT() + (globalThis.__frem || 0);   /* TID: prøvens ur kan skrues frem */
 try {
   fs.copyFileSync(path.join(KILDE, 'krop.js'), path.join(KOER, 'krop.js'));
   fs.writeFileSync(path.join(KOER, 'package.json'), '{"type":"module"}');
@@ -241,6 +286,7 @@ try {
     if (/login\.microsoftonline/.test(u)) { S.login++; return S.tokenFejl ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ access_token: 'tok' }), { status: 200 }); }
     if (/api\.brevo\.com/.test(u)) { S.brevo.push(JSON.parse(o.body)); return new Response('{}', { status: 201 }); }
     if (/\/sendMail$/.test(u)) { const nr = S.graph.length + 1; if (S.foerSend) S.foerSend(nr); if (S.doerVed && nr === S.doerVed) throw new Error('kørslen døde (prøvens indgreb)');
+      if (S.tidPrSend) globalThis.__frem += S.tidPrSend;
       const st = S.graphSvar ? S.graphSvar(nr) : 202; S.graph.push(JSON.parse(o.body)); return new Response('', { status: st }); }
     return new Response(JSON.stringify({ value: [] }), { status: 200 }); };
   const rigtig = fs.readFileSync(path.join(KILDE, 'index.ts'), 'utf8');
@@ -261,11 +307,12 @@ try {
   /* repoets nuværende udgave uden art plan skal falde på alle punkter */
   const gammelSti = process.env.PLANOUT_GAMMEL;
   if (gammelSti) { const hg = await indlaes('gammel', fs.readFileSync(gammelSti, 'utf8')); let alle = 0, faldneG = 0;
-    for (const navn of Object.keys(PUNKTER)) { alle++; const r = await kor(hg, navn); if (r.fund.length) faldneG++; }
-    console.log('PLANOUTSERVER GAMMEL: ' + faldneG + ' af ' + alle + ' punkter faldt på ' + gammelSti); }
+    const navneG = [];
+    for (const navn of Object.keys(PUNKTER)) { alle++; const r = await kor(hg, navn); if (r.fund.length) { faldneG++; navneG.push(navn + ' (' + r.fund[0].slice(0, 110) + ')'); } }
+    console.log('PLANOUTSERVER GAMMEL: ' + faldneG + ' af ' + alle + ' punkter faldt på ' + gammelSti + '\n  ' + navneG.join('\n  ')); }
   console.log('PLANOUTSERVER PUNKTER: ' + tal.join(' · '));
   console.log('PLANOUTSERVER FALD: ' + faldt.length + ' af ' + VARIANTER.length + ' varianter faldt på deres punkt\n  ' + faldt.join('\n  '));
 } catch (e) { fejl.push('prøven stoppede: ' + (e && e.stack || e)); }
-globalThis.setTimeout = setT;
+globalThis.setTimeout = setT; Date.now = nuT;
 fs.rmSync(KOER, { recursive: true, force: true });
 console.log(fejl.length ? 'PLANOUTSERVER FEJL: ' + fejl.length + ' af ' + n + '\n' + fejl.slice(0, 20).join('\n') : 'PLANOUTSERVER OK ' + n + ' tjek'); process.exit(fejl.length ? 1 : 0);

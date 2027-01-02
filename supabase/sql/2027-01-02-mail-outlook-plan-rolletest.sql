@@ -10,7 +10,7 @@ begin
   begin
     if opsaet is not null then
       insert into public.mail_outlook_plan (id, emne, tekst, til, kontakter, send_kl, status, mail_outlook_id, kontakter_laast, forsoeg, laast_kl)
-      values (pid, 'Rolletest', 'Hej {fornavn}', 'udvalgte', '{}', case when send_frem then now() + interval '1 hour' else now() - interval '1 hour' end, opsaet,
+      values (pid, 'Rolletest', 'Hej {fornavn}', 'udvalgte', '{}', case when send_frem then now() + interval '1 hour' else now() - interval '1 hour' end, case when opsaet = 'venter-kopi' then 'venter' else opsaet end,
               case when opsaet = 'venter' then null else '00000000-0000-4000-8000-00000000b001'::uuid end, case when opsaet = 'venter' then null else '{}'::uuid[] end,
               case when opsaet = 'fejl' then 3 else 0 end, null);
     end if;
@@ -58,8 +58,8 @@ begin
    ('admin Opret med forsoeg', '42501', pg_temp.proev('authenticated', admin, null, true, 'insert into public.mail_outlook_plan (id, emne, tekst, send_kl, forsoeg) values (:id, ''x'', ''y'', now() + interval ''1 hour'', 2)')),
    ('admin Ret på venter', 'ok 1', pg_temp.proev('authenticated', admin, 'venter', true, 'update public.mail_outlook_plan set emne = ''Nyt emne'', tekst = ''Ny tekst'', kontakter = ''{}'' where id = :id and status = ''venter''')),
    ('admin Ret på sender (appens filter)', 'ok 0', pg_temp.proev('authenticated', admin, 'sender', true, 'update public.mail_outlook_plan set emne = ''Nyt'' where id = :id and status = ''venter''')),
-   ('admin Ret på sender (uden filter)', '42501', pg_temp.proev('authenticated', admin, 'sender', true, 'update public.mail_outlook_plan set emne = ''Nyt'' where id = :id')),
-   ('admin Ret tekst på fejl', '42501', pg_temp.proev('authenticated', admin, 'fejl', true, 'update public.mail_outlook_plan set tekst = ''Nyt'' where id = :id')),
+   ('admin Ret på sender (uden filter)', 'PL001', pg_temp.proev('authenticated', admin, 'sender', true, 'update public.mail_outlook_plan set emne = ''Nyt'' where id = :id')),
+   ('admin Ret tekst på fejl', 'PL001', pg_temp.proev('authenticated', admin, 'fejl', true, 'update public.mail_outlook_plan set tekst = ''Nyt'' where id = :id')),
    ('admin Ret og annullér i ét', '42501', pg_temp.proev('authenticated', admin, 'venter', true, 'update public.mail_outlook_plan set tekst = ''Nyt'', status = ''annulleret'' where id = :id')),
    ('admin Flyt på venter', 'ok 1', pg_temp.proev('authenticated', admin, 'venter', true, 'update public.mail_outlook_plan set send_kl = now() + interval ''2 hours'' where id = :id and status = ''venter''')),
    ('admin Flyt til fortiden', '22023', pg_temp.proev('authenticated', admin, 'venter', true, 'update public.mail_outlook_plan set send_kl = now() - interval ''1 minute'' where id = :id and status = ''venter''')),
@@ -70,6 +70,14 @@ begin
    ('admin Prøv igen på fejl med gammelt send_kl', 'ok 1', pg_temp.proev('authenticated', admin, 'fejl', false, 'update public.mail_outlook_plan set status = ''venter'' where id = :id and status = ''fejl''')),
    ('admin Prøv igen på delvis med gammelt send_kl', 'ok 1', pg_temp.proev('authenticated', admin, 'delvis', false, 'update public.mail_outlook_plan set status = ''venter'' where id = :id and status = ''delvis''')),
    ('admin Prøv igen nulstiller forsoeg', 'ok 1', pg_temp.proev('authenticated', admin, 'fejl', false, 'update public.mail_outlook_plan set status = ''venter'' where id = :id and status = ''fejl'' returning 1 / (case when forsoeg = 0 and laast_kl is null then 1 else 0 end)')),
+   /* PLANRET (Chef 2/1): efter Prøv igen står planen »venter« MED kopien (venter-kopi) — uret sender kopien, så kun tiden må flyttes; fast kode PL001 til appen */
+   ('admin Ret emne med kopien', 'PL001', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set emne = ''Nyt emne'' where id = :id and status = ''venter''')),
+   ('admin Ret tekst med kopien', 'PL001', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set tekst = ''Ny tekst'' where id = :id and status = ''venter''')),
+   ('admin Ret til med kopien', 'PL001', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set til = ''kunder'' where id = :id and status = ''venter''')),
+   ('admin Ret kontakter med kopien', 'PL001', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set kontakter = array[gen_random_uuid()] where id = :id and status = ''venter''')),
+   ('admin Flyt tid med kopien', 'ok 1', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set send_kl = now() + interval ''2 hours'' where id = :id and status = ''venter''')),
+   ('admin Flyt tid med kopien til fortiden', '22023', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set send_kl = now() - interval ''1 minute'' where id = :id and status = ''venter''')),
+   ('admin Annullér med kopien', 'ok 1', pg_temp.proev('authenticated', admin, 'venter-kopi', true, 'update public.mail_outlook_plan set status = ''annulleret'' where id = :id and status = ''venter''')),
    ('admin Stop resten', 'ok 1', pg_temp.proev('authenticated', admin, 'sender', true, 'update public.mail_outlook_plan set status = ''annulleret'' where id = :id and status = ''sender''')),
    ('admin Set (set_kl på fejl)', 'ok 1', pg_temp.proev('authenticated', admin, 'fejl', false, 'update public.mail_outlook_plan set set_kl = now() where id = :id')),
    ('admin sætter resultat', '42501', pg_temp.proev('authenticated', admin, 'fejl', false, 'update public.mail_outlook_plan set resultat = ''{}'' where id = :id')),

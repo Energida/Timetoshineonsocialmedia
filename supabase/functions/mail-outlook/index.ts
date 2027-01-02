@@ -94,6 +94,8 @@ const G = "https://graph.microsoft.com/v1.0/users/" + encodeURIComponent(POSTKAS
    · højst 40 pr. kørsel og døgnloftet 280 (pause til naeste_kl) · Microsoft svigter: 3 forsøg, så »fejl« og én intern besked via Brevo
    ============================================================================ */
 const PLAN_LAAS_MIN = 10, PLAN_FORSOEG = 3, PLAN_PR_KOERSEL = 1;
+/* PLANTID (Chef 2/1): Supabase stopper funktionen efter 150 s; 40 modtagere × mindst 1,5 s + opslag ligger tæt på. Efter 100 s tages ingen ny modtager — næste slag tager resten */
+const PLAN_TID_MS = 100000, PLAN_SIDE = 1000;
 function ens(a: string, b: string) {   /* konstant tid (som mail-ur) */
   if (!a || !b || a.length !== b.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0;
@@ -117,6 +119,7 @@ async function planKoer(req: Request, krop: any) {
   if (Object.keys(krop).some((k) => k !== "art" && k !== "proev")) return svar({ fejl: "Uret sender kun { art, proev }." }, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, noegleSR);
   const nu = () => new Date().toISOString();
+  const start = Date.now();
   const t0 = nu(), doedLaas = new Date(Date.now() - PLAN_LAAS_MIN * 6e4).toISOString();
   const { data: kand, error: kFejl } = await db.from("mail_outlook_plan").select("id,status,mail_outlook_id,send_kl,naeste_kl,laast_kl,kontakter").in("status", ["venter", "sender"]).lte("send_kl", t0).order("send_kl").limit(20);
   if (kFejl) return svar({ fejl: "Kunne ikke læse planerne." }, 500);
@@ -137,11 +140,17 @@ async function planKoer(req: Request, krop: any) {
       const ny = await db.from("mail_outlook").insert({ emne: String(p.emne || "").replace(/[\r\n]/g, " ").trim().slice(0, 200), tekst: String(p.tekst || "").trim(), til: String(p.til || ""), antal: ids.length }).select("id").single();
       if (ny.error || !ny.data) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "kopien kunne ikke gemmes" }); continue; }
       mailId = ny.data.id as string;
-      if (!(await opd({ mail_outlook_id: mailId, kontakter_laast: ids }))) { ud.push({ id: p.id, fejl: "planen blev annulleret" }); continue; }
+      if (!(await opd({ mail_outlook_id: mailId, kontakter_laast: ids }))) {
+        /* PLANKOPI (Chef 2/1): planen blev annulleret, lige da kopien var lavet — så står en tom mail under Sendte mails. Kopien slettes igen, men kun hvis ingen mail_spor peger på den */
+        const { count: nSpor, error: nF } = await db.from("mail_spor").select("id", { count: "exact", head: true }).eq("mail_id", mailId);
+        if (!nF && !nSpor) await db.from("mail_outlook").delete().eq("id", mailId);
+        ud.push({ id: p.id, fejl: "planen blev annulleret" }); continue;
+      }
     }
     /* PRØV IGEN (Chef 1/1): planen stod »venter« med en kopi, altså fejl/delvis → venter. Kun rækker med fejl (ikke sendt, ikke usikker) må sendes igen — de mærkes »prøv igen« */
     if (r0.status === "venter" && r0.mail_outlook_id) await db.from("mail_spor").update({ fejl: "prøv igen" }).eq("mail_id", mailId).is("sendt_at", null).not("fejl", "is", null);
-    const { data: kopi } = await db.from("mail_outlook").select("emne,tekst,til").eq("id", mailId).maybeSingle();
+    const { data: kopi, error: kopiF } = await db.from("mail_outlook").select("emne,tekst,til").eq("id", mailId).maybeSingle();
+    if (kopiF) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "kopien kunne ikke læses" }); continue; }
     const emne = String(kopi?.emne || "").trim(), tekst = String(kopi?.tekst || "");
     const til = String(p.til || ""), gruppe = til !== "udvalgte" && til !== "mig";
     const slutFejl = async (besked: string, tal: any) => { const intern = await planIntern(p, besked, tal); await opd({ status: "fejl", resultat: { ...tal, besked, intern }, laast_kl: null, sendt_kl: nu() }); ud.push({ id: p.id, status: "fejl", besked, intern }); };
@@ -152,7 +161,15 @@ async function planKoer(req: Request, krop: any) {
     if (ids.length) {
       const { data: kontakter, error: kkF } = await db.from("contacts").select("id,email,status,source,kontaktperson,kunde,mail_ok,spor_ok").in("id", ids);
       if (kkF) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "kontakterne kunne ikke læses" }); continue; }
-      const { data: afm } = await db.from("mail_afmeldt").select("email"); const afmeldt = new Set((afm || []).map((x: any) => String(x.email).trim().toLowerCase()));
+      /* PLANAFM (Chef 2/1): fejler hentningen af afmeldte, sendes intet (planen låses op, og næste slag prøver igen, som ved contacts). ALLE rækker hentes, side for side (ikke kun de første 1000) */
+      const afmeldt = new Set<string>(); let afmFejl = true;
+      for (let fra = 0; fra < 200 * PLAN_SIDE; fra += PLAN_SIDE) {
+        const { data: afm, error: afmF } = await db.from("mail_afmeldt").select("email").order("email").range(fra, fra + PLAN_SIDE - 1);
+        if (afmF || !Array.isArray(afm)) break;
+        (afm as any[]).forEach((x) => afmeldt.add(String(x.email).trim().toLowerCase()));
+        if ((afm as any[]).length < PLAN_SIDE) { afmFejl = false; break; }
+      }
+      if (afmFejl) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "de afmeldte kunne ikke læses" }); continue; }
       const sete = new Set<string>();
       for (const k of (kontakter || []) as any[]) {
         const e = String(k.email || "").trim().toLowerCase();
@@ -166,12 +183,14 @@ async function planKoer(req: Request, krop: any) {
       }
     }
     const tael = async () => {
-      const { data: sp } = await db.from("mail_spor").select("id,email,sendt_at,fejl").eq("mail_id", mailId);
-      const rk = (sp || []) as any[]; const igen = new Map(rk.filter((x) => !x.sendt_at && x.fejl === "prøv igen").map((x) => [String(x.email).trim().toLowerCase(), String(x.id)]));
+      const { data: sp, error: spF } = await db.from("mail_spor").select("id,email,sendt_at,fejl").eq("mail_id", mailId);
+      if (spF || !Array.isArray(sp)) return null;   /* kan mail_spor ikke læses, vides ikke, hvem der har fået mailen: intet sendes */
+      const rk = sp as any[]; const igen = new Map(rk.filter((x) => !x.sendt_at && x.fejl === "prøv igen").map((x) => [String(x.email).trim().toLowerCase(), String(x.id)]));
       const har = new Set(rk.map((x) => String(x.email).trim().toLowerCase()).filter((e) => !igen.has(e)));
       return { har, igen, sendt: rk.filter((x) => x.sendt_at).length, fejl: rk.filter((x) => !x.sendt_at && x.fejl).length, usikker: rk.filter((x) => !x.sendt_at && !x.fejl).length };
     };
-    let t = await tael();
+    let t: any = await tael();
+    if (!t) { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "mail_spor kunne ikke læses" }); continue; }
     const resultat = (x: any) => ({ i_alt: alle.length, sendt: x.sendt, fejl: x.fejl, usikker: x.usikker, sprunget });
     if (!emne || !tekst) { await slutFejl("Mailen manglede emne eller tekst.", resultat(t)); continue; }
     const rest = alle.filter((m) => !t.har.has(m.email));
@@ -182,8 +201,9 @@ async function planKoer(req: Request, krop: any) {
     }
     /* 4 · DØGNLOFTET (280): pause til der er plads, fortsæt selv */
     const doegn = new Date(Date.now() - 864e5).toISOString();
-    const { count } = await db.from("mail_spor").select("id", { count: "exact", head: true }).not("sendt_at", "is", null).gte("sendt_at", doegn);
-    const plads = Math.max(0, MAKS_DOEGN - (count || 0));
+    const { count, error: cF } = await db.from("mail_spor").select("id", { count: "exact", head: true }).not("sendt_at", "is", null).gte("sendt_at", doegn);
+    if (cF || typeof count !== "number") { await opd({ laast_kl: null }); ud.push({ id: p.id, fejl: "døgnloftet kunne ikke tælles" }); continue; }
+    const plads = Math.max(0, MAKS_DOEGN - count);
     if (!plads) {
       const { data: foerste } = await db.from("mail_spor").select("sendt_at").not("sendt_at", "is", null).gte("sendt_at", doegn).order("sendt_at").limit(1);
       const naeste = new Date(Date.parse(String(((foerste || []) as any[])[0]?.sendt_at || nu())) + 864e5 + 6e4).toISOString();
@@ -194,14 +214,15 @@ async function planKoer(req: Request, krop: any) {
     const sig = tok ? await signaturHent(db) : null;
     if (tok && !sig) { await slutFejl("Signaturen mangler. Læg de fem billeder i Signatur.", resultat(t)); continue; }
     const msSvigt = async () => {
-      const f = (Number(p.forsoeg) || 0) + 1, tal = resultat(await tael());
+      const f = (Number(p.forsoeg) || 0) + 1, tal = resultat((await tael()) || t);
       if (f >= PLAN_FORSOEG) { await opd({ forsoeg: f }); await slutFejl("Microsoft-adgangen virker ikke", tal); }
       else { await opd({ forsoeg: f, laast_kl: null, resultat: { ...tal, besked: "Microsoft svarede ikke · prøver igen" } }); ud.push({ id: p.id, status: "prøver igen", forsoeg: f }); }
     };
     if (!tok) { await msSvigt(); continue; }
     /* 6 · PORTIONEN: højst 40, én ad gangen, som »Send nu« (pladsen i mail_spor tages, før Graph kaldes; links gemmes før afsendelsen) */
-    let ms = false, stoppet = false;
+    let ms = false, stoppet = false, tiden = false;
     for (const m of rest.slice(0, Math.min(MAKS_NU, plads))) {
+      if (Date.now() - start > PLAN_TID_MS) { tiden = true; break; }   /* PLANTID: ingen ny modtager efter 100 s */
       const { data: st } = await db.from("mail_outlook_plan").select("status").eq("id", p.id).maybeSingle();
       if (!st || (st as any).status !== "sender") { stoppet = true; break; }   /* annulleret undervejs: resten stoppes, det sendte bliver stående */
       let sid = "";
@@ -229,11 +250,11 @@ async function planKoer(req: Request, krop: any) {
       } catch (_e) { /* svar kan så ikke ses for denne modtager; mailen er sendt */ }
       await db.from("mail_spor").update({ sendt_at: nu(), graph_samtale_id: samtale, graph_besked_id: beskedId }).eq("id", sid);
     }
-    t = await tael();
+    t = (await tael()) || t;
     if (stoppet) { ud.push({ id: p.id, status: "annulleret", ...resultat(t) }); continue; }
     if (ms) { await msSvigt(); continue; }
     const mangler = alle.filter((m) => !t.har.has(m.email)).length;
-    if (mangler) { await opd({ laast_kl: null, forsoeg: 0, resultat: resultat(t) }); ud.push({ id: p.id, status: "sender", ...resultat(t) }); continue; }
+    if (mangler) { await opd({ laast_kl: null, forsoeg: 0, resultat: resultat(t), ...(tiden ? { naeste_kl: nu() } : {}) }); ud.push({ id: p.id, status: "sender", ...(tiden ? { tiden: true } : {}), ...resultat(t) }); continue; }
     const slut = t.fejl || t.usikker ? (t.sendt ? "delvis" : "fejl") : "sendt";
     if (slut === "fejl") { await slutFejl("Ingen fik mailen", resultat(t)); continue; }
     await opd({ status: slut, resultat: resultat(t), laast_kl: null, sendt_kl: nu(), forsoeg: 0 });

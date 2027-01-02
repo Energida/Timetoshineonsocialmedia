@@ -47,6 +47,8 @@ create index if not exists mail_outlook_plan_klar on public.mail_outlook_plan (s
 --                           · delvis → venter (Prøv igen, som fejl → venter) · fejl → annulleret og delvis → annulleret (Mails-tråden og Chef 1/1) · sender → annulleret (resten stoppes).
 --                           Ved Prøv igen sender uret kun til dem, der hverken har sendt_at i mail_spor eller står som usikker (række uden sendt_at og uden fejl).
 --                           Emne, tekst, til, modtagere og tid kan KUN rettes, mens planen er »venter« (og forbliver »venter«). set_kl må admin altid sætte.
+--                           PLANRET (Chef 2/1): har planen en kopi (mail_outlook_id er sat — efter Prøv igen eller en start), sender uret KOPIEN. Så afvises enhver ændring af emne, tekst, til
+--                           og kontakter med den faste fejlkode PL001 og beskeden »Mailen er allerede i gang. Du kan kun flytte tidspunktet.« Kun send_kl må flyttes (og kun frem).
 --                           Urets egne felter (mail_outlook_id, kontakter_laast, resultat, forsoeg, laast_kl, naeste_kl, sendt_kl) kan admin ikke sætte; ved fejl → venter nulstiller vagten forsoeg og laast_kl.
 --    Sletning: ingen (appen sletter ikke; en annulleret plan bliver stående som spor). Alle andre: afvist. Databasens ejer (postgres i SQL-editoren) må alt — kun til oprydning efter rolletesten.
 create or replace function public.mail_outlook_plan_vagt() returns trigger
@@ -104,6 +106,9 @@ begin
      or new.naeste_kl is distinct from old.naeste_kl or new.sendt_kl is distinct from old.sendt_kl
      or ((new.forsoeg <> old.forsoeg or new.laast_kl is distinct from old.laast_kl) and not (old.status in ('fejl', 'delvis') and new.status = 'venter')) then
     raise exception 'mail_outlook_plan: urets felter kan kun sættes af uret' using errcode = '42501';
+  end if;
+  if old.mail_outlook_id is not null and (new.emne <> old.emne or new.tekst <> old.tekst or new.til <> old.til or new.kontakter <> old.kontakter) then
+    raise exception 'Mailen er allerede i gang. Du kan kun flytte tidspunktet.' using errcode = 'PL001';
   end if;
   if new.emne <> old.emne or new.tekst <> old.tekst or new.til <> old.til or new.kontakter <> old.kontakter or new.send_kl <> old.send_kl then
     if not (old.status = 'venter' and new.status = 'venter') then

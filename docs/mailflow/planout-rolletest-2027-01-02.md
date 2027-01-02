@@ -75,7 +75,10 @@ Ekstra på skiftene: annulleret → venter kræver send_kl frem (ellers 22023). 
 | Opret med tid i fortiden | 22023 |
 | Opret med status sender eller forsoeg | 42501 |
 | Ret `update {emne, tekst, kontakter} .eq(status, venter)` | 1 række på venter; 0 rækker på sender; uden filter 42501 |
-| Ret tekst på fejl · Ret + annullér i ét | 42501 |
+| Ret tekst på fejl · Ret på sender uden filter | PL001 (kopien findes) |
+| Ret + annullér i ét (venter uden kopi) | 42501 |
+| PLANRET (Chef 2/1): venter MED kopien (efter Prøv igen) — ret emne, tekst, til eller kontakter | **PL001** »Mailen er allerede i gang. Du kan kun flytte tidspunktet.« |
+| Samme plan: flyt send_kl frem · til fortiden · annullér | ok · 22023 · ok |
 | Flyt `update {send_kl} .eq(status, venter)` | ok; til fortiden 22023; på annulleret 42501 |
 | Annullér `.in(status, [venter, fejl])` | ok |
 | Fortryd `.eq(status, annulleret) .gt(send_kl, nu + 1 min)` | ok; uden appens filter og med passeret tid 22023 |
@@ -94,6 +97,8 @@ Ekstra på skiftene: annulleret → venter kræver send_kl frem (ellers 22023). 
 
 15 punkter: ADGANG, PROEV, ATOMISK (to kørsler samtidig), PORTIONER (100 → 40+40+20), TEKST1 (teksten fryses ved portion 1), HALVT (død kørsel tages op efter 10 min; den usikre sendes aldrig igen), AFMELDT (imens), FORNAVN, SMAA (små bogstaver; samme adresse én gang), DOEGN (280 → pause med naeste_kl), MS3 (3 forsøg → fejl + én intern besked), GRAPH5XX, ANNULLER (midt i), PROEVIGEN (efter delvis: kun modtageren med fejl; den usikre ikke), SIGNATUR.
 Hvert punkt falder på v9 (15 af 15) og på sin egen variant (17 af 17), og består på grenen (61 tjek).
+
+Tilføjet 2/1 (Chefs fire rettelser): LISTEFEJL (kan afmeldte, mail_spor eller døgntællingen ikke læses: intet sendes, planen låses op til næste slag), AFMSIDE (alle afmeldte læses side for side, også efter de første 1.000), TID (ingen ny modtager efter 100 s; resten i næste slag), KOPIANNUL (annulleret lige efter kopien: den tomme mail_outlook-række slettes igen, hvis ingen mail_spor peger på den). De fire falder på d2845d0f og på hver sin variant; 19 punkter, 23 af 23 varianter, 82 tjek.
 
 ## D · Appen: »Blev ikke sendt endnu« (Chefs hul 2)
 
