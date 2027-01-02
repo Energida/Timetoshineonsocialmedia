@@ -115202,7 +115202,7 @@ function mailOutPlanIgen2(g, besked) { MAILOUT_PLAN_GAAR = false; if (g) { g.dis
 /* GEMSVAR (Chef 2/1, LÆST): gemte første tryk, men svaret nåede ikke frem, bekræftede næste tryk (23505) et andet tidspunkt eller en anden tekst end den gemte plan.
    Nu: 23505 eller intet svar → planen på samme id rettes til det, der står nu (kun »venter«), og kvitteringen kommer først, når én række er ramt, med tiden fra svaret.
    Intet svar og planen findes ikke = intet gemt; kan den ikke hentes, siges det, at vi ikke ved det. Ramte rettelsen 0 rækker eller kom PL001, siges det, der faktisk gælder. */
-function mailOutPlanFaerdig(iso) { MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {} husKvit("Mailen sendes " + mailsDkTid(iso) + "."); mailOutKladdeRyd(); }   /* KLADDEHUSK: planlagt = glemt */
+function mailOutPlanFaerdig(iso) { MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false; MAILOUT_PLAN_TID = null; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {} husKvit("Mailen sendes " + mailsDkTid(iso) + "."); mailOutKladdeRyd(); }   /* KLADDEHUSK: planlagt = glemt */
 async function mailOutPlanRetSamme(g, id, k, t) {
   let u = null; try { u = await sb.from("mail_outlook_plan").update({ emne: k.emne, tekst: k.tekst, kontakter: k.ids, send_kl: t.iso }).eq("id", id).eq("status", "venter").select("id,send_kl"); } catch (e) { u = null; }
   if (u && !u.error && u.data && u.data.length === 1) { mailOutPlanFaerdig(u.data[0].send_kl || t.iso); await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {} return; }
@@ -115219,7 +115219,7 @@ async function mailOutPlanGem() {
   const k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
   mailOutPlanOpt(g, "Planlægger …");
   const id = MAILOUT_PLAN_ID || (MAILOUT_PLAN_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
-  MAILOUT_PLAN_UAF = true; mailOutKladdeGem();   /* PLANID: id'et og »uafklaret« gemmes i kladden, FØR serveren kaldes — et tabt svar kan ikke give et nyt id */
+  MAILOUT_PLAN_UAF = true; MAILOUT_PLAN_TID = t.iso; mailOutKladdeGem();   /* PLANID: id'et og »uafklaret« gemmes i kladden, FØR serveren kaldes — et tabt svar kan ikke give et nyt id */
   let r = null; try { r = await sb.from("mail_outlook_plan").insert({ id: id, emne: k.emne, tekst: k.tekst, til: "udvalgte", kontakter: k.ids, send_kl: t.iso, status: "venter" }).select("id,send_kl"); } catch (e) { r = null; }
   try {
     if (r && !r.error && r.data && r.data.length) { mailOutPlanFaerdig(r.data[0].send_kl || t.iso); await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {} return; }
@@ -115709,7 +115709,7 @@ function mailOutNyMed(ids, ekstra) {
   const ret = MAILOUT_RET_AABNER; MAILOUT_RET_AABNER = false;
   const kl = MAILOUT_TILFILTER ? MAILOUT_KLADDE : null; MAILOUT_KLADDE = null;
   const gl = MAILOUT_TILFILTER && !kl && !ret ? mailOutKladdeLaes() : null;   /* KLADDEKRYDS: fra CRM kommer teksten fra kladden med, modtagerne er CRM's */
-  if (gl) setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (!ti || !tx || MAILOUT_PLAN_RET) return; ti.value = gl.emne || ""; tx.value = gl.tekst || ""; try { arkVoks(tx); mailOutEksTegn(); } catch (e) {} MAILOUT_PLAN_ID = gl.pid || null; MAILOUT_PLAN_UAF = !!(gl.pid && gl.pu); MAILOUT_KLADDE_CRM = true; mailOutKladdeKvit("Kladden er hentet. Modtagerne er dem fra CRM."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(gl); }, 170);
+  if (gl) setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (!ti || !tx || MAILOUT_PLAN_RET) return; ti.value = gl.emne || ""; tx.value = gl.tekst || ""; try { arkVoks(tx); mailOutEksTegn(); } catch (e) {} MAILOUT_PLAN_ID = gl.pid || null; MAILOUT_PLAN_UAF = !!(gl.pid && gl.pu); MAILOUT_PLAN_TID = gl.tid || null; MAILOUT_KLADDE_CRM = true; mailOutKladdeKvit("Kladden er hentet. Modtagerne er dem fra CRM."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(gl); }, 170);
   setTimeout(function () { if (!ret) MAILOUT_KLADDE_KLAR = true; }, 200);
   MAILOUT_NY_FRA_MED = true; mailOutNyArk(); MAILOUT_FRA_CRM = !!MAILOUT_TILFILTER; MAILOUT_UDV = (ids || []).map(String);
   if (MAILOUT_TILFILTER && kl) { MAILOUT_TIL_UDE = Object.assign({}, kl.ude || {}); MAILOUT_UDV.forEach(function (i) { delete MAILOUT_TIL_UDE[i]; });   /* KLADDEUDE: de, hun tog ud før »Vælg i CRM«, kommer ikke med igen; de nye fra CRM tages altid med */
@@ -115882,7 +115882,7 @@ let MAILOUT_NY_FRA_MED = false;
 /* KLADDEKRYDS (Chef 2/1, MÅLT af Ny kunde: krydset slettede en halv times mail): kladden BEHOLDES ved kryds, klik udenfor, Escape og træk ned, og ryddes KUN ved bekræftet Send, bekræftet Planlæg, »Slet« og Log ud.
    Modtagerne gemmes som kontakt-id'er og brikkens navn (en liste), aldrig navne eller mailadresser; de regnes friske, når arket åbner (slettede kontakter falder ud, afmeldte hentes på ny).
    Ret på en planlagt mail hverken læser eller overskriver kladden. Kommer hun fra CRM, vinder CRM's modtagere. Spærre: KLADDEKRYDS. */
-let MAILOUT_KLADDE_KLAR = false, MAILOUT_RET_AABNER = false, MAILOUT_KLADDE_GEN = 0, MAILOUT_KLADDE_CRM = false;   /* CRMSLET: kladden kom med til CRM's modtagere — »Slet« tømmer kun emne og tekst */
+let MAILOUT_KLADDE_KLAR = false, MAILOUT_RET_AABNER = false, MAILOUT_KLADDE_GEN = 0, MAILOUT_KLADDE_CRM = false, MAILOUT_PLAN_TID = null;   /* PLANTID: tiden fra det uafklarede Planlæg */   /* CRMSLET: kladden kom med til CRM's modtagere — »Slet« tømmer kun emne og tekst */
 function mailOutKladdeTekstHar(emne, tekst) { return !!(String(emne || "").trim() || (String(tekst || "").trim() && String(tekst || "").trim() !== MAILOUT_START.trim())); }
 function mailOutKladdeTok() { return (MAILOUT_TOK || []).filter(function (t) { return t && t.a !== "mig"; }).map(function (t) { const o = { a: t.a }; if (t.id != null) o.id = String(t.id); if (Array.isArray(t.ids)) o.ids = t.ids.map(String); if (t.a === "liste" && t.v) o.v = String(t.v); return o; }); }   /* kun id'er og listens navn */
 /* KLADDEUDE (Chef 2/1, LÆST: listen på 45 kom tilbage med alle 45, selv om tre var taget ud og filteret gav 20): kladden gemmer også de fjernede (kun id'er) og filterets regler.
@@ -115900,7 +115900,7 @@ async function mailOutKladdeModt(kl) {   /* true = fjernede og filter er sat; fa
   MAILOUT_TIL_UDE = ude; return true; }
 function mailOutKladdeGem() { if (!MAILOUT_TILFILTER || MAILOUT_PLAN_RET || !MAILOUT_KLADDE_KLAR || !document.querySelector("#arkSlor .ark.mailout-ark")) return false;
   const emne = String((document.getElementById("arkTitel") || {}).value || ""), tekst = String((document.getElementById("arkTekst") || {}).value || "");
-  try { if (!mailOutKladdeTekstHar(emne, tekst)) { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); return false; } localStorage.setItem(MAILOUT_KLADDE_NOEGLE, JSON.stringify({ emne: emne, tekst: tekst, tok: mailOutKladdeTok(), ude: Object.keys(MAILOUT_TIL_UDE || {}), fl: mailOutKladdeFl(), pid: MAILOUT_PLAN_ID || null, pu: !!(MAILOUT_PLAN_ID && MAILOUT_PLAN_UAF), t: Date.now() })); return true; } catch (e) { return false; } }
+  try { if (!mailOutKladdeTekstHar(emne, tekst)) { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); return false; } localStorage.setItem(MAILOUT_KLADDE_NOEGLE, JSON.stringify({ emne: emne, tekst: tekst, tok: mailOutKladdeTok(), ude: Object.keys(MAILOUT_TIL_UDE || {}), fl: mailOutKladdeFl(), pid: MAILOUT_PLAN_ID || null, pu: !!(MAILOUT_PLAN_ID && MAILOUT_PLAN_UAF), tid: MAILOUT_PLAN_UAF ? MAILOUT_PLAN_TID : null, t: Date.now() })); return true; } catch (e) { return false; } }
 function mailOutKladdeRyd() { try { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); } catch (e) {} }
 function mailOutKladdeLaes() { try { const k = JSON.parse(localStorage.getItem(MAILOUT_KLADDE_NOEGLE) || "null"); return k && mailOutKladdeTekstHar(k.emne, k.tekst) && Date.now() - Number(k.t || 0) < 14 * 864e5 ? k : null; } catch (e) { return null; } }
 async function mailOutKladdeSlet() {
@@ -115923,6 +115923,10 @@ async function mailOutKladdeAfklar(kl) {
   const ids = MAILOUT_UDV.map(String).sort().join(","), pids = (f.kontakter || []).map(String).sort().join(",");
   if (f.status === "venter" && (emne.trim() !== String(f.emne || "").trim() || tekst.trim() !== String(f.tekst || "").trim() || ids !== pids)) {   /* rettet efter det tabte svar: hendes rettelser bliver, planen åbnes i Ret */
     MAILOUT_PLAN_RET = String(f.id); try { mailOutPlanKnapTegn(); } catch (e) {} try { husBesked("Mailen er allerede planlagt til " + mailsDkTid(f.send_kl) + ". Dine rettelser står her. Tryk »Gem ændringer«."); } catch (e) {} return; }
+  if (f.status === "venter" && kl.tid && f.send_kl && new Date(kl.tid).getTime() !== new Date(f.send_kl).getTime()) {   /* PLANTID (Chef 2/1): kun tiden er rettet — planen flyttes og læses tilbage, før kvitteringen viser den nye tid */
+    let u = null; try { u = await sb.from("mail_outlook_plan").update({ send_kl: kl.tid }).eq("id", f.id).eq("status", "venter").select("id,send_kl"); } catch (e) { u = null; }
+    if (u && !u.error && u.data && u.data.length === 1) { mailOutPlanFaerdig(u.data[0].send_kl || kl.tid); try { await mailOutPlanHent(); MAILOUT_AABEN = ""; mailsTegn(); } catch (e) {} return; }
+    try { husBesked("Mailen er planlagt til " + mailsDkTid(f.send_kl) + ". Den kunne ikke flyttes. Prøv igen om lidt."); } catch (e) {} return; }   /* kladde, id og den nye tid bliver stående */
   MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false; mailOutKladdeRyd(); try { arkLuk(true); } catch (e) {}
   try { husBesked(f.status === "venter" ? "Mailen er allerede planlagt. Den sendes " + mailsDkTid(f.send_kl) + "." : "Mailen er allerede i gang. Se Sendte mails."); } catch (e) {}
   try { await mailOutPlanHent(); MAILOUT_AABEN = ""; mailsTegn(); } catch (e) {} }
@@ -115930,7 +115934,7 @@ document.addEventListener("input", function (e) { const t = e.target; if (t && (
 function mailOutNyArk() {
   const fraMed = MAILOUT_NY_FRA_MED; MAILOUT_NY_FRA_MED = false;
   MAILOUT_MAIL_ID = null; mailOutFilterNul(); try { mailOutHent(); } catch (e) {} MAILOUT_FRISK_GEN++; MAILOUT_FRISK = "henter"; try { mailOutFriskKontakter(); } catch (e) {}
-  MAILOUT_UDV = []; MAILOUT_Q = ""; MAILOUT_KAT = null; MAILOUT_KAT_AABEN = false; MAILOUT_FRA_CRM = false; MAILOUT_UDV_AABEN = false; MAILOUT_TOK = []; MAILOUT_TIL_UDE = {}; MAILOUT_FS = -1; MAILOUT_DETALJE = false; MAILOUT_NAVN_ALLE = false; MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false; MAILOUT_PLAN_RET = null;   /* TIDSPUNKT · PLANID: id'et kommer tilbage med kladden */
+  MAILOUT_UDV = []; MAILOUT_Q = ""; MAILOUT_KAT = null; MAILOUT_KAT_AABEN = false; MAILOUT_FRA_CRM = false; MAILOUT_UDV_AABEN = false; MAILOUT_TOK = []; MAILOUT_TIL_UDE = {}; MAILOUT_FS = -1; MAILOUT_DETALJE = false; MAILOUT_NAVN_ALLE = false; MAILOUT_PLAN_ID = null; MAILOUT_PLAN_UAF = false; MAILOUT_PLAN_TID = null; MAILOUT_PLAN_RET = null;   /* TIDSPUNKT · PLANID: id'et kommer tilbage med kladden */
   if (MAILOUT_TILFILTER) setTimeout(function () { const c = document.querySelector('#arkChips .ark-chip[data-k="udvalgte"]'); if (c && !c.classList.contains("on")) c.click(); }, 0);   /* H1: Til-feltet er der fra start */
   try { crmTagsHent().then(function () { const g = document.getElementById("mailoutGrp"); if (g) g.innerHTML = mailOutGrpHtml(); }); } catch (e) {}
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) Promise.resolve(fetchCustomers()).catch(function () {}); } catch (e) {}   /* INTETNET (Chef 1/1): et fejlet kald blev en ufanget fejl i siden */
@@ -115939,7 +115943,7 @@ function mailOutNyArk() {
   MAILOUT_KLADDE_KLAR = false; MAILOUT_KLADDE_CRM = false;
   if (MAILOUT_TILFILTER && !fraMed) { const kl = mailOutKladdeLaes(), gen = ++MAILOUT_KLADDE_GEN; setTimeout(async function () { if (kl && !MAILOUT_PLAN_RET) { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti && tx && !ti.value && (!tx.value || tx.value === MAILOUT_START)) {
       const modt = await mailOutKladdeModt(kl); if (gen !== MAILOUT_KLADDE_GEN || !document.querySelector("#arkSlor .ark.mailout-ark")) return;   /* KLADDEUDE: fjernede og filter sættes FØR tallet og listen */
-      ti.value = kl.emne || ""; tx.value = kl.tekst || ""; try { arkVoks(tx); } catch (e) {} MAILOUT_TOK = modt ? (Array.isArray(kl.tok) ? kl.tok : []).filter(function (t) { return t && (t.a === "person" || t.a === "liste" || t.a === "crm"); }) : []; try { mailOutTilSync(); mailOutEksTegn(); mailOutUdvTegn(); mailOutFilterTegn(); } catch (e) {} MAILOUT_PLAN_ID = kl.pid || null; MAILOUT_PLAN_UAF = !!(kl.pid && kl.pu); MAILOUT_KLADDE_KLAR = true; mailOutKladdeKvit(modt || (!(kl.tok || []).length && !kl.fl) ? "Kladden er hentet." : "Kladden er hentet. Vælg modtagerne igen."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(kl); return; } }
+      ti.value = kl.emne || ""; tx.value = kl.tekst || ""; try { arkVoks(tx); } catch (e) {} MAILOUT_TOK = modt ? (Array.isArray(kl.tok) ? kl.tok : []).filter(function (t) { return t && (t.a === "person" || t.a === "liste" || t.a === "crm"); }) : []; try { mailOutTilSync(); mailOutEksTegn(); mailOutUdvTegn(); mailOutFilterTegn(); } catch (e) {} MAILOUT_PLAN_ID = kl.pid || null; MAILOUT_PLAN_UAF = !!(kl.pid && kl.pu); MAILOUT_PLAN_TID = kl.tid || null; MAILOUT_KLADDE_KLAR = true; mailOutKladdeKvit(modt || (!(kl.tok || []).length && !kl.fl) ? "Kladden er hentet." : "Kladden er hentet. Vælg modtagerne igen."); if (MAILOUT_PLAN_UAF) mailOutKladdeAfklar(kl); return; } }
       MAILOUT_KLADDE_KLAR = true; }, 160); }   /* KLADDEKRYDS: tekst og modtagere fra sidst; modtagerne regnes friske */
   arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: MAILOUT_START, chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
     ekstraAf: function (k) { if (!k) return ""; setTimeout(function () { mailOutArkDel(); mailOutPilleTegn(); mailOutEksBind(); mailOutEksTegn(); }, 0); const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem + mailOutSkrivHtml();

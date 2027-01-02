@@ -483,6 +483,14 @@ setTimeout(async function () {
     var sendtD = kald.some(function (x) { return x[0] === "invoke" && x[1] === "mail-outlook" && !/^(svar|retur|samtaler|status|proeve)$/.test(x[2]); }), sagtD = besk.concat([kvD ? ren(kvD.textContent) : ""]).some(function (x) { return /allerede planlagt.*Intet er sendt/.test(x); });
     ok(vD && !sendtD && sagtD && antal31("Tabt D") === 1, "31 · D »Send nu« efter et uafklaret Planlæg sendte eller sagde det ikke: sendt " + sendtD + ", sagt " + sagtD + " " + JSON.stringify(kald.slice(-3)));
     await lukNy27(); mailOutKladdeRyd();
+    /* 34 · PLANTID (Chef 2/1): rettet tid alene efter et tabt svar giver én plan med den NYE tid, og kvitteringen viser den nye tid — i samme ark og efter luk → åbn */
+    var tid34 = function (e) { var p = PLAN.filter(function (x) { return x.emne === e; }); return p.length + ":" + (p[0] ? p[0].send_kl : ""); };
+    var igen34 = async function (kl, tabtN) { if (knapP() && !knapP().disabled) { knapP().click(); await V(400); } var g = document.getElementById("mpGem"); if (!g) return false; document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = kl; tabt = tabtN || 0; g.click(); await V(900); tabt = 0; try { mailsBeskaerLuk(); } catch (e) {} await V(200); return true; };
+    await lukNy27(); mailOutKladdeRyd(); var vA34 = await tabtPlan31("Tid A"); kvit.length = 0; await igen34("10:00"); await V(300);
+    ok(vA34 && tid34("Tid A") === "1:2027-01-04T09:00:00.000Z" && kvit.some(function (x) { return /kl\. 10\.00/.test((x && x.t) || x); }), "34 · A samme ark, ny tid efter tabt svar: ikke én plan med den nye tid og kvittering med kl. 10.00: " + tid34("Tid A") + " " + JSON.stringify(kvit) + " " + JSON.stringify(besk.slice(-2)));
+    await lukNy27(); mailOutKladdeRyd(); var vB34 = await tabtPlan31("Tid B"); await igen34("11:00", 2); arkLuk(); await V(400); kvit.length = 0; besk.length = 0; mailOutNyArk(); await V(1600);
+    ok(vB34 && tid34("Tid B") === "1:2027-01-04T10:00:00.000Z" && kvit.some(function (x) { return /kl\. 11\.00/.test((x && x.t) || x); }) && !besk.some(function (x) { return /allerede planlagt/.test(x); }) && !mailOutKladdeLaes(), "34 · B ny tid, svaret tabt igen, luk → åbn: planen blev ikke flyttet og læst tilbage: " + tid34("Tid B") + " " + JSON.stringify(kvit) + " " + JSON.stringify(besk));
+    await lukNy27(); mailOutKladdeRyd();
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
