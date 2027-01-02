@@ -115302,12 +115302,11 @@ async function mailOutPlanRetGem() {
   const k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
   const g = document.querySelector("#arkSlor .mailout-planknap"); mailOutPlanOpt(g, "Gemmer …");
   try {
-    const r = await sb.from("mail_outlook_plan").update({ emne: k.emne, tekst: k.tekst, kontakter: k.ids }).eq("id", MAILOUT_PLAN_RET).eq("status", "venter").select("id");
-    if (mailOutPlanFejlKode(r)) return mailOutPlanIgen2(g, MAILOUT_PL001);
-    if (r.error) return mailOutPlanIgen2(g, "Rettelsen kunne ikke gemmes. Prøv igen.");
-    if (!r.data || !r.data.length) return mailOutPlanIgen2(g, "Mailen sendes lige nu. Rettelsen kom ikke med, og de sidste modtagere får den samme tekst som de første.");
-    MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_RET = null; try { arkLuk(true); } catch (e) {}
-    husKvit("Gemt. Den planlagte mail er rettet."); await mailOutPlanHent(); mailOutPlanVisIgen();
+    let r = null;   /* KVITBEVIS (Chef 2/1): »Gemt« kun, når basen har svaret med den rettede række */
+    const b = await kvitBevist((async function () { r = await sb.from("mail_outlook_plan").update({ emne: k.emne, tekst: k.tekst, kontakter: k.ids }).eq("id", MAILOUT_PLAN_RET).eq("status", "venter").select("id"); return !!(r && !r.error && r.data && r.data.length); })(),
+      function (t, fejl) { if (fejl) return; MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_RET = null; try { arkLuk(true); } catch (e) {} husKvit(t); }, "Gemt. Den planlagte mail er rettet.", "");
+    if (!b) { if (mailOutPlanFejlKode(r)) return mailOutPlanIgen2(g, MAILOUT_PL001); if (!r || r.error) return mailOutPlanIgen2(g, "Rettelsen kunne ikke gemmes. Prøv igen."); return mailOutPlanIgen2(g, "Mailen sendes lige nu. Rettelsen kom ikke med, og de sidste modtagere får den samme tekst som de første."); }   /* arket bliver stående med det, hun har skrevet */
+    await mailOutPlanHent(); mailOutPlanVisIgen();
   } catch (e) { mailOutPlanIgen2(g, "Rettelsen kunne ikke gemmes. Prøv igen."); }
 }
 var MAILOUT_TILFILTER = false, MAILOUT_PORTION = false, MAILOUT_RETUR = false, MAILOUT_SKAB = false;
@@ -115628,7 +115627,9 @@ async function mailSkabGemKlik(hvad, i) {
     else { emne = String((document.getElementById("arkTitel") || {}).value || "").trim(); tekst = String((document.getElementById("arkTekst") || {}).value || ""); }
     if (!tekst.trim()) { try { husKvit("Skriv mailen først."); } catch (e) {} return; }
     const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()); l.push({ id: id, navn: navn, emne: emne, tekst: tekst, oprettet: nu, rettet: nu }); if (hvad === "ny") MAILSKAB_FRA = id; besked = "Gemt som skabelon »" + navn + "«"; }
-  try { await mailSkabGem(l); } catch (e) { try { husKvit("Skabelonen kunne ikke gemmes. Intet er ændret."); } catch (x) {} return; }
+  /* KVITBEVIS (Chef 2/1): »Gemt som skabelon« kun, når mailSkabGem har gemt; ellers siges det, og det skrevne bliver stående */
+  const b = await kvitBevist(mailSkabGem(l).then(function () { return true; }), function (t, fejl) { if (fejl) { try { husBesked(t); } catch (e) {} } }, besked, "Skabelonen kunne ikke gemmes. Intet er ændret.");
+  if (!b) return;
   const host = hvad === "sendt" ? document.getElementById("mailoutSkabSendt") : document.getElementById("mailoutSkab"); if (host) host.hidden = true;
   if (hvad === "omd") { const b = document.getElementById("mailoutSkab"); if (b) { b.setAttribute("data-vis", "liste"); b.hidden = false; b.innerHTML = mailSkabListeHtml(); } }
   try { husKvit(besked); } catch (e) {}
@@ -115696,8 +115697,10 @@ async function mailOutNavnGem(id, felt, naeste) {
   const c = (CUSTOMERS || []).find(function (x) { return String(x.id) === String(id); }); if (!c || !felt) return;
   const v = String(felt.value || "").replace(/\s+/g, " ").trim();
   if (!mailNavnAf(v, c.kunde, c.source)) { try { husBesked("Skriv et fornavn."); } catch (e) {} try { felt.focus(); } catch (e) {} return; }
-  if (sb) { const r = await sb.from("contacts").update({ kontaktperson: v }).eq("id", c.id).select("id"); if (r.error || !r.data || r.data.length !== 1) { try { husBesked("Navnet blev ikke gemt. Prøv igen."); } catch (e) {} return; } }
-  c.kontaktperson = v; mailOutUdvTegn(); try { husKvit("Gemt på kontakten."); } catch (e) {}
+  /* KVITBEVIS (Chef 2/1): »Gemt på kontakten.« kun, når basen har svaret med netop den ene række; ellers bliver navnet stående i feltet */
+  const b = await kvitBevist((async function () { if (!sb) return true; const r = await sb.from("contacts").update({ kontaktperson: v }).eq("id", c.id).select("id"); return !!(r && !r.error && r.data && r.data.length === 1); })(),
+    function (t, fejl) { if (fejl) { try { husBesked(t); } catch (e) {} return; } c.kontaktperson = v; mailOutUdvTegn(); try { husKvit(t); } catch (e) {} }, "Gemt på kontakten.", "Navnet blev ikke gemt. Prøv igen.");
+  if (!b) return;
   if (naeste !== undefined) { const fl = document.querySelectorAll("#mailoutCrm .mailout-navn-felt"), nf = fl[Math.min(naeste, fl.length - 1)]; if (nf) try { nf.focus(); } catch (e) {} }   /* NAVNERÆKKER: Enter går til næste felt */
 }
 /* Åbn Ny mail med modtagerne fra CRM. En kunde med kode tages via sin købskontakt (»Kode: X« på kontakten); findes den ikke, står kunden under »Får den ikke«. */
