@@ -408,6 +408,43 @@ setTimeout(async function () {
     ok(!fk30 || (fGemt30 && !localStorage.getItem(fk30)), "30 · »Jeg har set noget fedt« opfører sig ikke som før (kladde " + fk30 + ", gemt " + fGemt30 + ", efter luk " + (fk30 ? localStorage.getItem(fk30) : "") + ")");
     ok(!!fk30, "30 · »Jeg har set noget fedt« har ingen kladde at måle på");
     await V(300);
+    /* 31 · PLANID (Chef 2/1, fundet af Ny kunde): tabt svar + tabt kontrol → luk/genindlæs → åbn → Planlæg giver præcis ÉN plan; rettet tekst åbner Ret; »Slet« og »Send nu« tjekker serveren først */
+    mailOutKladdeRyd();
+    var antal31 = function (e) { return PLAN.filter(function (x) { return x.emne === e; }).length; };
+    var tabtPlan31 = async function (emne) { mailOutNyArk(); await V(900); MAILOUT_TOK = [{ a: "person", id: "p1" }]; mailOutTilSync(); mailOutUdvTegn(); await V(200); skrivMail(emne, "Hej {fornavn},\n\nTabt svar."); await V(300);
+      if (knapP()) { knapP().click(); await V(400); } var g31 = document.getElementById("mpGem"); if (!g31) return false; document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00";
+      besk.length = 0; tabt = 2; g31.click(); await V(900); tabt = 0; var vi = besk.some(function (x) { return /Vi ved ikke, om mailen er planlagt/.test(x); }); try { mailsBeskaerLuk(); } catch (e) {} await V(200); return vi; };
+    var planIgen31 = async function (emne, tekst) {   /* som Ida: er Ny mail åben og tom, skriver hun igen og trykker Planlæg */
+      if (!document.querySelector("#arkSlor .ark.mailout-ark")) { mailOutNyArk(); await V(1200); }
+      if (!document.querySelector("#arkSlor .ark.mailout-ark") || MAILOUT_PLAN_RET) return;
+      var ti = document.getElementById("arkTitel"); if (!ti.value) { MAILOUT_TOK = [{ a: "person", id: "p1" }]; mailOutTilSync(); mailOutUdvTegn(); await V(200); skrivMail(emne, tekst || "Hej {fornavn},\n\nTabt svar."); await V(300); }
+      if (knapP() && !knapP().disabled) { knapP().click(); await V(400); } var g = document.getElementById("mpGem"); if (g) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; g.click(); await V(900); } try { mailsBeskaerLuk(); } catch (e) {} };
+    /* A · luk → åbn → Planlæg */
+    var vA = await tabtPlan31("Tabt A"); arkLuk(); await V(400); besk.length = 0; await planIgen31("Tabt A"); await V(300);
+    ok(vA && antal31("Tabt A") === 1 && besk.some(function (x) { return /allerede planlagt/.test(x); }), "31 · A luk → åbn → Planlæg gav ikke præcis én plan med besked om, at den er planlagt: tabt " + vA + ", planer " + antal31("Tabt A") + ", besked " + JSON.stringify(besk));
+    await lukNy27(); mailOutKladdeRyd();
+    /* E · genindlæsning i stedet for luk (arket forsvinder uden luk) */
+    var vE = await tabtPlan31("Tabt E"); try { arkLuk(true); } catch (e) {} await V(300); besk.length = 0; await planIgen31("Tabt E"); await V(300);
+    ok(vE && antal31("Tabt E") === 1, "31 · E genindlæsning → åbn → Planlæg gav ikke præcis én plan: " + antal31("Tabt E") + " " + JSON.stringify(besk));
+    await lukNy27(); mailOutKladdeRyd();
+    /* B · rettet tekst efter det tabte svar → Ret med hendes tekst → Gem ændringer */
+    var vB = await tabtPlan31("Tabt B"); skrivMail("Tabt B", "Hej {fornavn},\n\nRettet efter det tabte svar."); await V(300); arkLuk(); await V(400); besk.length = 0; mailOutNyArk(); await V(1400);
+    var txB = document.getElementById("arkTekst"), retB = !!MAILOUT_PLAN_RET && /Rettet efter/.test((txB || {}).value || "") && besk.some(function (x) { return /Dine rettelser står her/.test(x); });
+    if (retB && knapP()) { knapP().click(); await V(800); } await planIgen31("Tabt B", "Hej {fornavn},\n\nRettet efter det tabte svar.");
+    var pB = PLAN.filter(function (x) { return x.emne === "Tabt B"; });
+    ok(vB && retB && pB.length === 1 && /Rettet efter/.test(pB[0].tekst), "31 · B rettet tekst: planen åbnede ikke i Ret med hendes tekst, eller der blev to planer / den gamle tekst: Ret " + retB + ", planer " + pB.length + ", tekst " + (pB[0] ? JSON.stringify(pB[0].tekst.slice(-30)) : "") + " besked " + JSON.stringify(besk));
+    MAILOUT_PLAN_RET = null; await lukNy27(); mailOutKladdeRyd();
+    /* C · »Slet« på en kladde med et uafklaret id siger, at mailen er planlagt */
+    var vC = await tabtPlan31("Tabt C"); arkLuk(); await V(400); planFejl = true; mailOutNyArk(); await V(1400); planFejl = false; besk.length = 0;
+    var slC = kvitSlet30(); if (slC) { slC.click(); await V(700); } else { try { await mailOutKladdeSlet(); } catch (e) {} await V(300); }
+    ok(vC && antal31("Tabt C") === 1 && besk.some(function (x) { return /allerede planlagt.*mailen sendes/.test(x); }), "31 · C »Slet« sagde ikke, at mailen allerede er planlagt og sendes: " + JSON.stringify(besk) + " planer " + antal31("Tabt C"));
+    await lukNy27(); mailOutKladdeRyd();
+    /* D · »Send nu« efter et uafklaret Planlæg sender ikke */
+    var vD = await tabtPlan31("Tabt D"); arkLuk(); await V(400); planFejl = true; mailOutNyArk(); await V(1400); planFejl = false; besk.length = 0; kald.length = 0;
+    var kvD = document.getElementById("arkKvit"); if (pille() && !pille().disabled) { pille().click(); await V(700); var jaD = [].filter.call(document.querySelectorAll("button"), function (b) { return synlig(b) && /^Send( til \d+)?$/.test(ren(b.textContent)) && !b.classList.contains("ark-send-pille"); })[0]; if (jaD) { jaD.click(); await V(900); } }
+    var sendtD = kald.some(function (x) { return x[0] === "invoke" && x[1] === "mail-outlook" && !/^(svar|retur|samtaler|status|proeve)$/.test(x[2]); }), sagtD = besk.concat([kvD ? ren(kvD.textContent) : ""]).some(function (x) { return /allerede planlagt.*Intet er sendt/.test(x); });
+    ok(vD && !sendtD && sagtD && antal31("Tabt D") === 1, "31 · D »Send nu« efter et uafklaret Planlæg sendte eller sagde det ikke: sendt " + sendtD + ", sagt " + sagtD + " " + JSON.stringify(kald.slice(-3)));
+    await lukNy27(); mailOutKladdeRyd();
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
