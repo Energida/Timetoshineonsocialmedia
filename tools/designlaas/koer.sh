@@ -1533,6 +1533,24 @@ for KALFLKLIPNB in "390 844" "1440 940"; do
   echo "${UDKALFLKLIPN:-SELE KALFLKLIPN FEJL $1: ingen maaling}"
   echo "$UDKALFLKLIPN" | grep -q "SELE KALFLKLIPN OK $1" || HERO_OK=0
 done
+# KALFLKLIPENS (Chef 2/1, KALFL-FART2: klippet stoler på canvas uden måling i siden, når der er KALFL_KLIP_MARGEN px luft): probe-kalflklipens.js holder hver synlig titel og hver uges søjlevisning i uge, måned og på Forsiden op mod sidens egen binære søgning ved 390, 1200, 1280, 1366, 1440 og 1920 — 0 afvigelser. Skriver også største afvigelse canvas/side og childList-ændringer ved K→F. Falder på en variant uden kontrol, består på rettelsen.
+KKALFLKLIPENS=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalflklipens.js")
+for KALFLKLIPENSB in "390 844" "1200 900" "1280 900" "1366 900" "1440 940" "1920 1080"; do
+  set -- $KALFLKLIPENSB
+  RAAKALFLKLIPENS=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1100 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKALFLKLIPENS" 2>&1)
+  UDKALFLKLIPENS=$(echo "$RAAKALFLKLIPENS" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALFLKLIPENS')
+  echo "${UDKALFLKLIPENS:-SELE KALFLKLIPENS FEJL $1: ingen maaling}"
+  echo "$UDKALFLKLIPENS" | grep -q "SELE KALFLKLIPENS OK $1" || HERO_OK=0
+done
+# KALFLGENTEGN (Chef 2/1, KALFL-FART2): probe-kalflgentegn.js kræver, at hver synlig titel står rigtigt inden 300 ms, efter at (a) titlen rettes, (b) opslaget flyttes til en anden dag, (c) vinduet skifter bredde og (d) skriften er hentet. Falder på en variant, der springer uændrede fliser over, består på rettelsen.
+KKALFLGENTEGN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalflgentegn.js")
+for KALFLGENTEGNB in "390 844" "1200 900" "1440 940"; do
+  set -- $KALFLGENTEGNB
+  RAAKALFLGENTEGN=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1100 --virtual-time-budget=40000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=kunde&fil=index-sele.html%3Fselekode%3DHINGES2026&bred=$1&hoej=$2&kode=$KKALFLGENTEGN" 2>&1)
+  UDKALFLGENTEGN=$(echo "$RAAKALFLGENTEGN" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE KALFLGENTEGN')
+  echo "${UDKALFLGENTEGN:-SELE KALFLGENTEGN FEJL $1: ingen maaling}"
+  echo "$UDKALFLGENTEGN" | grep -q "SELE KALFLGENTEGN OK $1" || HERO_OK=0
+done
 # KALFLNAVN (Chef 1/1; fejlen: ved 1024 stod »OPSLAG · …« — navnet kunne ikke læses — og »kl.« stod sidst på en linje med »17.30« under): probe-kalflnavn.js lægger opslag med »Anna« kl. 17.30 i ugen og kræver ved 1024, 1200 og 1440, at typeordet og navnet kan læses ét sted hver (under 80 px står navnet efter klokkeslættet, Chefs valg: flisen må blive 14 px højere dér), at flisen fra 1200 ikke er højere end på 4c116001, og at første navn i »Mette · Sara« kan læses; »kl.« står aldrig sidst på en linje (også telefonens rækker ved 390). Falder på 4c116001, består på rettelsen.
 KKALFLNAVN=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(open(sys.argv[1]).read()))" "$ROD/tools/designlaas/probe-kalflnavn.js")
 for KALFLNAVNB in "390 844" "1024 900" "1200 900" "1440 940"; do
