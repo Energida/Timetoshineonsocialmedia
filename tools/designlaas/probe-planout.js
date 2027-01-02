@@ -23,7 +23,7 @@ setTimeout(async function () {
       { id: "p3", kunde: "Caféen", kontaktperson: "Lise Berg", email: "lise@eksempel.dk", status: "Kunde" }];
     CUSTOMERS = C; MAILOUT_KLAR = true;
     /* prøvens egen mail_outlook_plan: kun det, appen må (select, insert, update med filtre) */
-    var PLAN = [], planFejl = false, tabt = 0, forsinket = 0, SEN = [];   /* forsinket: indsættelsen når først basen EFTER kontrollen (svaret tabt, rækken ikke der endnu) — SEN lægges i PLAN bagefter */   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
+    var PLAN = [], planFejl = false, tabt = 0, forsinket = 0, SEN = [], kodeFejl = null;   /* forsinket: indsættelsen når først basen EFTER kontrollen (svaret tabt, rækken ikke der endnu) — SEN lægges i PLAN bagefter */   /* tabt: de næste N kald til planen når basen, men svaret når ikke frem (GEMSVAR) */
     var tabel = function (t) {
       var q = { op: "select", rad: null, f: [] };
       var pass = function (r) { return q.f.every(function (x) { var v = r[x[1]]; if (x[0] === "eq") return String(v) === String(x[2]); if (x[0] === "neq") return String(v) !== String(x[2]); if (x[0] === "in") return x[2].map(String).indexOf(String(v)) > -1; if (x[0] === "gt") return String(v) > String(x[2]); return true; }); };
@@ -31,6 +31,7 @@ setTimeout(async function () {
         var svar;
         if (t !== "mail_outlook_plan") svar = { data: q.op === "select" ? [] : null, error: null };
         else if (planFejl) svar = { data: null, error: { message: "Failed to fetch" } };
+        else if (kodeFejl && q.op === "insert") svar = { data: null, error: { code: kodeFejl, message: "JWT expired" } };   /* UAFBEVAR: basen afviser med kode (fx login udløbet) */
         else if (forsinket > 0 && q.op === "insert") { forsinket--; SEN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
         else if (tabt > 0 && (q.op === "insert" || q.op === "select")) { tabt--; if (q.op === "insert" && !PLAN.some(function (x) { return x.id === q.rad.id; })) PLAN.push(Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad)))); svar = { data: null, error: { message: "Failed to fetch" } }; }
         else if (q.op === "insert") { var r = Object.assign({ set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 }, JSON.parse(JSON.stringify(q.rad))); if (PLAN.some(function (x) { return x.id === r.id; })) svar = { data: null, error: { code: "23505", message: "duplicate key" } }; else { PLAN.push(r); kald.push(["insert", r.id]); svar = { data: [{ id: r.id }], error: null }; } }
@@ -500,6 +501,19 @@ setTimeout(async function () {
     if (pille() && !pille().disabled) { pille().click(); await V(700); var ja35 = [].filter.call(document.querySelectorAll("button"), function (b) { return synlig(b) && /^Send( til \d+)?$/.test(ren(b.textContent)) && !b.classList.contains("ark-send-pille"); })[0]; if (ja35) { ja35.click(); await V(900); } }
     var sendt35 = kald.some(function (x) { return x[0] === "invoke" && x[1] === "mail-outlook" && !/^(svar|retur|samtaler|status|proeve)$/.test(x[2]); }), sagt35 = besk.concat([kv35 ? ren(kv35.textContent) : ""]).some(function (x) { return /allerede planlagt.*Intet er sendt/.test(x); });
     ok(g35 && uaf35 && !sendt35 && sagt35 && PLAN.filter(function (x) { return x.emne === "Sen plan"; }).length === 1, "35 · efter »findes ikke« ved kontrollen sendte »Send nu« alligevel, da den forsinkede plan nåede frem: uafklaret " + uaf35 + ", sendt " + sendt35 + ", sagt " + sagt35 + " " + JSON.stringify(besk));
+    await lukNy27(); mailOutKladdeRyd();
+    /* 36 · UAFBEVAR (Chef 2/1): tabt svar og kontrol → næste forsøg får »login udløbet« (PGRST301) → det er stadig uafklaret, og »Send nu« sender ikke — præcis én mail */
+    await lukNy27(); mailOutKladdeRyd(); var vA36 = await tabtPlan31("Uaf bevar"); besk.length = 0; kodeFejl = "PGRST301";
+    if (knapP() && !knapP().disabled) { knapP().click(); await V(400); } var g36 = document.getElementById("mpGem"); if (g36) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; g36.click(); await V(900); } kodeFejl = null; try { mailsBeskaerLuk(); } catch (e) {} await V(200);
+    var sagt36 = besk.some(function (x) { return /Vi ved ikke, om mailen er planlagt/.test(x); }) && !besk.some(function (x) { return /Intet er gemt/.test(x); }), uaf36 = MAILOUT_PLAN_UAF;
+    besk.length = 0; kald.length = 0; var kv36 = document.getElementById("arkKvit");
+    if (pille() && !pille().disabled) { pille().click(); await V(700); var ja36 = [].filter.call(document.querySelectorAll("button"), function (b) { return synlig(b) && /^Send( til \d+)?$/.test(ren(b.textContent)) && !b.classList.contains("ark-send-pille"); })[0]; if (ja36) { ja36.click(); await V(900); } }
+    var sendt36 = kald.some(function (x) { return x[0] === "invoke" && x[1] === "mail-outlook" && !/^(svar|retur|samtaler|status|proeve)$/.test(x[2]); });
+    ok(vA36 && g36 && sagt36 && uaf36 && !sendt36 && PLAN.filter(function (x) { return x.emne === "Uaf bevar"; }).length === 1, "36 · tabt svar → PGRST301 → »Send nu« gav ikke præcis én mail: sagt »Vi ved ikke« " + sagt36 + ", uafklaret " + uaf36 + ", sendt " + sendt36 + ", planer " + PLAN.filter(function (x) { return x.emne === "Uaf bevar"; }).length);
+    /* et første forsøg, basen selv afviser, siger stadig »Intet er gemt« */
+    await lukNy27(); mailOutKladdeRyd(); mailOutNyArk(); await V(900); MAILOUT_TOK = [{ a: "person", id: "p1" }]; mailOutTilSync(); mailOutUdvTegn(); await V(200); skrivMail("Første afvist", "Hej {fornavn},\n\nAfvist."); await V(300); besk.length = 0; kodeFejl = "PGRST301";
+    if (knapP() && !knapP().disabled) { knapP().click(); await V(400); } var h36 = document.getElementById("mpGem"); if (h36) { document.getElementById("mpDag").value = "2027-01-04"; document.getElementById("mpKl").value = "08:00"; h36.click(); await V(900); } kodeFejl = null; try { mailsBeskaerLuk(); } catch (e) {}
+    ok(besk.some(function (x) { return /Intet er gemt/.test(x); }) && !MAILOUT_PLAN_UAF, "36 · et første forsøg, basen afviser, siger ikke »Intet er gemt«: " + JSON.stringify(besk));
     await lukNy27(); mailOutKladdeRyd();
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
