@@ -104,7 +104,11 @@ setTimeout(async function () {
     ok(PLAN[0].emne === "Nyhed til mandag (rettet)" && /kl\. 10/.test(PLAN[0].tekst) && PLAN[0].status === "venter" && PLAN.length === 2 && !kald.some(function (x) { return x[0] === "invoke" && !/^(svar|retur|samtaler|status)$/.test(x[2]); }), "8 · Ret gemte ikke på planen (eller sendte): " + JSON.stringify(PLAN[0]).slice(0, 200));
     ok(/^Gemt\. Den planlagte mail er rettet\.$/.test((kvit[kvit.length - 1] || {}).t || ""), "8 · kvitteringen efter Ret: " + ((kvit[kvit.length - 1] || {}).t));
     /* 9 · Annullér + Fortryd */
-    await mailOutPlanAnnuller(pid); await V(300);
+    try { mrGaaTil("mails"); } catch (e) {} MAILS_SIDE = "outlook"; mailsTegn(); await V(300); mailOutAabn("plan:" + pid); await V(400);
+    var an9 = [].find.call(document.querySelectorAll("#mailOutHost .mailout-plan-knapper .dbtn"), function (b) { return ren(b.textContent) === "Annullér"; });   /* STOPPER (Chef 2/1): knappen skal kunne SES og trykkes, ikke kun findes */
+    ok(an9 && an9.getClientRects().length && getComputedStyle(an9).display !== "none" && getComputedStyle(an9).visibility !== "hidden", "9 · »Annullér« kan ikke ses på planens side");
+    if (an9) { an9.click(); await V(600); } else await mailOutPlanAnnuller(pid);
+    var ja9 = [].find.call(document.querySelectorAll(".ark-slor .ark button, #arkSlor button"), function (b) { return /annull/i.test(b.textContent || "") && b.getClientRects().length; }); if (ja9) { ja9.click(); await V(600); }
     ok(PLAN[0].status === "annulleret" && !document.querySelector('#mailOutHost .mailout-plan-r[data-plan="' + pid + '"]'), "9 · Annullér fjernede ikke planen fra listen: " + PLAN[0].status);
     var kv9 = kvit[kvit.length - 1] || {}; ok(kv9.t === "Planlægningen er annulleret." && typeof kv9.f === "function", "9 · kvitteringen har ikke Fortryd: " + kv9.t);
     if (typeof kv9.f === "function") { kv9.f(); await V(500); }
@@ -162,6 +166,60 @@ setTimeout(async function () {
     ok(hv15 && ren(hv15.textContent) === "Kunne ikke hentes. Prøv igen om lidt.", "15 · linjen under Til siger ikke »Kunne ikke hentes. Prøv igen om lidt.«: " + (hv15 ? ren(hv15.textContent) : "ingen"));
     ok(pille() && pille().disabled && knapP() && knapP().disabled, "15 · Send eller »Vælg tidspunkt« kan trykkes, selv om kontakterne ikke kunne hentes");
     try { arkLuk(true); } catch (e) {} CUSTOMERS = Cg; await V(300);
+    MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailOutHent(); mailsTegn(); await V(300);
+    /* 16 · PL001 (byggetråden og Sikkerhedschefen 2/1): når uret har lavet kopien (mail_outlook_id), kan kun tiden flyttes — »Ret« står ikke, og Ret afvises med serverens tekst */
+    PLAN.push({ id: "pl-laast", emne: "I gang", tekst: "x", til: "udvalgte", kontakter: ["p1", "p2"], send_kl: new Date(Date.now() + 3600e3).toISOString(), status: "venter", mail_outlook_id: "m-laast", resultat: { i_alt: 2, sendt: 1, fejl: 1, usikker: 0 }, set_kl: null });
+    await mailOutPlanHent(); mailOutAabn("plan:pl-laast"); await V(400);
+    var kn16 = [].map.call(document.querySelectorAll("#mailOutHost .mailout-plan-knapper .dbtn"), function (b) { return ren(b.textContent); });
+    ok(JSON.stringify(kn16) === '["Flyt","Annullér"]', "16 · en plan med kopi har stadig »Ret« (eller mangler Flyt/Annullér): " + JSON.stringify(kn16));
+    var b16 = besk.length; mailOutPlanRetAabn("pl-laast"); await V(400);
+    ok(besk.length > b16 && besk[besk.length - 1] === "Mailen er allerede i gang. Du kan kun flytte tidspunktet." && !document.querySelector("#arkSlor .mailout-ark"), "16 · Ret på en plan med kopi åbnede Ny mail eller sagde ikke serverens tekst: " + besk.slice(-1));
+    MAILOUT_AABEN = ""; mailsTegn(); await V(300);
+    /* 17 · »sender« over 20 min = »Blev ikke sendt endnu«; sendt ukendt (null) = aldrig »0 af N« */
+    PLAN.push({ id: "pl-haeng", emne: "Hænger", tekst: "x", til: "udvalgte", kontakter: ["p1", "p2", "p3"], send_kl: new Date(Date.now() - 30 * 60e3).toISOString(), status: "sender", mail_outlook_id: "m-haeng", resultat: { i_alt: 3, sendt: 1 }, set_kl: null },
+      { id: "pl-nul", emne: "Ukendt", tekst: "x", til: "udvalgte", kontakter: ["p1", "p2"], send_kl: new Date(Date.now() - 2 * 60e3).toISOString(), status: "sender", mail_outlook_id: "m-nul", resultat: { i_alt: 2, sendt: null }, set_kl: null });
+    await mailOutPlanHent(); mailOutPlanVisIgen(); await V(200);
+    var lin = function (id) { var e = document.querySelector('#mailOutHost .mailout-plan-r[data-plan="' + id + '"] .mailout-r-s'); return e ? ren(e.textContent) : "ingen"; };
+    ok(/^Blev ikke sendt endnu · planlagt .* · 1 af 3 har fået den$/.test(lin("pl-haeng")), "17 · en plan 30 min i »sender« står ikke som »Blev ikke sendt endnu«: " + lin("pl-haeng"));
+    ok(lin("pl-nul") === "Sendes nu", "17 · ukendt antal sendt vises som tal: " + lin("pl-nul"));
+    /* 18 · serverens faste tekster vises, som de er */
+    PLAN.push({ id: "pl-ingen", emne: "Ingen", tekst: "x", til: "udvalgte", kontakter: ["p1"], send_kl: "2026-12-31T08:00:00.000Z", status: "fejl", resultat: { sendt: 0, besked: "Ingen kunne få mailen" }, set_kl: "x" },
+      { id: "pl-sen", emne: "Sen", tekst: "x", til: "udvalgte", kontakter: ["p1"], send_kl: "2026-12-31T08:00:00.000Z", status: "fejl", resultat: { sendt: 0, besked: "Blev ikke sendt til tiden" }, set_kl: "x" });
+    await mailOutPlanHent(); mailOutPlanVisIgen(); await V(200);
+    ok(lin("pl-ingen") === "Blev ikke sendt · Ingen kunne få mailen" && lin("pl-sen") === "Blev ikke sendt · Blev ikke sendt til tiden", "18 · serverens tekster vises ikke, som de er: " + lin("pl-ingen") + " / " + lin("pl-sen"));
+    /* 19 · usikre modtagere med navn — »Ved ikke, om den kom frem« — og kun dem uden fejl; Prøv igen står kun, når nogen fejlede */
+    PLAN.push({ id: "pl-us", emne: "Usikker", tekst: "x", til: "udvalgte", kontakter: ["p1", "p2", "p3"], send_kl: "2026-12-30T07:00:00.000Z", status: "delvis", mail_outlook_id: "m-us", resultat: { i_alt: 3, sendt: 1, fejl: 1, usikker: 1 }, set_kl: null });
+    await mailOutPlanHent(); MAILOUT_DATA = MAILOUT_DATA || { mails: [], spor: [] }; MAILOUT_DATA.spor = (MAILOUT_DATA.spor || []).concat([{ mail_id: "m-us", kontakt_id: "p1", navn: "Anne Hansen", email: "anne@eksempel.dk", sendt_at: "2026-12-30T07:01:00.000Z", fejl: null }, { mail_id: "m-us", kontakt_id: "p2", navn: "Ole Pedersen", email: "ole@eksempel.dk", sendt_at: null, fejl: "Brevo 400" }, { mail_id: "m-us", kontakt_id: "p3", navn: "Lise Berg", email: "lise@eksempel.dk", sendt_at: null, fejl: null }]);
+    var h19 = document.createElement("div"); h19.innerHTML = mailOutPlanDelvisHtml({ id: "m-us" }); document.body.appendChild(h19);
+    var us19 = h19.querySelector(".mailout-plan-usikre"), kn19 = [].map.call(h19.querySelectorAll(".mailout-plan-knapper .dbtn"), function (b) { return ren(b.textContent); });
+    ok(us19 && /^Ved ikke, om den kom frem \(1\)/.test(ren(us19.textContent)) && /Lise Berg/.test(us19.textContent) && !/Ole Pedersen|Anne Hansen/.test(us19.textContent), "19 · de usikre står ikke med navn (kun Lise): " + (us19 ? ren(us19.textContent) : "ingen"));
+    ok(JSON.stringify(kn19) === '["Prøv igen","Annullér"]', "19 · knapperne ved en delvis plan med én fejl: " + JSON.stringify(kn19));
+    PLAN.filter(function (x) { return x.id === "pl-us"; })[0].resultat = { i_alt: 3, sendt: 2, fejl: 0, usikker: 1 }; await mailOutPlanHent(); h19.innerHTML = mailOutPlanDelvisHtml({ id: "m-us" });
+    kn19 = [].map.call(h19.querySelectorAll(".mailout-plan-knapper .dbtn"), function (b) { return ren(b.textContent); }); ok(JSON.stringify(kn19) === '["Annullér"]', "19 · »Prøv igen« står, selv om kun usikre er tilbage (de sendes aldrig igen): " + JSON.stringify(kn19)); h19.remove();
+    /* 21 · UKENDT (Chef 2/1): sendt, fejl og usikker kan være null — appen skriver »Ved ikke, hvor mange der fik mailen«, aldrig »0« */
+    PLAN.push({ id: "pl-uk", emne: "Ukendt antal", tekst: "x", til: "udvalgte", kontakter: ["p1", "p2"], send_kl: "2026-12-30T07:00:00.000Z", status: "delvis", mail_outlook_id: "m-uk", resultat: { i_alt: 2, sendt: null, fejl: null, usikker: null }, set_kl: null },
+      { id: "pl-ukf", emne: "Ukendt fejl", tekst: "x", til: "udvalgte", kontakter: ["p1"], send_kl: "2026-12-31T07:00:00.000Z", status: "fejl", resultat: { i_alt: 1, sendt: null, fejl: null, usikker: null }, set_kl: "x" });
+    await mailOutPlanHent(); mailOutPlanVisIgen(); await V(200);
+    var ef21 = mailOutPlanEfter({ id: "m-uk", sendt_at: "2026-12-30T07:03:00.000Z" }), h21 = document.createElement("div"); h21.innerHTML = mailOutPlanDelvisHtml({ id: "m-uk" });
+    ok(/Ved ikke, hvor mange der fik mailen/.test(ef21) && !/\b0\b/.test(ef21.replace(/kl\. \d\d\.\d\d/, "")), "21 · rækken efter afsendelsen viser ikke »Ved ikke, hvor mange« (eller viser 0): " + ef21);
+    ok(/Ved ikke, hvor mange der fik mailen/.test(ren(h21.textContent)) && !/\b0 /.test(ren(h21.textContent)), "21 · den sendte mails side viser ikke »Ved ikke, hvor mange«: " + ren(h21.textContent));
+    ok(lin("pl-ukf") === "Blev ikke sendt · Ved ikke, hvor mange der fik mailen", "21 · en fejl med ukendt antal: " + lin("pl-ukf"));
+    /* 22 · FORSIDEN (Ny kundes fund 2/1): »Blev ikke sendt« og »Planlagt« ses også på Mails' forside */
+    MAILS_SIDE = ""; MAILOUT_AABEN = ""; await mailsTegn(); await V(500); try { await mailOutHent(); } catch (e) {} var fs22 = document.getElementById("mailsNySendt"); if (fs22) fs22.outerHTML = mailsNySendtHtml(); await V(200);
+    var fr22 = [].map.call(document.querySelectorAll("#mailsNySendt .mailout-plan-r .mailout-r-s"), function (e) { return ren(e.textContent); });
+    ok(fr22.some(function (t) { return /^Blev ikke sendt · /.test(t); }) && fr22.some(function (t) { return /^Planlagt · /.test(t); }), "22 · Mails' forside viser ikke »Blev ikke sendt« og »Planlagt«: " + JSON.stringify(fr22).slice(0, 300));
+    MAILS_SIDE = "outlook"; await mailsTegn(); await V(300);
+    /* 20 · KLADDEHUSK (Chef 2/1, MÅLT: genindlæsning tabte teksten): Ny mail husker emne og tekst på enheden; bevidst luk og Planlæg glemmer den */
+    try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {}
+    mailOutNyArk(); await V(900); skrivMail("Kladde til mandag", "Hej {fornavn},\n\nDet her må ikke gå tabt."); await V(200);
+    var kl20 = null; try { kl20 = JSON.parse(localStorage.getItem("energida_nymail_kladde") || "null"); } catch (e) {}
+    ok(kl20 && kl20.emne === "Kladde til mandag" && /ikke gå tabt/.test(kl20.tekst), "20 · teksten blev ikke husket på enheden: " + JSON.stringify(kl20));
+    var arkEl = document.querySelector("#arkSlor"); try { arkLuk(true); } catch (e) {} await V(300);   /* som en genindlæsning: arket forsvinder uden bevidst luk */
+    mailOutNyArk(); await V(900);
+    ok(document.getElementById("arkTitel").value === "Kladde til mandag" && /ikke gå tabt/.test(document.getElementById("arkTekst").value), "20 · teksten kom ikke tilbage i Ny mail: " + JSON.stringify([document.getElementById("arkTitel").value, document.getElementById("arkTekst").value]));
+    try { arkLuk(); } catch (e) {} await V(300);
+    ok(!localStorage.getItem("energida_nymail_kladde"), "20 · krydset (bevidst luk) glemte ikke kladden");
+    mailOutNyArk(); await V(900); ok(!document.getElementById("arkTitel").value, "20 · en glemt kladde kom tilbage"); try { arkLuk(true); } catch (e) {} try { localStorage.removeItem("energida_nymail_kladde"); } catch (e) {} await V(300);
     MAILS_SIDE = "outlook"; MAILOUT_AABEN = ""; await mailOutHent(); mailsTegn(); await V(300);
     /* intet over kanten */
     var ud = [].filter.call(document.querySelectorAll("#mailOutHost .mailout-r, #mailOutHost .mailout-r *"), function (e) { var q = e.getBoundingClientRect(); return q.width && (q.right > W + 0.5 || q.left < -0.5); });

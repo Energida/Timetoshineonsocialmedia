@@ -95551,7 +95551,8 @@ function arkVaelg(b) {
 function arkLuk(stille) {
   ARK_PLUS_AABEN = false;
   try { clearInterval(ARK_KLADDE_T); } catch (e) {}
-  try { if (!stille && ARK && ARK.kladde) arkKladdeRyd(ARK.kladde); } catch (e) {}   /* Annullér, kryds og træk ned = bevidst luk: kladden slettes. Et skift til en anden app lukker ikke arket */
+  try { if (!stille && ARK && ARK.kladde) arkKladdeRyd(ARK.kladde); } catch (e) {}
+  try { if (!stille && document.querySelector("#arkSlor .ark.mailout-ark") && typeof mailOutKladdeRyd === "function") mailOutKladdeRyd(); } catch (e) {}   /* KLADDEHUSK: bevidst luk = glemt, som husets kladde */   /* Annullér, kryds og træk ned = bevidst luk: kladden slettes. Et skift til en anden app lukker ikke arket */
   try { if (TALE_REC) TALE_REC.stop(); } catch (e) {}
   document.removeEventListener("keydown", arkEsc);
   /* kalenderen/uret lukker med popuppen (Ida 24/9: »så står den og sejler på mit dashboard«) */
@@ -114437,7 +114438,8 @@ function mailsNySendtHtml() {
     return '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0"' + mailOutSletAttr(m) + ' onclick="mailsNyAabnSendt(\'' + esc(String(m.id)).replace(/'/g, "") + '\')"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(m.emne || "") + '</div><div class="mailout-r-s">'
       + esc(mailOutDato(m.sendt_at) + " · " + t.n + (t.n === 1 ? " modtager" : " modtagere") + (t.spores ? " · " + t.aabnet + " åbnet" : "") + " · " + t.klikket + " klikket" + " · " + t.svaret + " svaret" + (t.retur ? " · " + t.retur + " kunne ikke leveres" : "")) + '</div></div>' + MAILS_VINK + '</div>'; }).join("");
   const alle = syn.length > vis.length ? '<div class="mailout-r mails-fl" data-klik role="button" tabindex="0" onclick="mailsSide(\'outlook\')"><div class="mailout-r-ind"><div class="mailout-r-n">Alle sendte mails</div><div class="mailout-r-s">' + syn.length + ' i alt</div></div>' + MAILS_VINK + '</div>' : '';
-  return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + (rk || '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div></div>') + alle + '</section>';
+  const pl = mailOutPlanRaekker(true);   /* FORSIDEN (Ny kundes fund 2/1): »Planlagt« og »Blev ikke sendt« ses også på Mails' forside */
+  return '<section class="mailout-afd mailsny-sendt" id="mailsNySendt"><h3 class="mailout-afd-o">Sendte mails</h3>' + pl + (rk || (pl ? '' : '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-s">' + esc(mailOutTomTekst()) + '</div></div></div>')) + alle + '</section>';
 }
 function mailsNyAabnSendt(id) { MAILS_SIDE = "outlook"; mailsTegn().then(function () { setTimeout(function () { mailOutAabn(id); }, 0); }); }
 async function mailsAktivSkift(id) {
@@ -114790,7 +114792,7 @@ async function mailOutFejlTekst(r, std) {
   if (!r) return std;
   let j = r.data || null;
   if (r.error) { const st = r.error.context && r.error.context.status; if (st === 404) return ikke; try { if (r.error.context && typeof r.error.context.json === "function") j = await r.error.context.clone().json(); } catch (e) {} }
-  const f = j && typeof j.fejl === "string" ? j.fejl : "";
+  const f = j && typeof j.fejl === "string" ? j.fejl : (j && typeof j.besked === "string" ? j.besked : "");   /* AFMELDT503 (byggetråden 2/1): serverens egen tekst vises, som den er */
   if (f === "ikke-klar") return ikke;
   return f || std;
 }
@@ -114809,7 +114811,7 @@ async function mailOutHent() {
     const a = await sb.from("mail_outlook").select("id,emne,tekst,til,sendt_at,antal").order("sendt_at", { ascending: false }).limit(100); if (!a.error && Array.isArray(a.data)) ud.mails = a.data; else ok = false;
     if (!a.error) MAILOUT_KLAR = true; else if (mailOutIngenTabel(a.error)) MAILOUT_KLAR = false;   /* MAILSTAEND */
     try { const g = await sb.from("mail_signatur").select("navn"); if (!g.error && g.data) ud.sig = g.data.map(function (x) { return x.navn; }); } catch (e) {}
-    if (ok && ud.mails.length) { const b = await sb.from("mail_spor").select("mail_id,kontakt_id,navn,email,spores,sendt_at,aabnet_at,klikket_at,svaret_at,links,klik" + (MAILOUT_PORTION ? ",status" : "") + (MAILOUT_RETUR ? ",retur_at" : "")).in("mail_id", ud.mails.map(function (m) { return m.id; })); if (!b.error && Array.isArray(b.data)) ud.spor = b.data; else ok = false; }
+    if (ok && ud.mails.length) { const b = await sb.from("mail_spor").select("mail_id,kontakt_id,navn,email,spores,sendt_at,aabnet_at,klikket_at,svaret_at,links,klik" + (MAILOUT_PORTION ? ",status" : "") + (MAILOUT_PLAN ? ",fejl" : "") + (MAILOUT_RETUR ? ",retur_at" : "")).in("mail_id", ud.mails.map(function (m) { return m.id; })); if (!b.error && Array.isArray(b.data)) ud.spor = b.data; else ok = false; }
   } } catch (e) { ok = false; }
   hentSlut("mailout", ok);
   if (MAILOUT_PLAN) await mailOutPlanHent();   /* TIDSPUNKT */
@@ -115058,28 +115060,33 @@ async function mailOutPlanHent() {
 function mailOutPlanAf(id) { id = String(id || "").replace(/^plan:/, ""); return (MAILOUT_PLANER || []).find(function (p) { return String(p.id) === id; }) || null; }
 function mailOutPlanAktive() { return (MAILOUT_PLANER || []).filter(function (p) { return p.status === "venter" || p.status === "sender" || p.status === "fejl"; }).sort(function (a, b) { return String(a.send_kl).localeCompare(String(b.send_kl)); }); }
 function mailOutPlanForMail(mid) { return (MAILOUT_PLANER || []).find(function (p) { return p.mail_outlook_id && String(p.mail_outlook_id) === String(mid); }) || null; }
-function mailOutPlanForsinket(p) { return !!(p && p.status === "venter" && Date.parse(p.send_kl) < Date.now() - 20 * 60e3); }   /* hul 2 (Ny kunde via Chef 1/1): mere end 20 min over tiden og stadig »venter« = »Blev ikke sendt endnu« */
+function mailOutPlanForsinket(p) { return !!(p && (p.status === "venter" || p.status === "sender") && Date.parse(p.send_kl) < Date.now() - 20 * 60e3); }   /* Sikkerhedschefen 2/1: også en plan, der hænger i »sender« */
+function mailOutPlanLaast(p) { return !!(p && p.mail_outlook_id); }   /* PL001 (byggetråden 2/1): når uret har lavet kopien, kan kun tiden flyttes — emne, tekst og modtagere er låst */
+const MAILOUT_PL001 = "Mailen er allerede i gang. Du kan kun flytte tidspunktet.";
+function mailOutPlanFejlKode(r) { return !!(r && r.error && (r.error.code === "PL001" || /PL001/.test(String(r.error.message || "")))); }
+function mailOutPlanUsikre(p) { if (!p || !p.mail_outlook_id) return []; const sp = (MAILOUT_DATA && MAILOUT_DATA.spor) || []; return sp.filter(function (x) { return String(x.mail_id) === String(p.mail_outlook_id) && !x.sendt_at && !x.fejl; }); }   /* hul 2 (Ny kunde via Chef 1/1): mere end 20 min over tiden og stadig »venter« = »Blev ikke sendt endnu« */
 function mailOutPlanAntal(p) { return (p.kontakter || []).length; }
 function mailOutPlanKl(iso) { try { return new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" }).replace(":", "."); } catch (e) { return ""; } }
 function mailOutPlanDag(iso) { try { return new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" }); } catch (e) { return ""; } }
 function mailOutPlanIkke(p) { const r = (p && p.resultat) || {}, sp = r.sprunget || {}; let n = Number(r.fejl || 0); Object.keys(sp).forEach(function (k) { n += Number(sp[k] || 0); }); return n; }
 function mailOutPlanUsikker(p) { const u = ((p && p.resultat) || {}).usikker; return Array.isArray(u) ? u.length : Number(u || 0); }
-function mailOutPlanAarsag(p) { const a = String(((p && p.resultat) || {}).besked || "").trim(); return a || "Microsoft-adgangen virker ikke"; }
+function mailOutPlanAarsag(p) { const rs = (p && p.resultat) || {}, a = String(rs.besked || "").trim(); return a || (p && p.resultat && rs.sendt === null ? "Ved ikke, hvor mange der fik mailen" : "Microsoft-adgangen virker ikke"); }
+function mailOutPlanUkendt(p) { return !!(p && p.resultat && p.resultat.sendt === null); }   /* UKENDT (Chef 2/1): sendt, fejl og usikker kan være null = »Ved ikke, hvor mange der fik mailen« */
 /* Rækken i Sendte mails: »Planlagt · fredag 2. januar kl. 08.00 · 12 modtagere« · »Sendes nu · 80 af 250« · »Blev ikke sendt · årsag« */
 function mailOutPlanLinje(p) {
   const n = mailOutPlanAntal(p), mod = n + (n === 1 ? " modtager" : " modtagere");
-  if (p.status === "sender") return "Sendes nu · " + Number(((p.resultat || {}).sendt) || 0) + " af " + (Number((p.resultat || {}).i_alt) || n);   /* uret skriver resultat { i_alt, sendt, … } (byggetråden 1/1) */
+  if (mailOutPlanForsinket(p)) { const sn = (p.resultat || {}).sendt; return "Blev ikke sendt endnu · planlagt " + mailsDkTid(p.send_kl) + (p.status === "sender" && sn ? " · " + sn + " af " + (Number((p.resultat || {}).i_alt) || n) + " har fået den" : ""); }
+  if (p.status === "sender") { const sn = (p.resultat || {}).sendt; return sn == null ? "Sendes nu" : "Sendes nu · " + Number(sn) + " af " + (Number((p.resultat || {}).i_alt) || n); }   /* sendt null = ukendt, aldrig »0 af N« (byggetråden 2/1) */   /* uret skriver resultat { i_alt, sendt, … } (byggetråden 1/1) */
   if (p.status === "fejl") return "Blev ikke sendt · " + mailOutPlanAarsag(p);
-  if (mailOutPlanForsinket(p)) return "Blev ikke sendt endnu · planlagt " + mailsDkTid(p.send_kl);
   return "Planlagt · " + mailsDkTid(p.send_kl) + " · " + mod;
 }
-function mailOutPlanRaekker() {
+function mailOutPlanRaekker(forside) {
   if (!MAILOUT_PLAN) return "";
   const l = mailOutPlanAktive();
   const fejl = MAILOUT_PLAN_STAND === -1 ? '<div class="bs3-fl bs3-tom mailout-plan-hentfejl" role="status">Planlægningen kunne ikke hentes. Prøv igen om lidt.</div>' : "";
   return fejl + l.map(function (p) {
     const id = esc(String(p.id)).replace(/'/g, "");
-    return '<div class="mailout-r mails-fl mailout-plan-r' + (p.status === "fejl" || mailOutPlanForsinket(p) ? " mailout-plan-fejl" : "") + '" data-klik role="button" tabindex="0" data-plan="' + id + '" onclick="mailOutAabn(\'plan:' + id + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(p.emne || "") + '</div><div class="mailout-r-s">' + esc(mailOutPlanLinje(p)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
+    return '<div class="mailout-r mails-fl mailout-plan-r' + (p.status === "fejl" || mailOutPlanForsinket(p) ? " mailout-plan-fejl" : "") + '" data-klik role="button" tabindex="0" data-plan="' + id + '" onclick="' + (forside ? 'mailsNyAabnSendt' : 'mailOutAabn') + '(\'plan:' + id + '\')"><div class="mails-fl-ind"><div class="mailout-r-n">' + esc(p.emne || "") + '</div><div class="mailout-r-s">' + esc(mailOutPlanLinje(p)) + '</div></div><div class="mails-hoejre">' + MAILS_VINK + '</div></div>';
   }).join("");
 }
 /* Efter afsendelsen: den sendte mails række får »Sendt kl. 08.03« og »2 blev ikke sendt« / »1 usikker« */
@@ -115087,7 +115094,7 @@ function mailOutPlanEfter(m) {
   if (!MAILOUT_PLAN) return "";
   const p = mailOutPlanForMail(m.id); if (!p) return "";
   const ikke = mailOutPlanIkke(p), us = mailOutPlanUsikker(p);
-  return " · Sendt kl. " + mailOutPlanKl(p.sendt_kl || m.sendt_at || p.send_kl) + (ikke ? " · " + ikke + " blev ikke sendt" : "") + (us ? " · " + us + " usikker" : "");
+  return " · Sendt kl. " + mailOutPlanKl(p.sendt_kl || m.sendt_at || p.send_kl) + (mailOutPlanUkendt(p) ? " · Ved ikke, hvor mange der fik mailen" : (ikke ? " · " + ikke + " blev ikke sendt" : "") + (us ? " · " + us + " usikker" : ""));
 }
 /* Planens egen side (samme opbygning som en sendt mail): hvornår, modtagere, mailen, og Ret · Flyt · Annullér (venter) eller Prøv igen · Annullér (fejl) */
 function mailOutPlanSideHtml(id) {
@@ -115098,12 +115105,13 @@ function mailOutPlanSideHtml(id) {
   const K = (typeof CUSTOMERS !== "undefined" && CUSTOMERS) || [];
   const navne = (p.kontakter || []).map(function (k) { const c = K.find(function (x) { return String(x.id) === String(k); }); return c ? String(c.kontaktperson || c.kunde || c.email || "").trim() : ""; });
   const knap = function (t, klik, rod) { return '<button type="button" class="dbtn mq-tap bs3-lang' + (rod ? " primary" : "") + '" onclick="' + klik + '">' + esc(t) + '</button>'; };
-  const knapper = p.status === "venter" ? knap("Ret", "mailOutPlanRetAabn('" + pid + "')") + knap("Flyt", "mailOutPlanTidArk('" + pid + "')") + knap("Annullér", "mailOutPlanAnnuller('" + pid + "')")
+  const knapper = p.status === "venter" ? (mailOutPlanLaast(p) ? "" : knap("Ret", "mailOutPlanRetAabn('" + pid + "')")) + knap("Flyt", "mailOutPlanTidArk('" + pid + "')") + knap("Annullér", "mailOutPlanAnnuller('" + pid + "')")
     : p.status === "fejl" ? knap("Prøv igen", "mailOutPlanIgen('" + pid + "')", true) + knap("Annullér", "mailOutPlanAnnuller('" + pid + "')")
     : p.status === "sender" ? knap("Stop resten", "mailOutPlanStop('" + pid + "')") : "";
   return '<div class="mailout mailout-plan-side">'
-    + afd(p.status === "fejl" ? "Blev ikke sendt" : p.status === "sender" ? "Sendes nu" : mailOutPlanForsinket(p) ? "Blev ikke sendt endnu" : "Planlagt", '<div class="bs3-fl mailout-plan-hvornaar"><div class="bs3-n">' + esc(p.status === "fejl" ? mailOutPlanAarsag(p) : p.status === "sender" ? mailOutPlanLinje(p) : mailsDkTid(p.send_kl)) + '</div></div>'
+    + afd(p.status === "fejl" ? "Blev ikke sendt" : mailOutPlanForsinket(p) ? "Blev ikke sendt endnu" : p.status === "sender" ? "Sendes nu" : "Planlagt", '<div class="bs3-fl mailout-plan-hvornaar"><div class="bs3-n">' + esc(p.status === "fejl" ? mailOutPlanAarsag(p) : p.status === "sender" ? mailOutPlanLinje(p) : mailsDkTid(p.send_kl)) + '</div></div>'
       + (knapper ? '<div class="mb-knapper mailout-plan-knapper">' + knapper + '</div>' : ''), "mailout-plan-status")
+    + mailOutPlanUsikreHtml(p)
     + afd("Modtagere (" + mailOutPlanAntal(p) + ")", navne.map(function (n, i) { return '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc(n || "Kontakt " + (i + 1)) + '</div></div></div>'; }).join(""))
     + afd("Mailen", '<div class="mailout-r-n">' + esc(p.emne || "") + '</div><div class="mailout-tekst">' + esc(String(p.tekst || "")).replace(/\n/g, "<br>") + '</div>')
     + '</div>';
@@ -115111,13 +115119,16 @@ function mailOutPlanSideHtml(id) {
 /* »Blev ikke sendt« bliver stående, til hun har åbnet planens side: set_kl gemmes i basen, så det også gælder på telefonen */
 async function mailOutPlanSet(p) { if (!p || p.status !== "fejl" || p.set_kl || !sb) return; try { const r = await sb.from("mail_outlook_plan").update({ set_kl: new Date().toISOString() }).eq("id", p.id).eq("status", "fejl").select("id"); if (!r.error) p.set_kl = new Date().toISOString(); } catch (e) {} }
 function mailOutPlanUset() { return (MAILOUT_PLANER || []).filter(function (p) { return p.status === "fejl" && !p.set_kl; }); }
+/* USIKRE (Sikkerhedschefen 2/1): hver usikker modtager med navn — »Ved ikke, om den kom frem«; de kommer aldrig med i Prøv igen (serveren springer dem over) */
+function mailOutPlanUsikreHtml(p) { const u = mailOutPlanUsikre(p); if (!u.length) return ""; const K = (typeof CUSTOMERS !== "undefined" && CUSTOMERS) || [];
+  return '<section class="mailout-afd mailout-plan-usikre"><h3 class="mailout-afd-o">Ved ikke, om den kom frem (' + u.length + ')</h3>' + u.map(function (x) { const c = K.find(function (y) { return String(y.id) === String(x.kontakt_id); }); return '<div class="mailout-r"><div class="mailout-r-ind"><div class="mailout-r-n">' + esc((c && (c.kontaktperson || c.kunde)) || x.navn || x.email || "") + '</div><div class="mailout-r-s">Ved ikke, om den kom frem</div></div></div>'; }).join("") + '</section>'; }
 /* En plan, der kun nåede nogle (delvis): på den sendte mails side står, hvor mange der ikke fik den, med Prøv igen (kun dem, der hverken er sendt eller usikre) og Annullér */
 function mailOutPlanDelvisHtml(m) {
   if (!MAILOUT_PLAN || !m) return ""; const p = mailOutPlanForMail(m.id); if (!p || p.status !== "delvis") return "";
   const ikke = mailOutPlanIkke(p), us = mailOutPlanUsikker(p), pid = esc(String(p.id)).replace(/'/g, "");
-  if (!ikke && !us) return "";
-  return '<section class="mailout-afd mailout-plan-delvis"><h3 class="mailout-afd-o">Blev ikke sendt til alle</h3><div class="bs3-fl"><div class="bs3-n">' + esc((ikke ? ikke + " blev ikke sendt" : "") + (ikke && us ? " · " : "") + (us ? us + " usikker" : "")) + '</div></div>'
-    + '<div class="mb-knapper mailout-plan-knapper"><button type="button" class="dbtn primary mq-tap bs3-lang" onclick="mailOutPlanIgen(\'' + pid + '\')">Prøv igen</button><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailOutPlanAnnuller(\'' + pid + '\')">Annullér</button></div></section>';
+  const ukendt = mailOutPlanUkendt(p); if (!ikke && !us && !ukendt) return "";
+  return '<section class="mailout-afd mailout-plan-delvis"><h3 class="mailout-afd-o">Blev ikke sendt til alle</h3><div class="bs3-fl"><div class="bs3-n">' + esc(ukendt ? "Ved ikke, hvor mange der fik mailen" : (ikke ? ikke + " blev ikke sendt" : "") + (ikke && us ? " · " : "") + (us ? us + " usikker" : "")) + '</div></div>'
+    + (ikke || ukendt ? '<div class="mb-knapper mailout-plan-knapper"><button type="button" class="dbtn primary mq-tap bs3-lang" onclick="mailOutPlanIgen(\'' + pid + '\')">Prøv igen</button><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailOutPlanAnnuller(\'' + pid + '\')">Annullér</button></div>' : '<div class="mb-knapper mailout-plan-knapper"><button type="button" class="dbtn mq-tap bs3-lang" onclick="mailOutPlanAnnuller(\'' + pid + '\')">Annullér</button></div>') + '</section>' + mailOutPlanUsikreHtml(p);   /* kun usikre tilbage: intet at prøve igen */
 }
 /* Knappen ved Send i Ny mail */
 function mailOutPlanKnapTegn() {
@@ -115186,7 +115197,7 @@ async function mailOutPlanGem() {
     const r = await sb.from("mail_outlook_plan").insert({ id: id, emne: k.emne, tekst: k.tekst, til: "udvalgte", kontakter: k.ids, send_kl: t.iso, status: "venter" }).select("id");
     if (r.error && String(r.error.code || "") !== "23505") return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* 23505: samme id to gange (dobbeltklik, to faner) — den er planlagt én gang */
     MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_ID = null; mailsBeskaerLuk(); try { arkLuk(true); } catch (e) {}
-    husKvit("Mailen sendes " + mailsDkTid(t.iso) + ".");
+    husKvit("Mailen sendes " + mailsDkTid(t.iso) + "."); mailOutKladdeRyd();   /* KLADDEHUSK: planlagt = glemt */
     await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {}
   } catch (e) { mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }
 }
@@ -115197,6 +115208,7 @@ async function mailOutPlanFlyt(pid) {
   mailOutPlanOpt(g, "Flytter …");
   try {
     const r = await sb.from("mail_outlook_plan").update({ send_kl: t.iso }).eq("id", pid).eq("status", "venter").select("id");
+    if (r.error && r.error.code === "22023") return mailOutPlanIgen2(g, "Vælg et tidspunkt, der ikke er gået.");
     if (r.error) return mailOutPlanIgen2(g, "Mailen kunne ikke flyttes. Prøv igen.");
     if (!r.data || !r.data.length) { mailOutPlanIgen2(g, "Mailen sendes lige nu og kan ikke flyttes."); await mailOutPlanHent(); return mailOutPlanVisIgen(); }
     MAILOUT_PLAN_GAAR = false; mailsBeskaerLuk(); husKvit("Mailen er flyttet til " + mailsDkTid(t.iso) + ".");
@@ -115235,7 +115247,7 @@ async function mailOutPlanStop(pid) {
     if (r.error) { husBesked("Afsendelsen kunne ikke stoppes. Prøv igen."); return; }
     await mailOutPlanHent(); MAILOUT_AABEN = ""; mailOutPlanVisIgen(); try { mailsTegn(); } catch (e) {}
     if (!r.data || !r.data.length) { husBesked("Mailen er allerede sendt færdig."); return; }
-    const n = Number(((r.data[0].resultat || foer.resultat || {}).sendt) || 0);   /* svaret har ikke altid resultat med; tallet fra før stoppet er det, hun så */ husKvit("Stoppet. " + n + " nåede at få den.");
+    const rs = r.data[0].resultat || foer.resultat || {}, n = rs.sendt;   /* svaret har ikke altid resultat med; tallet fra før stoppet er det, hun så */ husKvit(n === null ? "Stoppet. Ved ikke, hvor mange der fik mailen." : "Stoppet. " + Number(n || 0) + " nåede at få den.");   /* UKENDT (Chef 2/1): null = ukendt, aldrig »0« */
   } catch (e) { MAILOUT_PLAN_GAAR = false; husBesked("Afsendelsen kunne ikke stoppes. Prøv igen."); }
 }
 /* Prøv igen på en plan, der ikke blev sendt: tilbage til »venter« nu; serveren sender kun til dem, der intet har fået, og aldrig til en usikker */
@@ -115251,6 +115263,7 @@ async function mailOutPlanIgen(pid) {
 /* Ret: Ny mail åbnes med planens emne, tekst og modtagere; »Gem ændringer« retter planen (kun hvis den stadig venter) og sender intet */
 function mailOutPlanRetAabn(pid) {
   const p = mailOutPlanAf(pid); if (!p || p.status !== "venter") { husBesked("Den planlagte mail kan ikke rettes nu."); return; }
+  if (mailOutPlanLaast(p)) { husBesked(MAILOUT_PL001); return; }
   const ids = (p.kontakter || []).map(String);
   MAILOUT_KLADDE = null; mailOutNyMed(ids, []); MAILOUT_PLAN_RET = String(p.id);
   setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti) ti.value = String(p.emne || ""); if (tx) { tx.value = String(p.tekst || ""); try { arkVoks(tx); } catch (e) {} } try { mailOutEksTegn(); mailOutUdvTegn(); mailOutPlanKnapTegn(); } catch (e) {} }, 140);
@@ -115261,6 +115274,7 @@ async function mailOutPlanRetGem() {
   const g = document.querySelector("#arkSlor .mailout-planknap"); mailOutPlanOpt(g, "Gemmer …");
   try {
     const r = await sb.from("mail_outlook_plan").update({ emne: k.emne, tekst: k.tekst, kontakter: k.ids }).eq("id", MAILOUT_PLAN_RET).eq("status", "venter").select("id");
+    if (mailOutPlanFejlKode(r)) return mailOutPlanIgen2(g, MAILOUT_PL001);
     if (r.error) return mailOutPlanIgen2(g, "Rettelsen kunne ikke gemmes. Prøv igen.");
     if (!r.data || !r.data.length) return mailOutPlanIgen2(g, "Mailen sendes lige nu. Rettelsen kom ikke med, og de sidste modtagere får den samme tekst som de første.");
     MAILOUT_PLAN_GAAR = false; MAILOUT_PLAN_RET = null; try { arkLuk(true); } catch (e) {}
@@ -115483,8 +115497,9 @@ let MAILOUT_FILTER = { id: "_mail", navn: "Ny mail", regler: [], samling: {}, ov
 function mailOutFilterNul() { MAILOUT_FILTER = { id: "_mail", navn: "Ny mail", regler: [], samling: {}, ov: null }; MAILOUT_FILTER_ID = null; }
 function mailOutFilterAktiv() { return !!(MAILOUT_FILTER.ov || crmReglerUdfyldt(MAILOUT_FILTER)); }
 async function mailOutFilterKlar() {
-  try { await Promise.all([typeof crmKolHent === "function" ? crmKolHent() : null, typeof crmVisningerHent === "function" ? crmVisningerHent() : null, typeof CRM_TAGS_LOFTE !== "undefined" ? CRM_TAGS_LOFTE : null]); } catch (e) {}
-  try { if (!CRM_RK || !Object.keys(CRM_RK).length) { CRM_RK = {}; crmRaekker("").forEach(function (r) { CRM_RK[r.key] = r; }); } } catch (e) {}
+  try { await Promise.all([typeof crmKolHent === "function" ? crmKolHent() : null, typeof crmVisningerHent === "function" ? crmVisningerHent() : null, typeof CRM_TAGS_LOFTE !== "undefined" ? CRM_TAGS_LOFTE : null,
+    typeof crmAdrHent === "function" ? crmAdrHent().catch(function () {}) : null, typeof crmInfoHent === "function" ? Promise.resolve(crmInfoHent()).catch(function () {}) : null]); } catch (e) {}   /* BYDIREKTE (Chef 2/1, MÅLT ved 390 og 1200): går Ida direkte til Mails, var »By« og »Postnummer« tomme, fordi adresserne og kundeinfo først blev hentet i CRM */
+  try { CRM_RK = {}; crmRaekker("").forEach(function (r) { CRM_RK[r.key] = r; }); } catch (e) {}   /* rækkerne bygges efter hentningen, så By og Postnummer er med */
 }
 /* hvem filteret giver: CRM's rækker (samme som listen i CRM); en kunde med kode tages via sin købskontakt, som »Send mail« fra CRM gør */
 function mailOutVisAntal(v) { return Object.keys(mailOutVisIds(v)).length; }
@@ -115656,7 +115671,7 @@ async function mailOutNavnGem(id, felt, naeste) {
 /* Åbn Ny mail med modtagerne fra CRM. En kunde med kode tages via sin købskontakt (»Kode: X« på kontakten); findes den ikke, står kunden under »Får den ikke«. */
 function mailOutNyMed(ids, ekstra) {
   const kl = MAILOUT_TILFILTER ? MAILOUT_KLADDE : null; MAILOUT_KLADDE = null;
-  mailOutNyArk(); MAILOUT_FRA_CRM = !!MAILOUT_TILFILTER; MAILOUT_UDV = (ids || []).map(String);
+  MAILOUT_NY_FRA_MED = true; mailOutNyArk(); MAILOUT_FRA_CRM = !!MAILOUT_TILFILTER; MAILOUT_UDV = (ids || []).map(String);
   if (MAILOUT_TILFILTER) { const nye = MAILOUT_UDV.slice(); MAILOUT_TOK = ((kl && kl.tok) || []).filter(function (t) { return t.a !== "mig"; }).concat(nye.length > 5 ? [{ a: "crm", ids: nye }] : nye.map(function (i) { return { a: "person", id: i }; })); mailOutTilSync();
     if (kl) setTimeout(function () { const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (ti && kl.emne) ti.value = kl.emne; if (tx && kl.tekst) { tx.value = kl.tekst; try { arkVoks(tx); } catch (e) {} } mailOutEksTegn(); }, 120); } MAILOUT_UDE_EKSTRA = (ekstra || []).slice(); mailOutAfmHent();
   setTimeout(function () { const c = document.querySelector('#arkChips .ark-chip[data-k="udvalgte"]'); if (c && !c.classList.contains("on")) c.click(); setTimeout(mailOutUdvTegn, 60); }, 0);
@@ -115818,7 +115833,18 @@ function mailOutTokRens() { const har = {}; ((typeof CUSTOMERS !== "undefined" &
   MAILOUT_UDV = MAILOUT_UDV.filter(function (i) { return har[String(i)]; }); }
 function mailOutHentIgen() { MAILOUT_FRISK_GEN++; MAILOUT_FRISK = "henter"; if (MAILOUT_AFM_FEJL) { MAILOUT_AFM = null; try { mailOutAfmHent(); } catch (e) {} } mailOutFriskTegn(); return mailOutFriskKontakter(); }   /* MAILFINDESIKKE: »Prøv igen« henter også de afmeldte igen */
 try { document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && document.querySelector("#arkSlor .ark.mailout-ark")) mailOutFriskKontakter(); }); } catch (e) {}
+/* KLADDEHUSK (Chef 2/1, MÅLT: genindlæses siden, før Ida har sendt, var teksten tabt): Ny mail husker emne, tekst og Til på enheden, indtil mailen er sendt eller planlagt.
+   Kun på denne enhed (localStorage), aldrig i basen; ryddes ved Send, Planlæg, bevidst luk (kryds, som husets arkKladde) eller når begge felter er tomme. Til vælges igen (modtagerne kan have ændret sig). */
+const MAILOUT_KLADDE_NOEGLE = "energida_nymail_kladde";
+let MAILOUT_NY_FRA_MED = false;
+function mailOutKladdeGem() { if (!MAILOUT_TILFILTER || MAILOUT_PLAN_RET || !document.querySelector("#arkSlor .ark.mailout-ark")) return;
+  const emne = String((document.getElementById("arkTitel") || {}).value || ""), tekst = String((document.getElementById("arkTekst") || {}).value || "");
+  try { if (!emne.trim() && (!tekst.trim() || tekst === MAILOUT_START)) localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); else localStorage.setItem(MAILOUT_KLADDE_NOEGLE, JSON.stringify({ emne: emne, tekst: tekst, t: Date.now() })); } catch (e) {} }
+function mailOutKladdeRyd() { try { localStorage.removeItem(MAILOUT_KLADDE_NOEGLE); } catch (e) {} }
+function mailOutKladdeLaes() { try { const k = JSON.parse(localStorage.getItem(MAILOUT_KLADDE_NOEGLE) || "null"); return k && (k.emne || k.tekst) && Date.now() - Number(k.t || 0) < 14 * 864e5 ? k : null; } catch (e) { return null; } }
+document.addEventListener("input", function (e) { const t = e.target; if (t && (t.id === "arkTitel" || t.id === "arkTekst") && t.closest && t.closest(".mailout-ark")) mailOutKladdeGem(); }, true);
 function mailOutNyArk() {
+  const fraMed = MAILOUT_NY_FRA_MED; MAILOUT_NY_FRA_MED = false;
   MAILOUT_MAIL_ID = null; mailOutFilterNul(); try { mailOutHent(); } catch (e) {} MAILOUT_FRISK_GEN++; MAILOUT_FRISK = "henter"; try { mailOutFriskKontakter(); } catch (e) {}
   MAILOUT_UDV = []; MAILOUT_Q = ""; MAILOUT_KAT = null; MAILOUT_KAT_AABEN = false; MAILOUT_FRA_CRM = false; MAILOUT_UDV_AABEN = false; MAILOUT_TOK = []; MAILOUT_TIL_UDE = {}; MAILOUT_FS = -1; MAILOUT_DETALJE = false; MAILOUT_NAVN_ALLE = false; MAILOUT_PLAN_ID = null; MAILOUT_PLAN_RET = null;   /* TIDSPUNKT */
   if (MAILOUT_TILFILTER) setTimeout(function () { const c = document.querySelector('#arkChips .ark-chip[data-k="udvalgte"]'); if (c && !c.classList.contains("on")) c.click(); }, 0);   /* H1: Til-feltet er der fra start */
@@ -115826,6 +115852,8 @@ function mailOutNyArk() {
   try { if (typeof fetchCustomers === "function" && !(typeof CUSTOMERS !== "undefined" && CUSTOMERS && CUSTOMERS.length)) Promise.resolve(fetchCustomers()).catch(function () {}); } catch (e) {}   /* INTETNET (Chef 1/1): et fejlet kald blev en ufanget fejl i siden */
   if (MAILOUT_TILFILTER) { MAILOUT_AFM = null; try { mailOutAfmHent(); } catch (e) {} }   /* MAILFINDESIKKE: de afmeldte hentes også, når Ny mail åbnes fra Mails (før kun fra CRM) */
   const til = MAILS_TIL;
+  if (MAILOUT_TILFILTER && !fraMed) { const kl = mailOutKladdeLaes(); if (kl) setTimeout(function () { if (MAILOUT_PLAN_RET) return; const ti = document.getElementById("arkTitel"), tx = document.getElementById("arkTekst"); if (!ti || !tx || ti.value || (tx.value && tx.value !== MAILOUT_START)) return;
+      ti.value = kl.emne || ""; tx.value = kl.tekst || ""; try { arkVoks(tx); } catch (e) {} try { mailOutEksTegn(); mailOutUdvTegn(); } catch (e) {} }, 160); }   /* KLADDEHUSK: teksten fra før genindlæsningen */
   arkAabn({ titel: "Ny mail", titelFelt: "Emne", ph: "Skriv din mail", udenVedh: true, tekst: MAILOUT_START, chips: til, typeFoerst: true, send: "Send", klasse: "mails-ny-ark mailout-ark",
     ekstraAf: function (k) { if (!k) return ""; setTimeout(function () { mailOutArkDel(); mailOutPilleTegn(); mailOutEksBind(); mailOutEksTegn(); }, 0); const hvem = '<div class="mailout-hvem" id="mailoutHvem">' + esc(mailOutHvemHtml(k)) + '</div>'; if (k !== "udvalgte") return hvem + mailOutSkrivHtml();
       if (MAILOUT_TILFILTER) return mailOutTilHtml() + mailOutSkrivHtml();   /* H1: ét Til-felt */
@@ -115858,7 +115886,7 @@ function mailOutNyArk() {
       /* BYCHEFER (ren fejl): sagde »Mailen er sendt.« også når ingen fik den (alle sprunget over). Nu siger den, hvor mange der fik den, og hvorfor resten ikke gjorde. */
       const d = r.data, sp = d.sprunget || {}, ikke = (sp.ikkeJa || 0) + (sp.afmeldt || 0) + (sp.udenMail || 0) + (sp.udenNavn || 0);
       if (!d.sendt) throw new Error("!Ingen fik mailen." + (sp.ikkeJa ? " " + sp.ikkeJa + " har ikke sagt ja til mails." : "") + (sp.afmeldt ? " " + sp.afmeldt + " er afmeldt." : "") + (sp.udenMail ? " " + sp.udenMail + " mangler en mail." : "") + (sp.udenNavn ? " " + sp.udenNavn + " mangler et navn." : "") + (d.fejl ? " " + d.fejl + " kunne ikke sendes." : ""));
-      setTimeout(function () { MAILOUT_AABEN = ""; mailsTegn(); }, 50);
+      setTimeout(function () { MAILOUT_AABEN = ""; mailsTegn(); }, 50); mailOutKladdeRyd();   /* KLADDEHUSK: sendt = glemt */
       return d.sendt === 1 ? "Mailen er sendt." : "Mailen er sendt til " + d.sendt + "." + (ikke ? " " + ikke + " fik den ikke." : "");
     }) });
 }

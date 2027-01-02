@@ -233,6 +233,19 @@ setTimeout(async function () {
     mailOutTagUd("mf3"); await V(300); ok(MAILOUT_UDV.indexOf("mf3") < 0, "20 · »Tag ud« tog hende ikke ud");
     ok(await vaelg20() && MAILOUT_UDV.indexOf("mf3") > -1 && document.querySelectorAll("#mailoutModt .mailout-modt-fl").length === 1, "20 · valgt igen efter »Tag ud«, men hun er stadig ude: " + JSON.stringify(MAILOUT_UDV));
     try { arkLuk(true); } catch (e) {}
+    /* 21 · BYDIREKTE (Chef 2/1, MÅLT ved 390 og 1200: går Ida DIREKTE til Mails, var »By« kun »Tom«): ingen CRM-besøg først — adresser og kundeinfo er ikke hentet; By, Postnummer og hendes Region har værdier */
+    var vr21 = window.vaneRow, ADR21 = [{ id: "mf3", postnr: "9000", by: "Aalborg" }, { id: "mf4", postnr: "9800", by: "Hjørring" }, { id: "mf5", postnr: "9000", by: "Aalborg" }];
+    window.vaneRow = async function (sk) { if (sk === "crm_adresse") return JSON.parse(JSON.stringify(ADR21)); return vr21 ? vr21.apply(this, arguments) : null; }; try { vaneRow = window.vaneRow; } catch (e) {}
+    CRM_ADR_LOFTE = null; CRM_ADR = {}; CRM_INFO_LOFTE = null; CRM_RK = {}; CUSTOMERS = C;
+    try { arkLuk(true); } catch (e) {} await V(250); mailOutNyArk(); await V(900);
+    var vaerdier21 = async function (navn) { try { crmPopLuk(); } catch (e) {} await V(150); await mailOutFilterNy(document.querySelector("#mailoutFl .crm2-plusf")); await V(600);
+      var f = [].find.call(document.querySelectorAll("#crmPop .crm2-it-tekst"), function (b) { return ren(b.textContent) === navn; }); if (!f) return null; await klik(f); await V(500);
+      return [].map.call(document.querySelectorAll("#crmPop .crm2-it[data-v]"), function (e) { return e.getAttribute("data-v"); }); };
+    var by21 = await vaerdier21("By"), pn21 = await vaerdier21("Postnummer"), rg21 = await vaerdier21("Region");
+    ok(by21 && by21.indexOf("Aalborg") >= 0 && by21.indexOf("Hjørring") >= 0, "21 · »By« har ingen byer, når Ida går direkte til Mails: " + JSON.stringify(by21));
+    ok(pn21 && pn21.indexOf("9000") >= 0 && pn21.indexOf("9800") >= 0, "21 · »Postnummer« har ingen postnumre direkte fra Mails: " + JSON.stringify(pn21));
+    ok(rg21 && ["Nordjylland", "Midtjylland", "Syddanmark"].every(function (x) { return rg21.indexOf(x) >= 0; }), "21 · hendes egen kolonne »Region« har ikke regionerne direkte fra Mails: " + JSON.stringify(rg21));
+    try { crmPopLuk(); arkLuk(true); } catch (e) {} window.vaneRow = vr21; try { vaneRow = vr21; } catch (e) {} CRM_ADR_LOFTE = null;
     MAILOUT_SVARHENT = false; sb.functions = Object.assign({}, sb.functions, { invoke: inv17 }); delete window.__MAILOUT_TEST; MAILOUT_DATA = { mails: [], spor: [], sig: [] };
   } catch (e) { fejl.push("prøven stoppede: " + (e && e.message || e)); }
   try { crmPopLuk(); arkLuk(true); } catch (e) {} try { delete window.__MAILOUT_TEST; } catch (e) {}
