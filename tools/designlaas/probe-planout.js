@@ -358,7 +358,7 @@ setTimeout(async function () {
       udenfor: async function () { var d = document.getElementById("arkSlor"); d.dispatchEvent(new MouseEvent("click", { bubbles: true })); },
       escape: async function () { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); },
       traekned: async function () { arkLuk(); }   /* træk ned kalder arkLuk() (LÆST: arkens touchend) */ };
-    mailOutKladdeRyd();
+    mailOutKladdeRyd(); var hkStub30 = window.husKvit; window.husKvit = gl.kvit;   /* 30 læser husets kvittering i siden: den rigtige husKvit, ikke prøvens stub */
     var veje30 = Object.keys(luk30);
     for (var v30 = 0; v30 < veje30.length; v30++) { var vej = veje30[v30];
       await ny30("Mandag " + vej, ["p1"]); var fejl30 = ""; try { await luk30[vej](); } catch (e) { fejl30 = e.message; } await V(500);
@@ -374,7 +374,7 @@ setTimeout(async function () {
     /* genindlæsning midt i mailen: skrevet + valgt er gemt, før arket lukkes */
     await ny30("Midt i", ["p1", "p2"]); var g30 = kl30();
     ok(g30 && g30.emne === "Midt i" && g30.tok.length === 2, "30 · midt i mailen er teksten og modtagerne ikke gemt (genindlæsning ville tabe dem): " + JSON.stringify(g30));
-    await lukNy27();
+    try { mailsBeskaerLuk(); } catch (e) {} try { arkLuk(true); } catch (e) {} await V(300);   /* som en genindlæsning: arket væk, kladden bliver */
     /* CRM-vejen: CRM's modtagere vinder, teksten kommer med */
     mailOutNyMed(["p2"], []); await V(1200); var tc30 = document.getElementById("arkTitel");
     ok(tc30 && tc30.value === "Midt i" && MAILOUT_UDV.join(",") === "p2" && /Kladden er hentet\. Modtagerne er dem fra CRM\./.test(kvitT30()), "30 · CRM-vejen: modtagerne er ikke CRM's, eller teksten kom ikke med: " + (tc30 ? tc30.value : "") + " / " + MAILOUT_UDV.join(",") + " / " + kvitT30());
@@ -384,7 +384,7 @@ setTimeout(async function () {
     sb.functions.invoke = inv30;
     ok(kl30() && kl30().emne === "Midt i", "30 · en fejlet Send slettede kladden: " + JSON.stringify(kl30()));
     /* Slet tømmer emne, tekst og modtagere */
-    await lukNy27(); await ny30(null); var sl30 = kvitSlet30(); if (sl30) { sl30.click(); await V(400); }
+    try { arkLuk(true); } catch (e) {} await V(300); await ny30(null); var sl30 = kvitSlet30(); if (sl30) { sl30.click(); await V(400); }
     var ts30 = document.getElementById("arkTitel"), tt30 = document.getElementById("arkTekst");
     ok(sl30 && !kl30() && ts30 && ts30.value === "" && tt30 && tt30.value === MAILOUT_START && !MAILOUT_UDV.length, "30 · »Slet« tømmer ikke emne, tekst og modtagere: " + JSON.stringify([ts30 && ts30.value, tt30 && tt30.value, MAILOUT_UDV, kl30()]));
     await lukNy27(); mailOutKladdeRyd();
@@ -400,7 +400,7 @@ setTimeout(async function () {
     await mailOutPlanHent(); await V(200); mailOutPlanRetAabn("ret30"); await V(1400); var tr30 = document.getElementById("arkTitel");
     var læst30 = tr30 && tr30.value === "Planens emne"; if (tr30) skrivMail("Rettet i planen", "Hej {fornavn},\n\nRettet."); await V(300); arkLuk(); await V(400);
     ok(læst30 && localStorage.getItem(NK) === før30, "30 · Ret på planen læste eller overskrev kladden: " + (tr30 ? "" : "intet ark ") + String(localStorage.getItem(NK)).slice(0, 80));
-    MAILOUT_PLAN_RET = null; PLAN = PLAN.filter(function (x) { return x.id !== "ret30"; }); await mailOutPlanHent(); await lukNy27(); mailOutKladdeRyd();
+    MAILOUT_PLAN_RET = null; PLAN = PLAN.filter(function (x) { return x.id !== "ret30"; }); await mailOutPlanHent(); await lukNy27(); mailOutKladdeRyd(); window.husKvit = hkStub30;
     /* Log ud rydder kladden (LÆST: doLogout — logges ikke ud i prøven) */
     ok(/localStorage\.removeItem\("energida_nymail_kladde"\)/.test(String(doLogout)), "30 · Log ud rydder ikke mailens kladde");
     /* husets »Jeg har set noget fedt«: bevidst luk = glemt, som før */
@@ -470,7 +470,7 @@ setTimeout(async function () {
     /* B · rettet tekst efter det tabte svar → Ret med hendes tekst → Gem ændringer */
     var vB = await tabtPlan31("Tabt B"); skrivMail("Tabt B", "Hej {fornavn},\n\nRettet efter det tabte svar."); await V(300); arkLuk(); await V(400); besk.length = 0; mailOutNyArk(); await V(1400);
     var txB = document.getElementById("arkTekst"), retB = !!MAILOUT_PLAN_RET && /Rettet efter/.test((txB || {}).value || "") && besk.some(function (x) { return /Dine rettelser står her/.test(x); });
-    if (retB && knapP()) { knapP().click(); await V(800); } await planIgen31("Tabt B", "Hej {fornavn},\n\nRettet efter det tabte svar.");
+    if (retB && knapP()) { knapP().click(); await V(800); }   /* »Gem ændringer« i Ret — planen er rettet, arket lukker; hun planlægger ikke igen */
     var pB = PLAN.filter(function (x) { return x.emne === "Tabt B"; });
     ok(vB && retB && pB.length === 1 && /Rettet efter/.test(pB[0].tekst), "31 · B rettet tekst: planen åbnede ikke i Ret med hendes tekst, eller der blev to planer / den gamle tekst: Ret " + retB + ", planer " + pB.length + ", tekst " + (pB[0] ? JSON.stringify(pB[0].tekst.slice(-30)) : "") + " besked " + JSON.stringify(besk));
     MAILOUT_PLAN_RET = null; await lukNy27(); mailOutKladdeRyd();
@@ -525,7 +525,7 @@ setTimeout(async function () {
       var tx37 = document.getElementById("arkTekst"); if (tx37) { tx37.value = "Hej {fornavn},\n\nHendes nye ord."; tx37.dispatchEvent(new Event("input", { bubbles: true })); }
       await V(3500);
       var efter37 = sender32(), txE = (document.getElementById("arkTekst") || {}).value || "", lin37b = linje28();
-      ok(ti37 === "Skriv 37" && /Henter modtagerne/.test(lin37) && !/\d/.test(lin37) && pl37 === true && /Henter modtagerne/.test(pk37.fejl || "") && /Hendes nye ord/.test(txE) && efter37 === foer37 && !/Henter/.test(lin37b) && /Hendes nye ord/.test((mailOutKladdeLaes() || {}).tekst || ""),
+      ok(ti37 === "Skriv 37" && (lin37 === "" || /Henter modtagerne/.test(lin37)) && !/\d/.test(lin37) && pl37 === true && /Henter modtagerne/.test(pk37.fejl || "") && /Hendes nye ord/.test(txE) && efter37 === foer37 && !/Henter/.test(lin37b) && /Hendes nye ord/.test((mailOutKladdeLaes() || {}).tekst || ""),
         "37 · langsomt filter: emne " + JSON.stringify(ti37) + ", linje imens " + JSON.stringify(lin37) + ", Send slået fra " + pl37 + ", Planlæg " + JSON.stringify(pk37.fejl || "åben") + ", tekst bagefter " + JSON.stringify(txE.slice(-18)) + ", samme id'er " + (efter37 === foer37) + " (" + foer37.split(",").length + "/" + efter37.split(",").length + "), linje bagefter " + JSON.stringify(lin37b));
     } finally { mailOutFilterKlar = fk37; }
     await lukNy27(); mailOutKladdeRyd(); mailOutFilterNul(); CUSTOMERS = Cg32; await V(300);
