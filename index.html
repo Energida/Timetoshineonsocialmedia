@@ -115219,15 +115219,17 @@ async function mailOutPlanGem() {
   const k = mailOutPlanKlar(); if (k.fejl) { husBesked(k.fejl); return; }
   mailOutPlanOpt(g, "Planlægger …");
   const id = MAILOUT_PLAN_ID || (MAILOUT_PLAN_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())));
+  const varUaf = !!(MAILOUT_PLAN_ID && MAILOUT_PLAN_UAF && MAILOUT_PLAN_ID === id);   /* UAFBEVAR (Chef 2/1): var et tidligere forsøg med samme id uafklaret, kan intet senere svar gøre det afklaret — kun et første forsøg, basen selv afviser, er »Intet er gemt« */
   MAILOUT_PLAN_UAF = true; MAILOUT_PLAN_TID = t.iso; mailOutKladdeGem();   /* PLANID: id'et og »uafklaret« gemmes i kladden, FØR serveren kaldes — et tabt svar kan ikke give et nyt id */
   let r = null; try { r = await sb.from("mail_outlook_plan").insert({ id: id, emne: k.emne, tekst: k.tekst, til: "udvalgte", kontakter: k.ids, send_kl: t.iso, status: "venter" }).select("id,send_kl"); } catch (e) { r = null; }
   try {
     if (r && !r.error && r.data && r.data.length) { mailOutPlanFaerdig(r.data[0].send_kl || t.iso); await mailOutPlanHent(); MAILOUT_AABEN = ""; try { mailsTegn(); } catch (e) {} return; }
     if (r && r.error && String(r.error.code || "") === "23505") return await mailOutPlanRetSamme(g, id, k, t);   /* samme id findes: ret den, så den gemte plan er den, hun ser */
-    if (r && r.error && r.error.code) { MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }   /* basen afviste: intet er gemt */
+    if (r && r.error && r.error.code) { if (varUaf) return mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt.");   /* UAFBEVAR: fx »login udløbet« efter et tabt svar */
+      MAILOUT_PLAN_UAF = false; mailOutKladdeGem(); return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen."); }   /* basen afviste et første forsøg: intet er gemt */
     let h = null; try { h = await sb.from("mail_outlook_plan").select("id").eq("id", id).limit(1); } catch (e) { h = null; }   /* intet svar: findes den? */
     if (!h || h.error) return mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt.");
-    if (!h.data || !h.data.length) return mailOutPlanIgen2(g, "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* SENSVAR (Chef 2/1): uafklaret bliver stående — et forsinket svar kan nå frem bagefter, så »Send nu« og næste hentning spørger én gang til */
+    if (!h.data || !h.data.length) return mailOutPlanIgen2(g, varUaf ? "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt." : "Mailen kunne ikke planlægges. Intet er gemt. Prøv igen.");   /* SENSVAR (Chef 2/1): uafklaret bliver stående — et forsinket svar kan nå frem bagefter, så »Send nu« og næste hentning spørger én gang til */
     return await mailOutPlanRetSamme(g, id, k, t);
   } catch (e) { mailOutPlanIgen2(g, "Vi ved ikke, om mailen er planlagt. Prøv igen om lidt."); }
 }
