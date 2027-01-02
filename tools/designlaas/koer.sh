@@ -3636,11 +3636,11 @@ for TILB in "390 844" "1200 800" "1440 940"; do   # 1200 × 800 (Chef 31/12: Sen
   echo "$UDTIL" | grep -q "SELE TILFELT OK $1" || HERO_OK=0
 done
 # PLANOUT · TIDSPUNKT I NY MAIL (Idas ordre 1/1 via Chef: »Saa jeg kan skrive en mail der foerst skal ud mandag?«): »Vaelg tidspunkt« ved Send, arket med dag og klokkeslaet (dansk tid, sommertid),
-# »Planlagt …« oeverst i Sendte mails, Ret · Flyt · Annullér + Fortryd, »Sendes nu« uden knapper, »Sendt kl. …« og »Blev ikke sendt« med Proev igen. Slukket bag MAILOUT_PLAN. probe-planout.js paa 390, 1200 og 1440.
+# »Planlagt …« oeverst i Sendte mails, Ret · Flyt · Annullér + Fortryd, »Sendes nu« uden knapper, »Sendt kl. …« og »Blev ikke sendt« med Proev igen. Slukket bag MAILOUT_PLAN. probe-planout.js paa 390, 1200 og 1440. Tidsgrænse 240 s / 300 s virtuel tid (Chef 2/1: 32–37 gjorde prøven for lang til 90 s).
 cp "$ROD/tools/designlaas/probe-planout.js" "$MAAL/probe-planout.js"   # KODEFIL: proeven som fil, ikke i adressen
 for PLOB in "390 844" "1200 800" "1440 940"; do
   set -- $PLOB
-  RAAPLO=$($TO "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=90000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-planout.js" 2>&1)
+  RAAPLO=$(${TO/90/240} "$C" $HL --no-sandbox --disable-gpu --window-size=$(($1+40)),1000 --virtual-time-budget=300000 --enable-logging=stderr --v=0 "http://127.0.0.1:$PORT/sele.html?vis=dash&side=overblik&fil=index-sele.html&bred=$1&hoej=$2&kodefil=probe-planout.js" 2>&1)
   UDPLO=$(echo "$RAAPLO" | grep -a 'CONSOLE' | sed -E 's/^.*CONSOLE[:(][0-9]+\)?\] //; s/", source:.*$//; s/^"//' | grep -a 'SELE PLANOUT')
   echo "${UDPLO:-SELE PLANOUT FEJL $1: ingen maaling}"
   echo "$UDPLO" | grep -q "SELE PLANOUT OK $1" || HERO_OK=0
