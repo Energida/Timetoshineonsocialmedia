@@ -1,10 +1,13 @@
 -- PLANOUT · »Tidspunkt i Ny mail« (Idas ønske 1/1 via Chef: »… gøre dem klar nu, men så vælge et tidspunkt for udsendelse. Og at jeg så også i mit system fik en bekræftelse for, at det var sket-agtigt.«)
 -- IKKE LAGT OP. Lægges op af Chef efter Idas klik og efter rolletesten i docs/mailflow/planout-rolletest-2027-01-02.md (defineret FØR oplægning).
--- Fortryd: supabase/sql/2027-01-02-mail-outlook-plan-fortryd.sql.
+-- Fortryd i to trin: …-plan-fortryd-1-stop-uret.sql (kun uret) og …-plan-fortryd-2-fjern-tabellen.sql (stopper selv, hvis en plan venter eller sender).
 -- Kan køres igen uden skade. Intet eksisterende slettes eller ændres.
 --
 -- Det unikke indeks på mail_spor (mail_id, email) FINDES allerede på live (mail_spor_mail_id_email_key, MÅLT af Chef 1/1: 133 rækker, 133 unikke) og oprettes IKKE her.
 -- Det skelner mellem store og små bogstaver; planvejen i mail-outlook skriver derfor altid adressen med små bogstaver (spærre i PLANOUTSERVER). Kontrollen nederst kræver, at indekset er der.
+
+-- PLANTX (Sikkerhedschefen 2/1): hele filen er ÉN transaktion — tabellen, RLS, politikken, vagten og uret kommer sammen eller slet ikke.
+begin;
 
 -- 0) Stop, hvis det unikke indeks ikke er der (så oprettes intet).
 do $$ begin
@@ -31,7 +34,8 @@ create table if not exists public.mail_outlook_plan (
   naeste_kl       timestamptz,                              -- døgnloftet: tidligst næste portion
   sendt_kl        timestamptz,                              -- færdig (sendt, delvis eller fejl) — kilden til bekræftelsen i Backstage
   set_kl          timestamptz,                              -- Ida har set »Blev ikke sendt« / bekræftelsen (gemt i basen, så den også er set på telefonen)
-  oprettet_af     uuid default auth.uid(),
+  proev_igen_kl   timestamptz,                              -- PLANSEN: KUN vagten sætter den, når Ida trykker »Prøv igen« (fejl/delvis → venter); uret sender ikke en plan, der er over 6 timer for sent, regnet fra max(send_kl, proev_igen_kl)
+  oprettet_af     uuid not null default auth.uid(),         -- PLANAF: bliver sendt_af på kopien i mail_outlook (NOT NULL dér, og uret har ingen auth.uid())
   created_at      timestamptz not null default now(),
   rettet_at       timestamptz not null default now()
 );
@@ -66,7 +70,7 @@ begin
   if tg_op = 'INSERT' then
     if ur then raise exception 'mail_outlook_plan: uret opretter ikke planer' using errcode = '42501'; end if;
     if new.status <> 'venter' or new.mail_outlook_id is not null or new.kontakter_laast is not null or new.resultat is not null
-       or new.forsoeg <> 0 or new.laast_kl is not null or new.naeste_kl is not null or new.sendt_kl is not null or new.set_kl is not null then
+       or new.forsoeg <> 0 or new.laast_kl is not null or new.naeste_kl is not null or new.sendt_kl is not null or new.set_kl is not null or new.proev_igen_kl is not null then
       raise exception 'mail_outlook_plan: en ny plan skal stå som venter uden urets felter' using errcode = '42501';
     end if;
     if new.send_kl <= now() then raise exception 'mail_outlook_plan: tidspunktet er passeret' using errcode = '22023'; end if;
@@ -84,7 +88,8 @@ begin
   end if;
 
   if ur then
-    if new.emne <> old.emne or new.tekst <> old.tekst or new.til <> old.til or new.kontakter <> old.kontakter or new.send_kl <> old.send_kl or new.set_kl is distinct from old.set_kl then
+    if new.emne <> old.emne or new.tekst <> old.tekst or new.til <> old.til or new.kontakter <> old.kontakter or new.send_kl <> old.send_kl or new.set_kl is distinct from old.set_kl
+       or new.proev_igen_kl is distinct from old.proev_igen_kl then
       raise exception 'mail_outlook_plan: uret retter ikke mailen' using errcode = '42501';
     end if;
     if not ((old.status = 'venter' and new.status = 'sender')
@@ -103,7 +108,7 @@ begin
 
   -- admin
   if new.mail_outlook_id is distinct from old.mail_outlook_id or new.kontakter_laast is distinct from old.kontakter_laast or new.resultat is distinct from old.resultat
-     or new.naeste_kl is distinct from old.naeste_kl or new.sendt_kl is distinct from old.sendt_kl
+     or new.naeste_kl is distinct from old.naeste_kl or new.sendt_kl is distinct from old.sendt_kl or new.proev_igen_kl is distinct from old.proev_igen_kl
      or ((new.forsoeg <> old.forsoeg or new.laast_kl is distinct from old.laast_kl) and not (old.status in ('fejl', 'delvis') and new.status = 'venter')) then
     raise exception 'mail_outlook_plan: urets felter kan kun sættes af uret' using errcode = '42501';
   end if;
@@ -123,7 +128,7 @@ begin
     elsif old.status = 'annulleret' and new.status = 'venter' then
       if new.send_kl <= now() then raise exception 'mail_outlook_plan: tidspunktet er passeret — vælg en ny tid' using errcode = '22023'; end if;
     elsif old.status in ('fejl', 'delvis') and new.status = 'venter' then
-      new.forsoeg := 0; new.laast_kl := null;
+      new.forsoeg := 0; new.laast_kl := null; new.proev_igen_kl := now();   -- et bevidst »Prøv igen«: 6-timers-grænsen regnes herfra
     else
       raise exception 'mail_outlook_plan: administratoren må ikke gå fra % til %', old.status, new.status using errcode = '42501';
     end if;
@@ -152,6 +157,8 @@ select cron.schedule('mail-outlook-plan', '*/5 * * * *', $job$
                    and (laast_kl is null or laast_kl < now() - interval '10 minutes'))
     and exists (select 1 from vault.decrypted_secrets where name = 'mail_ur_noegle');
 $job$);
+
+commit;
 
 -- Kontrol (læser kun)
 select

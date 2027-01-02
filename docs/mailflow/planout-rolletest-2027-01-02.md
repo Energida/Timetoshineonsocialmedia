@@ -1,7 +1,7 @@
 # PLANOUT · mail_outlook_plan + mail-outlook v10 { art: "plan" } · rolletest (skrevet FØR oplægning, 1/1)
 
 Ændring: ny tabel `mail_outlook_plan` med RLS (kun `er_admin()`) og vagten `mail_outlook_plan_vagt`, et pg_cron-ur `mail-outlook-plan` (*/5, som mail-ur: 288/288 det seneste døgn målt af Chef), og i mail-outlook en ny indgang `{ art: "plan" }`, som kun uret kan bruge. »Send nu«, proeve, svar og aabn er uændrede linje for linje (SENDNU-ENS).
-Filer: `supabase/sql/2027-01-02-mail-outlook-plan.sql` · `…-plan-rolletest.sql` · `…-plan-fortryd.sql` · `2027-01-02-mail-spor-dubletter-laes.sql` · `supabase/functions/mail-outlook/index.ts` · prøverne `tools/mailtekster/planoutserver.test.mjs` og `sendnuens.test.mjs`.
+Filer: `supabase/sql/2027-01-02-mail-outlook-plan.sql` · `…-plan-rolletest.sql` · `…-plan-fortryd-1-stop-uret.sql` · `…-plan-fortryd-2-fjern-tabellen.sql` · `2027-01-02-mail-spor-dubletter-laes.sql` · `supabase/functions/mail-outlook/index.ts` · prøverne `tools/mailtekster/planoutserver.test.mjs` og `sendnuens.test.mjs`.
 
 Kontraktens seks linjer (i index.ts): 1 Verify JWT TIL · 2 kun administratorer; art plan kun uret · 3 getUser + er_admin() som kalderen; art plan: funktionens egen service-nøgle (konstant tid) eller service_role-JWT for projektet, ellers 401 · 4 service-role kun som HMAC-nøgle; art plan: ja (ingen indlogget kalder, som mail-ur) · 5 tabellerne + Brevo kun til én intern besked · 6 40 pr. kørsel, én plan pr. kørsel, 280 pr. døgn, 3 forsøg.
 
@@ -100,6 +100,10 @@ Hvert punkt falder på v9 (15 af 15) og på sin egen variant (17 af 17), og best
 
 Tilføjet 2/1 (Chefs fire rettelser): LISTEFEJL (kan afmeldte, mail_spor eller døgntællingen ikke læses: intet sendes, planen låses op til næste slag), AFMSIDE (alle afmeldte læses side for side, også efter de første 1.000), TID (ingen ny modtager efter 100 s; resten i næste slag), KOPIANNUL (annulleret lige efter kopien: den tomme mail_outlook-række slettes igen, hvis ingen mail_spor peger på den). De fire falder på d2845d0f og på hver sin variant; 19 punkter, 23 af 23 varianter, 82 tjek.
 
+**r3 (Sikkerhedschefens liste 2/1).** Den falske base har nu de påkrævede kolonner som live (mail_outlook: id, emne, tekst, til, antal, sendt_at, sendt_af · mail_spor: mail_id, email, spores, links, klik, hentninger). Nye punkter: PLANAF (kopien gemmes med sendt_af = planens oprettet_af), USIKKER (500/502/504, netfejl og timeout = usikker, aldrig igen), NUL (0 sendte = »fejl«, »Ingen kunne få mailen«), SEN (over 6 timer for sent = »Blev ikke sendt til tiden«; ikke efter et bevidst Prøv igen), KONTAKTID (samme kontakt aldrig to gange, selv med rettet adresse), ANNULFEJL (annulleret = ingen intern besked), FORSOEG (alle fejlveje tæller, efter 3 »fejl«), og ADGANG har fået det forfalskede service_role-token. 26 punkter, 32 af 32 varianter, 122 tjek. På d2845d0f falder 25 af 26 (PROEV består dér); med kun sendt_af rettet i d2845d0f falder hvert nyt punkt af sin egen grund.
+
+Rolletesten (r3): hele `request.jwt.claims` for admin (`app_metadata.rolle = 'admin'`), kunde A, kunde B, anon og service_role med nye uuid'er — intet skal erstattes. Nye tilfælde: kunde B læser/retter/opretter, oprettet_af = auth.uid(), proev_igen_kl kun af vagten (admin og uret: 42501; Prøv igen stempler den).
+
 ## D · Appen: »Blev ikke sendt endnu« (Chefs hul 2)
 
 Ingen kolonne: appen regner det ud — `status = 'venter' and send_kl < nu − 20 min`. Uret kører hvert 5. minut, så 20 minutter er fire slag uden svar.
@@ -111,8 +115,9 @@ Ingen kolonne: appen regner det ud — `status = 'venter' and send_kl < nu − 2
 2. Rolletest-SQL: 0 rækker i afvigelserne, testdata_tilbage = 0.
 3. mail-outlook: version, ACTIVE, Verify JWT TIL, index.ts sha256 = grenens (se loggen), krop.js uændret (af5cd766…).
 4. 401 uden login og med anon-nøglen på `{art:"plan"}`.
+4b. **Forfalsket service_role-token** (rigtig payload `{"role":"service_role","ref":"eikcvvppuphnananxcvp"}`, forkert underskrift) på `{art:"plan"}` → 401 (Sikkerhedschefen 2/1). Funktionen spørger selv Supabase Auth med tokenet; porten (Verify JWT) afviser det også.
 5. Uret med proev: 200 med `klar: 0` (ingen planer endnu) — ingen mail sendt; `select count(*) from mail_outlook` og `mail_spor` uændrede.
 6. `cron.job_run_details` for mail-outlook-plan: ingen kald, så længe ingen plan er klar (where exists).
 7. Send nu til »Kun mig« som før (Ida selv, hvis hun vil) — ellers er SENDNU-ENS målingen.
 
-Fortryd: `supabase/sql/2027-01-02-mail-outlook-plan-fortryd.sql` (uret af først), og læg mail-outlook v9 op igen (index.ts sha256 03d5d7a0…, fast kopi i `tools/mailtekster/fast/mail-outlook-v9.ts.txt`).
+Fortryd: først `supabase/sql/2027-01-02-mail-outlook-plan-fortryd-1-stop-uret.sql` (kun uret), så — hvis tabellen også skal væk — `…-fortryd-2-fjern-tabellen.sql`, der selv stopper, hvis en plan venter eller sender, og læg mail-outlook v9 op igen (index.ts sha256 03d5d7a0…, fast kopi i `tools/mailtekster/fast/mail-outlook-v9.ts.txt`).
