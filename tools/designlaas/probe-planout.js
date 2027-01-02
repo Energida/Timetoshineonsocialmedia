@@ -324,6 +324,25 @@ setTimeout(async function () {
     await saet28([]);
     ok(/^3 får mailen/.test(linje28()) && pille() && ren(pille().textContent) === "Send til 3", "28 · filteret fjernet, men linjen er ikke »3 får mailen« igen: " + linje28());
     try { mailOutFilterNul(); } catch (e) {} await lukNy27(); CUSTOMERS = Cg28; await V(300);
+    /* 29 · KVITNEJ (Chef 2/1, KVITBEVIS): siger serveren nej, står der hverken »Gemt« eller »Sendt«, og det, hun har skrevet, bliver stående — Ret på planen, fornavn i Til og skabelon */
+    var harGemt29 = function () { return kvit.some(function (x) { return /Gemt|Sendt/.test(x.t || ""); }); };
+    PLAN.push({ id: "nej29", status: "venter", send_kl: "2027-01-04T07:00:00.000Z", emne: "Før", tekst: "Hej {fornavn},\n\nFør.", kontakter: ["p1"], set_kl: null, resultat: null, mail_outlook_id: null, forsoeg: 0 });
+    kvit.length = 0; besk.length = 0; mailOutPlanRetAabn("nej29"); await V(1400); skrivMail("Rettet emne", "Hej {fornavn},\n\nRettet tekst."); await V(300);
+    planFejl = true; if (knapP()) { knapP().click(); await V(700); } planFejl = false;
+    var tx29 = document.getElementById("arkTekst");
+    ok(!harGemt29() && besk.some(function (x) { return /kunne ikke gemmes/.test(x); }) && tx29 && /Rettet tekst/.test(tx29.value) && MAILOUT_PLAN_RET === "nej29", "29 · Ret: serveren sagde nej, men der står »Gemt«, eller teksten er væk: kvit " + JSON.stringify(kvit.map(function (x) { return x.t; })) + " besked " + JSON.stringify(besk) + " tekst " + (tx29 ? JSON.stringify(tx29.value.slice(0, 40)) : "væk"));
+    MAILOUT_PLAN_RET = null; await lukNy27(); PLAN = PLAN.filter(function (x) { return x.id !== "nej29"; });
+    var navnC = { id: "n29", kunde: "Firma", kontaktperson: "", email: "n29@eksempel.dk", status: "Kunde" }; CUSTOMERS = C.concat([navnC]);
+    var felt29 = document.createElement("input"); felt29.value = "Mette"; document.body.appendChild(felt29); kvit.length = 0; besk.length = 0;
+    try { await mailOutNavnGem("n29", felt29); } catch (e) {}
+    ok(!harGemt29() && besk.indexOf("Navnet blev ikke gemt. Prøv igen.") > -1 && felt29.value === "Mette" && navnC.kontaktperson === "", "29 · fornavn: serveren sagde nej, men der står »Gemt«, eller navnet er væk: kvit " + JSON.stringify(kvit.map(function (x) { return x.t; })) + " besked " + JSON.stringify(besk) + " felt " + felt29.value + " kontakt " + JSON.stringify(navnC.kontaktperson));
+    felt29.remove(); CUSTOMERS = C;
+    mailOutNyMed(["p1"], []); await V(1400); skrivMail("Skabelon", "Hej {fornavn},\n\nMin skabelon."); await V(300);
+    var sn29 = document.getElementById("mailoutSkabNavn"), egen29 = !sn29; if (egen29) { sn29 = document.createElement("input"); sn29.id = "mailoutSkabNavn"; document.body.appendChild(sn29); } sn29.value = "Mandag"; kvit.length = 0; besk.length = 0;
+    try { await mailSkabGemKlik("ny"); } catch (e) {}
+    var tx29b = document.getElementById("arkTekst");
+    ok(!harGemt29() && besk.concat(kvit.map(function (x) { return x.t; })).some(function (x) { return /kunne ikke gemmes/.test(x); }) && tx29b && /Min skabelon/.test(tx29b.value) && sn29.value === "Mandag", "29 · skabelon: serveren sagde nej, men der står »Gemt«, eller det skrevne er væk: kvit " + JSON.stringify(kvit.map(function (x) { return x.t; })) + " besked " + JSON.stringify(besk));
+    if (egen29) sn29.remove(); await lukNy27();
     /* 26 · SAMME RAMME (Chef 2/1, MAILSRAMME-låsen 23/12: 1 px #DEDEDE om hver hvid knap): alle hvide knapper i Ny mails bund og på planens egen side har samme kant */
     var kant26 = function (rod, hvad) {
       var hv = [].filter.call(document.querySelectorAll(rod), function (b) { var c = getComputedStyle(b); return b.getClientRects().length && !b.hidden && !/ark-knap-roed|primary|ark-send-pille/.test(b.className) && c.backgroundColor === "rgb(255, 255, 255)"; });
